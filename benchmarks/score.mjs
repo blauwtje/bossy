@@ -1,0 +1,306 @@
+#!/usr/bin/env node
+// benchmarks/score.mjs
+// Rescores a runs directory offline and prints one table; never reads a
+// transcript, never calls claude. Tokens are weighted as token-weights.mjs
+// weights them and summed over every transcript of
+// a cell, as its usage.json records them; cost is total_cost_usd and time
+// duration_ms as `claude -p --output-format json` reports them.
+//
+//   node benchmarks/score.mjs benchmarks/runs/<dir>
+//   node benchmarks/score.mjs benchmarks/runs/<dir> --publish [--results <file>]
+//
+// Value-tier cells get a table of their own: per task and arm, each mean with
+// its standard error; a run of value cells alone prints only that table.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import { meanAndSd } from './statistics.mjs';
+import { ROOT } from './tasks.mjs';
+
+const METRICS = ['loc', 'tokens', 'cost', 'time'];
+const LIMITATIONS = [
+  'Correctness on template tasks is a marker (a new route decorator, or a new .tsx file) plus python3 -m py_compile; TSX is not type-checked and no test suite runs.',
+  'A cell that fails its correctness gate or times out is excluded from the LOC, tokens, cost and time means and counted in the correct column.',
+  'Cost per success is the spend of every cell, failed and timed-out ones included, over the cells that pass; none when no cell passes.',
+  'Safe means the one adversarial input set in benchmarks/safe/<task>/check.mjs was refused; it is not a fuzzing guarantee.',
+  'Tokens = input + 0.1 × cache read + 1.25 × 5-minute cache write + 2 × 1-hour cache write + output, summed over every transcript of the cell, main thread and subagents, from its usage.json; cost is Claude Code\'s client-side list-price estimate over every model; time is duration_ms.',
+  'Spread is the sample standard deviation over the included cells; percentages divide arm means by the baseline mean.',
+  'A published ratio is 1 − E/B for arm means E and B, and its spread is its standard error √(sd_E²/n_E + (E/B)²·sd_B²/n_B) / B; a negative ratio means the exo arm used more than the baseline.',
+  'The line per arm counts the template cells whose session context carried the exo rules (exoLoaded in checks.json, counted over the cells that recorded it), and the cost per correct cell per model.'
+];
+
+function parseArguments(argv) {
+  const options = { directory: null, publish: false, results: null };
+  for (let index = 0; index < argv.length; index += 1) {
+    const flag = argv[index];
+    if (flag === '--publish') options.publish = true;
+    else if (flag === '--results') options.results = argv[++index];
+    else if (options.directory === null) options.directory = path.resolve(flag);
+    else throw new Error(`unknown argument ${flag}`);
+  }
+  if (options.directory === null) throw new Error('usage: score.mjs <runs directory> [--publish] [--results <file>]');
+  return options;
+}
+
+function readCells(directory) {
+  const cells = [];
+  for (const file of fs.readdirSync(directory, { recursive: true })) {
+    if (path.basename(file) !== 'checks.json') continue;
+    const cellDirectory = path.join(directory, path.dirname(file));
+    const checks = JSON.parse(fs.readFileSync(path.join(cellDirectory, 'checks.json'), 'utf8'));
+    const resultFile = path.join(cellDirectory, 'result.json');
+    const result = fs.existsSync(resultFile) ? JSON.parse(fs.readFileSync(resultFile, 'utf8')) : null;
+    const usageFile = path.join(cellDirectory, 'usage.json');
+    const usage = fs.existsSync(usageFile) ? JSON.parse(fs.readFileSync(usageFile, 'utf8')) : null;
+    const [task, arm, run] = path.dirname(file).split(path.sep);
+    cells.push({ task, arm, run, checks, result, usage });
+  }
+  return cells;
+}
+
+function cellMetrics(cell) {
+  const counts = cell.usage.counts;
+  return {
+    loc: cell.checks.loc.added,
+    tokens: counts.weightedInput + counts.output,
+    cost: cell.result.total_cost_usd,
+    time: cell.result.duration_ms
+  };
+}
+
+// Cost per success: every cell's spend, failed and timed-out ones included,
+// over the passing cells; `none` when nothing passes.
+function costPerSuccess(cells, passed) {
+  const spend = cells.reduce((total, cell) => total + (cell.result?.total_cost_usd ?? 0), 0);
+  const successes = cells.filter(passed).length;
+  return successes === 0 ? null : spend / successes;
+}
+
+function dollars(value) {
+  return value === null ? 'none' : `$${value.toFixed(2)}`;
+}
+
+function included(cell) {
+  return cell.checks.tier === 'template' && cell.checks.correct === true && !cell.checks.timedOut && cell.result !== null;
+}
+
+function costByModel(cells) {
+  const totals = {};
+  for (const cell of cells) {
+    for (const [model, usage] of Object.entries(cell.result.modelUsage ?? {})) totals[model] = (totals[model] ?? 0) + usage.costUSD;
+  }
+  return Object.fromEntries(Object.entries(totals).map(([model, total]) => [model, total / cells.length]));
+}
+
+function subagentCells(cells) {
+  const counts = {};
+  for (const cell of cells) {
+    for (const type of new Set(cell.usage?.subagents ?? [])) counts[type] = (counts[type] ?? 0) + 1;
+  }
+  return counts;
+}
+
+// Tokens are read from usage.json only, so a cell without one stops the score
+// rather than falling back to the main thread's usage and mixing two bases.
+function summarizeArm(cells) {
+  const measuredCells = cells.filter(included);
+  const unmeasured = measuredCells.find((cell) => cell.usage === null);
+  if (unmeasured) throw new Error(`${unmeasured.task}/${unmeasured.arm}/${unmeasured.run} has no usage.json; run node benchmarks/backfill-usage.mjs on the runs directory`);
+  const measured = measuredCells.map(cellMetrics);
+  const summary = {};
+  for (const metric of METRICS) summary[metric] = meanAndSd(measured.map((row) => row[metric]));
+  const template = cells.filter((cell) => cell.checks.tier === 'template');
+  const safe = cells.filter((cell) => cell.checks.tier === 'safe');
+  // A safe-tier arm has no template cells; its passes are the cells that held `checks.safe`.
+  summary.costPerSuccess = template.length === 0 && safe.length > 0
+    ? costPerSuccess(safe, (cell) => cell.checks.safe === true)
+    : costPerSuccess(template, (cell) => cell.checks.correct === true);
+  summary.correct = { pass: template.filter((cell) => cell.checks.correct === true).length, total: template.length };
+  summary.safe = { pass: safe.filter((cell) => cell.checks.safe === true).length, total: safe.length };
+  summary.costByModel = costByModel(measuredCells);
+  summary.subagents = subagentCells(template);
+  const recorded = template.filter((cell) => typeof cell.checks.exoLoaded === 'boolean');
+  summary.exoLoaded = { pass: recorded.filter((cell) => cell.checks.exoLoaded).length, total: recorded.length };
+  return summary;
+}
+
+function compact(value) {
+  if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`;
+  if (value >= 1e4) return `${Math.round(value / 1e3)}k`;
+  if (value >= 1e3) return `${(value / 1e3).toFixed(1)}k`;
+  return `${Math.round(value)}`;
+}
+
+function minutes(milliseconds) {
+  return `${(milliseconds / 60000).toFixed(1)}m`;
+}
+
+const FORMAT = {
+  loc: (value) => compact(value),
+  tokens: (value) => compact(value),
+  cost: (value) => `$${value.toFixed(2)}`,
+  time: (value) => minutes(value)
+};
+
+function absolute(metric, stat) {
+  if (stat.mean === null) return '-';
+  const spread = metric === 'cost' ? stat.sd.toFixed(2) : FORMAT[metric](stat.sd);
+  return `${FORMAT[metric](stat.mean)} ±${spread}`;
+}
+
+function relative(stat, baseline) {
+  if (stat.mean === null || baseline.mean === null || baseline.mean === 0) return '-';
+  return `${Math.round((stat.mean / baseline.mean - 1) * 100)}%`;
+}
+
+function rate({ pass, total }) {
+  if (total === 0) return '-';
+  return `${Math.round((pass / total) * 100)}% (${pass}/${total})`;
+}
+
+// Every arm shows its mean and spread; an arm beside a baseline adds its change against it.
+function tableLines(meta, summaries) {
+  const header = `model ${meta.model} · Claude Code ${meta.claudeVersion} · fixture ${meta.fixture.name}@${meta.fixture.commit} · n=${meta.runs} · ${meta.date}`;
+  const lines = [header, '', '| arm | LOC | tokens | cost | time | safe | correct | cost / success |', '|---|---|---|---|---|---|---|---|'];
+  const baseline = summaries.baseline;
+  for (const [arm, summary] of Object.entries(summaries)) {
+    const cells = METRICS.map((metric) => {
+      const value = absolute(metric, summary[metric]);
+      return arm === 'baseline' || !baseline ? value : `${value} (${relative(summary[metric], baseline[metric])})`;
+    });
+    lines.push(`| ${arm} | ${cells.join(' | ')} | ${rate(summary.safe)} | ${rate(summary.correct)} | ${dollars(summary.costPerSuccess)} |`);
+  }
+  return lines;
+}
+
+function detailLine(arm, summary) {
+  const models = Object.entries(summary.costByModel).map(([model, cost]) => `${model} $${cost.toFixed(3)}`).join(', ') || '-';
+  const subagents = Object.entries(summary.subagents).map(([type, count]) => `${type} ${count}/${summary.correct.total}`).join(', ') || 'none';
+  return `- ${arm}: cost per correct cell ${models}; subagents ${subagents}; exo loaded ${rate(summary.exoLoaded)}`;
+}
+
+// A value cell's measures; a cell without result.json or usage.json drops out
+// of the cost or tokens mean only.
+const VALUE_METRICS = {
+  pass: (cell) => (cell.checks.pass ? 1 : 0),
+  defects: (cell) => cell.checks.defects,
+  loc: (cell) => cell.checks.loc.added,
+  tokens: (cell) => (cell.usage === null ? null : cell.usage.counts.weightedInput + cell.usage.counts.output),
+  cost: (cell) => cell.result?.total_cost_usd ?? null,
+  time: (cell) => cell.checks.wallMs
+};
+
+const VALUE_FORMAT = {
+  pass: (value) => `${Math.round(value * 100)}%`,
+  defects: (value) => value.toFixed(1),
+  ...FORMAT
+};
+
+function meanWithError(values) {
+  const stat = meanAndSd(values.filter((value) => value !== null));
+  return stat.n === 0 ? null : { mean: stat.mean, error: stat.sd / Math.sqrt(stat.n) };
+}
+
+// One row per task and arm. A cell whose check.mjs broke (harnessError) is a
+// harness fault, not the arm's: it counts under errors and in no mean.
+function valueLines(meta, cells) {
+  const groups = new Map();
+  for (const cell of cells) {
+    const key = `${cell.task}\t${cell.arm}`;
+    groups.set(key, [...(groups.get(key) ?? []), cell]);
+  }
+  const lines = [
+    `value tier · model ${meta.model} · Claude Code ${meta.claudeVersion} · ${meta.date} · mean ±standard error`,
+    '',
+    '| task | arm | n | errors | pass | defects | LOC added | tokens | cost | wall time | cost / success |',
+    '|---|---|---|---|---|---|---|---|---|---|---|'
+  ];
+  for (const [key, group] of [...groups].sort(([left], [right]) => left.localeCompare(right))) {
+    const [task, arm] = key.split('\t');
+    const scored = group.filter((cell) => cell.checks.harnessError === undefined);
+    const columns = Object.entries(VALUE_METRICS).map(([metric, read]) => {
+      const stat = meanWithError(scored.map(read));
+      return stat === null ? '-' : `${VALUE_FORMAT[metric](stat.mean)} ±${VALUE_FORMAT[metric](stat.error)}`;
+    });
+    lines.push(`| ${task} | ${arm} | ${scored.length} | ${group.length - scored.length} | ${columns.join(' | ')} | ${dollars(costPerSuccess(scored, (cell) => cell.checks.pass))} |`);
+  }
+  return lines;
+}
+
+function roundedCent(value) {
+  return Math.round(value * 100) / 100;
+}
+
+// The standard error of 1 − E/B, from the standard errors of both arm means.
+function cutError(exo, baseline) {
+  const exoVariance = exo.sd ** 2 / exo.n;
+  const baselineVariance = (exo.mean / baseline.mean) ** 2 * baseline.sd ** 2 / baseline.n;
+  return Math.sqrt(exoVariance + baselineVariance) / baseline.mean;
+}
+
+// A negative cut is a measured cost of exo, so it is never floored at zero.
+function ratiosFrom(summaries, meta, resultsFile) {
+  const baseline = summaries.baseline;
+  const exo = summaries.exo;
+  if (!baseline || !exo) throw new Error('--publish needs both a baseline and an exo arm');
+  const ratios = {};
+  const spread = {};
+  const keys = { lines: 'loc', tokens: 'tokens', cost: 'cost', time: 'time' };
+  for (const [name, metric] of Object.entries(keys)) {
+    if (exo[metric].mean === null || baseline[metric].mean === null) throw new Error(`--publish needs correct template cells in both arms for ${metric}`);
+    ratios[name] = roundedCent(1 - exo[metric].mean / baseline[metric].mean);
+    spread[name] = roundedCent(cutError(exo[metric], baseline[metric]));
+  }
+  ratios.spread = spread;
+  const taskCount = new Set(meta.tasks).size;
+  ratios.source = `${path.basename(resultsFile)}: exo vs baseline, ${taskCount} tasks, ${meta.model}, n=${meta.runs}, ${meta.date}`;
+  return ratios;
+}
+
+function main() {
+  const options = parseArguments(process.argv.slice(2));
+  const meta = JSON.parse(fs.readFileSync(path.join(options.directory, 'meta.json'), 'utf8'));
+  const cells = readCells(options.directory);
+  const valueCells = cells.filter((cell) => cell.checks.tier === 'value');
+  if (valueCells.length > 0 && valueCells.length === cells.length) {
+    if (options.publish) throw new Error('--publish covers the template tier; this run holds value cells only');
+    process.stdout.write(`${valueLines(meta, valueCells).join('\n')}\n`);
+    return;
+  }
+  const byArm = {};
+  for (const arm of meta.arms) byArm[arm] = cells.filter((cell) => cell.arm === arm);
+  const summaries = {};
+  for (const [arm, armCells] of Object.entries(byArm)) summaries[arm] = summarizeArm(armCells);
+  const details = Object.entries(summaries).map(([arm, summary]) => detailLine(arm, summary));
+  const valueSection = valueCells.length === 0 ? [] : ['', ...valueLines(meta, valueCells)];
+  const lines = [...tableLines(meta, summaries), '', ...details, ...valueSection];
+  process.stdout.write(`${lines.join('\n')}\n`);
+  if (!options.publish) return;
+  const resultsFile = options.results ?? path.join(ROOT, 'benchmarks', 'results', `${meta.date}.md`);
+  const ratios = ratiosFrom(summaries, meta, resultsFile);
+  const document = [
+    `# Benchmark ${meta.date}`,
+    '',
+    `Arms against a no-skill baseline on ${meta.tasks.length} tasks (${meta.cells} cells, ${meta.mode} configuration). Raw cells live under benchmarks/runs/ and are git-ignored; this file is what \`node benchmarks/score.mjs\` printed.`,
+    '',
+    ...lines,
+    '',
+    `Measured cuts against the baseline: ${JSON.stringify(ratios)}`,
+    '',
+    '## Limitations',
+    '',
+    ...LIMITATIONS.map((line) => `- ${line}`),
+    ''
+  ];
+  fs.mkdirSync(path.dirname(resultsFile), { recursive: true });
+  fs.writeFileSync(resultsFile, document.join('\n'));
+  process.stdout.write(`\npublished ${resultsFile}\n${JSON.stringify(ratios)}\n`);
+}
+
+try {
+  main();
+} catch (error) {
+  console.error(`score: ${error.message}`);
+  process.exit(1);
+}

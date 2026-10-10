@@ -1,0 +1,16 @@
+{
+  "name": "blauwtje",
+  "description": "Plugins by blauwtje",
+  "owner": {
+    "name": "Thomas Hoogteijling"
+  },
+  "plugins": [
+    {
+      "name": "exo",
+      "description": "Claude Code plugin with four stages and hooks that refuse risky commands.",
+      "version": "0.121.1",
+      "license": "MIT",
+      "source": "./"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "name": "exo",
+  "version": "0.121.1",
+  "description": "Claude Code plugin with four stages and hooks that refuse risky commands.",
+  "author": {
+    "name": "Thomas Hoogteijling"
+  },
+  "homepage": "https://github.com/blauwtje/exo",
+  "repository": "https://github.com/blauwtje/exo",
+  "license": "MIT",
+  "keywords": ["skills", "agents", "delegates", "workflow", "planning", "debugging"],
+  "userConfig": {
+    "specs": {
+      "type": "string",
+      "title": "Where spec stores specs",
+      "description": "docs: files under docs/specs. issues: GitHub issues. both: a file plus a linked issue. Not sure? Keep docs. A project overrides this in .claude/exo.json.",
+      "options": ["docs", "issues", "both"],
+      "default": "docs"
+    },
+    "compression": {
+      "type": "string",
+      "title": "How compact replies are",
+      "description": "low: no preamble, recap or filler; code, paths, errors and warnings stay whole. off: full prose. A project overrides this in .claude/exo.json.",
+      "options": ["off", "low"],
+      "default": "low"
+    },
+    "budget": {
+      "type": "string",
+      "title": "Agent model budget",
+      "description": "high: medium, except the deep branch review, the design critique and the hardest work (solve-hard) run at xhigh effort. medium: every agent dispatches on the model its kind resolves to in lib/model-kinds.json. low: an agent whose kind resolves to a tier named under budgets in lib/model-kinds.json dispatches on that tier's replacement instead, except the hardest work, which keeps its model at medium effort. Not sure? Keep medium. A project overrides this in .claude/exo.json.",
+      "options": ["high", "medium", "low"],
+      "default": "medium"
+    },
+    "ship": {
+      "type": "string",
+      "title": "How ship finishes a run",
+      "description": "ask: ship puts the question. pr-merge: open a pull request and merge it once checks pass. open-pr: open a pull request and stop. push: push the branch. local: keep the commits on this machine. Not sure? Keep ask. A project overrides this in .claude/exo.json.",
+      "options": ["ask", "pr-merge", "open-pr", "push", "local"],
+      "default": "ask"
+    },
+    "workspace": {
+      "type": "string",
+      "title": "Where a code-changing run commits",
+      "description": "ask: the run puts the question. branch: a new branch in this checkout. worktree: a new git worktree. current: the branch already checked out. Not sure? Keep ask. A project overrides this in .claude/exo.json.",
+      "options": ["ask", "branch", "worktree", "current"],
+      "default": "ask"
+    },
+    "guards": {
+      "type": "string",
+      "title": "Safety guards",
+      "description": "on: the safety guards refuse the commands and edits they cover. off: no guard refuses anything. Not sure? Keep on. A project overrides this in .claude/exo.json.",
+      "options": ["on", "off"],
+      "default": "on"
+    }
+  }
+}
