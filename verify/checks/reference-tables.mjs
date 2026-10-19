@@ -40,6 +40,7 @@ const EXPECTED_OWNER_ROWS = {
     'bug-fixer-prompt.md',
     'review-fixer-prompt.md',
     'drift-repairer-prompt.md',
+    'run-task-prompt.md',
     '../route-skills/references/question.md',
     'references/design-tasks.md',
     'reviewer-prompt.md',
@@ -55,6 +56,7 @@ const EXPECTED_OWNER_ROWS = {
   ],
   'skills/check-docs/SKILL.md': [],
   'skills/run-plan/SKILL.md': [],
+  'skills/prompt/SKILL.md': ['references/examples.md'],
   'skills/verify/SKILL.md': ['references/review-rules.md', 'references/repair.md', 'references/gate-lines.md', 'references/plan-checks.md', 'references/lessons.md'],
   'skills/start/SKILL.md': [
     'references/cheat-sheet.md',
@@ -100,10 +102,11 @@ const EXPECTED_OWNER_ROWS = {
     '../file-issues/references/fields.md',
     'references/architecture-sketch.md',
     'references/hand-off.md',
+    'references/watching.md',
+    'references/measured-goal.md',
   ],
   'skills/edit-skills/SKILL.md': [
     'references/pressure-scenarios.md',
-    'references/cut-log.md',
     'references/where-a-fix-lives.md',
     'references/instruction-style.md',
     'references/wording.md',

@@ -2,12 +2,11 @@
 name: design-ui
 description: "Use when a page or component's look or copy changes, or looks empty, boring or generic. Not for a typo or non-visual change."
 argument-hint: <page, component or visual change>
-effort: high
 ---
 
 # Visual Design
 
-Design so the result reads polished, modern and cleanly finished in the chosen mood: every visual choice traceable to that mood, the audience, the page job or the content. The enemy is the unfinished default — stock type, flat ground, loose spacing and missing states. The overcorrection is a costume: a theme, metaphor or prop drawn from the subject, such as a barcode or a ledger, unless the user asks for one.
+Design so the result reads polished, modern and cleanly finished in the chosen mood: every visual choice traceable to that mood, the audience, the page job or the content. Produce a type pairing with a voice, a lit tinted ground, deliberate spacing and every state drawn. Avoid the unfinished default: stock type, a flat ground, loose spacing, missing states. Avoid a costume: a theme, metaphor or prop drawn from the subject, such as a barcode or a ledger, unless the user asks for one; `## Slop tropes` of `references/build-pass.md` lists the tropes.
 
 A full or bounded redesign fails when the rendered result stays materially interchangeable with the baseline.
 
@@ -37,11 +36,16 @@ Only a request from the user opens the picker: a landing page or an open identit
 
 ## The one pass
 
-The default for every rung but 1 and 4; `exo:build-ui` writes the code, since code here overruns context. References call steps 1-2 Phase 1-2 and 3-7 Phase 3.
+The default for every rung but 1 and 4; `exo:build-ui` writes the code, since code here overruns context. References call the first group Phase 1-2 and steps 4-7 Phase 3.
 
-1. **Context.** Read the Phase 1 sections of `references/phase-detail.md`.
-2. **Plan.** After one line each naming the scope groups and mood, write a plan of at most 25 lines to `$RUN/plan.md`, under the Phase 2 sections of `references/phase-direction.md` and `references/stack.md`.
-3. **Check the plan** per `## Every rung` of `references/phase-direction.md`.
+Before building, each part uses judgment:
+
+- **Context:** read the Phase 1 sections of `references/phase-detail.md`.
+- **Plan:** after one line each naming the scope groups and mood, write the plan to `$RUN/plan.md` under the Phase 2 sections of `references/phase-direction.md` and `references/stack.md`; keep it short enough for `exo:build-ui` to read whole.
+- **Check the plan** per `## Every rung` of `references/phase-direction.md`.
+
+Then in order, each step needing the one before:
+
 4. **Build pass.** Read `## The build floor` and `## Proof` of `references/build-pass.md`.
 5. **Build.** Dispatch fresh `exo:build-ui` per `## Where the build runs` of `references/phase-build.md`, after `## The comp` on a full redesign.
 6. **Capture, look, fix once.** Open `## Capture, look, fix once` of `references/phase-build.md` and take its steps 1-3.
@@ -58,7 +62,7 @@ The parts below run only when the user's own words ask for them; a page's size, 
 ## References
 
 - Load only the sections a row names, all if none.
-- Read a section by `offset`/`limit` from `grep -n '^## '`, never `cat`, `awk` or `sed`, since Bash persists long output.
+- Read a section by `offset`/`limit` from `grep -n '^## '`; never `cat`, `awk` or `sed` a whole reference, which loads sections no row names.
 - Never Read a `tool-results/` file the run holds, which loads it twice.
 - Each section → read once per run; a phase's sections → one message of parallel Reads.
 - Preview, rung 3 before the click → only Phase 1 and `preview:` sections; other Phase 2 ones after the pick.
@@ -77,17 +81,17 @@ The parts below run only when the user's own words ask for them; a page's size, 
 | `references/direction-preview.md` | Live comps on request only: after `--check` reports ok, before the first comp. |
 | `references/composition.md` | Phase 1 `## Inventory before layout`; Phase 2 `## Turn subject evidence into a system`, `## Choose structures from relationships`, `## Write a composition contract`; full run Phase 3 `## Build density without clutter`, `## Surface obligations`, `## Responsive recomposition`. |
 | `references/typography.md` | When choosing or changing type: Phase 2 `## Source by character, not by list`, `## Pairing`; preview: `## Pairing`; full run Phase 3 the rest. |
-| `references/controls.md` | Full run, before styling a control: `## Tactile hierarchy`, `## Labels`, plus `## Anatomy of the composite controls` for a composite. |
-| `references/implementation.md` | Full run, before writing CSS or component code: `## Where code lives`, `## One styling mechanism`, `## Tokens and palette derivation`, `## Responsive type and layout`, `## Banned patterns`, `## Finish — browser surfaces`. |
+| `references/controls.md` | Full run Phase 3: `## Tactile hierarchy`, `## Labels`, `## Anatomy of the composite controls`. |
+| `references/implementation.md` | Full run Phase 3: `## Where code lives`, `## One styling mechanism`, `## Tokens and palette derivation`, `## Responsive type and layout`, `## Banned patterns`, `## Finish — browser surfaces`. |
 | `references/motion.md` | Builder alone on the one pass; else before the first animation: `## Motion thesis`, `## Job gate`, `## Timing`, `## Reduced motion`; full run Phase 3 `## Materials`; `## Scroll and view transitions` or `## Continuity contract` when the build uses one, `## Judgment` for an animation library. |
-| `references/interaction-qa.md` | Full run Phase 3 for controls, flows, disclosure or reachable states, but `## Pre-ship interaction sweep`, Phase 5 alone. |
-| `references/feedback-and-status.md` | Full run Phase 3 when the surface waits on the network, applies a change before its response, or reports status outside the changed region; Phase 5 `## Sweep` alone. |
+| `references/interaction-qa.md` | Full run Phase 3; `## Pre-ship interaction sweep`, Phase 5 alone. |
+| `references/feedback-and-status.md` | Full run Phase 3; Phase 5 `## Sweep` alone. |
 | `references/visual-critique.md` | Opt-in Phase 4: `exo:critique-ui` step 1's sections. |
-| `references/craft-recipes.md` | Full run, before the first CSS of a ground, surface, motion, or type treatment. |
+| `references/craft-recipes.md` | Full run Phase 3. |
 | `references/component-system.md` | Phase 1 `## Adopt before authoring` when the repository ships a component layer; full run Phase 3 before a control, field or surface the design repeats: `## Anatomy`, `## The state row`, `## Scales, not values`, plus `## Composite patterns` for a composite. |
 | `references/tokens.md` | Phase 2: `## Tiers`; then the section matching a DTCG pipeline, a second theme or brand, or a ramp derived from target contrast. |
-| `references/icons-and-imagery.md` | Full run Phase 3 when the build draws or extends an icon set, places a raster or chart, or the inventory names imagery. |
-| `references/accessibility.md` | Full run Phase 3 before a composite widget: `## Keyboard contracts` alone; Phase 5 `## Sweep` alone. |
+| `references/icons-and-imagery.md` | Full run Phase 3. |
+| `references/accessibility.md` | Full run Phase 3: `## Keyboard contracts` alone; Phase 5 `## Sweep` alone. |
 | `references/performance-budget.md` | Full run Phase 3 the sections matching an added hero raster, unloaded font or persistent effect; Phase 5 `## Outcome thresholds` and `## Hard failures` alone. |
 | `references/internationalization.md` | Phase 1 when the product ships more than one language, the repository carries translation machinery, or the audience reads a right-to-left or non-Latin script. |
 

@@ -5,15 +5,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readFrontmatter } from '../frontmatter.mjs';
-import { BYTES_PER_TOKEN, DESCRIPTION_CHARS, INJECTED_BODY_TOKENS, REFERENCE_CONTENTS_LINES, SKILL_BODY_TOKENS } from '../budgets.mjs';
+import { BYTES_PER_TOKEN, DESCRIPTION_CHARS, REFERENCE_CONTENTS_LINES, SKILL_BODY_TOKENS } from '../budgets.mjs';
 import { FILE_LIMIT, LINE_LIMIT } from '../../skills/verify/scripts/pick-reviewer.mjs';
 import { ATTESTATIONS_REQUIRED } from '../../lib/memory-store.mjs';
 import { DEFAULT_MINUTES, TIMEOUT_EXIT } from '../../skills/ship/scripts/wait-checks.mjs';
 
 // A doc writes a small count as a word, so a pin built from a constant spells it.
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-// The reviewer is picked on risk; the file and line limits still set the code-review effort.
-const EFFORT_LIMITS = [`${NUMBER_WORDS[FILE_LIMIT]} changed files`, `${LINE_LIMIT} changed lines`];
+// The reviewer is picked on risk; the file and line limits still set the code-review breadth.
+const BREADTH_LIMITS = [`${NUMBER_WORDS[FILE_LIMIT]} changed files`, `${LINE_LIMIT} changed lines`];
 const RISK_TRIGGER = 'carries a `Risk:` field, a manifest or lockfile changed or a public signature changed';
 
 const thousands = (value) => value.toLocaleString('en-US');
@@ -39,11 +39,11 @@ const PINNED_SENTENCES = {
     'After a compaction, rebuild what landed from the working-tree diff, not memory.',
     'When a symptom survives two fix attempts or a repair crosses a second owner, report both and hand it to `find-cause`.',
   ],
-  'skills/build/references/fresh-eyes.md': [
-    ...EFFORT_LIMITS,
+  'skills/build/reviewer-prompt.md': [
+    ...BREADTH_LIMITS,
   ],
   'skills/check-docs/SKILL.md': [
-    'Never end a turn on a research pass alone.',
+    'Research pass ends the turn only when the question is standalone with no code to follow',
   ],
   'skills/design-ui/SKILL.md': [
     'A full or bounded redesign fails when the rendered result stays materially interchangeable with the baseline',
@@ -103,7 +103,7 @@ const PINNED_SENTENCES = {
     'Every scope meets `## The build floor` of `$SKILL/references/build-pass.md`',
   ],
   'skills/edit-skills/SKILL.md': [
-    `Aim the body at ${thousands(SKILL_BODY_TOKENS.realistic)} tokens (bytes after the frontmatter / ${BYTES_PER_TOKEN}) and the description at ${DESCRIPTION_CHARS.realistic} characters; the verifier fails ${thousands(SKILL_BODY_TOKENS.ceiling)} tokens, ${thousands(INJECTED_BODY_TOKENS.ceiling)} for the injected \`${INJECTED_BODY_TOKENS.skill}\`, and ${DESCRIPTION_CHARS.ceiling} characters.`,
+    `Aim the body at ${thousands(SKILL_BODY_TOKENS.realistic)} tokens (bytes after the frontmatter / ${BYTES_PER_TOKEN}) and the description at ${DESCRIPTION_CHARS.realistic} characters; the verifier fails ${thousands(SKILL_BODY_TOKENS.ceiling)} tokens and ${DESCRIPTION_CHARS.ceiling} characters.`,
     `A reference holds one topic and links to no other reference; over ${REFERENCE_CONTENTS_LINES} lines it opens with a contents list linking each section.`,
   ],
   'skills/edit-skills/references/description.md': [
@@ -125,7 +125,7 @@ const PINNED_SENTENCES = {
 // list is one the asset holds. The list is a run of backticked names joined
 // only by list separators that holds at least one asset name; other backticked
 // tokens in the section stand alone and are not checked. The asset is read
-// from the repository under check, so a self-test mutation of either side fails.
+// from the repository under check.
 const PINNED_LISTS = [
   { file: 'skills/design-ui/references/build-pass.md', section: '## Slop tropes',
     asset: 'skills/design-ui/assets/check-ui-findings.json', names: (json) => json.decorativeTells },

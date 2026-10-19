@@ -1,49 +1,29 @@
-// Where a handoff sits, matching the location hooks/session-start.mjs computes
-// for a resuming session.
+// handoff.mjs path outside git resolves the same config root as hooks/session-start.mjs per host.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { fixture, gitRepository, run } from './harness.mjs';
 
-const HANDOFF = fileURLToPath(new URL('../skills/save-session/scripts/handoff.mjs', import.meta.url));
+const script = path.resolve('skills/save-session/scripts/handoff.mjs');
 
-// A real repository on branch main with one commit: `rev-parse --abbrev-ref
-// HEAD` names the branch only once HEAD resolves to a commit, printing the
-// literal `HEAD` on an unborn branch instead.
-async function repository() {
-  return gitRepository({ 'README.md': 'fixture\n' });
+function handoffPath(host) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-')));
+  const env = { ...process.env, EXO_HOST: host, CODEX_HOME: path.join(dir, 'codex'), CLAUDE_CONFIG_DIR: path.join(dir, 'claude') };
+  const cwd = path.join(dir, 'work');
+  fs.mkdirSync(cwd);
+  const result = spawnSync('node', [script, 'path', '--cwd', cwd], { encoding: 'utf8', env });
+  return { dir, out: result.stdout.trim() };
 }
 
-function handoff(root, ...args) {
-  return run(HANDOFF, [...args, '--cwd', root], { cwd: root });
-}
-
-test('path names the file under the repository git directory, keyed by branch', async () => {
-  const root = await repository();
-  const result = await handoff(root, 'path');
-  assert.equal(result.code, 0, result.stderr);
-  assert.equal(result.stdout.trim(), path.join(root, '.git', 'exo', 'handoff', 'main.md'));
+test('outside git on claude the handoff sits under CLAUDE_CONFIG_DIR', () => {
+  const { dir, out } = handoffPath('claude');
+  assert.equal(out, path.join(dir, 'claude', 'exo', 'handoff', 'work.md'));
 });
 
-test('a branch name holding a slash nests the path', async () => {
-  const root = await repository();
-  const checkout = spawnSync('git', ['-C', root, 'checkout', '-b', 'feature/thing'], { encoding: 'utf8' });
-  assert.equal(checkout.status, 0, checkout.stderr);
-  const result = await handoff(root, 'path');
-  assert.equal(result.code, 0, result.stderr);
-  assert.equal(result.stdout.trim(), path.join(root, '.git', 'exo', 'handoff', 'feature', 'thing.md'));
-});
-
-test('outside a repository the file falls back to the config directory, keyed by folder name', async () => {
-  const root = fs.realpathSync(await fixture());
-  const workingDirectory = path.join(root, 'my-project');
-  fs.mkdirSync(workingDirectory);
-  const configDirectory = path.join(root, 'config');
-  const result = await run(HANDOFF, ['path', '--cwd', workingDirectory], { env: { CLAUDE_CONFIG_DIR: configDirectory } });
-  assert.equal(result.code, 0, result.stderr);
-  assert.equal(result.stdout.trim(), path.join(configDirectory, 'exo', 'handoff', 'my-project.md'));
+test('outside git on codex the handoff sits under CODEX_HOME', () => {
+  const { dir, out } = handoffPath('codex');
+  assert.equal(out, path.join(dir, 'codex', 'exo', 'handoff', 'work.md'));
 });

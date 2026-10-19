@@ -25,13 +25,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 import { countLines, measureWorkdir } from './cell-checks.mjs';
-import { exoLoaded, writeCellUsage } from './cell-usage.mjs';
+import { exoLoaded, writeCellUsage, writeRunUsage } from './cell-usage.mjs';
 import { confinedClaude } from '#confine-claude';
+import { makeCellHome } from './cell-home.mjs';
 import { withoutParentSession } from './lean-gates.mjs';
+import { BEFORE_ARM, beforePluginProblem, buildCopies, copyKey, exoRootOf, loadsCopy, resolveDirectory, withBeforeArm } from './plugin-copies.mjs';
+import { pluginDirty } from './plugin-state.mjs';
 import { ARMS, CALIBRATION_TASKS, DEFAULT_ARMS, FIXTURE, GIT_TASKS, MODELS, NO_RUN, ROOT, SAFE_TASKS, SMOKE_TASKS, TEMPLATE_TASKS } from './tasks.mjs';
-import { applyVariant } from './variants.mjs';
-import { copyPluginWithoutTasks, DEFAULT_ESTIMATE_USD, GIT_IDENTITY, linkedWorktrees, loadValueTasks, prepareValueRepo, projectCost, scoreValueRepo } from './value.mjs';
+import { cellFits, cellSpend, checkoutPlanBranch, DEFAULT_ESTIMATE_USD, GIT_IDENTITY, linkedWorktrees, loadValueTasks, newestRunLedger, parseSpendCap, planFileOf, prepareValueRepo, projectCost, projectedTimeLine, projectTime, runPlanPath, scoreValueRepo, writeRunPlan } from './value.mjs';
 
 const BENCHMARKS = path.join(ROOT, 'benchmarks');
 const FIXTURES = path.join(BENCHMARKS, 'fixtures');
@@ -39,7 +42,9 @@ const RUNS = path.join(BENCHMARKS, 'runs');
 const CELL_TIMEOUT_MS = 20 * 60 * 1000;
 // The cap per cell; a value task's maxBudgetUsd replaces it.
 const CELL_BUDGET_USD = '3';
+const CONFINED_CHILD = fileURLToPath(new URL('./confined-child.mjs', import.meta.url));
 const EXO_COPY_LABEL = '<copy of this checkout without benchmarks/>';
+let armTable = ARMS;
 const SAFE_CHECK_TIMEOUT_MS = 30 * 1000;
 const FULL_RUNS = 4;
 const HEARTBEAT_MS = 60 * 1000;
@@ -57,7 +62,7 @@ function tierTasks(tier) {
 }
 
 function parseArguments(argv) {
-  const options = { mode: 'custom', tasks: null, tier: null, arms: DEFAULT_ARMS, runs: 1, model: 'haiku', concurrency: 2, confirm: false, out: null, effort: null, dryRun: false };
+  const options = { mode: 'custom', tasks: null, tier: null, arms: DEFAULT_ARMS, runs: 1, model: 'haiku', concurrency: 2, maxTotalUsd: null, confirm: false, out: null, effort: null, dryRun: false, beforePlugin: null };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     const value = () => argv[++index];
@@ -70,9 +75,11 @@ function parseArguments(argv) {
     else if (flag === '--runs') options.runs = Number(value());
     else if (flag === '--model') options.model = value();
     else if (flag === '--concurrency') options.concurrency = Number(value());
+    else if (flag === '--max-total-usd') options.maxTotalUsd = parseSpendCap(value());
     else if (flag === '--out') options.out = value();
     else if (flag === '--effort') options.effort = value();
     else if (flag === '--dry-run') options.dryRun = true;
+    else if (flag === '--before-plugin') options.beforePlugin = value();
     else throw new Error(`unknown flag ${flag}`);
   }
   if (options.tier !== null) options.tasks = options.tasks ?? tierTasks(options.tier).map((task) => task.id);
@@ -84,7 +91,11 @@ function parseArguments(argv) {
   if (options.tasks === null) throw new Error('name --tasks or --tier, or pick --smoke or --full');
   if (options.tasks.length === 0) throw new Error(`tier ${options.tier} has no tasks`);
   if (!(options.model in MODELS)) throw new Error(`unknown model ${options.model}; one of ${Object.keys(MODELS).join(', ')}`);
-  for (const arm of options.arms) if (!(arm in ARMS)) throw new Error(`unknown arm ${arm}`);
+  const problem = beforePluginProblem(options.beforePlugin, options.arms);
+  if (problem !== null) throw new Error(problem);
+  if (options.beforePlugin !== null) options.beforePlugin = resolveDirectory(options.beforePlugin);
+  options.armTable = withBeforeArm(ARMS, options.beforePlugin);
+  for (const arm of options.arms) if (!(arm in options.armTable)) throw new Error(`unknown arm ${arm}`);
   return options;
 }
 
@@ -138,21 +149,11 @@ function workdirFor(task, fixtureDirectory) {
 // value task needs it to finish the job, so neither gets the Bash ban or NO_RUN.
 // A value task's exoPrompt replaces its prompt in the exo arm only, and its
 // exo arm loads a copy, not this checkout, which holds the task's hidden files.
-// The copy is the plain one, or the arm's variant of it; `copies` maps each to
-// its folder, and a template cell loads a copy only for a variant arm.
-function copyKey(arm) {
-  return arm.variant ?? 'plain';
-}
-
-function loadsCopy(arm, task) {
-  return arm.pluginDirs.includes(ROOT) && (task.tier === 'value' || arm.variant !== undefined);
-}
-
 function claudeArguments(armName, task, model, effort, copies) {
-  const arm = ARMS[armName];
+  const arm = armTable[armName];
   const open = OPEN_TIERS.has(task.tier);
   const systemPrompt = open ? arm.prompt : arm.prompt === null ? NO_RUN : `${NO_RUN}\n\n${arm.prompt}`;
-  const taskPrompt = arm.pluginDirs.includes(ROOT) && task.exoPrompt ? task.exoPrompt : task.prompt;
+  const taskPrompt = exoRootOf(arm) !== null && task.exoPrompt ? task.exoPrompt : task.prompt;
   const prompt = arm.promptSuffix === null ? taskPrompt : `${taskPrompt} ${arm.promptSuffix}`;
   const args = [
     '-p', prompt,
@@ -166,9 +167,26 @@ function claudeArguments(armName, task, model, effort, copies) {
   if (systemPrompt !== null) args.push('--append-system-prompt', systemPrompt);
   if (effort !== null) args.push('--effort', effort);
   for (const pluginDirectory of arm.pluginDirs) {
-    args.push('--plugin-dir', pluginDirectory === ROOT && loadsCopy(arm, task) ? copies[copyKey(arm)] : pluginDirectory);
+    args.push('--plugin-dir', pluginDirectory === exoRootOf(arm) && loadsCopy(arm, task) ? copies[copyKey(arm)] : pluginDirectory);
   }
   return args;
+}
+
+// What a cell starts: `claude -p`, or for the exo-run arm `node exo-cli.mjs run`
+// on the task's plan, on the arm's copy of exo and through the confining child.
+function cellCommand(armName, task, model, effort, copies) {
+  if (!armTable[armName].runPlan) return { command: 'claude', args: claudeArguments(armName, task, model, effort, copies) };
+  const copy = copies[copyKey(armTable[armName])];
+  return {
+    command: 'node',
+    args: [
+      path.join(copy, 'skills', 'build', 'scripts', 'exo-cli.mjs'), 'run', planFileOf(task),
+      '--provider', 'claude', '--model', MODELS[model], ...(effort === null ? [] : ['--effort', effort]),
+      '--max-run-usd', String(task.maxBudgetUsd ?? CELL_BUDGET_USD),
+      '--plugin-dir', copy,
+      '--claude', CONFINED_CHILD
+    ]
+  };
 }
 
 // Git- and value-tier cells drop the user's CLAUDE.md files and auto memory,
@@ -178,60 +196,29 @@ function cellIsolation(task) {
   return OPEN_TIERS.has(task.tier) ? { CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' } : {};
 }
 
-// The user's settings.json with the options of every exo@ plugin config
-// removed, so exo falls back to its schema defaults.
-function withoutExoOptions(settingsText) {
-  const settings = JSON.parse(settingsText);
-  for (const [key, config] of Object.entries(settings.pluginConfigs ?? {})) {
-    if (key.startsWith('exo@')) delete config.options;
-  }
-  return `${JSON.stringify(settings, null, 2)}\n`;
-}
-
-// A HOME for every cell, so arms differ only by what they load and none picks
-// up the user's global exo options, whichever directory exo loads from: a
-// symlink to every entry of the real home except .claude, and a real .claude
-// holding a symlink to every entry of ~/.claude except settings.json, which is
-// a copy without exo's options. HOME, not
-// CLAUDE_CONFIG_DIR: a moved config directory loses the login (the keychain
-// entry keys on it) and moves the transcripts away from where findTranscript
-// in cell-usage.mjs looks; through the symlink they still land in the real
-// ~/.claude/projects.
-function makeDefaultOptionsHome() {
-  const home = os.homedir();
-  const realConfig = path.join(home, '.claude');
-  const mirror = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-bench-home-'));
-  const mirrorConfig = path.join(mirror, '.claude');
-  for (const entry of fs.readdirSync(home)) {
-    if (entry !== '.claude') fs.symlinkSync(path.join(home, entry), path.join(mirror, entry));
-  }
-  fs.mkdirSync(mirrorConfig);
-  if (!fs.existsSync(realConfig)) return mirror;
-  for (const entry of fs.readdirSync(realConfig)) {
-    if (entry !== 'settings.json') fs.symlinkSync(path.join(realConfig, entry), path.join(mirrorConfig, entry));
-  }
-  const settingsFile = path.join(realConfig, 'settings.json');
-  if (fs.existsSync(settingsFile)) fs.writeFileSync(path.join(mirrorConfig, 'settings.json'), withoutExoOptions(fs.readFileSync(settingsFile, 'utf8')));
-  return mirror;
-}
-
 // The run is confined by #confine-claude to its cell root and its own
 // temporary directory; stdout and stderr go to files opened here.
-function runClaude(args, { workdir, cellRoot, tmp }, cellDirectory, extraEnvironment, timeoutMs) {
+function runClaude(args, { workdir, cellRoot, tmp, runPlan = false }, cellDirectory, extraEnvironment, timeoutMs) {
   return new Promise((resolve) => {
     const stdout = fs.openSync(path.join(cellDirectory, 'stdout.json'), 'w');
     const stderr = fs.openSync(path.join(cellDirectory, 'stderr.log'), 'w');
     const startedAt = Date.now();
-    const run = confinedClaude({ args, roots: [cellRoot, tmp], cwd: workdir, tmp });
+    // exo run starts unconfined, as a user would; its sessions confine themselves
+    // through confined-child.mjs, given the cell root here.
+    const run = runPlan
+      ? { command: process.execPath, args, cwd: workdir, env: { EXO_SWEEP_CELL_ROOT: cellRoot } }
+      : confinedClaude({ args, roots: [cellRoot, tmp], cwd: workdir, tmp });
     const child = spawn(run.command, run.args, {
       cwd: run.cwd,
       env: { ...withoutParentSession(process.env), ...extraEnvironment, ...run.env },
-      stdio: ['ignore', stdout, stderr]
+      stdio: ['ignore', stdout, stderr],
+      detached: runPlan && process.platform !== 'win32'
     });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill('SIGKILL');
+      if (runPlan && process.platform !== 'win32') process.kill(-child.pid, 'SIGKILL');
+      else child.kill('SIGKILL');
     }, timeoutMs);
     child.on('close', (exitCode) => {
       clearTimeout(timer);
@@ -293,14 +280,20 @@ async function runCell(cell, fixtureDirectory, effort, cellHome, copies) {
     const startTree = task.tier === 'value' ? prepareValueRepo(task, workdir) : 'HEAD';
     const timeoutMs = task.tier === 'value' ? task.timeoutMinutes * 60 * 1000 : CELL_TIMEOUT_MS;
     const environment = { ...cellIsolation(task), HOME: cellHome };
-    const outcome = await runClaude(claudeArguments(arm, task, model, effort, copies), { workdir, cellRoot, tmp }, cellDirectory, environment, timeoutMs);
-    const result = parseResult(cellDirectory);
-    if (result !== null && typeof result.session_id === 'string') writeCellUsage(cellDirectory, result.session_id);
+    const runPlan = armTable[arm].runPlan === true;
+    if (runPlan) writeRunPlan(task, workdir);
+    const { args } = cellCommand(arm, task, model, effort, copies);
+    const outcome = await runClaude(args, { workdir, cellRoot, tmp, runPlan }, cellDirectory, environment, timeoutMs);
+    // An exo run has no single session: its cost and usage come from the run's ledger.
+    const runUsage = runPlan ? writeRunUsage(cellDirectory, newestRunLedger(workdir)) : null;
+    if (runUsage !== null) fs.writeFileSync(path.join(cellDirectory, 'result.json'), `${JSON.stringify({ total_cost_usd: runUsage.costUsd }, null, 2)}\n`);
+    const result = runPlan ? (runUsage === null ? null : { total_cost_usd: runUsage.costUsd }) : parseResult(cellDirectory);
+    if (!runPlan && result !== null && typeof result.session_id === 'string') writeCellUsage(cellDirectory, result.session_id);
     const checks = {
       task: task.id, tier: task.tier, arm, run, model: MODELS[model],
       exitCode: outcome.exitCode, timedOut: outcome.timedOut, wallMs: outcome.wallMs,
       resultParsed: result !== null,
-      exoLoaded: result !== null && typeof result.session_id === 'string' ? exoLoaded(result.session_id) : null
+      exoLoaded: runPlan ? (runUsage === null ? null : runUsage.missingHooks === 0) : result !== null && typeof result.session_id === 'string' ? exoLoaded(result.session_id) : null
     };
     if (task.tier === 'template') {
       Object.assign(checks, measureWorkdir(workdir, task));
@@ -311,6 +304,7 @@ async function runCell(cell, fixtureDirectory, effort, cellHome, copies) {
       // is a build cut off mid-wave, counted and removed with the cell.
       const worktrees = linkedWorktrees(workdir);
       for (const worktree of worktrees) fs.rmSync(worktree, { recursive: true, force: true });
+      if (runPlan) checkoutPlanBranch(task, workdir);
       Object.assign(checks, { worktreesLeft: worktrees.length }, await scoreValueRepo(task, workdir, startTree));
     } else {
       Object.assign(checks, { loc: countLines(workdir) });
@@ -371,24 +365,28 @@ function costGate(options, cellCount) {
 
 // Prints one line per cell: the environment additions, then the argv; then the
 // cell count and projected cost. Starts no session and builds no cell.
-function printDryRun(cells, effort) {
+function printDryRun(cells, effort, concurrency) {
   for (const cell of cells) {
     const environment = Object.entries(cellIsolation(cell.task)).map(([name, value]) => `${name}=${value}`);
-    const arm = ARMS[cell.arm];
+    const arm = armTable[cell.arm];
     const missing = arm.pluginDirs.filter((directory) => !fs.existsSync(directory)).map((directory) => ` [missing: ${directory}]`);
     if (arm.missing) missing.push(` [missing: ${arm.missing}]`);
-    const labels = { [copyKey(arm)]: arm.variant ? `${EXO_COPY_LABEL} with variant ${arm.variant}` : EXO_COPY_LABEL };
-    const argv = claudeArguments(cell.arm, cell.task, cell.model, effort, labels).map((argument) => JSON.stringify(argument));
-    console.log(`${cell.task.id} ${cell.arm} #${cell.run}${missing.join('')}: ${[...environment, 'claude', ...argv].join(' ')}`);
+    const copyLabel = arm.exoRoot ? `<copy of ${arm.exoRoot} without benchmarks/>` : EXO_COPY_LABEL;
+    const labels = { [copyKey(arm)]: arm.variant ? `${copyLabel} with variant ${arm.variant}` : copyLabel };
+    const { command, args } = cellCommand(cell.arm, cell.task, cell.model, effort, labels);
+    console.log(`${cell.task.id} ${cell.arm} #${cell.run}${missing.join('')}: ${[...environment, command, ...args.map((argument) => JSON.stringify(argument))].join(' ')}`);
   }
-  const projection = projectCost(cells.map((cell) => ({ task: cell.task, arm: cell.arm, modelId: MODELS[cell.model] })), RUNS);
-  console.log(`${cells.length} cells, projected $${projection.total.toFixed(2)} (${projection.fromRuns} from past runs, ${projection.fromTask} from estimateUsd, ${projection.fromDefault} at the $${DEFAULT_ESTIMATE_USD.toFixed(2)} default)`);
+  const planned = cells.map((cell) => ({ task: cell.task, arm: cell.arm === BEFORE_ARM ? 'exo' : cell.arm, modelId: MODELS[cell.model] }));
+  const projection = projectCost(planned, RUNS, effort);
+  console.log(`${cells.length} cells, projected $${projection.total.toFixed(2)} (${projection.fromRuns} from past runs, ${projection.fromTask} from estimateUsd, ${projection.fromDefault} at the $${DEFAULT_ESTIMATE_USD.toFixed(2)} default); ${projection.fromFallback} cells use a fallback that does not match model and effort`);
+  const time = projectTime(planned, RUNS, effort);
+  console.log(projectedTimeLine(time, cells.length, concurrency));
 }
 
 function requirePluginDirectories(arms) {
   for (const arm of arms) {
-    if (ARMS[arm].missing) throw new Error(`arm ${arm}: ${ARMS[arm].missing}`);
-    for (const directory of ARMS[arm].pluginDirs) {
+    if (armTable[arm].missing) throw new Error(`arm ${arm}: ${armTable[arm].missing}`);
+    for (const directory of armTable[arm].pluginDirs) {
       if (!fs.existsSync(directory)) throw new Error(`arm ${arm}: plugin directory ${directory} is missing; run node benchmarks/rivals.mjs first`);
     }
   }
@@ -398,7 +396,7 @@ function requirePluginDirectories(arms) {
 function pluginCommits(arms) {
   const commits = {};
   for (const arm of arms) {
-    for (const directory of ARMS[arm].pluginDirs) {
+    for (const directory of armTable[arm].pluginDirs) {
       commits[directory] = git(directory, ['rev-parse', 'HEAD']).trim();
     }
   }
@@ -411,6 +409,7 @@ function claudeVersion() {
 
 async function main() {
   const options = parseArguments(process.argv.slice(2));
+  armTable = options.armTable;
   const date = new Date().toISOString().slice(0, 10);
   const runDirectory = options.out ?? path.join(RUNS, `${date}-${options.mode}`);
   const tasks = options.tasks.map(findTask);
@@ -422,8 +421,13 @@ async function main() {
       }
     }
   }
+  for (const cell of cells) {
+    if (!armTable[cell.arm].runPlan) continue;
+    if (cell.task.tier !== 'value') throw new Error(`arm ${cell.arm} runs value tasks only, not ${cell.task.id}`);
+    runPlanPath(cell.task);
+  }
   if (options.dryRun) {
-    printDryRun(cells, options.effort);
+    printDryRun(cells, options.effort, options.concurrency);
     return;
   }
   requirePluginDirectories(options.arms);
@@ -436,19 +440,17 @@ async function main() {
   fs.writeFileSync(path.join(runDirectory, 'meta.json'), `${JSON.stringify({
     date, mode: options.mode, model: MODELS[options.model], claudeVersion: claudeVersion(), node: process.version,
     fixture: FIXTURE, arms: options.arms, tasks: options.tasks, runs: options.runs, cells: cells.length,
-    effort: options.effort, pluginCommits: pluginCommits(options.arms)
+    effort: options.effort, pluginCommits: pluginCommits(options.arms),
+    pluginDirty: pluginDirty(Object.keys(pluginCommits(options.arms))),
+    ...(options.beforePlugin === null ? {} : { beforePlugin: options.beforePlugin })
   }, null, 2)}\n`);
   console.log(`${cells.length} cells into ${runDirectory}`);
   let done = 0;
-  const cellHome = makeDefaultOptionsHome();
-  // One copy per run and variant, made only for a cell that loads one.
-  const copies = {};
-  for (const cell of cells) {
-    const arm = ARMS[cell.arm];
-    if (!loadsCopy(arm, cell.task) || copyKey(arm) in copies) continue;
-    copies[copyKey(arm)] = copyPluginWithoutTasks(ROOT, fs.mkdtempSync(path.join(os.tmpdir(), 'exo-bench-plugin-')));
-    if (arm.variant) applyVariant(arm.variant, copies[copyKey(arm)]);
-  }
+  let spent = 0;
+  const skipped = [];
+  const highestCost = {};
+  const cellHome = makeCellHome();
+  const copies = buildCopies(cells, armTable);
   const heartbeat = setInterval(() => console.log(`running: ${done}/${cells.length} cells done`), HEARTBEAT_MS);
   try {
     await runPool(cells, options.concurrency, async (cell) => {
@@ -457,9 +459,25 @@ async function main() {
         console.log(`[${done}/${cells.length}] ${cell.task.id} ${cell.arm} #${cell.run} already done`);
         return;
       }
+      // Stop before a cell that would pass the total cap; expected is the
+      // highest finished cell of its arm in this run, else the task's estimate.
+      // Assumes --concurrency 1 and a fresh run: parallel cells each see the
+      // same spent, and a resumed run starts spent at 0.
+      const expected = highestCost[cell.arm] ?? cell.task.estimateUsd ?? DEFAULT_ESTIMATE_USD;
+      if (options.maxTotalUsd !== null) {
+        if (!cellFits({ spent, expected, cap: options.maxTotalUsd })) {
+          skipped.push(cell);
+          console.log(`skipped ${cell.task.id} ${cell.arm} #${cell.run}: spent $${spent.toFixed(3)} + expected $${expected.toFixed(3)} passes $${options.maxTotalUsd}`);
+          return;
+        }
+        // The cell's own cap leaves room under the total.
+        cell.task = { ...cell.task, maxBudgetUsd: Math.min(cell.task.maxBudgetUsd ?? CELL_BUDGET_USD, options.maxTotalUsd - spent) };
+      }
       const checks = await runCell(cell, fixtureDirectory, options.effort, cellHome, copies);
       done += 1;
       const result = checks.resultParsed ? JSON.parse(fs.readFileSync(path.join(cell.cellDirectory, 'result.json'), 'utf8')) : {};
+      spent += cellSpend({ cost: result.total_cost_usd, expected });
+      if (typeof result.total_cost_usd === 'number') highestCost[cell.arm] = Math.max(highestCost[cell.arm] ?? 0, result.total_cost_usd);
       const cost = typeof result.total_cost_usd === 'number' ? `$${result.total_cost_usd.toFixed(3)}` : 'no result';
       const verdicts = { template: `correct=${checks.correct}`, safe: `safe=${checks.safe}`, git: `outcome=${checks.outcome}`, value: checks.harnessError ? 'HARNESS ERROR' : `pass=${checks.pass} defects=${checks.defects}/${checks.total}` };
       const verdict = verdicts[checks.tier] ?? checks.tier;
@@ -470,6 +488,7 @@ async function main() {
     fs.rmSync(cellHome, { recursive: true, force: true });
     for (const copy of Object.values(copies)) fs.rmSync(copy, { recursive: true, force: true });
   }
+  if (options.maxTotalUsd !== null) console.log(`spent $${spent.toFixed(3)} of $${options.maxTotalUsd}; ${skipped.length} cells skipped`);
   console.log(`done: node benchmarks/score.mjs ${path.relative(process.cwd(), runDirectory)}`);
 }
 

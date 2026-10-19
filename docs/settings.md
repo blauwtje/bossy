@@ -1,4 +1,4 @@
-# Settings and guards
+# Settings
 
 ## Settings
 
@@ -11,16 +11,14 @@ Run `/exo:configure` to see every setting with its value and layer, or to change
 
 | Key | Values (default first) | Sets |
 |---|---|---|
-| `compression` | `low`, `off` | How compact chat replies are. `low` drops preamble, recap and filler. Every report opens with at most three plain lines and keeps the details in a file. `off` is full prose. A stored `high` still reads as `low`, and a stored `replies` value still reads: `tight` and `terse` as `low`, `standard` as `off`. |
+| `compression` | `short`, `shorter`, `off` | How compact chat replies are. `short` (the default) gives short replies in small, easy words: no preamble, recap or filler, short questions, and every report opens with at most three plain lines with the details in a file. `shorter` gives just the answer and key facts, in easy words. `off` gives normal full replies. A stored `low` still reads as `short` and `high` as `shorter`. A stored `replies` value still reads: `tight` as `short`, `terse` as `shorter`, `standard` as `off`. |
 | `specs` | `docs`, `issues`, `both` | Where `spec` stores a brief: `docs/specs/`, a GitHub issue, or both. |
-| `ship` | `ask`, `pr-merge`, `open-pr`, `push`, `local` | The finish route `ship` takes without asking. |
+| `ship` | `ask`, `pr-merge`, `open-pr`, `push`, `local` | The finish route `ship` takes without asking. A plan's `Land:` line comes from it: `local` lands `local`, `push` lands `push-main`, `open-pr` and `pr-merge` land `pr`; `ask` makes the spec grill ask, recommending `local`. `pr-merge` opens the pull request in the run and merges it outside the run. |
 | `workspace` | `ask`, `branch`, `worktree`, `current` | Where a code-changing run commits. |
-| `guards` | `on`, `off` | Whether the guards refuse anything. There is no switch per guard. |
-| `budget` | `medium`, `high`, `low` | Which model each helper runs on. |
+| `env` | `ask`, `copy`, `never` | Whether a run copies the local env files of the main checkout into its worktree. `ask` puts the question, `copy` copies them, `never` copies none. |
+| `budget` | `off`, `fast`, `balanced`, `quality` | Which model and effort each helper runs on, from one per-kind table. `off` sets none, so every helper inherits your session. `balanced` is the default. A `general-purpose` or `claude` helper with no model or effort set also gets one. A stored `low`, `medium` or `high` still reads as `fast`, `balanced` or `quality`, and `lean`, `normal` or `full` read the same way. |
 
 Every reply level keeps code, commands, paths, error text, numbers and every not, no, only and except whole. Only chat prose is shortened.
-
-The opt-in `exo:scannable` output style sets the layout instead: the answer first, at most three labelled blocks, one closing next action. Pick it in `/output-style`.
 
 ## Always on
 
@@ -29,14 +27,7 @@ A session hook loads these rules at startup, resume, clear and compaction. They 
 - Searches, builds and reviews run in a helper, a separate Claude context with its own model, so its file dumps never reach your session.
 - Before every edit that adds code, Claude checks whether the code is needed and whether something already does it. The rules are in [lean.md](../skills/route-skills/references/lean.md).
 
-## Bash guards
+## Context limit
 
-A hook stops three kinds of command and says what to do instead.
-
-| Guard | Acts on |
-|---|---|
-| Destructive | A command that deletes a container, volume, database or credential. |
-| Git | A force push, `reset --hard`, `clean -f`, a stash drop, a force-delete of an unlanded branch, a whole-tree checkout or restore. |
-| Secrets | A shell read of a path your `Read(...)` deny entries protect. |
-
+A hook reads the context size of each session on every tool call. Past the soft limit it asks the agent to finish its step and hand off. Past the hard limit it refuses the tool of a subagent or detached run session. Your own session is never refused: it gets one note at the soft limit and one at the hard limit, asking it to run `exo:save-session` and continue in a fresh session.
 How Codex differs is in [codex.md](codex.md).

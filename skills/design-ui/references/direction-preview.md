@@ -21,7 +21,9 @@ This file owns the live comps that ask for a direction on request; the `sketch-t
 - `pick.mjs --check` renders each comp full page at 390 and 1440 wide through the capture and check-ui scripts, and writes the PNGs and a `check-ui.json` under each variant's `checked/`.
 - The comp builder reads every capture at both widths and its `check-ui.json` with the Read tool; a capture nobody viewed checks nothing. The lead reads `comp-<n>.md` only.
 - Fix each fault they show: horizontal overflow, a section cut off or missing, overlapping text, unreadable contrast, an empty band, a broken image or font.
-- Repair once, re-check and read the new captures, then report every fault left in `comp-<n>.md`; no second repair.
+- Repair once in one pass, re-check and read the new captures; no second repair. `pick.mjs --check` exits 2 or 3 → report its message as blocked.
+- Write only inside the folder the `CHECK` command names; the direction entry, the app's own files and every other direction's folder belong to the session.
+- Write `$RUN/comp-<n>.md`, at most 8 lines: paths written, both capture paths, each fault left after the re-check as `open` (fixed ones as `fixed`), one sentence on what sets this direction apart as built.
 - The picker refuses to start, exit 2, while a variant lacks a capture at 390 or 1440 newer than its own files, so any edit after a check needs another check.
 - Only then write the labels file and start `pick.mjs` under the Bash tool's `run_in_background`.
 - When `pick.mjs --check` exits 3, no capture engine exists: start the picker with `--unchecked` and tell the user in one line that the comps were not checked.
@@ -82,7 +84,7 @@ Both take `--url <template> --source <template>` for stack comps.
 - `--check` exits 2 naming a missing `index.html` or a dev server that does not answer, and prints one JSON line per variant: its captures, whether they are full page, its finding count, and its `check-ui.json` path.
 - The picker waits until every seat's file exists or its URL answers, and each has a fresh capture at both widths, then prints the URL on stderr and opens the tab.
 - The arrow keys or a seat's letter switch tabs, and the one Choose button answers for the open tab.
-- `--recommend <n>` seats that variant first and badges it, and `--recommend-note` puts the reason above the tabs in one short everyday sentence.
+- `--recommend <n>` badges that variant in its dealt seat and seats none first, and `--recommend-note` puts the reason above the tabs in one short everyday sentence.
 - Always name this skill's own pick: a row of three with no opinion hands the work back.
 - `--frame <width>x<height>` caps that width and centres the comp, ignoring the height, so `--frame 390x844` shows a phone-first surface at phone width.
 - `--intrinsic` belongs to a size comparison alone, where each comp's own `meta.json` width sets its frame, because the width is the thing being compared.
@@ -110,6 +112,6 @@ A contract may carry a chooser-only `signature`, so the tab shows its material r
 
 ## Judgment
 
-- A human selection of a rendered variant outranks the recommendation this skill seated first.
+- A human selection of a rendered variant outranks the recommendation this skill badged.
 - The chooser's own language outranks the script's English last resort, and plain words outrank exact ones.
 - A comp the check shows clean at both widths outranks a more ambitious comp it shows broken: repair once, re-check, report what is left.

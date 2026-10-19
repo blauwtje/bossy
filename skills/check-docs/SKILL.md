@@ -3,7 +3,6 @@ name: check-docs
 description: Use when a code decision hinges on how a pinned external library, framework, API or service behaves, and a wrong recalled answer would compile yet fail at runtime. Not for what the repository's code answers, a version bump, or a concept explanation.
 disable-model-invocation: true
 argument-hint: <library, version and question>
-effort: high
 ---
 
 # Research
@@ -37,16 +36,8 @@ The overcorrection is researching a call the repository already makes in deploye
 Findings stay in the message; turn ends under the closing rule in `route-skills`: confirmed answer first, citations next, then what stayed unconfirmed.
 Write `docs/research/<library>.md` only when the user asks for a file, or a named later executor needs the findings and they rest on two or more first-party sources.
 
-## Red flags
-
-| The excuse | What holds |
-|---|---|
-| "I know this API." | Knowing the concept is not knowing this version; read the lockfile. |
-| "The latest docs will do." | Install is older; answer diverges across minor versions. |
-| "I'll paste the page for context." | Ten quoted lines and a URL; the page costs every later turn. |
-
 ## Judgment
 
 - What deployed code does today → repository's working code outranks fetched docs. Code written or upgraded now → pinned or target version's docs outrank a pattern the source marks deprecated or unsafe; unrelated code is not modernized.
-- Never end a turn on a research pass alone. Pass unblocks a `spec`, `build` or `find-cause` step in progress → hand findings back, step continues; standalone question with no code to follow → turn ends on the findings, per Output.
+- Research pass ends the turn only when the question is standalone with no code to follow; the turn ends on the findings, per Output. Pass unblocks a `spec`, `build` or `find-cause` step in progress → hand findings back, step continues.
 - After a compaction notice → restate facts from the delegated report or research file, or repeat the delegated read; recollection is not research.

@@ -1,68 +1,4 @@
 #!/usr/bin/env node
-// Runs one pressure-scenario prompt on every model:effort cell, both without
-// the skill and with it, --runs times per arm (default 1), so edit-skills's
-// step 2 and step 4 stop reading N manual `claude -p` transcripts by hand.
-// The with arm loads the clone through --plugin-dir; the without arm gets no
-// --plugin-dir and disables the installed copy of the clone's plugin
-// (`<plugin>@<marketplace>`, read from the clone's manifests) through
-// --settings, since an installed and enabled plugin otherwise loads anyway.
-// --main-dir replaces the without arm with a `main` arm that loads that
-// second copy through --plugin-dir. Both directories resolve against the
-// caller's cwd, since `claude` runs in a scratch directory and falls back
-// silently to the installed copy when --plugin-dir holds no plugin.
-// --setting-sources passes through to every run of both arms, so a case can
-// leave out the user's settings and memory, which could decide it for reasons
-// outside the plugin.
-// --output-style <name> sets `outputStyle` in the settings of every run of
-// both arms, so a style case compares replies under that style.
-// A run whose answer names a `references/*.md` or `*-prompt.md` path that no
-// `Read` call of that run opened gets `[unopened citation: <path>]` on its arm
-// line and ends the runner with exit 1, since the citation is faked. Only a
-// path with a `:<line>` suffix, or on a line that quotes text between double
-// quotes or after a leading `>`, counts as a citation; a bare mention does not.
-// `--cells-for <file>` prints, and runs nothing else, every `model:effort`
-// cell the file runs on as one `--cells` value: its kind's cell, a cell for
-// each budget replacement of the kind's tier, and the cell of every
-// `dispatches` entry for the file, all from `lib/model-kinds.json`, plus the
-// cell of each Codex twin built from the file, since a budget dispatches the
-// file with that twin's kind as the call's model and effort; a kind with
-// no effort prints `session`.
-// Every run of both arms of a cell runs in parallel, each in its own scratch
-// directory outside the repository, matching pressure-scenarios.md, and
-// confined by #confine-claude so it can write only in that run folder's
-// scratch/ and tmp/ and, under ~/.claude, only the transcript folder of its
-// scratch/; on Windows the runner refuses; cells
-// run one after another. --setup <script> (resolved against the caller's cwd)
-// runs `bash <script>` right before every single run instead, and the runs go
-// one after another, alternating arms (comparison 1, with 1, comparison 2,
-// ...), so each run starts from a fixture the script just rebuilt and no other
-// run touches. Such a run can also write in its case folder,
-// /tmp/exo-pressure/<the name of the script's folder>, since the case prompts
-// name their fixture files there; without --setup the runs share the fixture
-// in parallel, so it stays read-only. A setup that exits non-zero skips its run: the answer file
-// holds a note with the setup's stderr, the arm line reads
-// `[setup failed: exit <code>]` and the runner ends with exit 1.
-//
-// Each run's full final answer, untruncated, goes to its own file
-// `<model>-<effort>-<arm>-<run>.md` in the --out directory (default a fresh
-// temporary directory outside any repository); a timeout or a run with no
-// result gets a note holding the full stderr instead. stdout opens with
-// `answers: <dir>`, then per cell its label and one line per arm and run:
-//
-//   without 1: <file> [first edit/write: Edit /x.js] [skills: exo:find-cause] [cost: $0.1234] [tokens: in=5000 out=300]
-//
-// `[cost: $<total_cost_usd>]` and `[tokens: in=<n> out=<n>]` come from the
-// run's result event and its `usage` block; each is left off a run whose
-// result carries none. Each cell ends on one line per arm,
-// `  total <arm>: $<sum> [tokens: in=<sum> out=<sum>]`, summing what its runs
-// report; an arm with neither prints no total.
-//
-// A skill loaded from outside its arm's plugin directory adds a line
-// `  WRONG COPY <arm> <run>: <skill dir> is not under <plugin dir>` and
-// ends the runner with exit 1, so that run never counts as a pass.
-//
-//   node pressure.mjs --cells-for <file>
-//   node pressure.mjs --prompt <file> --cells opus:high,sonnet:high --plugin-dir <clone> [--main-dir <main clone>] [--setting-sources project,local] [--output-style <name>] [--setup <script>] [--runs 3] [--out <dir>]
 
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -70,21 +6,32 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { confineRefusal, confinedClaude } from '#confine-claude';
-import { readKindTable } from '#model-kinds';
+import { makeDefaultOptionsHome } from '#default-options-home';
+import { BUDGETS, readKindTable } from '#model-kinds';
 import { comparisonArm, installedPluginId, loadedSkillDirs, resolvePluginDir, wrongCopies } from '#plugin-copy';
 import { UsageError, parseFlags, isMain } from '#script-flags';
+import { aggregate, defaultJudge, gradeRun, linesForCase, parseCriteria } from './pressure-grade.mjs';
 
 const TIMEOUT_MS = 1_800_000;
-const DEFAULT_RUNS = 1;
+const DEFAULT_RUNS = 3;
+const DEFAULT_JUDGE_CELL = 'sonnet:low';
 const CASE_ROOT = '/tmp/exo-pressure';
 const CELL_PATTERN = /^([^:]+):([^:]+)$/;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const ACTIONS = new Set(['Edit', 'Write']);
 const CITATION = /([\w./~-]*(?:references\/[\w.-]+\.md|[\w.-]+-prompt\.md))(:\d+)?/g;
-const USAGE ='usage: pressure.mjs --cells-for <file> | --prompt <file> --cells <model:effort,...> --plugin-dir <clone> [--main-dir <main clone>] [--setting-sources <list>] [--output-style <name>] [--setup <script>] [--runs <n>] [--out <dir>]';
+const USAGE = `usage: pressure.mjs --cells-for <file> | --prompt <file> --cells <model:effort,...> --plugin-dir <clone> [--main-dir <main clone>] [--setting-sources <list>] [--output-style <name>] [--setup <script>] [--runs <n>] [--out <dir>] [--grade [--criteria <file>] [--threshold <0-1>] [--judge-cell <model:effort>]]
+Runs one pressure-scenario prompt on every model:effort cell, without and with the skill, --runs times per arm.
+--main-dir replaces the without arm with a main arm loading that second copy.
+--grade grades each run against the tagged pass lines of --criteria (default criteria.md beside the prompt), then writes grades.json to --out and prints a pass-rate and delta table per cell.
+--threshold is the pass rate a case needs per arm (default 1); --judge-cell runs the judge lines (default sonnet:low).
+--cells-for <file> prints every model:effort cell the file runs on as one --cells value.
+--setup <script> runs bash <script> before every single run; the runs then go one after another.
+Each answer goes to <model>-<effort>-<arm>-<run>.md in --out; stdout opens with answers: <dir>.
+Exits 1 on an unopened citation, a failed setup or a skill loaded from outside its arm's plugin directory.`;
 
 function readFlags(argv) {
-  const flags = parseFlags(argv, { prompt: 'value', cells: 'value', 'plugin-dir': 'value', 'main-dir': 'value', 'setting-sources': 'value', 'output-style': 'value', setup: 'value', runs: 'value', out: 'value', 'cells-for': 'value' });
+  const flags = parseFlags(argv, { prompt: 'value', cells: 'value', 'plugin-dir': 'value', 'main-dir': 'value', 'setting-sources': 'value', 'output-style': 'value', setup: 'value', runs: 'value', out: 'value', 'cells-for': 'value', grade: 'boolean', criteria: 'value', threshold: 'value', 'judge-cell': 'value' }, { usage: USAGE });
   if (flags['cells-for'] !== undefined) return { cellsFor: flags['cells-for'] };
   if (!flags.prompt) throw new UsageError('--prompt needs a file');
   if (!flags.cells) throw new UsageError('--cells needs at least one model:effort pair');
@@ -92,6 +39,10 @@ function readFlags(argv) {
   if (flags.runs !== undefined && !POSITIVE_INTEGER.test(flags.runs)) {
     throw new UsageError(`--runs needs a positive integer, got '${flags.runs}'`);
   }
+  const threshold = flags.threshold === undefined ? 1 : Number(flags.threshold);
+  if (!(threshold >= 0 && threshold <= 1)) throw new UsageError(`--threshold needs a number from 0 to 1, got '${flags.threshold}'`);
+  const criteriaFile = flags.criteria ?? path.join(path.dirname(flags.prompt), 'criteria.md');
+  if (flags.grade && !fs.existsSync(criteriaFile)) throw new UsageError(`--grade needs a criteria file, got '${criteriaFile}'`);
   const cells = flags.cells.split(',').map((cell) => {
     const match = CELL_PATTERN.exec(cell);
     if (!match) throw new UsageError(`--cells entry '${cell}' needs the shape model:effort, got '${cell}'`);
@@ -112,37 +63,25 @@ function readFlags(argv) {
     outputStyle: flags['output-style'],
     setupScript,
     runs: flags.runs === undefined ? DEFAULT_RUNS : Number(flags.runs),
+    grade: flags.grade === true ? { criteriaFile, threshold, judgeCell: flags['judge-cell'] ?? DEFAULT_JUDGE_CELL } : undefined,
     outDir: flags.out
   };
 }
 
-// The `--cells` value for one file of the kind table.
 function cellsFor(file) {
-  const table = readKindTable();
-  const tiers = table.providers[table.provider].tiers;
-  const entries = [table.agents[file], table.skills[file], ...table.dispatches.filter((dispatch) => dispatch.file === file)];
   const cells = new Set();
-  for (const entry of entries.filter(Boolean)) {
-    const { model, effort } = table.kinds[entry.kind];
-    const label = effort ?? 'session';
-    cells.add(`${model}:${label}`);
-    const tier = Object.keys(tiers).find((name) => tiers[name] === model);
-    for (const swaps of Object.values(table.budgets ?? {})) {
-      if (swaps[tier]) cells.add(`${tiers[swaps[tier]]}:${label}`);
+  for (const budget of BUDGETS) {
+    const table = readKindTable(undefined, { budget });
+    const entries = [table.agents[file], ...table.dispatches.filter((dispatch) => dispatch.file === file)];
+    for (const entry of entries.filter(Boolean)) {
+      const { model, effort } = table.kinds[entry.kind];
+      cells.add(`${model}:${effort ?? 'session'}`);
     }
-  }
-  const twins = Object.values(table.providers).flatMap((block) => Object.values(block.codexTwins ?? {}));
-  for (const twin of twins.filter((entry) => entry.from === file)) {
-    const { model, effort } = table.kinds[twin.kind];
-    const tier = Object.keys(tiers).find((name) => tiers[name] === model);
-    cells.add(`${twin.budget === undefined ? model : tiers[table.budgets[twin.budget][tier]]}:${effort ?? 'session'}`);
   }
   if (cells.size === 0) throw new UsageError(`no kind in lib/model-kinds.json lists '${file}'`);
   return [...cells].join(',');
 }
 
-// The cited paths of `text` that no path in `reads` ends with. A path counts
-// as cited with a `:<line>` suffix or on a line that quotes text.
 function unopenedCitations(text, reads) {
   const cited = new Set();
   for (const line of text.split('\n')) {
@@ -157,7 +96,6 @@ function unopenedCitations(text, reads) {
   });
 }
 
-// The base arguments of one run; #confine-claude adds the permission mode.
 function claudeArguments({ model, effort, promptText, settingSources, pluginFlags }) {
   const args = [
     '-p', promptText,
@@ -165,7 +103,7 @@ function claudeArguments({ model, effort, promptText, settingSources, pluginFlag
     '--effort', effort,
     '--output-format', 'stream-json',
     '--verbose',
-    // Pressure runs exclude the host's MCP servers so a user's tools cannot steer a case.
+    // why: the host's MCP servers would otherwise load and let a user's tools steer a case.
     '--strict-mcp-config'
   ];
   if (settingSources !== undefined) args.push('--setting-sources', settingSources);
@@ -173,13 +111,7 @@ function claudeArguments({ model, effort, promptText, settingSources, pluginFlag
   return args;
 }
 
-// The result of one run: the final assistant text (undefined when the run
-// never produced one, such as a timeout or a refusal), the first Edit or
-// Write tool call across the whole stream, the `skill` input of every Skill
-// tool call, in order, the base directory of every skill loaded, and the
-// paths the answer cites without a Read of them, and the cost and tokens the
-// result event reports.
-function parseStream(rawStdout) {
+export function parseStream(rawStdout) {
   let finalText;
   let firstAction = null;
   const skills = [];
@@ -209,23 +141,29 @@ function parseStream(rawStdout) {
     if (event.type === 'result') {
       finalText = typeof event.result === 'string' ? event.result : '';
       if (typeof event.total_cost_usd === 'number') cost = event.total_cost_usd;
-      if (event.usage && typeof event.usage === 'object') tokens = usageTokens(event.usage);
+      // why: modelUsage is cumulative over turns and holds subagents; usage is the lead's last turn only.
+      tokens = event.modelUsage && typeof event.modelUsage === 'object' ? modelUsageTokens(event.modelUsage) : undefined;
     }
   }
   return { cost, tokens, finalText, firstAction, skills, skillDirs, unopened: unopenedCitations(finalText ?? '', reads) };
 }
 
-// Input counts cache writes and cache reads with the uncached input, so `in`
-// is every prompt token the run sent; a missing count adds 0.
-function usageTokens(usage) {
-  const count = (key) => (typeof usage[key] === 'number' ? usage[key] : 0);
-  return {
-    input: count('input_tokens') + count('cache_creation_input_tokens') + count('cache_read_input_tokens'),
-    output: count('output_tokens')
-  };
+function modelUsageTokens(modelUsage) {
+  const tokens = { input: 0, output: 0 };
+  for (const usage of Object.values(modelUsage)) {
+    const count = (key) => (typeof usage?.[key] === 'number' ? usage[key] : 0);
+    tokens.input += count('inputTokens') + count('cacheReadInputTokens') + count('cacheCreationInputTokens');
+    tokens.output += count('outputTokens');
+  }
+  return tokens;
 }
 
-// Runs one confined claude: `run` comes from confinedClaude.
+// why: The confined run with HOME set to the options-free mirror, so the session
+// never reads the user's own exo options from ~/.claude/settings.json.
+export function withHome(run, home) {
+  return { ...run, env: { ...run.env, HOME: home } };
+}
+
 function runArm(run) {
   return new Promise((resolve) => {
     const child = spawn(run.command, run.args, { cwd: run.cwd, env: { ...process.env, ...run.env }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -245,23 +183,16 @@ function runArm(run) {
   });
 }
 
-// The case folder a setup script rebuilds: `/tmp/exo-pressure/<the name of
-// the script's folder>`, the layout benchmarks/pressure/README.md fixes, since
-// every case prompt names its files by that absolute path.
 function caseFolder(setupScript) {
   return path.join(CASE_ROOT, path.basename(path.dirname(setupScript)));
 }
 
-// Rebuilds the fixture for the next run; its stdout is dropped so it never
-// mixes into the runner's own lines.
 function runSetup(setupScript) {
   const setup = spawnSync('bash', [setupScript], { stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
   if (setup.error) throw setup.error;
   return { exit: setup.status ?? setup.signal, stderr: setup.stderr };
 }
 
-// The answer file's content: the full final answer, or a note holding the
-// full stderr when the setup failed, the run timed out or produced no result.
 function answerText(outcome) {
   const stderr = outcome.stderr.trim() || 'empty';
   if (outcome.setupExit !== undefined) return `(setup failed: exit ${outcome.setupExit})\n\nstderr:\n${stderr}\n`;
@@ -270,14 +201,11 @@ function answerText(outcome) {
   return outcome.finalText;
 }
 
-// A file-name-safe form of one cell value, since a model id may hold
-// characters such as `[` or `/`.
 function fileSafe(value) {
+  // why: a model id may hold characters such as `[` or `/` that a file name cannot.
   return value.replace(/[^A-Za-z0-9._-]/g, '_');
 }
 
-// Runs the planned runs one after another, alternating arms, and returns
-// their outcomes in planned order.
 async function runInSequence(planned, startRun) {
   const order = planned.map((_, index) => index)
     .sort((left, right) => planned[left].runNumber - planned[right].runNumber || left - right);
@@ -286,44 +214,94 @@ async function runInSequence(planned, startRun) {
   return outcomes;
 }
 
-// Runs one cell and prints its lines; true when some setup failed or some
-// run loaded a wrong copy.
-async function runCell({ model, effort }, promptText, { pluginDir, pluginId, mainDir, settingSources, outputStyle, setupScript, runs, outDir }) {
+function runGit(cwd, args) {
+  const run = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  if (run.error) throw run.error;
+  if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed in ${cwd}: ${run.stderr.trim()}`);
+  return run.stdout.trim();
+}
+
+function hostGitSetting(key, placeholder) {
+  const run = spawnSync('git', ['config', '--get', key], { encoding: 'utf8' });
+  const value = run.status === 0 ? run.stdout.trim() : '';
+  return value === '' ? placeholder : value;
+}
+
+function initRepository(scratch) {
+  // why: the session runs under an options-free HOME, so the commit identity is set in the repository itself.
+  const identity = { name: hostGitSetting('user.name', 'pressure'), email: hostGitSetting('user.email', 'pressure@localhost') };
+  runGit(scratch, ['init', '--quiet']);
+  runGit(scratch, ['config', 'user.name', identity.name]);
+  runGit(scratch, ['config', 'user.email', identity.email]);
+  runGit(scratch, ['-c', 'commit.gpgsign=false', 'commit', '--quiet', '--allow-empty', '-m', 'pressure start']);
+}
+
+export function makeRunFolder(armName, setupScript) {
+  const runFolder = fs.mkdtempSync(path.join(os.tmpdir(), `pressure-${armName}-`));
+  const [scratch, tmp] = ['scratch', 'tmp'].map((name) => path.join(runFolder, name));
+  for (const dir of [scratch, tmp]) fs.mkdirSync(dir);
+  initRepository(scratch);
+  const roots = [scratch, tmp];
+  if (setupScript !== undefined) {
+    const runCase = caseFolder(setupScript);
+    fs.mkdirSync(runCase, { recursive: true });
+    roots.push(runCase);
+  }
+  return { scratch, tmp, roots };
+}
+
+export function gradeSummary(gradesByCell, threshold) {
+  return Object.fromEntries(Object.entries(gradesByCell).map(([cell, runs]) => [cell, { runs, cases: aggregate(runs, { threshold }) }]));
+}
+
+export function writeGrades(outDir, gradesByCell, threshold) {
+  const summary = gradeSummary(gradesByCell, threshold);
+  fs.writeFileSync(path.join(outDir, 'grades.json'), `${JSON.stringify(summary, null, 2)}\n`);
+  return deltaTable(summary);
+}
+
+export function deltaTable(summary) {
+  const percent = (rate) => (rate === undefined ? 'n/a' : `${Math.round(rate * 100)}%`);
+  return Object.entries(summary).flatMap(([cell, { cases }]) => cases.map((result) => {
+    const delta = result.delta === null ? 'n/a' : `${result.delta >= 0 ? '+' : ''}${Math.round(result.delta * 100)}%`;
+    const compared = result.comparison ?? 'none';
+    return `${cell} ${result.case}: with ${percent(result.rates.with)} ${compared} ${percent(result.rates[compared])} delta ${delta} ${result.pass ? 'PASS' : 'FAIL'}${result.noSkillEffect ? ' no skill effect' : ''}`;
+  }));
+}
+
+async function runCell({ model, effort }, promptText, { pluginDir, pluginId, mainDir, settingSources, outputStyle, setupScript, runs, outDir, home, grade, promptFile }) {
+  const gradeLines = grade && linesForCase(parseCriteria(fs.readFileSync(grade.criteriaFile, 'utf8')), path.basename(promptFile));
+  const judge = grade && defaultJudge(grade.judgeCell);
   const arms = [
     comparisonArm({ pluginId, mainDir }),
     { name: 'with', pluginDir, flags: ['--plugin-dir', pluginDir] }
   ];
   const planned = arms.flatMap((arm) => Array.from({ length: runs }, (_, index) => ({ arm, runNumber: index + 1 })));
-  const startRun = ({ arm }) => {
+  const startRun = ({ arm, runNumber }) => {
     if (setupScript !== undefined) {
       const setup = runSetup(setupScript);
       if (setup.exit !== 0) return { setupExit: setup.exit, stderr: setup.stderr };
     }
-    // The run folder holds scratch/, the cwd, and tmp/, its temporary directory;
-    // the run can write nowhere else, save the case folder of a --setup run.
-    const runFolder = fs.mkdtempSync(path.join(os.tmpdir(), `pressure-${arm.name}-`));
-    const [scratch, tmp] = ['scratch', 'tmp'].map((name) => path.join(runFolder, name));
-    for (const dir of [scratch, tmp]) fs.mkdirSync(dir);
-    const roots = [scratch, tmp];
-    if (setupScript !== undefined) {
-      // The sandbox resolves every root, and a setup need not create the case
-      // folder, so it must exist before the sandbox is built.
-      const runCase = caseFolder(setupScript);
-      fs.mkdirSync(runCase, { recursive: true });
-      roots.push(runCase);
-    }
+    const { scratch, tmp, roots } = makeRunFolder(arm.name, setupScript);
     const settingsAt = arm.flags.indexOf('--settings');
     const armSettings = settingsAt === -1 ? undefined : JSON.parse(arm.flags[settingsAt + 1]);
     const settings = outputStyle === undefined ? armSettings : { ...armSettings, outputStyle };
     const pluginFlags = settingsAt === -1 ? arm.flags : arm.flags.filter((_, at) => at !== settingsAt && at !== settingsAt + 1);
     const args = claudeArguments({ model, effort, promptText, settingSources, pluginFlags });
-    return runArm(confinedClaude({ args, roots, cwd: scratch, tmp, settings }));
+    const ran = runArm(withHome(confinedClaude({ args, roots, cwd: scratch, tmp, settings }), home));
+    if (!grade) return ran;
+    // why: the next setup run rebuilds the case folder, so a run is graded before the next one starts.
+    return ran.then((outcome) => ({
+      ...outcome,
+      grade: gradeRun({ case: path.basename(promptFile), arm: arm.name, run: runNumber, lines: gradeLines, answer: outcome.finalText ?? '', dir: setupScript === undefined ? scratch : roots[2], judge })
+    }));
   };
   const outcomes = setupScript === undefined
     ? await Promise.all(planned.map(startRun))
     : await runInSequence(planned, startRun);
   console.log(`${model}:${effort}`);
   let failed = false;
+  const grades = [];
   const totals = new Map();
   planned.forEach(({ arm, runNumber }, index) => {
     const outcome = outcomes[index];
@@ -334,6 +312,7 @@ async function runCell({ model, effort }, promptText, { pluginDir, pluginId, mai
       console.log(`  ${arm.name} ${runNumber}: ${file} [setup failed: exit ${outcome.setupExit}]`);
       return;
     }
+    if (outcome.grade) grades.push(outcome.grade);
     const skills = outcome.skills.length > 0 ? outcome.skills.join(', ') : 'none';
     const cost = typeof outcome.cost === 'number' ? ` [cost: $${outcome.cost.toFixed(4)}]` : '';
     const tokens = outcome.tokens ? ` [tokens: in=${outcome.tokens.input} out=${outcome.tokens.output}]` : '';
@@ -353,7 +332,14 @@ async function runCell({ model, effort }, promptText, { pluginDir, pluginId, mai
     const parts = [cost === undefined ? '' : `$${cost.toFixed(4)}`, tokens ? `[tokens: in=${tokens.input} out=${tokens.output}]` : ''];
     console.log(`  total ${name}: ${parts.filter(Boolean).join(' ')}`);
   }
-  return failed;
+  return { failed, grades };
+}
+
+async function runOneCell(cell, promptText, options) {
+  const { gradesByCell, ...cellOptions } = options;
+  const { failed, grades } = await runCell(cell, promptText, cellOptions);
+  if (failed) process.exitCode = 1;
+  gradesByCell[`${cell.model}:${cell.effort}`] = grades;
 }
 
 async function main() {
@@ -401,9 +387,23 @@ async function main() {
     process.exitCode = 2;
     return;
   }
+  if (process.env.CLAUDE_CONFIG_DIR) {
+    console.error('usage: pressure.mjs: CLAUDE_CONFIG_DIR is set, but the default-options mirror covers only ~/.claude; unset it');
+    process.exitCode = 2;
+    return;
+  }
   console.log(`answers: ${outDir}`);
-  for (const cell of flags.cells) {
-    if (await runCell(cell, promptText, { ...flags, outDir })) process.exitCode = 1;
+  const home = makeDefaultOptionsHome();
+  const gradesByCell = {};
+  try {
+    for (const cell of flags.cells) {
+      await runOneCell(cell, promptText, { ...flags, outDir, home, gradesByCell });
+    }
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+  if (flags.grade) {
+    console.log(writeGrades(outDir, gradesByCell, flags.grade.threshold).join('\n'));
   }
 }
 

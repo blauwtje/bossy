@@ -11,64 +11,117 @@
       "tiers": { "strong": "gpt-6.1-sol", "standard": "gpt-6.1-sol", "fast": "gpt-6-luna" },
       "efforts": { "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max" },
       "effortShift": { "strong": 1 },
-      "nullEffort": "medium",
-      "codexTwins": {
-        "exo-critique-ui-high": { "from": "agents/critique-ui.md", "kind": "review-deep-high", "description": "critique-ui, high budget, by name only." },
-        "exo-critique-ui-low": { "from": "agents/critique-ui.md", "kind": "review-deep", "budget": "low", "description": "critique-ui, low budget, by name only." },
-        "exo-review-branch-deep": { "from": "agents/review-branch.md", "kind": "review-deep", "description": "Reviews one risky plan branch. Dispatched by verify only." },
-        "exo-review-branch-deep-high": { "from": "agents/review-branch.md", "kind": "review-deep-high", "description": "review-branch-deep, high budget, by name only." },
-        "exo-review-branch-deep-low": { "from": "agents/review-branch.md", "kind": "review-deep", "budget": "low", "description": "review-branch-deep, low budget, by name only." },
-        "exo-solve-hard-high": { "from": "agents/solve-hard.md", "kind": "hardest-high", "description": "solve-hard, high budget, by name only." },
-        "exo-solve-hard-low": { "from": "agents/solve-hard.md", "kind": "hardest-low", "description": "solve-hard, low budget, by name only." }
-      }
+      "nullEffort": "medium"
     }
   },
-  "budgets": {
-    "low": { "strong": "standard" }
-  },
   "kinds": {
-    "build": { "tier": "standard", "effort": "high" },
-    "build-task": { "tier": "standard", "effort": "medium" },
-    "hardest": { "tier": "strong", "effort": "high" },
-    "review": { "tier": "standard", "effort": "high" },
-    "review-deep": { "tier": "strong", "effort": "high" },
-    "review-deep-high": { "tier": "strong", "effort": "xhigh" },
-    "investigate": { "tier": "standard", "effort": "high" },
-    "coordinate": { "tier": "standard", "effort": "medium" },
-    "research": { "tier": "standard", "effort": "medium" },
-    "lookup": { "tier": "fast", "effort": null },
-    "prose": { "tier": "strong", "effort": "high" },
-    "chore": { "tier": "standard", "effort": "low" },
-    "hardest-high": { "tier": "strong", "effort": "xhigh" },
-    "hardest-low": { "tier": "strong", "effort": "medium" },
-    "handover": { "tier": "inherit", "effort": null }
+    "build-task": {
+      "fast": { "tier": "standard", "effort": "low" },
+      "balanced": { "tier": "standard", "effort": "medium" },
+      "quality": { "tier": "strong", "effort": "medium" }
+    },
+    "doc-task": {
+      "fast": { "tier": "fast", "effort": "low" },
+      "balanced": { "tier": "fast", "effort": "medium" },
+      "quality": { "tier": "standard", "effort": "medium" }
+    },
+    "build": {
+      "fast": { "tier": "standard", "effort": "medium" },
+      "balanced": { "tier": "standard", "effort": "high" },
+      "quality": { "tier": "strong", "effort": "high" }
+    },
+    "hardest": {
+      "fast": { "tier": "strong", "effort": "medium" },
+      "balanced": { "tier": "strong", "effort": "high" },
+      "quality": { "tier": "strong", "effort": "xhigh" }
+    },
+    "review": {
+      "fast": { "tier": "standard", "effort": "medium" },
+      "balanced": { "tier": "strong", "effort": "medium" },
+      "quality": { "tier": "strong", "effort": "high" }
+    },
+    "review-deep": {
+      "fast": { "tier": "strong", "effort": "low" },
+      "balanced": { "tier": "strong", "effort": "high" },
+      "quality": { "tier": "strong", "effort": "xhigh" }
+    },
+    "investigate": {
+      "fast": { "tier": "standard", "effort": "low" },
+      "balanced": { "tier": "standard", "effort": "medium" },
+      "quality": { "tier": "strong", "effort": "medium" }
+    },
+    "coordinate": {
+      "fast": { "tier": "standard", "effort": "low" },
+      "balanced": { "tier": "standard", "effort": "medium" },
+      "quality": { "tier": "standard", "effort": "high" }
+    },
+    "run-unit": {
+      "fast": { "tier": "standard", "effort": "low" },
+      "balanced": { "tier": "standard", "effort": "low" },
+      "quality": { "tier": "standard", "effort": "high" }
+    },
+    "research": {
+      "fast": { "tier": "fast", "effort": "medium" },
+      "balanced": { "tier": "fast", "effort": "high" },
+      "quality": { "tier": "standard", "effort": "high" }
+    },
+    "lookup": {
+      "fast": { "tier": "fast", "effort": "low" },
+      "balanced": { "tier": "fast", "effort": "medium" },
+      "quality": { "tier": "fast", "effort": "high" }
+    },
+    "prose": {
+      "fast": { "tier": "standard", "effort": "medium" },
+      "balanced": { "tier": "standard", "effort": "high" },
+      "quality": { "tier": "strong", "effort": "high" }
+    },
+    "chore": {
+      "fast": { "tier": "fast", "effort": "low" },
+      "balanced": { "tier": "fast", "effort": "low" },
+      "quality": { "tier": "standard", "effort": "low" }
+    },
+    "peer": {
+      "fast": { "tier": "standard", "effort": "medium" },
+      "balanced": { "tier": "inherit", "effort": "high" },
+      "quality": { "tier": "inherit", "effort": "high" }
+    },
+    "peer-review": {
+      "fast": { "tier": "standard", "effort": "low" },
+      "balanced": { "tier": "inherit", "effort": "medium" },
+      "quality": { "tier": "inherit", "effort": "high" }
+    },
+    "handover": {
+      "fast": { "tier": "inherit", "effort": null },
+      "balanced": { "tier": "inherit", "effort": null },
+      "quality": { "tier": "inherit", "effort": null }
+    }
   },
   "stages": {
     "build-no-spec": { "kind": "hardest" },
     "build": { "kind": "coordinate" }
   },
+  "unnamed": { "types": ["general-purpose", "claude"], "kind": "investigate" },
   "agents": {
     "agents/build-task.md": { "kind": "build-task" },
     "agents/build-ui.md": { "kind": "build" },
     "agents/critique-ui.md": { "kind": "review-deep" },
     "agents/fetch-docs.md": { "kind": "research" },
+    "agents/find-open-points.md": { "kind": "investigate" },
     "agents/fix-review.md": { "kind": "build" },
     "agents/locate-code.md": { "kind": "lookup" },
     "agents/review-branch.md": { "kind": "review" },
-    "agents/run-unit.md": { "kind": "coordinate" },
+    "agents/run-unit.md": { "kind": "run-unit" },
     "agents/solve-hard.md": { "kind": "hardest" },
     "agents/survey-ui.md": { "kind": "investigate" }
   },
-  "skills": {
-    "skills/build/SKILL.md": { "kind": "coordinate", "fields": ["effort"] },
-    "skills/check-docs/SKILL.md": { "kind": "investigate", "fields": ["effort"] },
-    "skills/configure/SKILL.md": { "kind": "chore", "fields": ["model"] },
-    "skills/design-ui/SKILL.md": { "kind": "build", "fields": ["effort"] },
-    "skills/file-issues/SKILL.md": { "kind": "prose", "fields": ["model", "effort"] },
-    "skills/verify/SKILL.md": { "kind": "review", "fields": ["effort"] }
-  },
   "dispatches": [
-    { "file": "skills/find-cause/SKILL.md", "match": "on `sonnet` from `fixer-prompt.md`", "kind": "build" },
-    { "file": "skills/find-cause/fixer-prompt.md", "match": "delegate on `sonnet` for phase (c)", "kind": "build" }
+    { "file": "skills/find-cause/SKILL.md", "match": "the prompt opening with `exo-kind: build`", "kind": "build" },
+    { "file": "skills/find-cause/fixer-prompt.md", "match": "delegate whose prompt opens with `exo-kind: build` for phase (c)", "kind": "build" },
+    { "file": "skills/build/reviewer-prompt.md", "match": "delegate whose prompt opens with `exo-kind: peer-review`", "kind": "peer-review" },
+    { "file": "skills/build/references/fresh-eyes.md", "match": "delegate whose prompt opens with `exo-kind: peer-review`", "kind": "peer-review" },
+    { "file": "skills/build/references/design-tasks.md", "match": "delegate whose prompt opens with `exo-kind: peer`", "kind": "peer" },
+    { "file": "skills/design-ui/references/phase-detail.md", "match": "Phase 5 → a `general-purpose` delegate whose prompt opens with `exo-kind: review`", "kind": "review" },
+    { "file": "skills/design-ui/references/phase-detail.md", "match": "A `general-purpose` delegate whose prompt opens with `exo-kind: review`, dispatched", "kind": "review" },
+    { "file": "skills/edit-skills/references/blind-eval.md", "match": "delegate whose prompt opens with `exo-kind: review` as judge", "kind": "review" }
   ]
 }

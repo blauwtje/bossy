@@ -15,45 +15,39 @@
   },
   "compression": {
     "type": "string",
-    "options": ["off", "low"],
-    "default": "low",
-    "description": "how compact the session writes replies: low drops preamble, recap and filler; off keeps full prose. The old name high still reads as low",
-    "aliases": { "high": "low" },
-    "legacy": { "key": "replies", "values": { "terse": "low", "tight": "low", "standard": "off" } },
+    "options": ["off", "short", "shorter"],
+    "default": "short",
+    "description": "how compact the session writes replies: short gives short replies in small, easy words; shorter gives just the answer and key facts, in easy words; off gives normal full replies. The old names low and high still read as short and shorter",
+    "aliases": { "low": "short", "high": "shorter" },
+    "legacy": { "key": "replies", "values": { "terse": "shorter", "tight": "short", "standard": "off" } },
     "rules": {
-      "low": "Compression is low: no preamble, recap, filler or hedging. Code, commands, paths, identifiers, error text, numbers, warnings and every not, no, only and except stay whole, and a security warning, a question to the user and a confirmation before an irreversible action are written in full sentences. A lone `?` from the user asks for your previous reply restated in full sentences, with every step, reason and term written out. Every report to the user opens with at most three short plain lines: what happened, whether it worked, and what the user must do now, or that nothing is needed. Hashes, counts, paths, deviations and review notes go to the run report (`.exo/run-report.md`, or its `.exo/kept/<run>/` copy after cleanup), else to the file the work already wrote, behind one pointer line, and are not repeated; with neither file they wait until asked. A choice for the user is one question with at most three one-line options, recommended first. No table or nested list unless the user asks for detail.",
+      "shorter": "Replies are short. Say the answer first. After the answer, write at most three more lines. Give reasons and examples only when the user asks. Every sentence adds a new fact. Still write whole, simple sentences. Do not cut words short. Use small, everyday words a young child knows. Keep each sentence under 12 words, with one idea. If you must use a work word, say what it means in a few small words. Or leave the work word out. This counts for all text the user reads. Do not start with a warm-up line. Do not end by saying again what you said. Leave out filler words. Do not add words that make you sound unsure. Do not write a wall of text. A list has at most about 5 items, unless the user asks for more. Use no table, unless the user asks for detail. Use no list inside a list, unless the user asks for detail. Keep code, commands, paths and names from code exactly as they are. Keep error text, numbers and warnings exactly as they are. Keep every not, no, only and except. Write a security warning in full sentences. Some steps cannot be undone. Before one, ask the user to confirm. Write that check in full sentences. If the user sends only `?`, say your last reply again in full sentences. Then write out every step, reason and work word. Start every report to the user with at most three short lines. Say what happened. Say whether it worked. Say what the user must do now, or that nothing is needed. Some details go in the run report. These are hashes, counts, paths, changes from the plan and review notes. The run report is `.exo/run-report.md`, or its `.exo/kept/<run>/` copy after cleanup. With no run report, put them in the file the work already wrote. Point to that file in one line. Do not repeat them in the reply. With neither file, share them only when the user asks. Ask the user one question per message. Keep the question to about 10 words. Add at most one short sentence of background. Give 2-3 options of a few words each, in a fixed order. Mark the best option where it stands. The user answers with one letter or ok. The question names no file, no word from inside exo and no model. Name them only when the user picks between them. If more questions wait, the title shows how far you are, like 1/3. Reply in the language the user writes in.",
+      "short": "Replies are short. Say the answer first. Use small, everyday words a young child knows. Keep each sentence under 12 words, with one idea. If you must use a work word, say what it means in a few small words. Or leave the work word out. This counts for all text the user reads. Do not start with a warm-up line. Do not end by saying again what you said. Leave out filler words. Do not add words that make you sound unsure. Do not write a wall of text. A list has at most about 5 items, unless the user asks for more. Use no table, unless the user asks for detail. Use no list inside a list, unless the user asks for detail. Keep code, commands, paths and names from code exactly as they are. Keep error text, numbers and warnings exactly as they are. Keep every not, no, only and except. Write a security warning in full sentences. Some steps cannot be undone. Before one, ask the user to confirm. Write that check in full sentences. If the user sends only `?`, say your last reply again in full sentences. Then write out every step, reason and work word. Start every report to the user with at most three short lines. Say what happened. Say whether it worked. Say what the user must do now, or that nothing is needed. Some details go in the run report. These are hashes, counts, paths, changes from the plan and review notes. The run report is `.exo/run-report.md`, or its `.exo/kept/<run>/` copy after cleanup. With no run report, put them in the file the work already wrote. Point to that file in one line. Do not repeat them in the reply. With neither file, share them only when the user asks. Ask the user one question per message. Keep the question to about 10 words. Add at most one short sentence of background. Give 2-3 options of a few words each, in a fixed order. Mark the best option where it stands. The user answers with one letter or ok. The question names no file, no word from inside exo and no model. Name them only when the user picks between them. If more questions wait, the title shows how far you are, like 1/3. Reply in the language the user writes in.",
       "off": "Compression is off: full prose."
     },
     "label": "Compression",
     "about": "how compact I write to you",
     "question": "How compact should my replies be?",
     "choices": {
-      "low": { "label": "Low", "gives": "short replies with no preamble or recap" },
-      "off": { "label": "Off", "gives": "normal full sentences" }
+      "short": { "label": "Short", "gives": "short replies in small, easy words" },
+      "shorter": { "label": "Shorter", "gives": "just the answer and key facts, easy words" },
+      "off": { "label": "Off", "gives": "normal full replies" }
     }
   },
   "budget": {
     "type": "string",
-    "options": ["high", "medium", "low"],
-    "default": "medium",
-    "description": "high: medium, except the deep branch review, the design critique and the hardest work get the model and effort of their high kinds, set on each Agent call. medium: every agent dispatch uses the model its kind resolves to in lib/model-kinds.json. low: an agent whose kind resolves to a tier named under budgets in lib/model-kinds.json dispatches on that tier's replacement instead, except the hardest work, which keeps its model at medium effort. The old names full, normal and lean still read as high, medium and low",
-    "rules": {
-      "high": "Budget is high. When you dispatch exo:critique-ui or the deep review (exo:review-branch on a `REVIEWER:` line that prints a model), set the call's `model` to `{model:review-deep-high}` and `effort` to `{effort:review-deep-high}`. When you dispatch exo:solve-hard, set its `model` to `{model:hardest-high}` and `effort` to `{effort:hardest-high}`. These override the agent's and the `REVIEWER:` line's values; set no other dispatch's `model` or `effort`.",
-      "low": "Budget is low. When you dispatch exo:critique-ui or the deep review (exo:review-branch on a `REVIEWER:` line that prints a model), set the call's `model` to `{model:review-deep@low}` and `effort` to `{effort:review-deep}`. When you dispatch exo:solve-hard, set its `model` to `{model:hardest-low}` and `effort` to `{effort:hardest-low}`. These override the agent's and the `REVIEWER:` line's values. When you dispatch any other exo agent whose kind in lib/model-kinds.json resolves to model {from} (its agents entry names the kind, whose tier maps to a model under providers), set {to} as the Agent call's own `model` instead."
-    },
-    "codexRules": {
-      "high": "Budget is high: spawn exo-critique-ui-high in place of exo-critique-ui, exo-solve-hard-high in place of exo-solve-hard, and exo-review-branch-deep-high for a `REVIEWER:` line that prints a model, each with the same prompt.",
-      "medium": "Budget is medium: when a `REVIEWER:` line prints a model, spawn exo-review-branch-deep for that review, with the same prompt.",
-      "low": "Budget is low: spawn exo-critique-ui-low in place of exo-critique-ui, exo-solve-hard-low in place of exo-solve-hard, and exo-review-branch-deep-low for a `REVIEWER:` line that prints a model, each with the same prompt."
-    },
-    "aliases": { "full": "high", "normal": "medium", "lean": "low" },
+    "options": ["off", "fast", "balanced", "quality"],
+    "default": "balanced",
+    "description": "off: no exo dispatch sets a model or effort, so every agent inherits the session. fast, balanced, quality: a hook sets each dispatch's model and effort from the column of that name in the kind table in lib/model-kinds.json. The old names low, medium, high, lean, normal and full still read as fast, balanced or quality",
+    "aliases": { "low": "fast", "lean": "fast", "medium": "balanced", "normal": "balanced", "high": "quality", "full": "quality" },
     "label": "Effort",
     "about": "how much care and cost each task gets",
     "question": "How much effort should each task get?",
     "choices": {
-      "high": { "label": "High", "gives": "best quality, slower and costlier" },
-      "medium": { "label": "Medium", "gives": "good quality at normal cost" },
-      "low": { "label": "Low", "gives": "cheaper and faster, a little less careful" }
+      "off": { "label": "Off", "gives": "agents use your session's model" },
+      "quality": { "label": "Quality", "gives": "best quality, slower and costlier" },
+      "balanced": { "label": "Balanced", "gives": "good quality at normal cost" },
+      "fast": { "label": "Fast", "gives": "cheaper and faster, a little less careful" }
     }
   },
   "ship": {
@@ -87,17 +81,18 @@
       "current": { "label": "Current branch", "gives": "straight onto the branch you are on" }
     }
   },
-  "guards": {
+  "env": {
     "type": "string",
-    "options": ["on", "off"],
-    "default": "on",
-    "description": "on: the safety guards refuse the commands and edits they cover. off: no guard refuses anything",
-    "label": "Safety blocks",
-    "about": "whether I block risky commands and edits",
-    "question": "Should I block risky commands and edits?",
+    "options": ["ask", "copy", "never"],
+    "default": "ask",
+    "description": "whether a run copies the local env files of the main checkout into its worktree: ask puts the question; copy copies them; never copies none",
+    "label": "Local env files",
+    "about": "whether runs copy your env files",
+    "question": "Should runs copy your local env files?",
     "choices": {
-      "on": { "label": "On", "gives": "risky commands and edits get blocked" },
-      "off": { "label": "Off", "gives": "nothing gets blocked" }
+      "ask": { "label": "Ask me", "gives": "I ask each time" },
+      "copy": { "label": "Copy them", "gives": "env files are copied into the run folder" },
+      "never": { "label": "Never", "gives": "no env file is copied" }
     }
   }
 }

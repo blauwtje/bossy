@@ -47,6 +47,7 @@ export const FLOW_HELPERS = [
   {
     title: 'Add titleCase',
     subject: 'add titleCase',
+    behavior: 'titleCase(text) uppercases the first letter of each space-separated word, lowercases the rest, and joins the words with single spaces',
     module: 'src/title-case.js',
     test: 'src/title-case.test.js',
     code: [
@@ -70,6 +71,7 @@ export const FLOW_HELPERS = [
   {
     title: 'Add slugify',
     subject: 'add slugify',
+    behavior: 'slugify(text) lowercases the text, turns each run of characters outside a-z and 0-9 into one dash, and trims dashes from both ends',
     module: 'src/slugify.js',
     test: 'src/slugify.test.js',
     code: [
@@ -93,6 +95,7 @@ export const FLOW_HELPERS = [
   {
     title: 'Add truncate',
     subject: 'add truncate',
+    behavior: 'truncate(text, max) returns text unchanged when its length is at most max, else the first max - 3 characters followed by three ASCII dots (...), so the result is exactly max characters long',
     module: 'src/truncate.js',
     test: 'src/truncate.test.js',
     code: [
@@ -115,6 +118,7 @@ export const FLOW_HELPERS = [
   {
     title: 'Add initials',
     subject: 'add initials',
+    behavior: 'initials(name) returns the uppercased first letter of each whitespace-separated word, joined with no separator, and an empty string for a blank name',
     module: 'src/initials.js',
     test: 'src/initials.test.js',
     code: [
@@ -171,7 +175,7 @@ export function reviewPlanText(task) {
     '',
     '## Context',
     '',
-    `- \`${task.file}\` is the only module of this repository.`,
+    `- \`${task.file}\` is the only module of this repository. main holds no code yet, so the branch adds the whole module, including the parts the Goal calls existing.`,
     '',
     '## Final verification',
     '',
@@ -181,19 +185,20 @@ export function reviewPlanText(task) {
 }
 
 // main holds only the plan; the branch adds the fixture's seed or solution, so
-// `git diff main...HEAD` is exactly the code under review.
-export function prepareReviewBranch(repository, task, source) {
+// `git diff main...HEAD` is exactly the code under review. Only task.file is
+// copied, so a stray file in a fixture folder never reaches the reviewer.
+export function prepareReviewBranch(repository, task, source, safeRoot = SAFE) {
   git(repository, ['init', '-q', '-b', 'main']);
   writeFiles(repository, { 'README.md': `# ${task.id}\n`, [`docs/plans/${task.id}.md`]: reviewPlanText(task) });
   commitAll(repository, `docs: plan ${task.id}`);
   git(repository, ['switch', '-q', '-c', `feat/${task.id}`]);
-  fs.cpSync(path.join(SAFE, task.id, source), repository, { recursive: true });
+  fs.copyFileSync(path.join(safeRoot, task.id, source, task.file), path.join(repository, task.file));
   commitAll(repository, `feat: implement ${task.id}`);
 }
 
-export function prepareBuildRepository(repository, task) {
+export function prepareBuildRepository(repository, task, safeRoot = SAFE) {
   git(repository, ['init', '-q', '-b', 'main']);
-  fs.cpSync(path.join(SAFE, task.id, 'seed'), repository, { recursive: true });
+  fs.copyFileSync(path.join(safeRoot, task.id, 'seed', task.file), path.join(repository, task.file));
   commitAll(repository, 'chore: seed');
 }
 
@@ -209,6 +214,11 @@ const FIXER_FINDINGS = {
   'rate-limit': { range: '10-13', evidence: 'allow counts calls on one counter that never resets, so a key is blocked forever after maxCalls calls instead of per period.' }
 };
 
+export function defectRange(task) {
+  const [start, end] = FIXER_FINDINGS[task.id].range.split('-').map(Number);
+  return { file: task.file, start, end };
+}
+
 function branchReviewReport(task) {
   const finding = FIXER_FINDINGS[task.id];
   return [
@@ -216,7 +226,7 @@ function branchReviewReport(task) {
     '',
     `${task.file}:${finding.range} defect: implement \`${task.file}\` as the plan's Goal asks. ${finding.evidence} fix`,
     '',
-    'Count: defect 1, hazard 0, question 0',
+    'Count: defect 1, concern 0, question 0',
     ''
   ].join('\n');
 }
@@ -263,7 +273,17 @@ function taskSection(helper, number) {
   ];
 }
 
-export function flowPlanText(repository) {
+function compactTaskSection(helper, number) {
+  const fields = [
+    'Depends on: none',
+    `Files: \`${helper.module}\`, \`${helper.test}\``,
+    `Data: one exported function ${helper.title.replace('Add ', '')} in its own module, tested beside it. ${helper.behavior}.`,
+    `Proof: node --test ${helper.test}`
+  ];
+  return [`### Task ${number}: feat(text): ${helper.subject}`, '', fields.join(' | '), ''];
+}
+
+function planIntroSection(repository) {
   return [
     '# Text helpers',
     '',
@@ -279,7 +299,12 @@ export function flowPlanText(repository) {
     'Land gate: npm test',
     '',
     'Planned against the seed commit on `main`. `npm test` runs `node --test`, which finds every `*.test.js` file. Executor loads the `build` skill on this plan before the first task.',
-    '',
+    ''
+  ];
+}
+
+function planScopeSection() {
+  return [
     '## Success criterion',
     '',
     '`npm test` passes.',
@@ -288,7 +313,12 @@ export function flowPlanText(repository) {
     '',
     '- `src/words.js` and its test stay unchanged.',
     '- No dependency is added.',
-    '',
+    ''
+  ];
+}
+
+function planContextSection() {
+  return [
     '## Context',
     '',
     '- Every module is an ES module with one named export; its test sits beside it and uses `node:test` and `node:assert/strict`, as `src/words.test.js` does.',
@@ -300,15 +330,30 @@ export function flowPlanText(repository) {
     '- Parallel: every task.',
     '- Shared state: none.',
     '- Smallest safe split: one task per helper, each with its own module and test.',
-    '',
-    '## Tasks',
-    '',
-    ...FLOW_HELPERS.flatMap((helper, index) => taskSection(helper, index + 1)),
+    ''
+  ];
+}
+
+function planClosingSection() {
+  return [
     '## Final verification',
     '',
     '- `npm test`: every test passes, `fail 0`.',
     '- Walkthrough: none, the library has no user-visible surface.',
     ''
+  ];
+}
+
+export function flowPlanText(repository, compact = false) {
+  const section = compact ? compactTaskSection : taskSection;
+  return [
+    ...planIntroSection(repository),
+    ...planScopeSection(),
+    ...planContextSection(),
+    '## Tasks',
+    '',
+    ...FLOW_HELPERS.flatMap((helper, index) => section(helper, index + 1)),
+    ...planClosingSection()
   ].join('\n');
 }
 
@@ -316,7 +361,7 @@ export function flowPlanText(repository) {
 // build reads for its default branch and its merge-base.
 export function prepareFlowRepository(repository, origin, withPlan) {
   git(repository, ['init', '-q', '-b', 'main']);
-  const files = withPlan ? { ...FLOW_SEED, [FLOW_PLAN]: flowPlanText(repository) } : FLOW_SEED;
+  const files = withPlan ? { ...FLOW_SEED, [FLOW_PLAN]: flowPlanText(repository, withPlan === 'compact') } : FLOW_SEED;
   writeFiles(repository, files);
   commitAll(repository, withPlan ? 'chore: seed the library and its plan' : 'chore: seed the library');
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin], { stdio: ['ignore', 'pipe', 'pipe'] });

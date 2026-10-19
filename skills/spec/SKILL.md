@@ -12,35 +12,37 @@ argument-hint: <outcome to shape>
    - First invoke every installed non-`exo:` skill whose description matches the request.
    - Spec always ends on a brief; with no open decision the brief still gets written.
    - An open decision is one the user would notice that neither request nor code settles.
-   - Asked for options: list them, recommend one, no file.
-   - New wishes for briefed work reopen that brief.
+   - Diff fits one sentence or code settles every point → no question, exo closes each choice; ask only what to build.
+   - Asked for options → per `references/architecture-sketch.md`, no file.
 2. **Sort each point.**
    - Answerable by running or reading → record it, never ask.
-   - Each open decision is a question, root decisions first.
+   - Each open decision is a question, root first.
    - A decision the user left open stays open whatever the code suggests.
-   - Name the owning layer and a smaller alternative.
+   - Name the owning layer, a smaller alternative.
 3. **Ask one at a time.**
-   - Ask per `../route-skills/references/question.md`: decide nothing silently.
-   - Recommend a loaded skill's prescribed pattern over an option it rules out.
-   - Close with up to three lines on what was agreed; brief after the user's yes.
-   - After a compaction → list decisions first.
+   - Ask per `../route-skills/references/question.md`; decide nothing silently.
+   - Recommend a loaded skill's pattern over an option it rules out.
+   - `Land:` → plan approval approves only its mode; ask only when `ship` is `ask`.
+   - No git repo or `origin` → `Land: local`, no question.
+   - Last answer → brief at once, no recap, no yes question.
 4. **Map, then locate.**
-   - First run `node "${CLAUDE_SKILL_DIR}/scripts/repo-map.mjs"` (plan mode too) and read it.
-   - Range the map leaves unnamed → `exo:locate-code` in the foreground, at most eight ranges; read nothing it locates.
-   - Never `cat`, `head` or `sed`.
+   - Run `node "${CLAUDE_SKILL_DIR}/scripts/repo-map.mjs"`, plan mode too.
+   - Range the map leaves unnamed → `exo:locate-code`, at most eight ranges, read nothing it locates; outside facts → one `exo:fetch-docs` round, no gap-fill; both foreground, one message.
+   - Never `cat`, `head` or `sed`: dumps cost lead context.
 5. **List tasks** per `references/task-list.md` and `references/brief.md`.
-6. **Store it** per `references/brief.md`; `issues`/`both` → `references/brief-in-an-issue.md`.
-7. **Check it.** Run `node "${CLAUDE_SKILL_DIR}/scripts/plan-check.mjs" --plan <brief file> --loop`; fix flagged lines and any missing heading, `Data:`, Success criterion or `## Manual checks`.
-   - Learn plan-check's rules from its output, never its source.
-8. **Hand off** per `references/hand-off.md`: end on `node "${CLAUDE_SKILL_DIR}/../route-skills/scripts/next-stage.mjs" --after spec --artifact <brief path or #<n>>`'s output.
+6. **Store it** per `references/brief.md`.
+7. **Check it.** Run `node "${CLAUDE_SKILL_DIR}/scripts/plan-check.mjs" --plan <brief file> --root <checkout root> --loop`; fix flagged lines, any missing heading, `Data:`, Success criterion or `## Manual checks`.
+   - Read its output, never its source.
+8. **Find open points** per `references/brief.md` `## Open points step`; rerun step 7, leaving flagged `## Open points` entries unfixed.
+9. **Hand off** per `references/hand-off.md`.
 
 ## References
 
 | File | Read it when |
 |---|---|
-| `references/stored-brief.md` | The request names or extends a brief, issue or plan. |
-| `../route-skills/references/question.md` | Step 3 and each reply. |
-| `references/brief.md` | Before writing the brief. |
+| `references/stored-brief.md` | Request names or extends a brief, issue or plan. |
+| `../route-skills/references/question.md` | Each question and reply. |
+| `references/brief.md` | Before writing the brief; step 8. |
 | `references/task-list.md` | Before writing the task list. |
 | `references/example-plan.md` | Once, before the first task. |
 | `../build/references/data-migration.md` | When its first line applies. |
@@ -49,6 +51,8 @@ argument-hint: <outcome to shape>
 | `references/brief-in-an-issue.md` | `specs` is `issues` or `both`. |
 | `../file-issues/references/fields.md` | Before creating that issue. |
 | `references/architecture-sketch.md` | Two or more structural shapes compete. |
-| `references/hand-off.md` | Step 8. |
+| `references/hand-off.md` | Step 9. |
+| `references/watching.md` | Step 9, run started. |
+| `references/measured-goal.md` | Goal is a measured score, cost or time on a task set. |
 
-Report: the brief's location and next stage, or the current question.
+Report: brief location and next stage, or current question.

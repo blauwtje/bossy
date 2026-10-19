@@ -39,14 +39,14 @@ The one pass only; the full run follows `## Full run builders` alone.
 
 - Phase 1's file list splits the page into two or more surfaces with disjoint files → one `SCOPE=foundation` call first.
 - Then one call per surface, all in one message, in the turn foundation.md returns.
-- Split → before the foundation call, this session writes its Phase 1 path and line-range list to `$RUN/files.md` and names it in `FILES=` of `$RUN/build-rules.md`.
-- Split → call fields, the foundation scaffold, the dev server and each surface's `URL` follow the `## Full run builders` bullets.
-- One surface or shared files → one `exo:build-ui` page scope, from the plan and Phase 1 ranges.
+- Split → before the foundation call, this session writes its Phase 1 paths and line ranges to `$RUN/files.md` and names it in `FILES=` of `$RUN/build-rules.md`.
+- Split → call fields, the foundation scaffold, the dev server and each surface's `URL` follow `## Full run builders`.
+- One surface or shared files → one `exo:build-ui` page scope from the plan and Phase 1 ranges.
 - Rung 3 after live comps → the builder gets the selected comp as `COMP`.
 - After a sketch round pick → no `COMP`; the picked sketch is not a comp.
-- Full redesign on another rung → `COMP=$RUN/comp/` from `## The comp`, to the page, foundation and every surface call.
+- Full redesign on another rung → `COMP=$RUN/comp/` of `## The comp` to every page, foundation and surface call.
 - This session reads builder reports only.
-- Every route but the full run → this session captures, looks and judges; `## Full run` of phase-detail owns the full run's capture, look and judge.
+- Every route but the full run → this session captures, looks and judges; full run → phase-detail `## Full run`.
 
 ## Full run builders
 
@@ -81,6 +81,8 @@ Full redesign only; a bounded redesign, tweak, sketch and new piece write none, 
 - The comp = the chosen direction's focal region as a local page in `$RUN/comp/`, with `$RUN/comp.md` listing each region.
 - The `comp:focal` call passes `URL=file://$RUN/comp/index.html`, `FILES` the content ranges the session read, and `REFERENCES` the files under `$SKILL/references/` the plan names; the capture's `<url>` is that `URL`.
 - The builder renders it with `node <skill dir>/scripts/capture.mjs --url <url> --viewport 390x844 --viewport 1440x900 --full-page --label comp --out "$RUN/renders"`.
+- The builder writes the page from `$RUN/plan.md` and the `FILES` content, edits no app file, reads both captures and repairs faults in one pass.
+- It writes `$RUN/comp.md`, at most 8 lines: paths written, both capture paths, the focal region's name, each named sub-region.
 - The page, foundation and surface builders get `COMP=$RUN/comp/`.
 
 ## The sketch path
@@ -103,8 +105,9 @@ No settled identity → extract the existing tokens and patterns, take the one p
 
 1. Run `node <skill dir>/scripts/capture.mjs --url <url> --viewport 390x844 --viewport 1440x900 --full-page --label post-build --out "$RUN/renders"`.
 2. Read both captures; list each fault against the direction, the request, a named or saved product's finish and the floor.
-3. Repair every listed fault in one pass; on the one pass, `SendMessage` the list to the builder instead.
-4. Rerun step 1 with `--label final` and read both; a run is done only on a capture taken after its last edit. Later changes go to the builder that built the page.
+3. Repair every listed fault in one pass.
+   - This session dispatched builders → write faults and later changes to `$RUN/faults.md`, then one fresh `exo:build-ui` `SCOPE=repair:<surface>` per faulted surface, all in one message.
+4. Rerun step 1 with `--label final` and read both; a run is done only on a capture after its last edit.
 
 Read only the post-build and final pairs, never a state capture; a fault under repair adds one.
 

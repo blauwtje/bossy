@@ -18,6 +18,7 @@ const skillsRoot = path.join(repositoryRoot, 'skills');
 const SUPPORTED_KEYS = [
   'name', 'description', 'model', 'effort', 'maxTurns', 'tools',
   'disallowedTools', 'skills', 'remember', 'background', 'omitClaudeMd', 'isolation',
+  'experimental',
 ];
 const KNOWN_TOOLS = [
   'Read', 'Write', 'Edit', 'Bash', 'Glob', 'Grep', 'Agent', 'WebFetch', 'WebSearch', 'NotebookEdit', 'Skill', 'SendMessage',
@@ -41,10 +42,6 @@ function readAgent(fileName) {
 
 const kindTable = readKindTable();
 
-function agentKind(name) {
-  return kindTable.kinds[kindTable.agents[`agents/${name}.md`].kind];
-}
-
 const agents = fs.readdirSync(agentsRoot)
   .filter((fileName) => fileName.endsWith('.md'))
   .map(readAgent);
@@ -63,33 +60,40 @@ test('every agent uses only the frontmatter keys a plugin agent supports', () =>
   }
 });
 
+test('only run-unit sets the one-hour prompt cache', () => {
+  for (const agent of agents) {
+    const expected = agent.fileName === 'run-unit.md' ? '{ cacheTtl: 1h }' : undefined;
+    assert.equal(agent.frontmatter.experimental, expected, `${agent.fileName} experimental key`);
+  }
+});
+
 test('every agent is named after its file', () => {
   for (const agent of agents) {
     assert.equal(`${agent.frontmatter.name}.md`, agent.fileName);
   }
 });
 
-test('every agent pins the model and effort its kind resolves to, and no effort when the kind sets none', () => {
+test('no agent pins a model or effort, so each inherits the session', () => {
   for (const agent of agents) {
-    const { model, effort } = agentKind(agent.frontmatter.name);
-    assert.equal(agent.frontmatter.model, model, `${agent.fileName} model`);
-    assert.equal(agent.frontmatter.effort, effort ?? undefined, `${agent.fileName} effort`);
+    assert.equal(agent.frontmatter.model, undefined, `${agent.fileName} model`);
+    assert.equal(agent.frontmatter.effort, undefined, `${agent.fileName} effort`);
   }
 });
 
-test('an agent on the fast tier pins no effort, because the fast model takes none', () => {
+test('an agent on the fast tier pins low effort, so no session effort reaches it', () => {
   const fastModel = kindTable.providers[kindTable.provider].tiers.fast;
   for (const agent of agents) {
     if (agent.frontmatter.model !== fastModel) continue;
-    assert.equal(agent.frontmatter.effort, undefined, `${agent.fileName} pins effort on ${fastModel}`);
+    assert.equal(agent.frontmatter.effort, 'low', `${agent.fileName} effort on ${fastModel}`);
   }
 });
 
 const NO_DELETE = 'Never delete a file, container, volume, database, branch or credential to get past a blocked state: that state is evidence and the data behind it is often the only copy. Report the situation with two or three options instead.';
 
-test('every agent that loads no CLAUDE.md carries the no-delete rule itself', () => {
+test('every agent that loads no CLAUDE.md and holds Bash carries the no-delete rule itself', () => {
   const missing = agents
     .filter((agent) => agent.frontmatter.omitClaudeMd === 'true')
+    .filter((agent) => (agent.frontmatter.tools ?? '').split(', ').includes('Bash'))
     .filter((agent) => !agent.body.includes(NO_DELETE))
     .map((agent) => agent.fileName);
   assert.deepEqual(missing, []);
@@ -166,7 +170,7 @@ test('the budget twins fold into their base agents, which a dispatch runs at the
   }
   assert.deepEqual(Object.keys(kindTable.agents).filter((file) => kindTable.agents[file].generatedFrom !== undefined), []);
   const source = agents.find((agent) => agent.frontmatter.name === 'solve-hard');
-  assert.equal(source.frontmatter.model, 'opus');
+  assert.equal(source.frontmatter.model, undefined);
   assert.match(source.body, /carry out the prompt you are handed/i);
   assert.ok(agents.find((agent) => agent.frontmatter.name === 'review-branch').body.includes('the findings path the dispatch names'), 'the dispatch names the findings path');
 });
@@ -177,7 +181,7 @@ test('a branch reviewer reads and reports: no edit tool, no fix, no final verifi
   assert.deepEqual(reviewer.frontmatter.tools.split(', ').filter((tool) => ['Edit', 'NotebookEdit', 'Agent'].includes(tool)), []);
   assert.doesNotMatch(reviewer.frontmatter.description, /\bfix|final verification/i);
   assert.doesNotMatch(reviewer.body, /run every Final verification|`fixed` or `reported`|`FIXED`/);
-  assert.ok(reviewer.body.includes('`verdict=CLEAN|FINDINGS|BLOCKED defect=<n> hazard=<n> question=<n> fix=<n> report=<path>`'), 'the reviewer returns one verdict line with its fix count');
+  assert.ok(reviewer.body.includes('`verdict=CLEAN|FINDINGS|BLOCKED defect=<n> concern=<n> question=<n> fix=<n> report=<path>`'), 'the reviewer returns one verdict line with its fix count');
 });
 
 test('build sends a FINDINGS review to a build-kind fixer from review-fixer-prompt.md', () => {
@@ -193,10 +197,16 @@ test('build sends a FINDINGS review to a build-kind fixer from review-fixer-prom
   const repairStep = verifying.match(/^3\. \*\*Repair the findings\.\*\*[\s\S]*?(?=^4\. )/m)[0];
   const repairAfter = fs.readFileSync(path.join(skillsRoot, 'verify', 'references', 'repair.md'), 'utf8');
   assert.ok(repairStep.includes('`references/repair.md`'), 'step 3 hands the work after the fixer to repair.md');
-  const order = ["Rerun step 1's `verify.mjs`", 'run-probes.mjs', 'the scope `fix diff`', 'land-task.mjs" --fix'].map((text) => repairAfter.indexOf(text));
-  assert.ok(order.every((index, position) => index !== -1 && (position === 0 || index > order[position - 1])), 'verify reruns the gate, then the probes, then reviews the fix diff, before the fix commit');
-  assert.ok(repairAfter.includes('a `FAIL` or `STRAY` line ends the turn'), 'verify stops on a FAIL or STRAY line after the rerun');
-  assert.ok(repairAfter.includes('a `FAIL probe` line ends the turn'), 'verify stops on a failing probe');
+  const before = ["Rerun step 1's `verify.mjs`", 'run-probes.mjs', 'the scope `fix diff`'].map((text) => repairAfter.indexOf(text));
+  const fixCommit = repairAfter.indexOf('land-task.mjs" --fix');
+  assert.ok(before.every((index) => index !== -1 && index < fixCommit), 'verify starts the gate rerun, the probes and the fix diff review together, before the fix commit');
+  const stops = [
+    /A `FAIL` or `UNPLANNED` line from `verify\.mjs` ends the turn[^\n]*fixes uncommitted/,
+    /A `FAIL probe` line ends the turn[^\n]*fixes uncommitted/,
+    /No file at `<checkout>\/\.exo\/fix-review\.md`[^\n]*end the turn `BLOCKED`[^\n]*fixes uncommitted/,
+  ].map((pattern) => repairAfter.search(pattern));
+  assert.ok(stops.every((index) => index !== -1 && index < fixCommit), 'a FAIL or UNPLANNED line, a FAIL probe line or a missing fix-review.md ends the turn with fixes uncommitted, before the fix commit');
+  assert.ok(Math.min(...stops) > Math.max(...before), 'verify checks the stops only after starting the rerun, the probes and the fix diff review');
   assert.match(repairStep, /`fix=0`[^\n]*no `exo:fix-review` dispatch/, 'verify skips the fixer when the review holds no fix finding');
   assert.match(verifying, /^Report:[^\n]*report rule[^\n]*three lines[^\n]*`REPORT` path[^\n]*one decision/m, 'verify points to the report rule and ends on one decision');
   assert.match(verifying, /^Report:[^\n]*`question` findings/m, 'question findings stay in the message');
@@ -205,11 +215,11 @@ test('build sends a FINDINGS review to a build-kind fixer from review-fixer-prom
   assert.ok(fixerPrompt.includes("grep -nE 'Files:|Proof:|Run:'"), 'the fixer finds Files:, Proof: and Run: unanchored');
 });
 
-test('the implementer pins its kind\'s model and effort whatever the session runs at', () => {
+test('the implementer pins no model or effort', () => {
   const implementer = agents.find((agent) => agent.frontmatter.name === 'build-task');
   assert.ok(implementer, 'agents/build-task.md exists');
-  assert.equal(implementer.frontmatter.model, agentKind('build-task').model);
-  assert.equal(implementer.frontmatter.effort, agentKind('build-task').effort);
+  assert.equal(implementer.frontmatter.model, undefined);
+  assert.equal(implementer.frontmatter.effort, undefined);
   assert.equal(implementer.frontmatter.omitClaudeMd, undefined, 'the implementer reads CLAUDE.md');
 });
 
@@ -232,7 +242,7 @@ test('a Design: task with a named direction goes to a design-ui delegate, not th
 test('the design builder runs with a 60-turn limit, no Agent tool, and scopes foundation and repair, never all', () => {
   const builder = agents.find((agent) => agent.frontmatter.name === 'build-ui');
   assert.ok(builder, 'agents/build-ui.md exists');
-  assert.equal(builder.frontmatter.model, agentKind('build-ui').model);
+  assert.equal(builder.frontmatter.model, undefined);
   assert.equal(Number(builder.frontmatter.maxTurns), 60);
   assert.deepEqual(builder.frontmatter.tools.split(', ').filter((tool) => tool === 'Agent'), []);
   assert.match(builder.body, /`foundation`/);
@@ -293,7 +303,7 @@ test('the branch reviewer requires a Probe line under each fix finding and names
 test('the branch reviewer keeps each finding on one line and shows an example the merge parser reads', () => {
   const reviewer = agents.find((agent) => agent.frontmatter.name === 'review-branch');
   assert.match(reviewer.body, /each on one line, no heading per finding/, 'a finding shares one line');
-  assert.match(reviewer.body, /^\S+:\d+-\d+;.*\b(defect|hazard|question)\b.*\b(fix|report)\n {2}Probe: \S/m, 'an example finding line with its Probe line');
+  assert.match(reviewer.body, /^\S+:\d+-\d+;.*\b(defect|concern|question)\b.*\b(fix|report)\n {2}Probe: \S/m, 'an example finding line with its Probe line');
 });
 
 test('the branch reviewer confirms with one test file or Probe command, never the full suite', () => {
@@ -303,4 +313,49 @@ test('the branch reviewer confirms with one test file or Probe command, never th
     assert.ok(reviewer.body.includes(banned), `${banned} is named as forbidden`);
   }
   assert.match(reviewer.body, /needs the full suite → `question`/, 'a full-suite finding goes to question');
+});
+
+test('the open-points finder is read-only, runs the decisions check first and caps its report', () => {
+  const finder = agents.find((agent) => agent.frontmatter.name === 'find-open-points');
+  assert.deepEqual(finder.frontmatter.tools.split(', '), ['Read', 'Glob', 'Grep', 'Bash']);
+  assert.equal(finder.frontmatter.effort, undefined);
+  assert.equal(finder.frontmatter.model, undefined);
+  assert.ok(finder.body.indexOf('memory.mjs" decisions') > 0, 'no decisions run');
+  assert.ok(finder.body.includes('[code|assume|user]'));
+  assert.ok(finder.body.includes('Under 1.5k tokens'));
+});
+
+// Wall time: a lookup that waits on another lookup it does not depend on costs a
+// whole delegate round trip, so independent opening calls share one message.
+const specSkill = fs.readFileSync(path.join(skillsRoot, 'spec/SKILL.md'), 'utf8');
+
+test('spec dispatches locate-code and fetch-docs in one message, and find-open-points opens with its reads together', () => {
+  const locate = specSkill.split('\n').find((line) => line.includes('`exo:locate-code`'));
+  assert.match(locate, /`exo:fetch-docs`/, 'locate-code and fetch-docs share one step line');
+  assert.match(locate, /one message/, 'spec sends both lookups in one message');
+  const finder = agents.find((agent) => agent.frontmatter.name === 'find-open-points');
+  assert.match(finder.body, /^- First message: Read the brief and run `node [^\n]*memory\.mjs" decisions` together\.$/m);
+  assert.doesNotMatch(finder.body, /before anything else/, 'no second opening call is ordered first');
+});
+
+test('build-task reads its brief and lean.md in its first message', () => {
+  const implementer = agents.find((agent) => agent.frontmatter.name === 'build-task');
+  assert.match(implementer.body, /^- First message: Read brief and `\$\{CLAUDE_PLUGIN_ROOT\}\/skills\/route-skills\/references\/lean\.md` once, never a `<checkout>` copy\.$/m);
+});
+
+test('review-branch reads its opening inputs together in its first message', () => {
+  const reviewer = agents.find((agent) => agent.frontmatter.name === 'review-branch');
+  assert.match(reviewer.body, /^- First message: Read plan `## Goal`, `## Non-goals`, `## Context`, standard, diff and nearest `CLAUDE\.md`\/`AGENTS\.md` together; then changed ranges\.$/m);
+});
+
+test('run-unit runs wait-report only after a background Wave: build', () => {
+  const unit = agents.find((agent) => agent.frontmatter.name === 'run-unit');
+  assert.match(unit.body, /^ {2}- After a background `Wave:` build, run `node "<skill>\/scripts\/wait-report\.mjs" --since <start> --report <Report to: path>`, timeout 600000\.$/m);
+  assert.match(unit.body, /^ {2}- A foreground `Next:` build runs no `wait-report\.mjs`; its return is the report\.$/m);
+  assert.match(unit.body, /^ {2}- Exit 2 of `wait-report\.mjs` reruns, at most six runs, then `BLOCKED <n> no report`; never a `sleep` command\.$/m);
+});
+
+test('run-unit runs on its own kind, at low effort on the balanced profile', () => {
+  assert.equal(kindTable.agents['agents/run-unit.md'].kind, 'run-unit');
+  assert.deepEqual(kindTable.kinds['run-unit'], { model: 'sonnet', effort: 'low' });
 });

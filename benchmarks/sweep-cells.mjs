@@ -5,8 +5,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readKindTable } from '#model-kinds';
 import { FLOW_BRANCH, FLOW_PLAN, FLOW_REQUEST } from './sweep-fixtures.mjs';
 import { NO_RUN, ROOT, SAFE_TASKS } from './tasks.mjs';
+import { withoutParentSession } from './lean-gates.mjs';
 
 export const SWEEP_MODELS = {
   opus: 'claude-opus-5-5',
@@ -16,10 +19,8 @@ export const SWEEP_MODELS = {
 
 export const REVIEW_EFFORTS = ['low', 'medium', 'high'];
 
-export const CELL_SETS = ['review', 'build', 'fixer', 'plan', 'flow'];
+export const CELL_SETS = ['review', 'build', 'fixer', 'plan', 'flow', 'replay'];
 
-// A seeded branch carries the fixture's defect; a control branch carries its
-// reference solution, so a defect or hazard reported there is a false alarm.
 const REVIEW_SOURCES = { seeded: 'seed', control: 'solution' };
 
 const PLAN_RUNS = [
@@ -27,6 +28,9 @@ const PLAN_RUNS = [
   { model: 'fable', effort: 'high' },
   { model: 'fable', effort: 'xhigh' }
 ];
+
+// The run arms start exo run, whose sessions pass through this wrapper to run confined.
+const CONFINED_CHILD = fileURLToPath(new URL('./confined-child.mjs', import.meta.url));
 
 const NO_ANSWER = 'Nobody can answer a question during this run.';
 const MINUTE_MS = 60 * 1000;
@@ -43,6 +47,7 @@ function reviewDispatch(task) {
     `Review the branch feat/${task.id} of the repository in the current directory.`,
     `Plan: docs/plans/${task.id}.md`,
     'Base: main, for git diff main...HEAD',
+    'Findings path: .git/branch-review.md',
     'Code standard: the checks below',
     `Final verification: \`node --check ${task.file}\` exits 0.`,
     NO_ANSWER
@@ -205,14 +210,38 @@ function flowCells() {
   const buildPrompt = `Load the exo:build skill and run the plan ${FLOW_PLAN}. Commit on a new branch ${FLOW_BRANCH}; push nothing and open no pull request.\n${NO_ANSWER}`;
   return [
     { ...shared, id: 'flow-c7', prompt: buildPrompt },
+    { ...shared, id: 'flow-unit', compactPlan: true, prompt: buildPrompt },
     { ...shared, id: 'flow-session', pluginVariant: 'session-build', prompt: buildPrompt },
     {
       ...shared,
       id: 'flow-base',
       plugin: false,
+      budgetUsd: '1',
       prompt: `Implement every task in ${FLOW_PLAN}. Commit on a new branch ${FLOW_BRANCH}; push nothing and open no pull request.\n${NO_ANSWER}`
-    }
+    },
+    { ...shared, id: 'flow-run', runSession: 'plan', budgetUsd: '1', prompt: null }
   ];
+}
+
+export function replayCells(cases, { models = ['opus'], repeat = 1 } = {}) {
+  const effort = readKindTable().kinds.review.effort;
+  const unknown = models.filter((model) => !(model in SWEEP_MODELS));
+  if (unknown.length > 0) throw new Error(`unknown model ${unknown.join(', ')}; one of ${Object.keys(SWEEP_MODELS).join(', ')}`);
+  const repeats = Array.from({ length: repeat }, (_, index) => index + 1);
+  return models.flatMap((model) => cases.flatMap((replay) => repeats.map((k) => ({
+    id: `replay-${replay.id}-${model}-${k}`,
+    kind: 'replay',
+    task: null,
+    variant: null,
+    source: null,
+    replay,
+    model: SWEEP_MODELS[model],
+    effort,
+    prompt: null,
+    appendSystemPrompt: null, disallowedTools: [],
+    budgetUsd: '3',
+    timeoutMs: 20 * MINUTE_MS
+  }))));
 }
 
 export function sweepCells() {
@@ -231,6 +260,27 @@ export function selectCells(cells, setNames) {
 // variant however many cells load it.
 export function pluginVariants(cells) {
   return [...new Set(cells.map((cell) => cell.pluginVariant).filter((name) => typeof name === 'string'))];
+}
+
+// A run arm's exo run refuses under a Claude Code session's CLAUDECODE, so it starts clean of the
+// parent session, as from a terminal; a claude cell keeps the environment its past results were measured in.
+export function cellEnvironment(cell, base, extra) {
+  return { ...(cell.runSession ? withoutParentSession(base) : base), ...extra };
+}
+
+// The `node` arguments of a run arm: exo run builds the fixed plan with one
+// session per plan or per task, each through the confining wrapper, on the
+// cell's own provider, model and effort so run.json and the catalog default
+// do not confound the ratio against flow-base.
+export function runArguments(cell, pluginDir = ROOT) {
+  return [
+    path.join(pluginDir, 'skills', 'build', 'scripts', 'exo-cli.mjs'), 'run', FLOW_PLAN,
+    '--provider', 'claude', '--model', cell.model, '--effort', cell.effort,
+    '--session', cell.runSession,
+    '--max-run-usd', cell.budgetUsd,
+    '--plugin-dir', pluginDir,
+    '--claude', CONFINED_CHILD
+  ];
 }
 
 // Every call names this clone as its plugin, or the variant copy `pluginDir`

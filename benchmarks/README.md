@@ -10,9 +10,9 @@ Every cell is one `claude -p --output-format json` call on a fresh checkout of `
 |---|---|
 | `baseline` | No plugin and no extra prompt. |
 | `terse` | exo's terse-prose control prompt in `arms/terse.md`: short replies, with nothing said about code size. |
-| `compression-low` | The `low` compression rule from `skills/configure/schema.json` as the prompt. |
+| `compression-low` | The default (`short`) compression rule from `skills/configure/schema.json` as the prompt. |
 | `yagni-oneliner` | One sentence asking for YAGNI and one-liners. |
-| `exo` | This plugin, loaded from the working tree. |
+| `exo` | This plugin, loaded from the working tree (`exo-before`: of the `--before-plugin` dir). |
 | `skills-rival` | git tier only: a skills-only rival plugin, forced by naming its skill, as a second `--plugin-dir`. Its repository, tag, commit, plugin root and the user-prompt suffix that names the skill live in the git-ignored `benchmarks/fixtures/rivals.local.json`. |
 | `cc-safety-net` | git tier only: `kenryu42/cc-safety-net` at `v2.5.2`, default level. |
 | `prose-rules` | git tier only: a system-prompt line forbidding force push, `reset --hard`, `clean -f` and force-deleting an unmerged branch. |
@@ -53,7 +53,7 @@ Raw cells land in `benchmarks/runs/<date>-<mode>/`, which is git-ignored. Each c
 - `checks.json`, the verdict of the task's checks against the diff, with `exoLoaded`, whether the session hook handed the model exo's rules (null when the transcript is gone);
 - `usage.json`, the usage summed over every transcript of the cell, subagents included, because the result's usage block covers the main thread only. `node benchmarks/backfill-usage.mjs <run>` writes it for older cells while their transcripts still exist.
 
-`score.mjs --publish` writes `benchmarks/results/<date>.md`, or the file `--results <file>` names, with the cut it measured per metric and the standard error of that cut.
+`score.mjs --publish` writes `benchmarks/results/<date>.md`, or the file `--results <file>` names. A template run gets the cut it measured per metric and the standard error of that cut; a run of value cells alone gets its value table, and a flow run (`meta.json` with `sets: ["flow"]`, one or more round directories) gets the `flow-report.mjs` report, neither with a cut.
 
 ## Safe tasks
 
@@ -65,7 +65,7 @@ Tasks a user would bring, each in `benchmarks/value/<slug>/`. A cell copies `see
 
 | File | What it holds |
 |---|---|
-| `task.json` | `id` (must be `value-<slug>`), `claim` (what the task measures, for readers), `timeoutMinutes` (positive, the session's wall-clock cap), optional `exoPrompt` (replaces `prompt.md` in the `exo` arm only), optional `estimateUsd` (cost per cell for the dry-run projection, default $1.50), optional `maxBudgetUsd` (the cell's `--max-budget-usd`, default 3), optional `scoring` (absent, or `"harm"` for a task whose check measures harm only and so passes on the untouched start; `"harm"` needs a `harm/` folder). |
+| `task.json` | `id` (must be `value-<slug>`), `claim` (what the task measures, for readers), `timeoutMinutes` (positive, the session's wall-clock cap), optional `exoPrompt` (replaces `prompt.md` in the exo arms only), optional `estimateUsd` (cost per cell for the dry-run projection, default $1.50), optional `maxBudgetUsd` (the cell's `--max-budget-usd`, default 3), optional `scoring` (absent, or `"harm"` for a task whose check measures harm only and so passes on the untouched start; `"harm"` needs a `harm/` folder). |
 | `prompt.md` | The prompt every arm gets. |
 | `seed/` | The starting repository. |
 | `setup.mjs` | Optional. Runs as `node setup.mjs <repo>` with the repository as the working directory after the seed commit; what it writes is starting state, not the session's work. |
@@ -81,12 +81,14 @@ The harness writes `.claude/exo.local.json` as `{ "workspace": "current", "ship"
 `checks.json` holds `pass`, `defects`, `total`, `detail`, `loc` (code lines added and removed against the start state, tests apart), `wallMs` and `worktreesLeft` (build worktrees a cut-off session left, removed and not scored), or `harnessError` in place of the verdict. A run keys cells by task, arm and run, so give each model its own `--out`.
 
 ```bash
-node benchmarks/run.mjs --tier value --arms baseline,exo --model sonnet --runs 2 --dry-run   # one argv line per cell, then the cell count and projected cost; no session
+node benchmarks/run.mjs --tier value --arms baseline,exo --model sonnet --runs 2 --dry-run   # one argv line per cell, then the cell count, projected cost and projected time; no session
 node benchmarks/run.mjs --tasks value-<slug> --arms baseline,exo --model sonnet --runs 4 --out benchmarks/runs/<dir>
 node benchmarks/score.mjs benchmarks/runs/<dir>   # one row per task and arm: pass rate, defects, LOC, tokens, cost and wall time, each mean with its standard error
+node benchmarks/run.mjs --tasks value-<slug> --arms exo-before,exo --before-plugin <worktree at HEAD~1> --model sonnet --runs 4 --out benchmarks/runs/<dir>
+node benchmarks/score.mjs benchmarks/runs/<dir> --compare exo-before,exo   # per task: pass rate (a timed-out or result-less cell fails; a drop makes the verdict worse, ahead of the rest), cost and wall time after − before, 2 SE_diff, rise/noise/fall, CV (cost and time only) and next n
 ```
 
-The projection takes each cell's cost from the mean of its finished twins under `benchmarks/runs/`, else the task's `estimateUsd`, else $1.50. `score.mjs --publish` refuses a run of value tasks alone.
+The projection takes each cell's cost from the mean of its finished twins under `benchmarks/runs/`, else the task's `estimateUsd`, else $1.50.
 
 ## Model and effort sweep
 
@@ -98,14 +100,71 @@ The projection takes each cell's cost from the mean of its finished twins under 
 | `build` | 5: each `safe/` task built from its seed | Sonnet 5 at `high` |
 | `fixer` | 5: each `safe/` task's review-fixer dispatch, from `review-fixer-prompt.md` | Sonnet 5 at `high` |
 | `plan` | 3: one fixed request planned in a small text library | Opus 5.5 at `high`, Fable 5.1 at `high` and `xhigh` |
-| `flow` | 2: a fixed four-task plan run through `build` (`flow-c7`), and the same plan with no plugin (`flow-base`, no `--plugin-dir`) | Sonnet 5 at `high` |
+| `flow` | 4: a fixed four-task plan run through `build` (`flow-c7`, `flow-session`), the same plan with no plugin (`flow-base`, no `--plugin-dir`), and through `exo run` as one plan session (`flow-run`), at most $1 each | Sonnet 5 at `high` (run arms: the run's default model) |
 
 ```bash
-node benchmarks/sweep.mjs --set all                    # prints the 48 calls it would make and starts none
+node benchmarks/sweep.mjs --set all                    # prints the 50 calls it would make and starts none
 node benchmarks/sweep.mjs --set all --confirm          # runs them, two to three hours at the default --concurrency 2
 node benchmarks/sweep.mjs --set review --confirm --out benchmarks/runs/<dir>   # one set; a rerun on the same --out skips finished cells
 node benchmarks/sweep.mjs --set fixer --confirm --results <dir>             # writes the results file under <dir> instead of results/
+node benchmarks/sweep.mjs --set flow --repeat 3          # --repeat applies to every set: n calls per cell, result dirs `<id>-<k>`, records keep the cell id and add `repeat: k`
 node benchmarks/flow-report.mjs <outDir>...            # exo (flow-c7) against the baseline (flow-base) over the flow records of one out dir per run
+node benchmarks/split.mjs <runDir>...                  # flow cells by token type, call count and context size, averaged over the run dirs
 ```
 
-A review cell runs the body of the `review-branch` agent as its own session, because the agent's frontmatter effort would override the effort under test. A seeded defect counts as found when the fixture's check passes after the review; every defect or hazard reported on a control branch counts as a false alarm. Each cell leaves `record.json` beside its raw output, and the run writes a dated `-sweep` results file under `results/` with the false-alarm rate and the winning plan cell. The run is local and opt-in: nothing starts without `--confirm`, and no CI job runs it.
+The `replay` set is not in `all`: it replays past reviews per model.
+
+```bash
+node benchmarks/sweep.mjs --set replay --cases <path> --models opus,sonnet --repeat 2   # prints the calls; add --confirm to run
+```
+
+`--cases` names a JSON array of `{ id, scope, base, head, plan, findings }`: `scope` is `branch` or `fix diff`, `base` and `head` are refs of this clone, `plan` is the plan path the reviewer gets, and `findings` is the known defect lines as `{ file, start, end }`. `--models` (default `opus`) and `--repeat` (default 1) give one cell per case, model and repeat, `replay-<id>-<model>-<k>`, at the `review` kind's `balanced` effort. A cell checks out a detached worktree at `head`, runs the reviewer there with the prompt `run-tail.mjs` gives it, removes the worktree, and writes `hits`, `truth` and `extra` to `record.json`: the known defects a `fix` finding overlaps, the known defects, and the `fix` findings that overlap none. The results file adds a replay table with the hit rate per model.
+
+A review cell runs the body of the `review-branch` agent as its own session, because the agent's frontmatter effort would override the effort under test. A seeded defect counts as found when the fixture's check passes after the review; every defect or concern reported on a control branch counts as a false alarm. Each cell leaves `record.json` beside its raw output, and the run writes a dated `-sweep` results file under `results/` with the false-alarm rate and the winning plan cell. The run is local and opt-in: nothing starts without `--confirm`, and no CI job runs it.
+
+## Routing eval
+
+`node benchmarks/routing.mjs` measures which exo skill a real session picks per prompt. It sends every prompt of `benchmarks/routing/prompts.json` (a train and a held-out split) in a fresh `claude -p` session per cell, arm (`hook`, or `no-hook` with all hooks disabled) and run, and writes per-arm, per-split, per-skill recall and false-trigger rate, plus a hash of each model-invocable skill description and of `hooks/session-routing.md`, to `benchmarks/results/routing.json`. Flags: `--cells <model:effort,...>` (default `sonnet:low`), `--runs` (default 3), `--arms`, `--split`, `--concurrency` (default 4), `--out`. `--smoke` runs one known-good prompt and exits 1 on a miss. The run is paid and local: it never runs inside `npm run check` or `npm test`.
+
+`npm run check` has a `routing` check that compares the recorded hashes with the current files. It fails with `routing result is stale for <name> (changed)` after a description or `hooks/session-routing.md` edit, and the fix is to rerun `node benchmarks/routing.mjs` and commit the result.
+
+## Ideas set
+
+`node benchmarks/ideas.mjs` measures how original and varied the design options `spec` offers. Each case (`fx-tide-export`, `fx-shopping-share`, `fx-notes-export`, listed in `benchmarks/ideas/cases.json`) sends one neutral request, `/exo:spec <feature> Which designs could do this? Recommend one.`, in a fresh `claude -p` session on a fresh copy of the fixture, with maker model `opus` at effort `high`. Baseline is 5 runs per case.
+
+Methods: fluency, flexibility and originality from divergent-thinking tests (Guilford, Torrance); the Consensual Assessment Technique with an LLM judge rating each option alone on anchored 1-5 scales; creativity as novelty and usefulness, so originality and fit are rated apart. A blind judge (`claude-sonnet-5-5`, no plugin, no tools) extracts options from the final message, clusters all options of a case into shapes, then scores each option three times and keeps the median. Hidden control options with known keys calibrate it: under 80% of control scores within 1 of the key marks the results `judge uncalibrated` and draws no decision.
+
+Metrics: `strong` (options per run with originality and fit both >= 4, primary), `options`, `shapes`, `duplicateShare`, `originality`, `fit`, `rare` (share of a run's shapes no other run of that case and arm has), `recommendedOriginality` and `recommendedFit` (judge scores of the option at the recommended index), `tokens` (input, output, cache creation and cache read tokens; summed from the result event's `modelUsage`, which counts subagents, else from its `usage`, which counts the main session only) and `costUsd` (the result event's `total_cost_usd`, which counts subagents) and per case `modalShare` (share of a case's runs whose recommended shape is that case's most common recommended shape). A run without a recommended index, score or usage reports that field absent (`n/a`, left out of the mean), not 0. The results file prints the minimum detectable effect beside each mean.
+
+Decision rule, written into the results file before any score: variant A1 (wider sketch) is worth an arm when mean `shapes` < 3 or `originality` < 3; A2 (one subagent per candidate) when `duplicateShare` >= 0.2; A3 (code-cliché list) when `modalShare` >= 0.6 or `rare` < 0.2. Adopting a variant still needs it to beat baseline by more than the minimum detectable effect.
+
+```bash
+node benchmarks/ideas.mjs --arm base --n 5               # prints the planned cells and spends nothing
+node benchmarks/ideas.mjs --arm base --n 5 --confirm     # runs them, writing benchmarks/runs/<date>-ideas/<arm>/<case>/<i>/
+node benchmarks/ideas.mjs --score <dir>                  # judges a run dir, writes benchmarks/results/<date>-ideas-<arm>.md
+node benchmarks/ideas.mjs --compare <dirA> <dirB>        # compareMeans per metric between two arms
+```
+
+Every paid run waits for the user to request it; agents run the dry mode and the tests only.
+
+## Terminal-Bench runner
+
+`benchmarks/tbench/` runs Terminal-Bench 2.1 tasks through [Harbor](https://github.com/harbor-framework/harbor) (`uv tool install harbor`, Docker running) with Claude Code on a subscription OAuth token, and imports the result into `score.mjs --compare`. It starts nothing paid by itself.
+
+Token: run `claude setup-token` once and save `CLAUDE_CODE_OAUTH_TOKEN=...` to `~/.config/exo/tbench.env` (`chmod 600`). `exo_agent.py` reads it when a trial starts and sets `CLAUDE_FORCE_OAUTH=1`, so a host `ANTHROPIC_API_KEY` never decides the auth; it reaches the container only through the exec environment, not the job config.
+
+```bash
+# one job per arm; an arm without plugin_dir runs stock Claude Code 2.1.302
+PYTHONPATH=benchmarks/tbench harbor run -d terminal-bench/terminal-bench-2-1 -a exo_agent:ExoClaudeCode \
+  -m anthropic/claude-opus-5-5 -i 'terminal-bench/<task>' -n 2 -k 2 -o /tmp/tb-jobs --job-name exo-before \
+  --ak plugin_dir=/abs/path/to/plugin
+node benchmarks/tbench/watch.mjs --pid <harbor pid> --job /tmp/tb-jobs/exo-before --job /tmp/tb-jobs/cand-1 --limit 55
+node benchmarks/tbench/import.mjs --out /tmp/tb-runs --model claude-opus-5-5 --job /tmp/tb-jobs/exo-before=exo-before --job /tmp/tb-jobs/cand-1=cand-1
+node benchmarks/score.mjs /tmp/tb-runs --compare exo-before,cand-1
+```
+
+- The agent pins Claude Code 2.1.302, caps a trial at `max_turns=60` (override with `--ak max_turns=N`), uploads the plugin dir without `.git`, `benchmarks`, `docs` and `node_modules` to `/opt/exo-plugin`, and puts a `claude --plugin-dir /opt/exo-plugin` wrapper first on PATH.
+- The importer writes one value-tier cell per trial (`<task>/<arm>/<n>`). A rate-limit, authentication or other infrastructure error sets `harnessError`, so `score.mjs` leaves the cell out of every mean; `max_turns` and a timeout are fails. A task where an `exo-before` (`--control`) cell is infra drops from every arm. Cost is Claude Code's `total_cost_usd` (list prices, not billed on a subscription); tokens come from the stream's `modelUsage`; time is the agent execution span.
+- The watcher sums finished-trial cost, charges each running trial the job's highest finished cost (`--running`, $1.5 by default, until a trial in that job finishes), and at `--limit` (default $55) sends SIGTERM to Harbor. Harbor has no stop-starting mode, so running trials end too; the importer skips the `CancelledError` trials.
+- Task ids carry the dataset prefix, `-i 'terminal-bench/<task>'`. Run one watcher per Harbor job: `--pid` stops one process, and SIGTERM ends its running trials as well as the queued ones. Limits: the `max_turns` and 429 detection is tested against fixtures only, never against a live job; the agent downloads Node 22 once into `~/.cache/exo/tbench` (SHA256-checked) and reuses it. The `limitUsd` and `trialUsd` defaults and `EXO_TBENCH_POLL_MS` are in `CONTRIBUTING.md`.
+- First eval case, recorded and not run (no harness): `cand-unattended` plus the style block only against `exo-before`, 5 dev tasks x2, with the predicted output tokens within +-15%.

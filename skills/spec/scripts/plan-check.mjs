@@ -1,37 +1,29 @@
-// Checks a plan against task-list.md's per-task rules without carrying its
-// code into the caller's context: a Commit: block with the task's Plan-task:
-// trailer, a git add line matching Files:, Run: and Expected: on every step
-// with code, no placeholder, a size within the split threshold, every
-// Modify: path present in the target repository, and no shared Files: path
-// between two tasks with no Depends on chain between them, and a plan with
-// two such independent tasks and no Worktree setup: line, a compact task
-// whose Proof: runs the whole suite, and a Parallel: line in none of its
-// accepted forms, and in the exo repository a name the derivation check
-// refuses in every tracked file. With --loop it also refuses what
-// run-plan.mjs cannot run unattended. Planning runs
-// this instead of reading the finished plan back.
-
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseFlags, UsageError, isMain } from '#script-flags';
-import { codeBlocks, defaultBranch, frameOf, loopCommands, parallelValueValid, parsePlan, PlanError, taskSize } from '#plan-tasks';
+import { codeBlocks, defaultBase, defaultBranch, frameOf, isCovered, landedTasks, loopCommands, openPoints, parallelValueValid, parsePlan, planIdOf, PlanError, taskSize } from '#plan-tasks';
+import { BYTES_PER_TOKEN, TASK_SPLIT_TOKENS } from '#context-limits';
+import { subjectProblem } from '#commit-text';
+import { dataLiterals, literalFinder, literalFragments } from '#data-literals';
 import { derivedNames } from '#derivation';
+import { equalsLandGate } from '#land-gate';
+import { isEvidenceValue, WORDING_PATH } from '#evidence-rules';
 import { mcpToolCall } from '#mcp-tool-call';
+import { isTestPath } from '#red-green';
+import { packageEntryPoints, packageRunTerms } from '#package-entry-point';
 import { wholeSuiteKeys } from '#suite-command';
 
 const STEP_HEADING = /^Step \d+: .*$/;
-// A run of dots on their own, not a spread or rest operator: `...args` and
-// `{ ...rest }` are real code, an isolated `...` is the template's own
-// placeholder for "more steps follow".
 const PLACEHOLDER_ELLIPSIS = /(?<![.\w])\.\.\.(?!\w)/;
 const MAX_LINES = 250;
 const MAX_FILES = 4;
+const TINY_TASK_TOKENS = 2000;
+const TINY_TASK_BYTES = TINY_TASK_TOKENS * BYTES_PER_TOKEN;
 const RISK_CATEGORIES = ['security boundary', 'persisted format', 'public signature', 'dependency'];
 const CHECKPOINT_POINTS = ['Blocks first:', 'Parallel:', 'Shared state:', 'Smallest safe split:'];
 
-// A fence closes only on a run of backticks at least as long as the one that
-// opened it, mirroring plan-tasks.mjs's fence tracking, so a step boundary
-// inside a shown file's own fences is not mistaken for a real step.
+// why: Markdown closes a fence only on a run of backticks at least as long as the one that opened it.
 function fenceAfter(line, open) {
   const backticks = line.match(/^(`{3,})/);
   if (backticks === null) return open;
@@ -99,13 +91,68 @@ function checkSize(task) {
   return [];
 }
 
-// task-list.md rule 1 asks for a verified path; a task's own Modify: entry
-// names one the executor edits rather than creates, so plan-check resolves
-// it against the target repository the way driftOf() does and fails the
-// plan when it is missing. With no root given, and no Repository: line in
-// the plan to fall back on, the check is skipped rather than guessed. A path
-// an earlier task in this task's Depends on chain lists as Create: does not
-// exist yet either, so it is not a miss.
+function bytesUnder(target) {
+  let stat;
+  try {
+    stat = fs.lstatSync(target);
+  } catch {
+    return 0;
+  }
+  if (!stat.isDirectory()) return stat.size;
+  return fs.readdirSync(target).reduce((total, name) => total + bytesUnder(path.join(target, name)), 0);
+}
+
+function bytesAtCommit(root, commit, target) {
+  const listing = spawnSync('git', ['-C', root, 'ls-tree', '-r', '-l', '-z', commit, '--', target], { encoding: 'utf8', maxBuffer: Infinity });
+  if (listing.status !== 0) return 0;
+  return listing.stdout
+    .split('\0')
+    .map((entry) => entry.match(/^\d+ blob \w+ +(\d+)\t/))
+    .filter((match) => match !== null)
+    .reduce((total, match) => total + Number(match[1]), 0);
+}
+
+function forkPointOf(root) {
+  const base = defaultBase(root);
+  if (base === null) return null;
+  const fork = spawnSync('git', ['-C', root, 'merge-base', base, 'HEAD'], { encoding: 'utf8' });
+  return fork.status === 0 ? fork.stdout.trim() : null;
+}
+
+function taskBytes(task, root, forkPoint) {
+  const sizeOf = (file) => (forkPoint === null ? bytesUnder(path.join(root, file.path)) : bytesAtCommit(root, forkPoint, file.path));
+  return Buffer.byteLength(task.section) + task.files.reduce((total, file) => total + sizeOf(file), 0);
+}
+
+// why: two adjacent tiny tasks on the same files and one chain each pay a session start that one merged task would pay once.
+function warnTinyTasks(tasks, { root, forkPoint, landed }) {
+  if (root === undefined || root === null) return [];
+  const byNumber = new Map(tasks.map((task) => [task.number, task]));
+  const tiny = (task) => !landed.includes(task.number) && taskBytes(task, root, forkPoint) < TINY_TASK_BYTES;
+  const warnings = [];
+  for (let i = 0; i + 1 < tasks.length; i++) {
+    const [first, second] = [tasks[i], tasks[i + 1]];
+    const secondPaths = new Set(second.files.map((file) => file.path));
+    if (!first.files.some((file) => secondPaths.has(file.path))) continue;
+    if (!reachesThrough(byNumber, second.number, first.number)) continue;
+    if (tiny(first) && tiny(second)) warnings.push(`warning: Task ${first.number} and Task ${second.number} are both tiny (under ${TINY_TASK_TOKENS} tokens of task text and Files:) and share Files: and a Depends on chain: merge them into one task`);
+  }
+  return warnings;
+}
+
+function checkContextSize(task, root, forkPoint) {
+  if (root === undefined || root === null) return [];
+  const bytes = taskBytes(task, root, forkPoint);
+  const tokens = Math.ceil(bytes / BYTES_PER_TOKEN);
+  if (tokens <= TASK_SPLIT_TOKENS) return [];
+  return [`Task ${task.number}: split Task ${task.number} (about ${tokens} tokens of task text and Files:, over ${TASK_SPLIT_TOKENS})`];
+}
+
+function sizeLines(tasks, root, forkPoint) {
+  if (root === undefined || root === null) return [];
+  return tasks.map((task) => `Task ${task.number}: about ${Math.ceil(taskBytes(task, root, forkPoint) / BYTES_PER_TOKEN)} tokens of task text and Files:`);
+}
+
 function checkFilesExist(task, root, byNumber) {
   if (root === undefined || root === null) return [];
   const createdEarlier = new Set(
@@ -124,9 +171,141 @@ function checkFilesExist(task, root, byNumber) {
   return problems;
 }
 
-// A depth-first walk of the Depends on edges already validated by
-// parsePlan/checkOrder (no cycle, every number known), so it always halts.
-// Collects every task number `from` depends on, transitively.
+// why: `run-` also starts the names of tests of `run-session.mjs`, so a name match counts only when the test, or a helper it imports, names the source file.
+function existingTestsOf(sourcePath, testFiles, root) {
+  const base = path.parse(sourcePath).name;
+  const fileName = path.posix.basename(sourcePath);
+  return testFiles
+    .filter((name) => name === `${base}.test.mjs` || (name.startsWith(`${base}-`) && name.endsWith('.test.mjs')))
+    .filter((name) => testTextsOf(path.join(root, 'tests', name)).some((text) => mentions(text, fileName)))
+    .map((name) => `tests/${name}`);
+}
+
+const LOCKS_AND_REGISTRIES = [
+  'verify/budgets.mjs',
+  'verify/model-kinds.mjs',
+  'lib/model-kinds.json',
+  'verify/checks/reference-tables.mjs',
+  'verify/instruction-density-allowlist.txt',
+  'CONTRIBUTING.md'
+];
+const REPO_PATH_ORIGIN = /import\.meta\.(?:url|dirname)/;
+
+function mentions(text, needle) {
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`).test(text);
+}
+
+function filesUnder(root) {
+  const listing = spawnSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: Infinity });
+  if (listing.status === 0) return listing.stdout.split('\0').filter((name) => name !== '');
+  const walk = (directory) => fs.readdirSync(path.join(root, directory), { withFileTypes: true })
+    .filter((entry) => !entry.name.startsWith('.') && entry.name !== 'node_modules')
+    .flatMap((entry) => (entry.isDirectory() ? walk(path.posix.join(directory, entry.name)) : [path.posix.join(directory, entry.name)]));
+  return walk('');
+}
+
+function namesEntry(text, entryPath, otherBasenames) {
+  if (mentions(text, entryPath)) return true;
+  const base = path.posix.basename(entryPath);
+  return !otherBasenames.has(base) && mentions(text, base);
+}
+
+function testTextsOf(testPath) {
+  const texts = [fs.readFileSync(testPath, 'utf8')];
+  for (const match of texts[0].matchAll(/from\s+'(\.[^']+\.mjs)'/g)) {
+    const helper = path.resolve(path.dirname(testPath), match[1]);
+    if (fs.existsSync(helper)) texts.push(fs.readFileSync(helper, 'utf8'));
+  }
+  return texts;
+}
+
+// why: a constant bound to import.meta.url or import.meta.dirname, in the test or a helper it imports, points at the repository; any other path is a temp-folder copy.
+function repoPathNames(testPath) {
+  let names = new Set();
+  const texts = testTextsOf(testPath);
+  const bindings = texts.flatMap((text) => [...text.matchAll(/(?:const|let)\s+(\w+)\s*=\s*([^;\n]*)/g)].map((match) => [match[1], match[2]]));
+  for (;;) {
+    const next = new Set(bindings.filter(([, value]) => pointsAtRepository(value, names)).map(([name]) => name));
+    if (next.size === names.size) return names;
+    names = next;
+  }
+}
+
+function pointsAtRepository(text, names) {
+  return REPO_PATH_ORIGIN.test(text) || [...names].some((name) => new RegExp(`\\b${name}\\b`).test(text));
+}
+
+function readsRepositoryFile(lines, entry, names) {
+  return lines.some((line) => /\breadFile(?:Sync)?\b/.test(line) && namesEntry(line, entry.path, entry.others) && pointsAtRepository(line, names));
+}
+
+function lockProblems(task, root, sources) {
+  const listed = task.files.map((file) => file.path);
+  return LOCKS_AND_REGISTRIES.filter((lock) => !isCovered(listed, lock) && fs.existsSync(path.join(root, lock))).flatMap((lock) => {
+    const text = fs.readFileSync(path.join(root, lock), 'utf8');
+    return sources
+      .filter((source) => (lock === 'CONTRIBUTING.md' ? mentions(text, source.path) : namesEntry(text, source.path, source.others)))
+      .map((source) => `Task ${task.number}: \`${lock}\` names Files: \`${source.path}\` and Files: does not list \`${lock}\``);
+  }).concat(lockConstantProblems(task, root, listed));
+}
+
+function lockConstantProblems(task, root, listed) {
+  const text = `${task.title}\n${task.section}`;
+  return LOCKS_AND_REGISTRIES.filter((lock) => !isCovered(listed, lock) && fs.existsSync(path.join(root, lock))).flatMap((lock) => {
+    const names = [...fs.readFileSync(path.join(root, lock), 'utf8').matchAll(/export const ([A-Z][A-Z0-9_]*_(?:LOCK|BUDGET|ALLOWLIST))\b/g)].map((match) => match[1]);
+    return names.filter((name) => mentions(text, name)).map((name) => `Task ${task.number}: names \`${name}\` from \`${lock}\` and Files: does not list \`${lock}\``);
+  });
+}
+
+function readerProblems(task, root, sources) {
+  const testFiles = fs.readdirSync(path.join(root, 'tests'));
+  const listed = task.files.map((file) => file.path);
+  const readable = sources.filter((source) => !LOCKS_AND_REGISTRIES.includes(source.path));
+  return testFiles.filter((name) => name.endsWith('.test.mjs') && !isCovered(listed, `tests/${name}`)).flatMap((name) => {
+    const testPath = path.join(root, 'tests', name);
+    const lines = fs.readFileSync(testPath, 'utf8').split('\n');
+    const names = repoPathNames(testPath);
+    return readable
+      .filter((source) => readsRepositoryFile(lines, source, names))
+      .map((source) => `Task ${task.number}: \`tests/${name}\` reads Files: \`${source.path}\` and Files: does not list \`tests/${name}\``);
+  });
+}
+
+function checkUnlistedTests(task, root) {
+  if (root === undefined || root === null) return [];
+  const testsDir = path.join(root, 'tests');
+  if (!fs.existsSync(testsDir)) return [];
+  const testFiles = fs.readdirSync(testsDir);
+  const listed = task.files.map((file) => file.path);
+  const sources = task.files.filter((file) => file.kind !== 'Create' && !file.path.endsWith('/') && !file.path.endsWith('.test.mjs') && file.path !== 'CHANGELOG.md');
+  const problems = [];
+  for (const source of sources) {
+    const tests = existingTestsOf(source.path, testFiles, root);
+    if (tests.length === 0 || tests.some((testPath) => isCovered(listed, testPath))) continue;
+    problems.push(`Task ${task.number}: Files: \`${source.path}\` has existing tests ${tests.map((testPath) => `\`${testPath}\``).join(', ')} and lists none of them`);
+  }
+  if (sources.length === 0) return problems;
+  const tracked = filesUnder(root);
+  const withOthers = sources.map((source) => ({
+    path: source.path,
+    others: new Set(tracked.filter((name) => name !== source.path).map((name) => path.posix.basename(name)))
+  }));
+  return [...problems, ...lockProblems(task, root, withOthers), ...readerProblems(task, root, withOthers)];
+}
+
+const TEST_FILE_NAME = /^(?:[\w.-]+[._](?:test|spec)|test_[\w.-]+)\.\w+$/;
+
+// why: a test that a task in the Depends on chain lists passes for this task too, and every flag here refuses the run start.
+function checkProofTestsListed(task, root, byNumber) {
+  if (task.proof === null || root === undefined || root === null) return [];
+  const listed = [task.number, ...dependencyChainOf(byNumber, task.number)].flatMap((number) => byNumber.get(number).files.map((file) => file.path));
+  const unlisted = (task.proof.match(/[\w./@-]+/g) ?? [])
+    .map((token) => token.replace(/^\.\//, ''))
+    .filter((token) => TEST_FILE_NAME.test(path.posix.basename(token)) && !isCovered(listed, token) && fs.existsSync(path.join(root, token)));
+  return [...new Set(unlisted)].map((testPath) => `Task ${task.number}: add \`${testPath}\` to Files: (its Proof runs it)`);
+}
+
 function dependencyChainOf(byNumber, from) {
   const stack = [...byNumber.get(from).dependsOn];
   const seen = new Set();
@@ -143,11 +322,6 @@ function reachesThrough(byNumber, from, to) {
   return dependencyChainOf(byNumber, from).has(to);
 }
 
-// task-list.md rule 4 asks the author to split a shared write target unless
-// a real invariant earns a Depends on edge that serializes the two tasks;
-// plan-check fails a plan where two tasks list the same Files: path with no
-// such chain between them, in either direction, and names both tasks and
-// the path.
 function checkSharedFiles(tasks) {
   const byNumber = new Map(tasks.map((task) => [task.number, task]));
   const problems = [];
@@ -167,20 +341,12 @@ function checkSharedFiles(tasks) {
   return problems;
 }
 
-// task-list.md's '## Checkpoint' item says 'Parallel:' reads 'none', 'every
-// task' or task numbers such as 'Tasks 1, 2 and 3', with no range or clause;
-// any other text opts no task into a wave, so a line that reads otherwise is
-// flagged rather than quietly naming nothing.
 function checkParallelForm(frame) {
   const { parallelLine } = frameOf(frame);
   if (parallelLine === null || parallelValueValid(parallelLine)) return [];
   return [`the plan's '## Checkpoint' line 'Parallel: ${parallelLine}' does not read 'none', 'every task' or task numbers such as 'Tasks 1, 2 and 3'`];
 }
 
-// task-list.md's '## Checkpoint' item says 'Parallel:' names only tasks whose
-// Files: sets share no path; plan-check flags each pair of named tasks that
-// list the same path, unless a Depends on chain joins the two. 'every task'
-// and 'none' name no pair to compare.
 function checkParallelDisjoint(tasks, frame) {
   const named = frameOf(frame).parallel ?? [];
   const listed = tasks.filter((task) => named.includes(task.number));
@@ -198,10 +364,6 @@ function checkParallelDisjoint(tasks, frame) {
   return problems;
 }
 
-// task-list.md's '## Plan basis' item 2 asks for a 'Worktree setup:' line when
-// two tasks share no Depends on chain, since without it the run builds one
-// task at a time; plan-check flags the first such pair and the missing line,
-// while 'Worktree setup: none' still passes as a deliberate choice.
 function checkWorktreeSetup(tasks, frame) {
   if (frameOf(frame).worktreeSetup !== null) return [];
   const byNumber = new Map(tasks.map((task) => [task.number, task]));
@@ -216,22 +378,22 @@ function checkWorktreeSetup(tasks, frame) {
   return [];
 }
 
-// build's SKILL.md step 1 matches a plan to a checkout by the '## Plan
-// basis' section's Repository: and Branch: lines (lib/plan-tasks.mjs's
-// frameOf); a compact plan with neither would parse but never be matched to
-// a checkout, so plan-check fails it here instead.
-function checkPlanBasis(frame) {
+function checkPlanBasis(frame, run) {
   const basis = frame['Plan basis'] ?? '';
   const problems = [];
   if (!/^Repository: .+$/m.test(basis)) problems.push("the plan's '## Plan basis' has no 'Repository:' line");
   if (!/^Branch: .+$/m.test(basis)) problems.push("the plan's '## Plan basis' has no 'Branch:' line");
+  const landOptional = run && !/^Land:/m.test(basis);
+  if (!landOptional && !/^Land: (local|pr|push-main)$/m.test(basis)) problems.push("the plan's '## Plan basis' has no 'Land:' line, or it is not one of local, pr, push-main");
+  if (frameOf(frame).app?.ready === null) problems.push("the plan's '## Plan basis' 'App:' line has no 'Ready:' URL: write 'App: <start command> | Ready: <url>' or 'App: none'");
+  if (/^Land: (local|push-main)$/m.test(basis)) {
+    const commit = frameOf(frame).commit;
+    const problem = commit === null ? 'it is missing' : subjectProblem(commit);
+    if (problem !== null) problems.push(`the plan's '## Plan basis' needs a 'Commit: <type>(<scope>): <subject>' line when Land is local or push-main: ${problem}`);
+  }
   return problems;
 }
 
-// A brief's '## Acceptance' bullet earns its place by pointing somewhere
-// checkable: the task that builds it, the Data: line proving what it holds,
-// the plan's Success criterion, or a Manual checks line. A bullet with none
-// of those anchors names no way to confirm it, so plan-check fails it here.
 const TASK_CITATION = /\bTasks?\s+\d/;
 
 function checkAcceptanceCitations(frame) {
@@ -249,11 +411,6 @@ function checkAcceptanceCitations(frame) {
   return problems;
 }
 
-// task-list.md's '## Plan basis' item 2 asks for a 'Land gate:' line when the
-// target repository's package.json has a typecheck script, and a 'Lint:' line
-// when it has a lint script: plan-check fails a compact plan that leaves
-// either out, while 'Land gate: none' and 'Lint: none' still pass as
-// deliberate opt-outs.
 function checkLandGate(frame, root) {
   if (root === undefined || root === null) return [];
   const packageJsonPath = path.join(root, 'package.json');
@@ -266,6 +423,52 @@ function checkLandGate(frame, root) {
   }
   if (scripts.lint !== undefined && !/^Lint: .+$/m.test(basis)) {
     problems.push("the plan's '## Plan basis' has no 'Lint:' line, though the target repository's package.json has a lint script: add a 'Lint:' line naming the linter binary, such as 'Lint: npx eslint', since 'npm run lint' ignores the task's files, or 'Lint: none' to opt out");
+  }
+  return problems;
+}
+
+function checkProductRun(frame, root) {
+  if (root === undefined || root === null) return [];
+  const terms = packageRunTerms(root);
+  const criterion = frame['Success criterion'] ?? '';
+  if (terms.length === 0 || criterion.trim() === '') return [];
+  const escape = criterion.match(/^Product run: none(?: \((.*)\))?\s*$/m);
+  if (escape !== null && (escape[1] ?? '').trim() !== '') return [];
+  const entries = packageEntryPoints(root).join(', ');
+  if (escape !== null) return [`the plan's 'Product run: none' states no reason: write 'Product run: none (<reason>)'`];
+  const first = criterion.match(/`([^`]+)`/);
+  const command = first === null ? '' : first[1].trim();
+  const runs = mcpToolCall(command) !== null
+    || terms.some((term) => new RegExp(`(?<![\\w/-])(?:\\./)?${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w/-]|\\.\\w)`).test(command));
+  if (runs) return [];
+  return [`the plan's '## Success criterion' runs no product, though package.json names ${entries}: run one in the command, or add 'Product run: none (<reason>)' under it`];
+}
+
+const REFACTOR_HEADING = /^refactor(?:\([^)]*\))?!?:/;
+
+function checkRedGreen(plan, landed) {
+  const problems = [];
+  for (const task of plan.tasks) {
+    if (task.red !== null && task.red.reason === '') problems.push(`Task ${task.number}: 'Red: none' states no reason: write 'Red: none (<reason>)'`);
+  }
+  if (plan.successRed !== null && plan.successRed.reason === '') problems.push("the plan's Success criterion 'Red: none' states no reason: write 'Red: none (<reason>)'");
+  const landGate = frameOf(plan.frame).landGate;
+  for (const task of plan.tasks) {
+    if (task.red !== null) continue;
+    if (equalsLandGate(task.proof ?? undefined, landGate)) {
+      problems.push(`Task ${task.number}: 'Proof: ${task.proof}' equals the 'Land gate:' command, so land will refuse it with "no red proof": name a Proof that fails before the task, or add 'Red: none (<reason>)'`);
+    } else if (REFACTOR_HEADING.test(task.title) && !landed.includes(task.number)) {
+      problems.push(`Task ${task.number}: a refactor task has no 'Red:' field, so land will refuse a Proof that passes before the change with "no red proof": add 'Red: none (<reason>)'; a Proof that fails before the change marks a behavior change, so give the heading type feat or fix instead`);
+    } else if (!landed.includes(task.number) && task.files.length > 0 && task.files.every((file) => isTestPath(file.path))) {
+      problems.push(`Task ${task.number}: the Files are all tests and the task has no 'Red:' field, so its Proof passes before the change and land will refuse it with "no red proof": add a source file to Files, or add 'Red: none (<reason>)'`);
+    }
+  }
+  const repeat = plan.successRepeat;
+  if (repeat !== null && !(repeat.count >= 2 && repeat.count <= 5)) problems.push("the plan's Success criterion 'Repeat:' count is not 2 to 5: write 'Repeat: <2-5> (<reason>)'");
+  else if (repeat !== null && repeat.reason === '') problems.push("the plan's Success criterion 'Repeat:' states no reason: write 'Repeat: <2-5> (<reason>)'");
+  const command = (plan.frame['Success criterion'] ?? '').match(/`([^`]+)`/)?.[1].trim();
+  if (equalsLandGate(command, frameOf(plan.frame).landGate) && plan.successRed === null) {
+    problems.push(`the plan's Success criterion '${command}' equals the 'Land gate:' command, so it cannot fail where every task passed: name a command that checks the goal, or add 'Red: none (<reason>)' under it`);
   }
   return problems;
 }
@@ -285,12 +488,19 @@ function checkFrame(frame) {
   return problems;
 }
 
-// A Proof: shows one task landed, so a segment that runs the whole suite is
-// out of place there; the Success criterion may still be `npm test`, since
-// verify runs it once in the main session.
 function checkWholeSuiteProof(task) {
   if (task.proof === null || wholeSuiteKeys(task.proof).length === 0) return [];
   return [`Task ${task.number}: 'Proof: ${task.proof}' runs the whole suite: name the one test file or script that shows this task alone landed`];
+}
+
+const MERGE_BASE_CALL = /\$\(\s*git merge-base[^)]*\)/g;
+const BARE_DEFAULT_DIFF = /\bgit\s+(?:diff|log|show|rev-list|diff-tree)\b[^;&|\n]*?(?<![\w/.-])(main|master)(?=\.\.|[\s"')]|$)/;
+
+function checkBareDefaultBranchProof(task) {
+  if (task.proof === null) return [];
+  const match = task.proof.replace(MERGE_BASE_CALL, '').match(BARE_DEFAULT_DIFF);
+  if (match === null) return [];
+  return [`Task ${task.number}: 'Proof: ${task.proof}' diffs against bare \`${match[1]}\`, which moves when the default branch moves: use \`$(git merge-base ${match[1]} HEAD)\` as the base`];
 }
 
 function checkCompactFields(task) {
@@ -300,16 +510,23 @@ function checkCompactFields(task) {
   if (task.risk !== null && !RISK_CATEGORIES.includes(task.risk)) {
     problems.push(`Task ${task.number}: 'Risk: ${task.risk}' is not one of ${RISK_CATEGORIES.join(', ')}`);
   }
-  return [...problems, ...checkWholeSuiteProof(task)];
+  return [...problems, ...checkWholeSuiteProof(task), ...checkBareDefaultBranchProof(task)];
 }
 
-// run-plan.mjs runs a plan with no session to answer it, so `--loop` refuses,
-// by name, what only a session or a person could run: a Success criterion that is not one backticked non-MCP command, an MCP
-// `Proof:` or passing `Run:`, an output redirect to a file, a `Design:` task
-// without a selected contract, a `Branch:` that is the default branch, a task
-// whose `Files:` lists the plan file itself, which run-plan.mjs reads as a
-// changed plan, and a missing or `none` `Land gate:` while package.json has a
-// full check to run.
+const WORDING_FOLDER = /^(?:skills\/(?:[^/]+\/(?:references\/)?)?|agents\/|hooks\/|harnesses\/codex\/)$/;
+
+function checkEvidence(plan) {
+  const named = plan.tasks.filter((task) => task.evidence !== null);
+  const problems = named
+    .filter((task) => !isEvidenceValue(task.evidence.trim()))
+    .map((task) => `Task ${task.number}: 'Evidence: ${task.evidence}' is not 'benchmarks/results/<file>', 'benchmarks/pressure/<path>' or 'none (<reason>)'`);
+  const wording = plan.tasks.find((task) => task.files.some((file) => WORDING_PATH.test(file.path) || WORDING_FOLDER.test(file.path)));
+  if (wording !== undefined && named.length === 0) {
+    problems.push(`Task ${wording.number}: Files change skill, agent or session wording and no task has an 'Evidence:' field: add '| Evidence: <benchmarks/results/<file> | benchmarks/pressure/<path> | none (<reason>)>' to one task`);
+  }
+  return problems;
+}
+
 const REDIRECT = /(?:\d*|&)(>>?)\s*(\S*)/g;
 const QUOTED = /"(?:\\.|[^"\\])*"|'[^']*'/g;
 
@@ -320,8 +537,6 @@ function redirectsToFile(part) {
 const realPath = (filePath) => (fs.existsSync(filePath) ? fs.realpathSync(filePath) : path.resolve(filePath));
 const repoPath = (filePath) => path.normalize(filePath).split(path.sep).join('/').replace(/^\.\//, '');
 
-// Unattended, each task lands only when the repository's full check passes,
-// so the task that breaks it repairs it, not the end of the run.
 function checkLoopLandGate(basis, root) {
   if (root === undefined || root === null) return [];
   const packageJsonPath = path.join(root, 'package.json');
@@ -333,7 +548,6 @@ function checkLoopLandGate(basis, root) {
   return [`loop: 'Land gate: ${gate}' skips the full check; set 'Land gate: ${command}' so each task lands only when it passes, per task only while it stays under a minute`];
 }
 
-// A line only a session can satisfy may stay in a plan that a session builds.
 const SESSION_BUILD = '; it may stay: build with exo:build, not run-plan';
 
 function checkLoop(plan, root, planPath) {
@@ -349,9 +563,6 @@ function checkLoop(plan, root, planPath) {
     for (const run of task.runs.filter((entry) => entry.expectsPass && mcpToolCall(entry.command) !== null)) {
       problems.push(`loop: Task ${task.number}: 'Run: ${run.command}' is an MCP call, which only a session can run${SESSION_BUILD}`);
     }
-    if (task.design && !(basis.visualDirection ?? '').includes('contract-selected.json')) {
-      problems.push(`loop: Task ${task.number}: names 'Design:' but '## Visual direction' names no contract-selected.json${SESSION_BUILD}`);
-    }
     if (planFile !== null && task.files.some((file) => repoPath(file.path) === planFile)) {
       problems.push(`loop: Task ${task.number}: lists the plan file in Files:, which stops run-plan with 'plan changed'; move that edit to a session after the run`);
     }
@@ -366,9 +577,48 @@ function checkLoop(plan, root, planPath) {
   return [...problems, ...checkLoopLandGate(basis, root)];
 }
 
-// The derivation check refuses these names in every tracked file of exo, so a
-// brief that holds one fails the land gate late; the scan runs only where that
-// check lives.
+const NESTED_CLAUDE = "exo run's sandbox cannot start a nested claude; move the measurement to the Success line, which verify runs outside the sandbox, with a cost cap in that line";
+const CLAUDE_COMMAND = /^(?:npx\s+)?claude(?:\s|$)/;
+const CLAUDE_IN_SCRIPT = /confinedClaude\(|\(\s*['"`]claude['"`]/;
+
+function startsClaude(part, root) {
+  if (CLAUDE_COMMAND.test(part)) return true;
+  const script = part.match(/^node\s+(?:--\S+\s+)*(\S+\.mjs)(?:\s|$)/)?.[1];
+  if (script === undefined || root === undefined) return false;
+  const file = path.resolve(root, script);
+  return fs.existsSync(file) && CLAUDE_IN_SCRIPT.test(fs.readFileSync(file, 'utf8'));
+}
+
+function checkNestedClaude(plan, root) {
+  return loopCommands(plan)
+    .filter((entry) => entry.field === 'Proof' || entry.field === 'Allow')
+    .flatMap((entry) => entry.parts.filter((part) => startsClaude(part, root)).map((part) => ({ entry, part })))
+    .map(({ entry, part }) => `${entry.field}${entry.task === null ? '' : ` of Task ${entry.task}`}: '${part}' starts a nested claude: ${NESTED_CLAUDE}`);
+}
+
+function hasHead(root) {
+  return spawnSync('git', ['-C', root, 'rev-parse', '--verify', '-q', 'HEAD'], { stdio: 'ignore' }).status === 0;
+}
+
+// why: land searches names relative to the run worktree, so an absolute, outside or ignored path is one it can never find.
+function namesUnsearchablePath(fragment, root) {
+  const target = path.resolve(root, fragment);
+  if (!fs.existsSync(target)) return false;
+  const relative = path.relative(root, fs.realpathSync(target));
+  if (path.isAbsolute(fragment) || relative.startsWith('..') || path.isAbsolute(relative)) return true;
+  return spawnSync('git', ['-C', root, 'check-ignore', '-q', '--', relative], { stdio: 'ignore' }).status === 0;
+}
+
+function checkDataLiterals(task, root, planPath) {
+  if (task.literals !== null || !task.data || !hasHead(root)) return [];
+  const candidates = [...new Set(dataLiterals(task.data))].filter((literal) => literalFragments(literal).some((fragment) => namesUnsearchablePath(fragment, root)));
+  if (candidates.length === 0) return [];
+  const found = literalFinder(root, planPath);
+  const flagged = candidates.filter((literal) => !found(literal) && literalFragments(literal).some((fragment) => namesUnsearchablePath(fragment, root) && !found(fragment)));
+  if (flagged.length === 0) return [];
+  return [`Task ${task.number}: Data: names ${flagged.map((literal) => `\`${literal}\``).join(', ')}, a path the land check cannot search (absolute, outside the repository or git-ignored); name it relative to the repository, or add \`Literals: none (<reason>)\``];
+}
+
 function checkDerivedNames(planText, resolvedRoot) {
   if (resolvedRoot === undefined || !fs.existsSync(path.join(resolvedRoot, 'verify/checks/derivation.mjs'))) return [];
   const names = derivedNames();
@@ -380,29 +630,27 @@ function checkDerivedNames(planText, resolvedRoot) {
   });
 }
 
-/**
- * Reads `planText` and returns `{ ok, lines }`: the problems found, or the
- * one ok line. `root` names the repository the plan targets, so a task's
- * Modify: entry can be checked against it; omit it to skip that one check.
- * `loop` adds the problems that keep run-plan.mjs from running the plan;
- * `planPath`, the plan's own file, lets it refuse a task that edits it.
- */
-export function planCheckReport(planText, { root, loop = false, planPath } = {}) {
+export function planCheckReport(planText, { root, loop = false, planPath, run = false } = {}) {
   const plan = parsePlan(planText);
   if (plan.tasks.length === 0) throw new UsageError("the plan holds no '### Task <n>:' heading");
   const compactPlan = plan.tasks.every((task) => task.compact);
-  // No --root from the caller falls back to the plan's own 'Repository:'
-  // line, the checkout the plan names, rather than the process's cwd, which
-  // spec's own plan-check step never shares with the plan's target.
   const resolvedRoot = root ?? frameOf(plan.frame).repository ?? undefined;
   const byNumber = new Map(plan.tasks.map((task) => [task.number, task]));
+  // why: a landed task's Files: grow after it lands, and a landed task can no longer be fixed, so a resumed or mid-run check measures and flags only unlanded tasks.
+  const landed = run && resolvedRoot !== undefined && resolvedRoot !== null && planPath !== undefined ? landedTasks(plan.tasks, resolvedRoot, planIdOf(planPath)) : [];
+  // why: earlier tasks of a run grow the Files: of later ones, so a mid-run check measures each Files: path at the commit the run branch forked from, the size spec checked.
+  const forkPoint = run && resolvedRoot !== undefined && resolvedRoot !== null ? forkPointOf(resolvedRoot) : null;
   const problems = [
     ...(compactPlan
       ? [
           ...checkFrame(plan.frame),
-          ...checkPlanBasis(plan.frame),
+          ...checkPlanBasis(plan.frame, run),
+          ...openPoints(planText).map((entry) => `the plan's '## Open points' still holds an unanswered question: ${entry}`),
           ...checkLandGate(plan.frame, resolvedRoot),
+          ...checkProductRun(plan.frame, resolvedRoot),
+          ...checkRedGreen(plan, landed),
           ...checkAcceptanceCitations(plan.frame),
+          ...checkEvidence(plan),
           ...plan.tasks.flatMap((task) => checkCompactFields(task))
         ]
       : plan.tasks.flatMap((task) => [
@@ -413,27 +661,41 @@ export function planCheckReport(planText, { root, loop = false, planPath } = {})
           ...checkSize(task),
           ...checkFilesExist(task, resolvedRoot, byNumber)
         ])),
+    ...plan.tasks.filter((task) => !landed.includes(task.number)).flatMap((task) => checkContextSize(task, resolvedRoot, forkPoint)),
+    ...plan.tasks.flatMap((task) => checkUnlistedTests(task, resolvedRoot)),
+    ...plan.tasks.filter((task) => !landed.includes(task.number)).flatMap((task) => checkProofTestsListed(task, resolvedRoot, byNumber)),
+    ...(resolvedRoot === undefined || resolvedRoot === null || !fs.existsSync(resolvedRoot)
+      ? []
+      : plan.tasks.filter((task) => !landed.includes(task.number)).flatMap((task) => checkDataLiterals(task, realPath(resolvedRoot), planPath === undefined ? null : realPath(planPath)))),
     ...checkDerivedNames(planText, resolvedRoot),
     ...checkSharedFiles(plan.tasks),
     ...checkParallelForm(plan.frame),
     ...checkParallelDisjoint(plan.tasks, plan.frame),
     ...checkWorktreeSetup(plan.tasks, plan.frame),
+    ...checkNestedClaude(plan, resolvedRoot),
     ...(loop ? checkLoop(plan, resolvedRoot, planPath) : [])
   ];
-  if (problems.length > 0) return { ok: false, lines: problems };
+  const warnings = warnTinyTasks(plan.tasks, { root: resolvedRoot, forkPoint, landed });
+  if (problems.length > 0) return { ok: false, lines: [...problems, ...warnings] };
   const largest = plan.tasks.reduce((best, task) => {
     const size = taskSize(task);
     return size.lines > best.lines ? { number: task.number, lines: size.lines } : best;
   }, { number: plan.tasks[0].number, lines: taskSize(plan.tasks[0]).lines });
-  return { ok: true, lines: [`plan-check: ok, ${plan.tasks.length} tasks, largest Task ${largest.number} (${largest.lines} lines)`] };
+  return { ok: true, lines: [`plan-check: ok, ${plan.tasks.length} tasks, largest Task ${largest.number} (${largest.lines} lines)`, ...sizeLines(plan.tasks.filter((task) => !landed.includes(task.number)), resolvedRoot, forkPoint), ...warnings] };
 }
 
 function main(argv) {
-  const flags = parseFlags(argv, { plan: 'value', root: 'value', loop: 'boolean' });
+  const flags = parseFlags(argv, { plan: 'value', root: 'value', loop: 'boolean', run: 'boolean' });
   if (flags.plan === undefined) throw new UsageError("flag '--plan' names the plan file");
   if (!fs.existsSync(flags.plan)) throw new UsageError(`no plan at '${flags.plan}'`);
   const planText = fs.readFileSync(flags.plan, 'utf8');
-  const report = planCheckReport(planText, { root: flags.root, loop: flags.loop === true, planPath: flags.plan });
+  const root = flags.root ?? frameOf(parsePlan(planText).frame).repository ?? undefined;
+  if (root !== undefined && !fs.existsSync(root)) {
+    process.stdout.write(`Repository: ${root} does not exist\n`);
+    process.exitCode = 1;
+    return;
+  }
+  const report = planCheckReport(planText, { root: flags.root, loop: flags.loop === true, planPath: flags.plan, run: flags.run === true });
   process.stdout.write(`${report.lines.join('\n')}\n`);
   if (!report.ok) process.exitCode = 1;
 }

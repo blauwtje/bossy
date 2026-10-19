@@ -71,7 +71,7 @@ The hooks need `bash` on `PATH`. On Windows, Git Bash runs them; support is best
 
 ## Use
 
-Say what you want and Claude starts the skill that fits, or type `/exo:start <goal>` to have it pick one. Five skills never start from plain words and need their command typed: `edit-skills`, `write-docs`, `file-issues`, `configure` and `check-docs`. A feature runs `spec` → `build` → `verify` → `ship`, and each stage asks which one runs next. A bug goes to `find-cause` first.
+Say what you want and Claude starts the skill that fits, or type `/exo:start <goal>` to have it pick one. Six skills never start from plain words and need their command typed: `edit-skills`, `write-docs`, `file-issues`, `configure`, `check-docs` and `prompt`. A feature runs `spec` → `build` → `verify` → `ship`, and each stage asks which one runs next. A bug goes to `find-cause` first.
 
 | You want to | Skill |
 |---|---|
@@ -87,18 +87,18 @@ Say what you want and Claude starts the skill that fits, or type `/exo:start <go
 | File GitHub issues | `file-issues` |
 | Write a skill or agent | `edit-skills` |
 | See or change a setting | `configure` |
+| Rewrite a rough prompt | `prompt` |
 
-`/exo:run-plan <plan>` runs a plan's tasks as a cheap headless loop, one fresh process per task; `build` runs the same plan with subagents. `/exo:save-session` saves where a session is, for a fresh one after `/clear`. `/exo:remember` books a correction about the repository, or approves a claim two sessions have booked. Every skill has a page in [docs/skills/](docs/skills/).
+`build` runs a plan with subagents, the route every Claude Code session takes. The cheap headless loop, one fresh process per task, runs only from a terminal as `exo run <plan>`; `/exo:run-plan setup` installs `exo`, and `/exo:run-plan <plan>` hands the plan to `build`. `/exo:save-session` saves where a session is, for a fresh one after `/clear`. `/exo:remember` books a correction about the repository, or approves a claim two sessions have booked. Every skill has a page in [docs/skills/](docs/skills/).
 
 ## What changes
 
 | When Claude | exo answers |
 |---|---|
-| tries `git push --force` | `git-guard: force push discards remote history. Use --force-with-lease, or ask the user to run it.` |
-| opens a reply with "Great question, let me look into that" and closes with a recap | Under the default `compression=low`, the preamble, the recap and the filler are gone. |
+| opens a reply with "Great question, let me look into that" and closes with a recap | Under the default `compression=short`, the preamble, the recap and the filler are gone. |
 | gets a bug report | `find-cause` builds a reproduction that fails on demand and names one cause before anything is fixed. |
 
-These hold in every session, no skill needed. Searches and reviews run in helpers, keeping their file dumps out of your context. Three Bash guards stop commands such as a force push. [docs/settings.md](docs/settings.md) lists every guard and all six settings.
+These hold in every session, no skill needed. Searches and reviews run in helpers, keeping their file dumps out of your context. [docs/settings.md](docs/settings.md) describes all the settings.
 
 ## More
 

@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// SessionStart hook: injects facts only, in order: a handoff pointer, a
-// project-memory pointer, the settings line, the Codex host note on Codex, then
-// hooks/session-rules.md when it exists. Node, so a host without `jq` works.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -13,7 +10,6 @@ import { readHookText } from '#hook-input';
 
 const root = path.dirname(path.dirname(path.resolve(process.argv[1])));
 const onCodex = currentHost() === 'codex';
-// Codex keeps its own pointer, so it cannot repoint Claude's plugin root.
 const configDirectory = onCodex
   ? path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'exo')
   : path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'exo');
@@ -23,15 +19,12 @@ function git(cwd, ...args) {
   return result.status === 0 ? result.stdout.trim() : null;
 }
 
-// A file inside the repository is named from its root; one outside it, or under
-// the main checkout of a linked worktree, keeps its full path.
 function located(file, top) {
   const relative = top ? path.relative(top, file) : '';
   if (relative === '' || relative.startsWith('..')) return `\`${file}\``;
   return `\`${relative}\` from the repository root`;
 }
 
-// Only pointers are injected: the files are long and most sessions do not need them.
 function pointersFor(cwd) {
   let pointers = '';
   const gitDirectory = git(cwd, 'rev-parse', '--absolute-git-dir');
@@ -42,9 +35,10 @@ function pointersFor(cwd) {
     : path.join(gitDirectory, 'exo', 'handoff', `${scope}.md`);
   if (fs.existsSync(handoffFile) && fs.statSync(handoffFile).isFile()) {
     const staleness = gitDirectory === null ? '' : ' Compare its `Written:` commit with `git rev-parse --short HEAD`.';
-    pointers += `A handoff for \`${scope}\` sits at ${located(handoffFile, top)}. Read it only when this session continues that work.${staleness}\n\n`;
+    const resumeLine = fs.readFileSync(handoffFile, 'utf8').split('\n').map((line) => line.trim()).filter((line) => line.startsWith('Resume: ')).pop();
+    const resume = resumeLine === undefined ? '' : ` To continue it, the user sends: ${resumeLine.slice('Resume: '.length, 'Resume: '.length + 300)}`;
+    pointers += `A handoff for \`${scope}\` sits at ${located(handoffFile, top)}. Read it only when this session continues that work.${staleness}${resume}\n\n`;
   }
-  // The memory belongs to the repository, so it sits in the common git directory.
   const commonDirectory = git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir');
   const memoryFile = commonDirectory === null
     ? path.join(configDirectory, 'memory', path.basename(cwd), 'memory.md')
@@ -62,21 +56,28 @@ try {
   console.error(`exo: session hook input unreadable, ${error.message}`);
 }
 
-// The status line and skills reach the versioned install through this pointer.
 try {
   fs.mkdirSync(configDirectory, { recursive: true });
-  fs.writeFileSync(path.join(configDirectory, 'plugin-root'), `${root}\n`);
+  // why: only the harness sets CLAUDE_PLUGIN_ROOT to the copy it loads; a hand run or a clone loaded by a pressure session must not repoint the real pointer.
+  const loadedRoot = process.env.CLAUDE_PLUGIN_ROOT;
+  if (loadedRoot && fs.existsSync(loadedRoot) && fs.realpathSync(loadedRoot) === fs.realpathSync(root)) {
+    fs.writeFileSync(path.join(configDirectory, 'plugin-root'), `${root}\n`);
+  }
   fs.rmSync(path.join(configDirectory, 'savings'), { recursive: true, force: true });
 } catch (error) {
   console.error(`exo: plugin-root pointer not written, ${error.message}`);
 }
 
+// why: a detached run session (EXO_RUN_DIR, set by exo-cli.mjs for every spawned kind) reads no human-facing context; its final report is machine-read.
+if (process.env.EXO_RUN_DIR) process.exit(0);
+
 const pointers = typeof input.cwd === 'string' && input.cwd !== '' ? pointersFor(input.cwd) : '';
-// settings.mjs runs its command at load, so it runs in its own process.
 const settingsRun = spawnSync(process.execPath, [path.join(root, 'skills/configure/scripts/settings.mjs'), 'context'], { encoding: 'utf8' });
 const settings = settingsRun.status === 0 ? settingsRun.stdout.replace(/\n+$/, '') : 'exo settings: unresolved, defaults apply';
 const parts = [`${pointers}${settings}`];
 if (onCodex) parts.push(fs.readFileSync(path.join(root, 'harnesses', 'codex', 'host-note.md'), 'utf8').replaceAll('{root}', root).trimEnd());
+const routingFile = path.join(root, 'hooks', 'session-routing.md');
+if (fs.existsSync(routingFile)) parts.push(fs.readFileSync(routingFile, 'utf8').trimEnd());
 const rulesFile = path.join(root, 'hooks', 'session-rules.md');
 if (fs.existsSync(rulesFile)) parts.push(fs.readFileSync(rulesFile, 'utf8').trimEnd());
 const additionalContext = parts.join('\n\n');

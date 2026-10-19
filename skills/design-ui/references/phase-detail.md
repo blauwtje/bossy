@@ -29,9 +29,16 @@ Full run starts only when the user asks for a survey, a critique or QA; it repla
 - Surface renders → this session first takes the baseline pair under `## The critique dispatch`.
 - The `exo:survey-ui` agent, dispatched with `RUN`, `SKILL`, `REPO`, `SURFACE`, `SIZE` and `REQUEST`, collects the baseline record, content inventory and at least three subject observations into `$RUN/inventory.md` and `$RUN/files.md`.
 - Build hands `$RUN/files.md` to each builder as `FILES`, under `## Full run builders` of the `phase-build` reference.
-- Phase 3 rows of the skill's References table → read by the surface builder, not the main session, except the build row, which decides who builds.
+- Phase 3 rows → read by the surface builder, not this session, except the build row; `REFERENCES` takes a row on:
+  - `controls`: before a control; composite section: composite.
+  - `implementation`: before CSS or component code.
+  - `interaction-qa`: controls, flows, disclosure, reachable states.
+  - `feedback-and-status`: network waits, optimistic changes, status outside the change.
+  - `craft-recipes`: before CSS of a ground, surface, motion or type treatment.
+  - `icons-and-imagery`: icons, raster or chart, inventory images.
+  - `accessibility`: before a composite widget.
 - Phase 4 follows `## The critique dispatch` after the build and the post-build checkpoint.
-- Phase 5 → a `general-purpose` delegate on `sonnet` runs `## QA`; this session reads only that section's last two bullets (close, ignore entry) and quotes qa.md.
+- Phase 5 → a `general-purpose` delegate whose prompt opens with `exo-kind: review` runs `## QA`; this session reads only that section's last two bullets (close, ignore entry) and quotes qa.md.
 
 ## The build floor
 
@@ -71,7 +78,7 @@ The floor checked before the critique is `## The build floor` of the `build-pass
 - Never quote a count this session filtered itself.
 - No stage called this skill → checks line also names each type-check, lint and test command run before check-ui, with its result.
 - Report lists each default the build fell back on that check-ui did not flag (stock font, template ground, row of identical cards) as a candidate rule for exo.
-- A `general-purpose` delegate on `sonnet`, dispatched with `RUN`, `SKILL` and `REPO`, reads and runs this section.
+- A `general-purpose` delegate whose prompt opens with `exo-kind: review`, dispatched with `RUN`, `SKILL` and `REPO`, reads and runs this section.
 - It writes `$RUN/qa.md`, at most 20 lines, and returns only the qa.md path and line 1.
 - Line 1 of qa.md is `qa=complete|incomplete|blocked`; line 2 is the checks line.
 - Line 3 is `dials density=<n> variance=<n> motion=<n>`, the contract's final numbers; the closing message repeats it.

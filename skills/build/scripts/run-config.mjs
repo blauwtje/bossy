@@ -1,11 +1,9 @@
-// Provider settings for `exo run`: the catalog this plugin ships, merged under
-// the user's own <home>/.config/exo/run.json, plus the key file and the effort
-// mapping. Pure functions; callers pass `home` so tests never touch the real one.
-
 import fs from 'node:fs';
 import path from 'node:path';
 
 const CATALOG = new URL('../../../lib/run-providers.json', import.meta.url);
+
+const CACHE_TTLS = ['5m', '1h'];
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -42,7 +40,6 @@ export function readKeys(file) {
   return keys;
 }
 
-// Nearest accepted level in `order`; a tie goes to the higher level.
 export function mapEffort(level, accepted, order) {
   if (accepted.includes(level)) return level;
   const at = order.indexOf(level);
@@ -68,6 +65,10 @@ export function resolveProvider(config, name, keys, effort, home) {
   if (entry.key && !keys[entry.key]) {
     return { refused: `Missing key for ${name}. Add the line ${entry.key}=<your key> to ${path.join(configDir(home ?? '~'), 'keys.env')}.` };
   }
+  const promptCacheTtl = config.defaults.promptCacheTtl ?? '5m';
+  if (!CACHE_TTLS.includes(promptCacheTtl)) {
+    return { refused: `Bad promptCacheTtl ${JSON.stringify(promptCacheTtl)}. Allowed: ${CACHE_TTLS.map((ttl) => `"${ttl}"`).join(', ')}. Fix "defaults" in ${path.join(configDir(home ?? '~'), 'run.json')}.` };
+  }
   const env = {};
   for (const [variable, value] of Object.entries(entry.env ?? {})) {
     env[variable] = String(value).replace(/\$\{(\w+)\}/g, (_, ref) => keys[ref] ?? '');
@@ -78,5 +79,6 @@ export function resolveProvider(config, name, keys, effort, home) {
     model: entry.model,
     effort: mapEffort(wanted, entry.efforts, config.efforts),
     env,
+    promptCacheTtl,
   };
 }

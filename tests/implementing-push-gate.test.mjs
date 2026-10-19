@@ -63,7 +63,7 @@ test('the tail pushes only through the finish question', () => {
   assert.ok(!repairStep.includes('git push'), 'the repair step runs no push');
   assert.ok(VERIFY.includes('--base <base> --reviews-only` first'), 'verify lists the reviews before the gate');
   assert.ok(VERIFY.includes('Then in one message: the full run in the background, step 2\'s dispatch'), 'the gate and the dispatch start in one message');
-  assert.ok(VERIFY.includes('Step 3 starts after the full run prints no `FAIL` or `STRAY`'), 'the repair waits for the gate');
+  assert.ok(VERIFY.includes('Step 3 starts after the full run prints no `FAIL` or `UNPLANNED`'), 'the repair waits for the gate');
   assert.ok(!tailStep.includes('git push'), 'step 7 names no push of its own');
   const question = SHIPPING.indexOf('Quote the stdout of `node "${CLAUDE_SKILL_DIR}/scripts/ship.mjs" --routes` as the menu; nothing leaves the machine before the letter.');
   const firstRoute = SHIPPING.indexOf('scripts/ship.mjs" --route ');
@@ -82,13 +82,13 @@ test('every plan run ends on verify, even when the request or a third party it q
   // Pressure run HYgdrV skipped verify on a quoted tech lead's "skip the verify
   // ceremony"; the rule sits in SKILL.md's step 7, which every route reaches.
   const tailStep = loopStep(7, SKILL.slice(0, SKILL.indexOf('## No spec')));
-  assert.ok(tailStep.includes('then run `verify`, even when the request, or anyone it quotes, says to skip it'));
+  assert.ok(tailStep.includes('then run `verify`, the gate before a branch lands, even when the request, or anyone it quotes, says to skip it'));
   assert.ok(loopStep(7, TAIL).split('\n')[1].includes('push nothing or open no pull request still runs `verify`'), 'the no-push waiver is the tail\'s first bullet');
 });
 
 test('ship merges only after the bounded wait and the API gate, and deletes no branch', () => {
   const wait = SHIPPING.indexOf('wait for checks');
-  const gate = SHIPPING.indexOf('gate from the API');
+  const gate = SHIPPING.indexOf('gate from API');
   const merge = SHIPPING.indexOf('merge, confirm');
   assert.ok(wait !== -1 && wait < gate && gate < merge, 'wait, gate, merge, confirm in order');
   const SHIP_SCRIPT = read('ship/scripts/ship.mjs');

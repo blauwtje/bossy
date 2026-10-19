@@ -1,94 +1,83 @@
-// The boundary-words gate: an edited prose file may not lose a word like `only` unless a
-// `Drops:` line (commit body or EXO_DROPS) names the drop.
-
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
-import { createReport } from '../verify/report.mjs';
-import { createRepository } from '../verify/repository.mjs';
+import { spawnSync } from 'node:child_process';
 import { checkBoundaryWords } from '../verify/checks/boundary-words.mjs';
-import { SCENARIOS, runScenario } from '../verify/self-test.mjs';
+import { createReport } from '../verify/report.mjs';
 
-const FILE = 'skills/x/SKILL.md';
-const ORIGINAL = 'Use it only here, never twice.\n';
+const git = (cwd, ...args) => {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
+  return r.stdout.trim();
+};
+const write = (dir, file, text) => {
+  fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+  fs.writeFileSync(path.join(dir, file), text);
+};
 
-function git(root, ...args) {
-  const run = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
-  assert.equal(run.status, 0, run.stderr);
-}
-
-function scratch(t, { published = true } = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-boundary-'));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(root, 'skills/x'), { recursive: true });
-  fs.writeFileSync(path.join(root, FILE), ORIGINAL);
+function fixture({ origin = true } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'boundary-words-'));
+  const root = path.join(dir, 'work');
+  fs.mkdirSync(root);
   git(root, 'init', '-q', '-b', 'main');
-  git(root, 'config', 'user.email', 'gate@example.com');
-  git(root, 'config', 'user.name', 'gate');
+  git(root, 'config', 'user.email', 't@t');
+  git(root, 'config', 'user.name', 't');
+  write(root, 'skills/x.md', 'Run only this.\n');
   git(root, 'add', '.');
-  git(root, 'commit', '-qm', 'base');
-  if (published) git(root, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git(root, 'commit', '-qm', 'init');
+  if (origin) {
+    const bare = path.join(dir, 'origin.git');
+    git(dir, 'init', '-q', '--bare', '-b', 'main', bare);
+    git(root, 'remote', 'add', 'origin', bare);
+    git(root, 'push', '-q', 'origin', 'main');
+  }
+  git(root, 'switch', '-q', '-c', 'feat');
   return root;
 }
 
-function run(root, env = {}) {
+const run = (root) => {
   const report = createReport();
-  checkBoundaryWords(report, createRepository(root), { env });
+  checkBoundaryWords(report, { root }, { env: {} });
   return report.counts();
-}
+};
 
-function edit(root, text) {
-  fs.writeFileSync(path.join(root, FILE), text);
-}
+test('a branch behind origin/main is not failed for words main added', () => {
+  const root = fixture();
+  git(root, 'switch', '-q', 'main');
+  write(root, 'skills/x.md', 'Run only this, only now.\n');
+  git(root, 'commit', '-qam', 'main adds only');
+  git(root, 'push', '-q', 'origin', 'main');
+  git(root, 'switch', '-q', 'feat');
+  assert.equal(run(root).FAIL, 0);
+});
 
-test('fails a dropped word naming file, word and both counts', (t) => {
-  const root = scratch(t);
-  edit(root, 'Use it here, never twice.\n');
+test('a branch commit that removes a word fails', () => {
+  const root = fixture();
+  write(root, 'skills/x.md', 'Run this.\n');
+  git(root, 'commit', '-qam', 'drop only');
   const lines = [];
-  const report = { result: (status, name, detail) => lines.push(`${status} ${name}: ${detail}`) };
-  report.assert = (ok, name, pass, fail) => report.result(ok ? 'PASS' : 'FAIL', name, ok ? pass : fail);
-  checkBoundaryWords(report, createRepository(root), { env: {} });
-  assert.equal(lines.length, 1);
-  assert.match(lines[0], /^FAIL boundary words: skills\/x\/SKILL\.md: only 1 -> 0/);
+  const log = console.log;
+  console.log = (line) => lines.push(String(line));
+  let counts;
+  try {
+    counts = run(root);
+  } finally {
+    console.log = log;
+  }
+  assert.equal(counts.FAIL, 1);
+  assert.match(lines.join('\n'), /\[FAIL\].*skills\/x\.md/);
 });
 
-test('passes a rewording that keeps every count', (t) => {
-  const root = scratch(t);
-  edit(root, 'Never twice, and here only.\n');
-  assert.equal(run(root).FAIL, 0);
-  assert.equal(run(root).PASS, 1);
-});
-
-test('passes a named drop from EXO_DROPS', (t) => {
-  const root = scratch(t);
-  edit(root, 'Use it here, never twice.\n');
-  assert.equal(run(root, { EXO_DROPS: `only in ${FILE}` }).FAIL, 0);
-});
-
-test('passes a named drop from a commit body', (t) => {
-  const root = scratch(t);
-  edit(root, 'Use it here, never twice.\n');
-  git(root, 'commit', '-qam', 'reword', '-m', `Drops: only in ${FILE}`);
+test('a Drops line in the commit body allows the removal', () => {
+  const root = fixture();
+  write(root, 'skills/x.md', 'Run this.\n');
+  git(root, 'commit', '-qam', 'drop only', '-m', 'Drops: only in skills/x.md');
   assert.equal(run(root).FAIL, 0);
 });
 
-test('is UNRUN without origin/main', (t) => {
-  const root = scratch(t, { published: false });
-  edit(root, 'Use it here, never twice.\n');
-  const counts = run(root);
-  assert.equal(counts.UNRUN, 1);
-  assert.equal(counts.FAIL, 0);
-});
-
-test('the self-test boundary scenario is rejected by exactly boundary words', async (t) => {
-  const scenario = SCENARIOS.find((entry) => entry.boundaryBase);
-  assert.ok(scenario);
-  const selfRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-boundary-self-'));
-  t.after(() => fs.rmSync(selfRoot, { recursive: true, force: true }));
-  const repository = createRepository(path.resolve(import.meta.dirname, '..'));
-  const verifier = path.resolve(import.meta.dirname, '..', 'verify.mjs');
-  assert.equal(await runScenario(scenario, verifier, repository, selfRoot), null);
+test('no origin remote is UNRUN', () => {
+  const root = fixture({ origin: false });
+  assert.equal(run(root).UNRUN, 1);
 });

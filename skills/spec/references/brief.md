@@ -1,28 +1,30 @@
 # The brief
 
-Brief = the decided outcome, in fixed sections a later session resumes from. The enemy is a brief carrying reasoning in place of decisions, so the next stage argues them again. The overcorrection is a section for work that has none, such as a visual direction for a change with no screen.
+Brief = decided outcome, in fixed sections a later session resumes from. Sections hold decisions, not their reasoning.
 
 ## Sections
 
 In this order:
 
-- **Goal:** one sentence describing the observable result.
-- **Decisions:** every bin-1 decision with its answer and who closed it: you, the code with the path that settles it, or exo for a second "I don't know".
-- **Open points:** only while a question or assumption the user has still to confirm remains; one list item each, none for a point Decisions closed. Entry listed → the handoff recommends adjusting the brief.
-- **Acceptance:** the observable checks and the highest seam that runs them, the one closest to what the user does.
+- **Goal:** the observable result, in one sentence.
+- **Decisions:** every bin-1 decision with its answer, closed by you, the code with its settling path, or exo for a second "I don't know" or small work.
+- **Non-goals:** what a reader would assume is included, one bullet each naming its paths; none → omit.
+- **Open points:** only an unanswered question for the user; one list item each. Entry listed → plan-check flags it and build refuses the brief.
+- **Assumptions:** each `code` or `assume` point.
+- **Acceptance:** the observable checks and the highest seam running them, the one closest to what the user does; each item cites a task number, a `Data:` segment or the Success criterion, else it is a Manual check.
 - **Manual checks:** only when a check needs the user's own eyes, hands or account; one line per check; the run report holds them, not the final message.
 - **Visual direction:** new visual surface only: whether the existing identity stays or may be replaced, the ambition, who chooses between rendered directions.
   - Frontend-design skill returns → add the path of its `contract-selected.json` with the contract's `title` and `description`.
-- **Plan basis**, **Success criterion**, **Checkpoint**, **Tasks**, in that order, each as the task-list specification defines it.
+- **Plan basis**, **Success criterion**, **Checkpoint**, **Tasks**, each as the task-list specification defines it.
 - Tasks stays last; a `## ` heading after a task ends that task.
 
 Store the brief where `specs` in the session's `exo settings:` line says, `docs` when that line is absent, and name its location in the same message.
 
-- `docs` → `docs/specs/<topic>.md`; plan mode → the harness plan file.
+- `docs` → `docs/specs/<topic>.md`, which is gitignored and stays local and uncommitted, never `git add`ed; plan mode → the harness plan file.
 
 ## The task list
 
-- Make the split and every design choice before writing the list; the builder runs on `sonnet` and cannot ask.
+- Make the split and every design choice before writing the list.
 - Choice the user would notice → Decisions.
 - Point the user would not notice → `Data:`.
 - Security-boundary task → name its reference in its heading or `Data:`.
@@ -32,6 +34,15 @@ Store the brief where `specs` in the session's `exo settings:` line says, `docs`
 
 ## Judgment
 
-- `Open points` keeps that exact name; the handoff script reads `## Open points` to pick its recommendation.
-- `Visual direction` keeps that exact name; design-ui reads the brief's `## Visual direction`.
-- `## Visual direction` names an existing `contract-selected.json` → design-ui gets a decided direction; it resumes at Build and repeats no variant choice.
+- `## Visual direction` (exact name; design-ui reads it) names an existing `contract-selected.json` → design-ui resumes at Build, repeating no variant choice.
+
+## Open points step
+
+Dispatch the `exo:find-open-points` agent once on the brief.
+
+- Plan of at most 3 tasks, all Proofs static → skip the agent.
+- `code` point → its answer under `## Assumptions`; ask nothing.
+- `assume` point → `## Assumptions`; ask nothing.
+- `user` point → ask it, one per message.
+- Each answer → next numbered line under `## Decisions`, closed by you; store it with `node "${CLAUDE_SKILL_DIR}/../remember/scripts/memory.mjs" write --decision --claim "<the decision>" --refs "<path,path>"`.
+- Unanswered `user` point → `## Open points` (exact name); no point left → omit it.

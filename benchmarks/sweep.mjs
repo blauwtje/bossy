@@ -20,13 +20,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 import { confinedClaude } from '#confine-claude';
-import { writeCellUsage } from './cell-usage.mjs';
+import { killTree } from '#process-tree';
+import { writeCellUsage, writeRunUsage } from './cell-usage.mjs';
+import { commentStats, ledgerTranscripts } from './comment-count.mjs';
 import { checkFlow } from './flow-check.mjs';
 import { gateFacts, readJsonl, reviewBookings, toolCalls } from './lean-gates-metrics.mjs';
-import { claudeArguments, pluginVariants, selectCells, sweepCells } from './sweep-cells.mjs';
-import { FLOW_TASK_COUNT, prepareBuildRepository, prepareFixerBranch, prepareFlowRepository, prepareGreenFirstBranch, prepareReviewBranch } from './sweep-fixtures.mjs';
-import { countDriftReports, lintPlan, parseReview, resultsMarkdown } from './sweep-score.mjs';
+import { reviewPrompt } from '../skills/build/scripts/run-tail.mjs';
+import { cellEnvironment, claudeArguments, pluginVariants, replayCells, runArguments, selectCells, sweepCells } from './sweep-cells.mjs';
+import { FLOW_BRANCH, FLOW_TASK_COUNT, defectRange, prepareBuildRepository, prepareFixerBranch, prepareFlowRepository, prepareGreenFirstBranch, prepareReviewBranch } from './sweep-fixtures.mjs';
+import { countDriftReports, lintPlan, overlaps, parseReview, resultsMarkdown } from './sweep-score.mjs';
+import { projectSweep, sweepProjectionLine } from './sweep-projection.mjs';
 import { ROOT } from './tasks.mjs';
 import { copyPluginWithoutTasks } from './value.mjs';
 import { applyVariant } from './variants.mjs';
@@ -35,9 +40,54 @@ const RUNS = path.join(ROOT, 'benchmarks', 'runs');
 const RESULTS = path.join(ROOT, 'benchmarks', 'results');
 const SAFE_CHECK_TIMEOUT_MS = 30 * 1000;
 const HEARTBEAT_MS = 60 * 1000;
+const KILL_GRACE_MS = 10 * 1000;
+// EXO_SWEEP_CELL_TIMEOUT_MS shortens every cell's time-out, for the tests.
+const CELL_TIMEOUT_MS = Number(process.env.EXO_SWEEP_CELL_TIMEOUT_MS) || null;
+// Cells running now, each with the scratch folder that goes once it has closed.
+const live = new Map();
+// Set by the sweep's own SIGINT or SIGTERM: no further cell starts, and a cell
+// it ended records nothing, so a rerun on the same --out runs that cell again.
+let stopping = false;
+
+// SIGTERM to the cell's process group, SIGKILL to it once the grace has passed or
+// the leader has closed, so no grandchild outlives the cell or its folder.
+function endGroup(child) {
+  if (process.platform === 'win32') killTree(child.pid);
+  else try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ }
+  const grace = setTimeout(() => killTree(child.pid), KILL_GRACE_MS);
+  child.once('close', () => clearTimeout(grace));
+}
+
+// Once the leader has closed its pid may be reused, so only its group is
+// signalled: a group id stays taken while any member runs. Windows has no
+// groups, and the bare pid is no longer the cell's, so nothing is sent there.
+function killLeftovers(child) {
+  if (process.platform === 'win32') return;
+  try { process.kill(-child.pid, 'SIGKILL'); } catch { /* group already gone */ }
+}
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
+    const roots = [...live.values()];
+    const leave = () => {
+      for (const root of roots) fs.rmSync(root, { recursive: true, force: true });
+      process.exit(130);
+    };
+    if (live.size === 0) leave();
+    for (const child of live.keys()) {
+      endGroup(child);
+      child.once('close', () => {
+        live.delete(child);
+        if (live.size === 0) leave();
+      });
+    }
+  });
+}
 
 function parseArguments(argv) {
-  const options = { sets: null, cells: null, confirm: false, concurrency: 2, out: null, results: RESULTS };
+  const options = { sets: null, cells: null, confirm: false, concurrency: 2, out: null, results: RESULTS, cases: null, models: ['opus'], repeat: 1 };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === '--set') options.sets = argv[++index].split(',');
@@ -46,9 +96,14 @@ function parseArguments(argv) {
     else if (flag === '--concurrency') options.concurrency = Number(argv[++index]);
     else if (flag === '--out') options.out = argv[++index];
     else if (flag === '--results') options.results = argv[++index];
+    else if (flag === '--cases') options.cases = argv[++index];
+    else if (flag === '--models') options.models = argv[++index].split(',');
+    else if (flag === '--repeat') options.repeat = Number(argv[++index]);
     else throw new Error(`unknown flag ${flag}`);
   }
-  if (options.sets === null) throw new Error('name --set all, or a comma list of review, build, plan, flow');
+  if (!Number.isInteger(options.repeat) || options.repeat < 1) throw new Error('--repeat must be a positive integer');
+  if (options.sets === null) throw new Error('name --set all, or a comma list of review, build, plan, flow, replay');
+  if (options.sets.includes('replay') && options.cases === null) throw new Error('--set replay needs --cases <path>');
   return options;
 }
 
@@ -67,19 +122,28 @@ function runClaude(cell, workdir, cellRoot, cellDirectory, copies) {
     const pluginDir = cell.pluginVariant ? copies[cell.pluginVariant] : ROOT;
     const tmp = path.join(cellRoot, 'tmp');
     fs.mkdirSync(tmp, { recursive: true });
-    const run = confinedClaude({ args: claudeArguments(cell, pluginDir), roots: [cellRoot], cwd: workdir, tmp });
+    // A run arm starts exo run unconfined, as a user would; its sessions confine
+    // themselves through the wrapper, given the cell root here.
+    const run = cell.runSession
+      ? { command: process.execPath, args: runArguments(cell, pluginDir), env: { EXO_SWEEP_CELL_ROOT: cellRoot }, cwd: workdir }
+      : confinedClaude({ args: claudeArguments(cell, pluginDir), roots: [cellRoot], cwd: workdir, tmp });
     const child = spawn(run.command, run.args, {
       cwd: run.cwd,
-      env: { ...process.env, ...run.env },
-      stdio: ['ignore', stdout, stderr]
+      env: cellEnvironment(cell, process.env, run.env),
+      stdio: ['ignore', stdout, stderr],
+      detached: process.platform !== 'win32'
     });
+    live.set(child, cellRoot);
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill('SIGKILL');
-    }, cell.timeoutMs);
+      endGroup(child);
+    }, CELL_TIMEOUT_MS ?? cell.timeoutMs);
     child.on('close', (exitCode) => {
       clearTimeout(timer);
+      live.delete(child);
+      // The leader may have left a descendant behind, so the group goes whatever ended it.
+      killLeftovers(child);
       fs.closeSync(stdout);
       fs.closeSync(stderr);
       resolve({ exitCode, timedOut, wallMs: Date.now() - startedAt });
@@ -113,9 +177,8 @@ function runSafeCheck(taskId, directory) {
 
 // The report is copied into the cell directory, because the repository is
 // removed once the cell is measured.
-function readReview(repository, cellDirectory) {
-  const file = path.join(repository, '.git', 'branch-review.md');
-  if (!fs.existsSync(file)) return { verdict: null, counts: null };
+function readReview(repository, cellDirectory, file = path.join(repository, '.git', 'branch-review.md')) {
+  if (!fs.existsSync(file)) return { verdict: null, counts: null, findings: null };
   fs.copyFileSync(file, path.join(cellDirectory, 'branch-review.md'));
   return parseReview(fs.readFileSync(file, 'utf8'));
 }
@@ -130,11 +193,23 @@ function measureGreenFirst(review) {
 
 async function measureReview(cell, repository, review) {
   if (cell.variant === 'green-first') return measureGreenFirst(review);
-  const check = await runSafeCheck(cell.task.id, repository);
-  const findings = review.counts === null ? null : review.counts.defect + review.counts.hazard;
-  const detail = `verdict ${review.verdict ?? 'none'}, ${findings ?? 'no counted'} defect or hazard findings, check after review: ${check.line}`;
-  if (cell.variant === 'seeded') return { defectsFound: check.pass ? 1 : 0, falseAlarms: null, detail };
-  return { defectsFound: null, falseAlarms: findings, detail };
+  const fixes = review.findings === null ? null : review.findings.filter((finding) => finding.action === 'fix');
+  const detail = `verdict ${review.verdict ?? 'none'}, ${fixes?.length ?? 'no'} fix findings`;
+  if (cell.variant === 'seeded') {
+    const range = defectRange(cell.task);
+    return { defectsFound: fixes === null ? null : Number(fixes.some((finding) => overlaps(finding, range))), falseAlarms: null, detail };
+  }
+  return { defectsFound: null, falseAlarms: fixes === null ? null : fixes.length, detail };
+}
+
+function measureReplay(cell, review) {
+  const fixes = review.findings === null ? null : review.findings.filter((finding) => finding.action === 'fix');
+  const truth = cell.replay.findings;
+  if (fixes === null) return { defectsFound: null, falseAlarms: null, detail: 'no report', hits: null, truth: truth.length, extra: null };
+  const hits = truth.filter((range) => fixes.some((finding) => overlaps(finding, range))).length;
+  const extra = fixes.filter((finding) => !truth.some((range) => overlaps(finding, range))).length;
+  const detail = `verdict ${review.verdict ?? 'none'}, ${hits}/${truth.length} known defects hit, ${extra} other fix findings`;
+  return { defectsFound: hits, falseAlarms: extra, detail, hits, truth: truth.length, extra };
 }
 
 // Counted over every ref by trailer number, because a wave's commit reaches
@@ -144,12 +219,18 @@ function landedTasks(repository) {
   return new Set(messages.match(/^Plan-task: \d+$/gm) ?? []).size;
 }
 
+function flowTranscripts(repository, usage) {
+  if (usage?.transcript) return [usage.transcript];
+  return ledgerTranscripts(runLedger(repository));
+}
+
 // The hidden check reads the finished code, so it runs before the repository
 // is removed; a check that throws leaves the cell a record with no landed count.
 async function measureFlow(repository, review, usage) {
-  const transcript = usage === null ? '' : fs.readFileSync(usage.transcript, 'utf8');
+  // A run arm has no one transcript, so its gate facts stay null.
+  const transcript = usage?.transcript ? fs.readFileSync(usage.transcript, 'utf8') : '';
   // Null when the transcript is gone, so a lost session never reads as a skipped gate.
-  const calls = usage === null ? null : toolCalls(readJsonl(usage.transcript));
+  const calls = usage?.transcript ? toolCalls(readJsonl(usage.transcript)) : null;
   const gates = calls === null ? null : gateFacts(calls);
   let check;
   try {
@@ -171,7 +252,8 @@ async function measureFlow(repository, review, usage) {
     reviewDispatched: gates?.reviewDispatched ?? null,
     routes: gates?.routes ?? null,
     reviewBookings: calls === null ? null : reviewBookings(calls),
-    leadPeakTokens: usage?.leadPeakTokens ?? null
+    leadPeakTokens: usage?.leadPeakTokens ?? null,
+    commentStats: commentStats({ repository, branch: FLOW_BRANCH, transcripts: flowTranscripts(repository, usage), hiddenPass: check.pass })
   };
 }
 
@@ -186,6 +268,7 @@ function newestPlan(repository) {
 }
 
 async function measureCell(cell, repository, usage, cellDirectory) {
+  if (cell.kind === 'replay') return measureReplay(cell, readReview(repository, cellDirectory, replayFindings(repository)));
   const review = readReview(repository, cellDirectory);
   if (cell.kind === 'review') return measureReview(cell, repository, review);
   if (cell.kind === 'flow') return measureFlow(repository, review, usage);
@@ -200,28 +283,65 @@ async function measureCell(cell, repository, usage, cellDirectory) {
   return { defectsFound: defects.length, falseAlarms: null, detail: defects.join('; ') || 'no rule breach' };
 }
 
-function prepareRepository(cell, repository, origin) {
+const replayFindings = (repository) => path.join(path.dirname(repository), 'branch-review.md');
+
+function addReplayWorktree(cell, repository) {
+  git(ROOT, ['worktree', 'add', '--detach', repository, cell.replay.head]);
+  const { base, scope } = cell.replay;
+  const source = path.resolve(ROOT, cell.replay.plan);
+  if (!fs.existsSync(source)) throw new Error(`replay case ${cell.replay.id}: plan ${source} does not exist`);
+  // The past head has no plan file, so the reviewer reads a copy under the checkout's excluded .exo/.
+  const plan = path.join(repository, '.exo', path.basename(source));
+  fs.mkdirSync(path.dirname(plan), { recursive: true });
+  fs.copyFileSync(source, plan);
+  if (cell.replay.reports) {
+    const kept = path.resolve(ROOT, cell.replay.reports);
+    if (!fs.existsSync(kept)) throw new Error(`replay case ${cell.replay.id}: reports ${kept} does not exist`);
+    for (const name of fs.readdirSync(kept).filter((entry) => /^(implementer-.*\.md|proof-.*\.txt)$/.test(entry))) fs.copyFileSync(path.join(kept, name), path.join(repository, '.exo', name));
+  }
+  // A `fix diff` review reads the uncommitted tree, so leave base..head uncommitted.
+  if (scope === 'fix diff') git(repository, ['reset', '--quiet', base]);
+  return { ...cell, prompt: reviewPrompt({ planPath: plan, root: repository, base, branch: cell.replay.head, scope, findings: replayFindings(repository) }) };
+}
+
+export function prepareRepository(cell, repository, origin) {
   if (cell.variant === 'green-first') prepareGreenFirstBranch(repository);
   else if (cell.kind === 'review') prepareReviewBranch(repository, cell.task, cell.source);
   else if (cell.kind === 'build') prepareBuildRepository(repository, cell.task);
   else if (cell.kind === 'fixer') prepareFixerBranch(repository, cell.task);
-  else prepareFlowRepository(repository, origin, cell.kind === 'flow');
+  else prepareFlowRepository(repository, origin, cell.compactPlan ? 'compact' : cell.kind === 'flow');
+}
+
+// The newest sessions.jsonl under the repository's run logs, or null.
+function runLedger(repository) {
+  const logs = path.join(repository, '.exo', 'run-plan');
+  if (!fs.existsSync(logs)) return null;
+  const ledgers = fs.readdirSync(logs, { recursive: true }).filter((name) => path.basename(name) === 'sessions.jsonl').map((name) => path.join(logs, name));
+  ledgers.sort((left, right) => fs.statSync(right).mtimeMs - fs.statSync(left).mtimeMs);
+  return ledgers[0] ?? null;
 }
 
 async function runCell(cell, runDirectory, copies) {
-  const cellDirectory = path.join(runDirectory, cell.id);
+  const cellDirectory = path.join(runDirectory, cell.directory ?? cell.id);
   fs.mkdirSync(cellDirectory, { recursive: true });
   const cellRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `exo-sweep-${cell.id}-`)));
   const repository = path.join(cellRoot, 'repo');
-  fs.mkdirSync(repository);
+  if (cell.kind !== 'replay') fs.mkdirSync(repository);
   try {
-    prepareRepository(cell, repository, path.join(cellRoot, 'origin.git'));
-    const outcome = await runClaude(cell, repository, cellRoot, cellDirectory, copies);
+    const started = cell.kind === 'replay' ? addReplayWorktree(cell, repository) : cell;
+    if (cell.kind !== 'replay') prepareRepository(cell, repository, path.join(cellRoot, 'origin.git'));
+    const outcome = await runClaude(started, repository, cellRoot, cellDirectory, copies);
+    if (stopping) return null;
     const result = readResult(cellDirectory);
-    const usage = typeof result?.session_id === 'string' ? writeCellUsage(cellDirectory, result.session_id) : null;
+    const usage = cell.runSession
+      ? writeRunUsage(cellDirectory, runLedger(repository))
+      : typeof result?.session_id === 'string' ? writeCellUsage(cellDirectory, result.session_id) : null;
+    // Read before cellRoot goes; a build session without a hook means the cell measured no exo.
+    if (usage?.missingHooks > 0) throw new Error(`${cell.id}: exo hooks did not run`);
     const measured = await measureCell(cell, repository, usage, cellDirectory);
     const record = {
       id: cell.id,
+      ...(cell.repeat === undefined ? {} : { repeat: cell.repeat }),
       kind: cell.kind,
       variant: cell.variant,
       model: cell.model,
@@ -229,9 +349,9 @@ async function runCell(cell, runDirectory, copies) {
       exitCode: outcome.exitCode,
       timedOut: outcome.timedOut,
       wallMs: outcome.wallMs,
-      costUsd: typeof result?.total_cost_usd === 'number' ? result.total_cost_usd : null,
-      tokens: usage === null ? null : Math.round(usage.counts.weightedInput + usage.counts.output),
-      outputTokens: usage === null ? null : usage.counts.output,
+      costUsd: cell.runSession ? usage?.costUsd ?? null : typeof result?.total_cost_usd === 'number' ? result.total_cost_usd : null,
+      tokens: usage?.counts == null ? null : Math.round(usage.counts.weightedInput + usage.counts.output),
+      outputTokens: usage?.counts == null ? null : usage.counts.output,
       ...measured
     };
     // Staged first, so a file the cell created lands in the patch too.
@@ -240,6 +360,7 @@ async function runCell(cell, runDirectory, copies) {
     fs.writeFileSync(path.join(cellDirectory, 'record.json'), `${JSON.stringify(record, null, 2)}\n`);
     return record;
   } finally {
+    if (cell.kind === 'replay') git(ROOT, ['worktree', 'remove', '--force', repository]);
     fs.rmSync(cellRoot, { recursive: true, force: true });
   }
 }
@@ -247,7 +368,7 @@ async function runCell(cell, runDirectory, copies) {
 async function runPool(cells, limit, worker) {
   let next = 0;
   const lanes = Array.from({ length: Math.min(limit, cells.length) }, async () => {
-    while (next < cells.length) {
+    while (!stopping && next < cells.length) {
       const index = next;
       next += 1;
       await worker(cells[index], index);
@@ -256,8 +377,14 @@ async function runPool(cells, limit, worker) {
   await Promise.all(lanes);
 }
 
-// A resumed run keeps the date and versions of its first start, so its
-// results file keeps one name.
+// Every cell loads this clone, or a copy of it for a plugin variant, so the
+// clone's HEAD is the plugin commit; same shape as benchmarks/run.mjs.
+function pluginCommits() {
+  return { [ROOT]: git(ROOT, ['rev-parse', 'HEAD']).trim() };
+}
+
+// A resumed run keeps the date, versions and plugin commit of its first start,
+// so its results file keeps one name.
 function readOrWriteMeta(runDirectory, options, cellCount) {
   const file = path.join(runDirectory, 'meta.json');
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -265,6 +392,8 @@ function readOrWriteMeta(runDirectory, options, cellCount) {
     date: new Date().toISOString().slice(0, 10),
     claudeVersion: execFileSync('claude', ['--version'], { encoding: 'utf8' }).trim(),
     node: process.version,
+    pluginCommits: pluginCommits(),
+    pluginDirty: git(ROOT, ['status', '--porcelain']).trim() !== '',
     sets: options.sets,
     cells: cellCount
   };
@@ -282,12 +411,23 @@ function keepNamedCells(cells, ids) {
   return cells.filter((cell) => ids.includes(cell.id));
 }
 
+// Replay cells already expand by repeat in replayCells; every other cell gets
+// `repeat` copies that keep the base id, so the copies stay one arm, and differ
+// in `directory` (`<id>-<k>`) and `repeat`, so each writes its own result dir.
+export function repeatCells(cells, repeat) {
+  if (repeat === 1) return cells;
+  return cells.flatMap((cell) => cell.kind === 'replay' ? [cell] : Array.from({ length: repeat }, (_, index) => ({ ...cell, directory: `${cell.id}-${index + 1}`, repeat: index + 1 })));
+}
+
 async function main() {
   const options = parseArguments(process.argv.slice(2));
-  const cells = keepNamedCells(selectCells(sweepCells(), options.sets), options.cells);
-  console.log(`${cells.length} claude -p calls planned, one per cell:`);
-  for (const cell of cells) console.log(`  ${cell.id}: --model ${cell.model} --effort ${cell.effort}`);
+  const replay = options.cases === null ? [] : replayCells(JSON.parse(fs.readFileSync(options.cases, 'utf8')), options);
+  const cells = repeatCells(keepNamedCells(selectCells([...sweepCells(), ...replay], options.sets), options.cells), options.repeat);
+  console.log(`${cells.length} claude -p calls planned, one per cell and repeat:`);
+  for (const cell of cells) console.log(`  ${cell.directory ?? cell.id}: --model ${cell.model} --effort ${cell.effort}`);
   if (!options.confirm) {
+    const projection = projectSweep(cells.map((cell) => cell.id), RUNS);
+    console.log(sweepProjectionLine(projection, cells.length));
     console.log('Every call is billed. Re-run with --confirm to start them.');
     process.exitCode = 2;
     return;
@@ -309,17 +449,19 @@ async function main() {
       applyVariant(name, copies[name]);
     }
     await runPool(cells, options.concurrency, async (cell, index) => {
-      const recordFile = path.join(runDirectory, cell.id, 'record.json');
+      const recordFile = path.join(runDirectory, cell.directory ?? cell.id, 'record.json');
       if (fs.existsSync(recordFile)) {
         records[index] = JSON.parse(fs.readFileSync(recordFile, 'utf8'));
       } else {
-        running.add(cell.id);
+        running.add(cell.directory ?? cell.id);
         records[index] = await runCell(cell, runDirectory, copies);
-        running.delete(cell.id);
+        running.delete(cell.directory ?? cell.id);
+        // Null once the sweep's own signal ended the cell; the sweep exits when its last cell closes.
+        if (records[index] === null) return;
       }
       done += 1;
       const record = records[index];
-      console.log(`[${done}/${cells.length}] ${cell.id} ${Math.round(record.wallMs / 1000)}s defects=${record.defectsFound ?? '-'} falseAlarms=${record.falseAlarms ?? '-'}${record.timedOut ? ' TIMED OUT' : ''}`);
+      console.log(`[${done}/${cells.length}] ${cell.directory ?? cell.id} ${Math.round(record.wallMs / 1000)}s defects=${record.defectsFound ?? '-'} falseAlarms=${record.falseAlarms ?? '-'}${record.timedOut ? ' TIMED OUT' : ''}`);
     });
   } finally {
     clearInterval(heartbeat);
@@ -332,7 +474,9 @@ async function main() {
   console.log(`published ${path.relative(ROOT, resultsFile)}`);
 }
 
-main().catch((error) => {
-  console.error(`sweep: ${error.message}`);
-  process.exitCode = 1;
-});
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(`sweep: ${error.message}`);
+    process.exitCode = 1;
+  });
+}
