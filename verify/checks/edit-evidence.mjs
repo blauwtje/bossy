@@ -14,7 +14,8 @@ function lines(run) {
 
 function badTrailer(value, results) {
   if (NONE_VALUE.test(value)) return '';
-  if (!RESULT_VALUE.test(value)) return 'names neither a benchmarks/results or benchmarks/pressure file nor `none (<reason>)`';
+  if (!RESULT_VALUE.test(value)) return 'names neither a benchmarks/results or benchmarks/pressure file nor `none (<reason>)`; a command result goes in a `Proof: <command> → <result>` line';
+  if (results === null) return '';
   return results.has(value) ? '' : 'names a file not added or changed in this range';
 }
 
@@ -24,33 +25,40 @@ function changesSince(root) {
   const base = mergeBase.stdout.trim();
   const changed = git(root, ['diff', '--name-only', base, 'HEAD']);
   const added = git(root, ['diff', '--name-only', '--diff-filter=AM', base, 'HEAD']);
-  const log = git(root, ['log', `${base}..HEAD`, '--format=%B']);
+  const log = git(root, ['log', `${base}..HEAD`, '--format=%h%x00%B%x1e']);
   if (changed.status !== 0 || added.status !== 0 || log.status !== 0) return { unrun: `git could not list the changes since ${BASE_REF}` };
   return { changed: lines(changed), added: new Set(lines(added)), log: log.stdout };
 }
 
-function evidenceProblems(log, results) {
-  const values = [...log.matchAll(/^Evidence:[ \t]*(.*)$/gm)].map((match) => match[1].trim());
-  const problems = values
-    .map((value) => [value, badTrailer(value, results)])
-    .filter(([, why]) => why !== '')
-    .map(([value, why]) => `Evidence: ${value || '(empty)'} ${why}`);
-  if (values.length === 0) problems.push('no commit since the merge base has an `Evidence:` trailer');
+function evidenceProblems(log, results, needOne) {
+  const problems = [];
+  let found = 0;
+  for (const entry of log.split('\x1e')) {
+    const [sha, body = ''] = entry.replace(/^\n/, '').split('\0');
+    for (const match of body.matchAll(/^Evidence:[ \t]*(.*)$/gm)) {
+      found += 1;
+      const value = match[1].trim();
+      const why = badTrailer(value, results);
+      if (why !== '') problems.push(`${sha} Evidence: ${value || '(empty)'} ${why}`);
+    }
+  }
+  if (needOne && found === 0) problems.push('no commit since the merge base has an `Evidence:` trailer');
   return problems;
 }
 
-export function checkEditEvidence(report, repository) {
+export function checkEditEvidence(report, repository, { env = process.env } = {}) {
   const since = changesSince(repository.root);
   if (since.unrun !== undefined) {
     report.result('UNRUN', NAME, since.unrun);
     return;
   }
   const edited = since.changed.filter((file) => WORDING_PATH.test(file));
+  const pending = (env.EXO_PENDING_EVIDENCE ?? '').trim() !== '';
+  const problems = evidenceProblems(since.log, edited.length > 0 ? since.added : null, edited.length > 0 && !pending);
   if (edited.length === 0) {
-    report.assert(true, NAME, 'no skill, agent or session wording changed since the merge base');
+    report.assert(problems.length === 0, NAME, 'no wording file changed and every Evidence trailer in the range is valid', `${problems.join('; ')}; fix the \`Evidence:\` line`);
     return;
   }
-  const problems = evidenceProblems(since.log, since.added);
   report.assert(
     problems.length === 0,
     NAME,

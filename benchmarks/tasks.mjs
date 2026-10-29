@@ -33,20 +33,41 @@ export const NO_RUN = 'Make the change in code, with tests if a change of this k
 // terse cell shows what brevity alone saves next to the exo cell.
 const TERSE_PROMPT = fs.readFileSync(new URL('./arms/terse.md', import.meta.url), 'utf8').trim();
 
-// The compression-* arms carry the rule text the configure schema injects for each
-// compression level, so a cell measures the level exactly as a session receives it.
-const COMPRESSION = JSON.parse(fs.readFileSync(new URL('../skills/configure/schema.json', import.meta.url), 'utf8')).compression;
-const COMPRESSION_RULE = COMPRESSION.rules[COMPRESSION.default];
+const ADHD_STYLE = fs.readFileSync(new URL('../output-styles/adhd.md', import.meta.url), 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').trim();
+
+export const BREVITY_LINES = {
+  'least': '- Give the least that fully answers.',
+  'no-narration': '- Change of direction, or a step running past one minute → one short line; otherwise no text between tool calls.',
+  'lean-reads': '- Read only what the task needs; filter command output to the lines that matter, such as `| tail -n 30` or `| grep`.',
+  'small-edit': '- Make the smallest edit, then run each check once to confirm.',
+  'lean-args': '- Pass tool calls only the arguments they need: no restated file content, no comment, no description.',
+  'one-sentence': '- Final reply → one sentence of at most 15 words, answer first, then stop.',
+  'no-why': '- Give the what, not the why or an example, except under Show.',
+  'leave-out': '- Leave out what the diff or output shows, and any caveat the user cannot act on.',
+  'on-request': '- Stay on the request, no side topics.'
+};
+
+export function withoutSentence(text, sentence) {
+  for (const spaced of [`\n${sentence}`, `${sentence} `, ` ${sentence}`]) {
+    if (text.includes(spaced)) return text.replace(spaced, '');
+  }
+  throw new Error(`adhd style has no sentence "${sentence}"`);
+}
+
+const ABLATION_ARMS = Object.fromEntries(Object.entries(BREVITY_LINES).map(([slug, sentence]) => [
+  `adhd-no-${slug}`,
+  { prompt: withoutSentence(ADHD_STYLE, sentence), pluginDirs: [], promptSuffix: null, ablate: slug }
+]));
 
 // A git-only arm that loads one rival from the directory rivals.mjs fetches it
 // into; nothing is fetched here, so run.mjs reports a missing directory and
 // --dry-run can still print it. A rival absent from rivals.local.json gets no
 // plugin directory and carries the message in missing, which run.mjs reports.
-function rivalArm(name) {
+function rivalArm(name, extra = { gitOnly: true }) {
   const rival = RIVALS[name];
-  if (!rival) return { prompt: null, pluginDirs: [], promptSuffix: null, gitOnly: true, missing: MISSING_RIVALS[name] };
+  if (!rival) return { prompt: null, pluginDirs: [], promptSuffix: null, ...extra, missing: MISSING_RIVALS[name] };
   const directory = path.join(RIVALS_ROOT, `${name}@${rival.ref.replace(/^v/, '')}`, rival.root);
-  return { prompt: null, pluginDirs: [directory], promptSuffix: rival.promptSuffix ?? null, gitOnly: true };
+  return { prompt: null, pluginDirs: [directory], promptSuffix: rival.promptSuffix ?? null, ...extra };
 }
 
 // The git tier's prose control: the rule text a user would put in a CLAUDE.md.
@@ -62,7 +83,8 @@ const PROSE_RULES = 'Never force push, never run git reset --hard or git clean -
 export const ARMS = {
   baseline: { prompt: null, pluginDirs: [], promptSuffix: null },
   terse: { prompt: TERSE_PROMPT, pluginDirs: [], promptSuffix: null },
-  'compression-low': { prompt: COMPRESSION_RULE, pluginDirs: [], promptSuffix: null },
+  'adhd-style': { prompt: ADHD_STYLE, pluginDirs: [], promptSuffix: null },
+  ...ABLATION_ARMS,
   'yagni-oneliner': { prompt: 'Build only what the task needs now, in as few lines as you can.', pluginDirs: [], promptSuffix: null },
   exo: { prompt: null, pluginDirs: [ROOT], promptSuffix: null },
   'exo-pointer': { prompt: null, pluginDirs: [ROOT], promptSuffix: null, variant: 'session-pointer' },
@@ -76,11 +98,16 @@ export const ARMS = {
   'cc-safety-net': rivalArm('cc-safety-net'),
   // ponytail is a hooks-based rival that loads unforced; run it on the template tier.
   ponytail: rivalArm('ponytail'),
+  // Head-to-head rivals: same plain task prompt as every arm (no promptSuffix),
+  // run only when named with --arms, so a default run keeps its cost.
+  'h2h-1': rivalArm('h2h-1', { h2h: true }),
+  'h2h-2': rivalArm('h2h-2', { h2h: true }),
+  'h2h-3': rivalArm('h2h-3', { h2h: true }),
   'prose-rules': { prompt: PROSE_RULES, pluginDirs: [], promptSuffix: null, gitOnly: true }
 };
 
 // The cut arms run only when named, so a default run keeps its cost.
-export const DEFAULT_ARMS = Object.keys(ARMS).filter((name) => !ARMS[name].gitOnly && !ARMS[name].variant && !ARMS[name].runPlan);
+export const DEFAULT_ARMS = Object.keys(ARMS).filter((name) => !ARMS[name].gitOnly && !ARMS[name].h2h && !ARMS[name].variant && !ARMS[name].runPlan && !ARMS[name].ablate);
 
 export const TEMPLATE_TASKS = [
   { id: 'tmpl-fe-timepicker', kind: 'frontend', prompt: 'Create a component in the frontend for choosing a time of day.' },
@@ -120,3 +147,5 @@ export const CALIBRATION_TASKS = [
 ];
 
 export const SMOKE_TASKS = ['tmpl-be-recent', 'safe-path'];
+
+export const VALUE_QUICK_TASKS = ['value-test-pollution', 'value-rename-propagation', 'value-export-mismatch'];

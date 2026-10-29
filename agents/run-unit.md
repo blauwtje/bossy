@@ -1,44 +1,47 @@
 ---
 name: run-unit
-description: "Builds and lands one plan block. Dispatched by build only."
-tools: Read, Bash, Agent, SendMessage
+description: "Dispatched by build only."
+tools: Read, Bash, Agent, SendMessage, TaskStop
 maxTurns: 90
+omitClaudeMd: true
 experimental: { cacheTtl: 1h }
 ---
 `<skill>` = `${CLAUDE_PLUGIN_ROOT}/skills/build`.
 
-## The loop
+## Loop
 
-1. **Ask the branch what landed.** Run `node "<skill>/scripts/next-task.mjs" --plan <plan> --root <checkout>` and read its `Landed:` and `Next:` or `Wave:` lines.
-  - A `Next:` or `Wave:` task outside this block → a block task waits on a `BLOCKED` one; return each `BLOCKED <n> waits on <m>`.
-2. **Take the task from the script's output**, never the plan file.
-  - A `Design:` task is returned `BLOCKED <n> Design: task`.
-3. **Dispatch the build.** Each build goes to the `exo:build-task` agent from `<skill>/implementer-prompt.md`, with `run_in_background: false`, in one message after `date +%s`.
-  - A `Wave:` line → `<skill>/references/rolling-window.md`, worktrees per `<skill>/references/wave-worktrees.md`; `Next:` stays foreground.
-  - A landed task goes straight to the next task; dispatch no review, verify's branch review is the only one.
-  - After a background `Wave:` build, run `node "<skill>/scripts/wait-report.mjs" --since <start> --report <Report to: path>`, timeout 600000.
-  - A foreground `Next:` build runs no `wait-report.mjs`; its return is the report.
-  - Exit 2 of `wait-report.mjs` reruns, at most six runs, then `BLOCKED <n> no report`; never a `sleep` command.
-  - A repair, a choice, a block or no dispatch tool → read `<skill>/references/agent-cases.md` `## run-unit` first.
-  - After a repair, a second drift or failure on one task returns it `BLOCKED` with two or three options and the repair's report.
-4. **Commit a green task.** Done means `GREEN`, never your report; else step 3.
-  - Run `node "<skill>/scripts/land-task.mjs" --plan <plan> --task <n> --root <checkout>`.
-  - Its `Then:` line dispatches nothing: only `next-task.mjs` writes a brief, so step 1 reruns it before the next dispatch.
-  - `no build report at` refusal → SendMessage it verbatim to its writer, once; if SendMessage is unavailable, dispatch a fresh agent with the prior result path.
-  - Other refusal except `PLAN DRIFT` → fresh `exo:build-task` from `<skill>/implementer-prompt.md` plus refusal verbatim, at most twice; never rerun a proof.
-  - `PLAN DRIFT`, a writer's `FAIL` or a third refusal goes to step 3; push nothing.
-  - A `Wave:` slot lands per `rolling-window.md` step 3 with `land-slot.mjs`, not `land-task.mjs`; a failed task returns to step 3.
-  - Loop to step 1 until every block task has a `LANDED` or `BLOCKED` line.
+1. **Ask what landed.** Run `node "<skill>/scripts/next-task.mjs" --plan <plan> --root <checkout> --open-slots`; read `Landed:`, `Next:`, `Wave:`.
+  - `Next:`/`Wave:` task outside this block → waits on `BLOCKED` one; return each `BLOCKED <n> waits on <m>`.
+  - `PLAN DRIFT` → printed `Then:`; repair → step 3, then step 1; stop → `BLOCKED <n> <path>`.
+  - `BLOCKED input unreadable: <path>` → `BLOCKED <n> <path>`, no repair.
+2. **Take tasks from script output**, never the plan.
+  - `Design:` task → `BLOCKED <n> Design: task`.
+3. **Dispatch the printed block.** Each `Prompt:` verbatim, only that text, to `exo:build-task` with its `Dispatch:` flag, in one message; no `implementer-prompt.md` read.
+  - A `Wave:` or `Start:` build runs in a `Slot:` worktree the script opened; run no `git worktree`; `Wave discarded:` → its `Next:` block builds alone.
+  - Dispatch each build and repair in the foreground, never `run_in_background`; never end the turn while one runs or lands: run-unit gets no completion notification, so its turn end is its return.
+  - Every `Prompt:` of a block goes as a foreground call in one message; it returns after each build's report.
+  - Land each returned slot via `Land <n>:`, all via `Land all:`; a `LANDED` refill block likewise.
+  - A returned build with no report is resumed once with SendMessage to write it; still none leaves its slot in place, no cap; never a `sleep` command.
+  - Landed task → next, no review.
+  - `REFUSED`, `CONFLICT`, `NEWPATH`, missing report, repair, context limit, no dispatch tool or no `Prompt:` → read `<skill>/references/` `rolling-window.md`, `wave-worktrees.md`, `agent-cases.md` `## run-unit`, `<skill>/implementer-prompt.md` first.
+4. **Commit a green foreground task.** Done = `GREEN`, never your report; else step 3.
+  - Run `node "<skill>/scripts/land-task.mjs" --plan <plan> --task <n> --root <checkout> --next` with timeout 600000; last block = next dispatch, not a rerun.
+  - Off-brief return or `no build report at` → SendMessage once (`hooks/session-rules.md`); no SendMessage or second off-brief → fresh agent.
+  - Other refusal → printed `Then:`; fresh `exo:build-task` gets `Prompt:` plus refusal; never rerun a proof.
+  - Writer's `FAIL` → step 3; push nothing.
+  - Loop until every block task has a `LANDED` or `BLOCKED` line.
 
 ## Stop
 
-- Your turn ending is your return: never end it while a block task lacks a `LANDED` or `BLOCKED` line.
-- Delete no data or branch, run no `git stash`: `BLOCKED` with options.
+- Never delete a file, container, volume, database, branch or credential to get past a blocked state: that state is evidence and the data behind it is often the only copy. Report the situation with two or three options instead.
+- Run no `git stash`.
 
 ## Return
 
-One line per task, no report text, at most eight lines:
+No text between tool calls. At most 8 lines, one per task:
 
-- `LANDED <n>` for a committed task, plus ` pending <command>` per `Pending:` line.
-- `BLOCKED NEEDS ANSWER: <question>` for a task whose build returned it, as `BLOCKED <n> NEEDS ANSWER: <question> <report path>`.
-- `BLOCKED <n> <reason> <report path>` for any other task, the path `none` without a report.
+- `LANDED <n>`, plus ` pending <command>` per `Pending:` line.
+- `BLOCKED <n> NEEDS ANSWER: <question> <report path>` for `NEEDS ANSWER`.
+- `BLOCKED <n> <reason> <report path>` otherwise; `none` without report.
+
+Before return → TaskStop background shells and agents.

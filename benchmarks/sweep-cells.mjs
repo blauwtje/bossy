@@ -32,7 +32,7 @@ const PLAN_RUNS = [
 // The run arms start exo run, whose sessions pass through this wrapper to run confined.
 const CONFINED_CHILD = fileURLToPath(new URL('./confined-child.mjs', import.meta.url));
 
-const NO_ANSWER = 'Nobody can answer a question during this run.';
+export const NO_ANSWER = 'Nobody can answer a question during this run.';
 const MINUTE_MS = 60 * 1000;
 
 // The reviewer runs as the cell's own session, not as a dispatched agent,
@@ -212,6 +212,7 @@ function flowCells() {
     { ...shared, id: 'flow-c7', prompt: buildPrompt },
     { ...shared, id: 'flow-unit', compactPlan: true, prompt: buildPrompt },
     { ...shared, id: 'flow-session', pluginVariant: 'session-build', prompt: buildPrompt },
+    { ...shared, id: 'flow-fold', compactPlan: true, pluginVariant: 'fold-unit', prompt: buildPrompt },
     {
       ...shared,
       id: 'flow-base',
@@ -248,6 +249,11 @@ export function sweepCells() {
   return [...reviewCells(reviewerPrompt()), ...buildCells(), ...fixerCells(), ...planCells(), ...flowCells()];
 }
 
+export function judgeCells(cells, bodies) {
+  return cells.flatMap((cell) => cell.kind !== 'review' ? [cell]
+    : Object.entries(bodies).map(([name, body]) => ({ ...cell, id: `${cell.id}-judge-${name}`, appendSystemPrompt: body })));
+}
+
 export function selectCells(cells, setNames) {
   for (const name of setNames) {
     if (name !== 'all' && !CELL_SETS.includes(name)) throw new Error(`unknown cell set ${name}; one of all, ${CELL_SETS.join(', ')}`);
@@ -264,8 +270,22 @@ export function pluginVariants(cells) {
 
 // A run arm's exo run refuses under a Claude Code session's CLAUDECODE, so it starts clean of the
 // parent session, as from a terminal; a claude cell keeps the environment its past results were measured in.
-export function cellEnvironment(cell, base, extra) {
-  return { ...(cell.runSession ? withoutParentSession(base) : base), ...extra };
+export function cellEnvironment(cell, base, extra, providerEnv = null) {
+  const inherited = { ...(cell.runSession ? withoutParentSession(base) : base) };
+  if (providerEnv === null) return { ...inherited, ...extra };
+  delete inherited.ANTHROPIC_API_KEY;
+  return { ...inherited, ...providerEnv, ...extra };
+}
+
+function effortId(cell, provider, effort) {
+  const base = cell.id.endsWith(`-${cell.effort}`) ? cell.id.slice(0, -cell.effort.length - 1) : cell.id;
+  return `${base}-${provider}-${effort}`;
+}
+
+export function providerCells(cells, provider, efforts) {
+  const seen = new Set();
+  const expanded = efforts.flatMap((effort) => cells.map((cell) => ({ ...cell, id: effortId(cell, provider.name, effort), provider: provider.name, model: provider.model, effort })));
+  return expanded.filter((cell) => !seen.has(cell.id) && seen.add(cell.id));
 }
 
 // The `node` arguments of a run arm: exo run builds the fixed plan with one
@@ -275,7 +295,7 @@ export function cellEnvironment(cell, base, extra) {
 export function runArguments(cell, pluginDir = ROOT) {
   return [
     path.join(pluginDir, 'skills', 'build', 'scripts', 'exo-cli.mjs'), 'run', FLOW_PLAN,
-    '--provider', 'claude', '--model', cell.model, '--effort', cell.effort,
+    '--provider', cell.provider ?? 'claude', '--model', cell.model, '--effort', cell.effort,
     '--session', cell.runSession,
     '--max-run-usd', cell.budgetUsd,
     '--plugin-dir', pluginDir,

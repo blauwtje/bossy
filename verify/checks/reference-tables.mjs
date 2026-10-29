@@ -1,14 +1,12 @@
 // Every reference a skill exposes is reachable from its table, the required
 // cross-skill owner rows are present with their timing predicate, every
-// delegate prompt beside a SKILL.md has a row, and the design-ui reference set
-// matches its table file for file.
+// delegate prompt beside a SKILL.md has a row.
 
 import fs from 'node:fs';
 import path from 'node:path';
 
 const TABLE_ROW = /^\|\s*`(?<path>[^`]+\.md)`\s*\|\s*(?<readWhen>.*?)\s*\|\s*\r?$/gm;
 const TABLE_HEADER = /^\| File \| Read it when \|\r?$/m;
-const VISUAL_DESIGN_REFERENCE_COUNT = 24;
 const IMPLEMENT_ONLY = ['security.md', 'test-design.md', 'performance.md', 'data-migration.md'];
 
 const EXPECTED_OWNER_ROWS = {
@@ -25,11 +23,13 @@ const EXPECTED_OWNER_ROWS = {
     'references/handoff.md',
     'references/loop.md',
     '../build/references/project-knowledge.md',
+    '../route-skills/references/closing.md',
   ],
   'skills/build/SKILL.md': [
     'references/run-loop.md',
     'references/run-loop-direct.md',
     'references/agent-cases.md',
+    'references/fix-class.md',
     'references/run-loop-inline.md',
     'references/tail.md',
     'references/task-mode.md',
@@ -53,11 +53,13 @@ const EXPECTED_OWNER_ROWS = {
     'references/project-knowledge.md',
     'references/performance.md',
     'references/rolling-window.md',
+    '../route-skills/references/closing.md',
   ],
   'skills/check-docs/SKILL.md': [],
   'skills/run-plan/SKILL.md': [],
-  'skills/prompt/SKILL.md': ['references/examples.md'],
-  'skills/verify/SKILL.md': ['references/review-rules.md', 'references/repair.md', 'references/gate-lines.md', 'references/plan-checks.md', 'references/lessons.md'],
+  'skills/improve/SKILL.md': ['references/worker-round.md', 'references/worker.md'],
+  'skills/prompt/SKILL.md': ['references/examples.md', 'references/note.md'],
+  'skills/gate/SKILL.md': ['references/review-rules.md', 'references/repair.md', 'references/gate-lines.md', 'references/plan-checks.md', 'references/lessons.md', '../route-skills/references/closing.md'],
   'skills/start/SKILL.md': [
     'references/cheat-sheet.md',
   ],
@@ -74,6 +76,7 @@ const EXPECTED_OWNER_ROWS = {
     'references/pr-comments.md',
     'references/watch.md',
     'references/pr-merge.md',
+    '../route-skills/references/closing.md',
   ],
   'skills/remember/SKILL.md': [
     '../route-skills/references/question.md',
@@ -88,6 +91,7 @@ const EXPECTED_OWNER_ROWS = {
   'skills/refactor/SKILL.md': [
     'references/behavior-pin.md',
     'references/legacy-api.md',
+    '../route-skills/references/closing.md',
   ],
   'skills/spec/SKILL.md': [
     'references/stored-brief.md',
@@ -104,6 +108,7 @@ const EXPECTED_OWNER_ROWS = {
     'references/hand-off.md',
     'references/watching.md',
     'references/measured-goal.md',
+    '../../docs/principles/README.md',
   ],
   'skills/edit-skills/SKILL.md': [
     'references/pressure-scenarios.md',
@@ -112,35 +117,22 @@ const EXPECTED_OWNER_ROWS = {
     'references/wording.md',
     'references/description.md',
     'references/skill-shape.md',
+    'references/agent-shape.md',
+    'references/hook-shape.md',
+    'references/script-shape.md',
     'references/plugging-holes.md',
     'references/blind-eval.md',
+    '../route-skills/references/closing.md',
+    '../../docs/principles/README.md',
   ],
   'skills/design-ui/SKILL.md': [
-    'references/intake.md',
-    '../route-skills/references/question.md',
-    'references/phase-detail.md',
-    'references/phase-direction.md',
-    'references/phase-build.md',
-    'references/build-pass.md',
-    'references/stack.md',
-    'references/visual-direction.md',
-    'references/sketch-tab.md',
-    'references/direction-preview.md',
-    'references/composition.md',
+    'references/slop.md',
     'references/typography.md',
-    'references/controls.md',
-    'references/implementation.md',
+    'references/color.md',
+    'references/layout.md',
+    'references/marketing.md',
     'references/motion.md',
-    'references/interaction-qa.md',
-    'references/feedback-and-status.md',
-    'references/visual-critique.md',
-    'references/craft-recipes.md',
-    'references/component-system.md',
-    'references/tokens.md',
-    'references/icons-and-imagery.md',
-    'references/accessibility.md',
-    'references/performance-budget.md',
-    'references/internationalization.md',
+    'references/critic.md',
   ],
   'skills/write-docs/SKILL.md': [
     'references/ai-tics.md',
@@ -247,19 +239,15 @@ function checkFirstLinePredicates(errors, skillFile, skillPath, entries) {
   }
 }
 
-function checkVisualDesignSet(errors, repository) {
-  const skillFile = path.join(repository.skillsRoot, 'design-ui', 'SKILL.md');
-  const referencesRoot = path.join(repository.skillsRoot, 'design-ui', 'references');
-  const rows = referenceTableEntries(repository.text(skillFile))
-    .map((entry) => entry.path)
-    .filter((row) => row.startsWith('references/'))
-    .map((row) => path.resolve(path.dirname(skillFile), row));
-  const tabled = new Set(rows);
-  const present = new Set(repository.walk(referencesRoot, (file) => file.endsWith('.md')));
-  const equal = tabled.size === present.size && [...tabled].every((file) => present.has(file));
-  if (present.size !== VISUAL_DESIGN_REFERENCE_COUNT || tabled.size !== VISUAL_DESIGN_REFERENCE_COUNT || !equal) {
-    errors.push(`design-ui requires set equality for ${VISUAL_DESIGN_REFERENCE_COUNT} files and rows; files=${present.size}, rows=${tabled.size}`);
-  }
+const REVIEW_RULES = 'skills/gate/references/review-rules.md';
+const LATER_ROUND_RULE = 'raise `fix` only for a defect inside the fix diff';
+const RED_SOURCE_RULE = 'only `Red:` source is `## Red lines` of the dispatch\'s `input=` file, else `<checkout>/.exo/review-input.md`';
+
+function checkReviewRules(errors, repository) {
+  const rules = repository.text(path.join(repository.root, REVIEW_RULES));
+  const probe = rules.split(/^## /m).find((section) => section.startsWith('Probe')) ?? '';
+  if (!probe.includes(LATER_ROUND_RULE)) errors.push(`${REVIEW_RULES}: '## Probe' lacks the later-round rule '${LATER_ROUND_RULE}'`);
+  if (!rules.includes(RED_SOURCE_RULE)) errors.push(`${REVIEW_RULES}: lacks the Red source rule '${RED_SOURCE_RULE}'`);
 }
 
 export function checkReferenceTables(report, repository) {
@@ -293,7 +281,8 @@ export function checkReferenceTables(report, repository) {
     }
   }
 
-  checkVisualDesignSet(errors, repository);
+
+  checkReviewRules(errors, repository);
 
   for (const name of IMPLEMENT_ONLY) {
     const matches = repository.walk(repository.skillsRoot, (file) => path.basename(file) === name);

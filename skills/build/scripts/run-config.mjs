@@ -63,17 +63,17 @@ export function resolveProvider(config, name, keys, effort, home) {
     return { refused: `Unknown provider "${name}". Known: ${known}. Add one under "providers" in ${path.join(configDir(home ?? '~'), 'run.json')}.` };
   }
   if (entry.key && !keys[entry.key]) {
-    return { refused: `Missing key for ${name}. Add the line ${entry.key}=<your key> to ${path.join(configDir(home ?? '~'), 'keys.env')}.` };
+    return { refused: `Missing key for ${name}. Run: exo key set ${name}` };
   }
   const promptCacheTtl = config.defaults.promptCacheTtl ?? '5m';
   if (!CACHE_TTLS.includes(promptCacheTtl)) {
     return { refused: `Bad promptCacheTtl ${JSON.stringify(promptCacheTtl)}. Allowed: ${CACHE_TTLS.map((ttl) => `"${ttl}"`).join(', ')}. Fix "defaults" in ${path.join(configDir(home ?? '~'), 'run.json')}.` };
   }
-  const env = {};
+  const env = { EXO_PROVIDER: name };
   for (const [variable, value] of Object.entries(entry.env ?? {})) {
     env[variable] = String(value).replace(/\$\{(\w+)\}/g, (_, ref) => keys[ref] ?? '');
   }
-  const wanted = effort ?? config.defaults.effort;
+  const wanted = effort ?? entry.effort ?? config.defaults.effort;
   return {
     name,
     model: entry.model,

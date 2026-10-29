@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { currentHost } from '#host';
+import { OLD_STATUSLINE_LAUNCHERS, STATUSLINE_LAUNCHER } from '#plugin-pointer';
 import {
   LOCAL_FILE,
   PROJECT_FILE,
@@ -25,21 +27,11 @@ const USAGE = [
   '       node settings.mjs get <key>                              the effective value',
   '       node settings.mjs set <key> <value> --scope project|local',
   '       node settings.mjs set <key> <value> --scope global       on Codex only',
+  '       node settings.mjs statusline                             install the status line launcher, print the statusLine block',
 ].join('\n');
 const OVERVIEW_WIDTH = 76;
 const BLOCK_INDENT = '   ';
-const QUIET_DEFAULT = new Set(['env']);
-
-function activeRules(values) {
-  const onCodex = currentHost() === 'codex';
-  return Object.entries(SCHEMA)
-    .map(([key, entry]) => {
-      const rules = (onCodex && entry.codexRules) || entry.rules;
-      return rules?.[values[key]] ?? '';
-    })
-    .filter(Boolean)
-    .join(' ');
-}
+const QUIET_DEFAULT = new Set(['env', 'receipts', 'memory']);
 
 function contextLine(root) {
   try {
@@ -49,14 +41,13 @@ function contextLine(root) {
     for (const { notes: keyNotes } of Object.values(resolved)) notes.push(...keyNotes);
     const printed = Object.keys(SCHEMA).filter((key) => resolved[key].value !== '' && !(QUIET_DEFAULT.has(key) && resolved[key].layer === 'default'));
     const parts = printed.map((key) => `${key}=${resolved[key].value} (${resolved[key].layer})`);
-    const rules = activeRules(Object.fromEntries(Object.keys(SCHEMA).map((key) => [key, resolved[key].value])));
-    return `${[`exo settings: ${parts.join(', ')}`, ...notes].join('; ')}. ${rules}`;
+    return `${[`exo settings: ${parts.join(', ')}`, ...notes].join('; ')}. `;
   } catch (error) {
     const defaults = Object.fromEntries(Object.entries(SCHEMA).map(([key, entry]) => [key, entry.default]));
     const defaultParts = Object.entries(defaults)
       .filter(([key, value]) => value !== '' && !QUIET_DEFAULT.has(key))
       .map(([key, value]) => `${key}=${value} (default)`);
-    return `exo settings: ${defaultParts.join(', ')}; ${error.message}. ${activeRules(defaults)}`;
+    return `exo settings: ${defaultParts.join(', ')}; ${error.message}. `;
   }
 }
 
@@ -109,7 +100,7 @@ function show(root) {
 
 const MAX_PICKS = 2;
 const TOPICS = {
-  work: { label: 'How I work', question: 'Which part of how I work?', about: 'how I write and how much effort', keys: ['compression', 'budget'] },
+  work: { label: 'How I work', question: 'Which part of how I work?', about: 'how I write and how much effort', keys: ['budget', 'receipts', 'memory'] },
   places: { label: 'Where work goes', question: 'Which part of where work goes?', about: 'where plans, code and finished work go', keys: ['specs', 'workspace', 'ship'] },
   safety: { label: 'Safety', question: 'Which part of safety?', about: 'what runs copy', keys: ['env'] }
 };
@@ -197,6 +188,25 @@ function set(root, key, value, scope) {
   }
 }
 
+
+function statusline() {
+  if (currentHost() === 'codex') {
+    console.log('the status line is Claude Code only; nothing written on Codex');
+    return;
+  }
+  const directory = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'exo');
+  const target = path.join(directory, 'statusline.mjs');
+  if (fs.existsSync(target) && ![STATUSLINE_LAUNCHER, ...OLD_STATUSLINE_LAUNCHERS].includes(fs.readFileSync(target, 'utf8'))) {
+    throw new Error(`refused: ${target} already exists and is not the exo launcher; move it, then rerun`);
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  fs.writeFileSync(target, STATUSLINE_LAUNCHER);
+  const command = `node "${path.resolve(target).split(path.sep).join('/')}"`;
+  console.log(`launcher ${target}`);
+  console.log('add this as the value of the "statusLine" key of your Claude Code settings.json (exo does not edit that file):');
+  console.log(JSON.stringify({ type: 'command', command }, null, 2));
+}
+
 function option(args, name) {
   const index = args.indexOf(name);
   return index === -1 ? undefined : args[index + 1];
@@ -215,10 +225,12 @@ try {
     menu(root, args[0]);
   } else if (command === 'get') {
     console.log(settingValue(args[0]));
+  } else if (command === 'statusline') {
+    statusline();
   } else if (command === 'set') {
     set(root, args[0], args[1], option(args, '--scope'));
   } else {
-    throw new Error('usage: settings.mjs context | show | menu [<topic> | <key>] | get <key> | set <key> <value> --scope project|local');
+    throw new Error('usage: settings.mjs context | show | menu [<topic> | <key>] | get <key> | set <key> <value> --scope project|local | statusline');
   }
 } catch (error) {
   console.error(error.message);

@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 import process from 'node:process';
-import { readHookText } from '#hook-input';
+import { inSidecall, readHookText } from '#hook-input';
+import { impactFields } from '../lib/edit-impact.mjs';
 import { contextDecision, contextFields } from '../lib/context-limits.mjs';
 import { isMain } from '../lib/script-flags.mjs';
+import { withReceipt } from './context-limit.mjs';
 
 const STEPS = [
-  { name: 'context-limit', run: (hookInput) => contextFields(contextDecision(hookInput)) }
+  { name: 'context-limit', run: (hookInput) => contextFields(contextDecision(hookInput)) },
+  { name: 'edit-impact', run: impactFields }
 ];
 
 function runStep(step, hookInput) {
@@ -17,18 +20,18 @@ function runStep(step, hookInput) {
   }
 }
 
-export function dispatchEdit(hookInput) {
+export function dispatchEdit(hookInput, enabled) {
   const contexts = [];
   for (const step of STEPS) {
     const fields = runStep(step, hookInput);
-    if (fields?.permissionDecision === 'deny') return { hookSpecificOutput: { hookEventName: 'PreToolUse', ...fields } };
+    if (fields?.permissionDecision === 'deny') return withReceipt({ hookSpecificOutput: { hookEventName: 'PreToolUse', ...fields } }, hookInput, fields, undefined, enabled);
     if (fields?.additionalContext) contexts.push(fields.additionalContext);
   }
   if (contexts.length === 0) return null;
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: contexts.join('\n') } };
 }
 
-if (isMain(import.meta.url)) {
+if (isMain(import.meta.url) && !inSidecall()) {
   try {
     const text = await readHookText();
     const output = text.trim() === '' ? null : dispatchEdit(JSON.parse(text));

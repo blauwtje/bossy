@@ -1,9 +1,8 @@
 ---
 name: remember
-description: "Use when the user wants a repository correction kept, or asks what exo remembers here, what still holds, or to forget a line. Not for a plan another session runs (spec) or a build or test command, which find-cause writes to AGENTS.md or CLAUDE.md."
+description: Use when the user asks to keep a repository correction, or what exo remembers here. Not for build or test commands (find-cause) or plans (spec).
 argument-hint: "[the correction this session must not lose]"
 allowed-tools: Bash(node *memory.mjs*)
-disable-model-invocation: true
 ---
 
 # Memory
@@ -12,6 +11,7 @@ Keep only what two sessions attested and the repository still supports. The enem
 
 ## When to use
 
+- `memory=off` in the `exo settings:` line, or a script printing `exo memory is off (memory=off); nothing written` → report memory is off, write nothing, skip the loop.
 - Not for a plan another session runs: `spec` owns that.
 - Not for a build, test or run command: `find-cause` step 6 appends that to `AGENTS.md` or `CLAUDE.md`; two writers of project knowledge produce two truths.
 
@@ -32,9 +32,9 @@ Claims two separate sessions had booked when this skill loaded, before this sess
    - Rerun `node "${CLAUDE_SKILL_DIR}/scripts/memory.mjs" propose`, because the block above predates the booking; next steps use this output.
 3. **Write nothing yet** when the rerun names no claim; say which session count the booking now stands at.
 4. **Propose** each claim in the rerun output to the user with both dated quotes, one claim per question, question shape.
-   - Claim a lint rule or test can catch → option 1 adds that check, named as a rule or test file and handed to `build`, with no line written; option 2 writes the text line.
+   - Claim a lint rule or test can catch → no question: hand the check, named as a rule or test file, to `build`; write no line, and the closing line names that default.
    - Any other claim → ask it as above.
-   - User declines the claim, or picks option 1 (the check carries it) → run `node "${CLAUDE_SKILL_DIR}/scripts/memory.mjs" reject --session "<this session id>"`; else `propose --count` keeps counting it in ship's `Lessons:` line.
+   - User declines the claim, or a check carries it → run `node "${CLAUDE_SKILL_DIR}/scripts/memory.mjs" reject --session "<this session id>"`; else `propose --count` keeps counting it in ship's `Lessons:` line.
    - Reject a lesson `propose` printed with `(key: <key>)` by `--key '<key>'`, any other claim by `--claim "<the claim>"`.
 5. **Write** an approved claim with `node "${CLAUDE_SKILL_DIR}/scripts/memory.mjs" write --claim "<the claim>" --refs "<path,path#symbol>"`.
    - Lesson `propose` printed with `(key: <key>)` → add `--key '<key>'`.

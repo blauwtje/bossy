@@ -32,6 +32,7 @@ test('a Codex run injects the note after the existing context and writes under .
     assert.ok(settings >= 0 && settings < note, `${settings} ${note}`);
     assert.ok(context.includes(`The exo root is \`${REPOSITORY}\``), 'root not filled');
     assert.ok(!context.includes('{root}'), 'a placeholder is left');
+    assert.ok(context.includes(fs.readFileSync(path.join(REPOSITORY, 'hooks', 'dispatch-rules.md'), 'utf8').trimEnd()), 'Codex lacks the dispatch rules');
     assert.ok(!context.includes('EXO_HOST=codex'), 'the note still names the host prefix');
     assert.ok(Buffer.byteLength(context) / 4 <= 5000, `${Buffer.byteLength(context)} bytes`);
     assert.equal(output.systemMessage, undefined, 'a welcome is shown');
@@ -67,13 +68,13 @@ test('a clear on Codex also leaves the Claude folder alone', () => {
   }
 });
 
-test('a Claude run gets the settings line, no Codex note and no welcome', () => {
+test('a Claude run gets the settings line, no Codex note and the "exo is on" line', () => {
   const { home, output } = run({ EXO_HOST: 'claude' });
   try {
     const context = output.hookSpecificOutput.additionalContext;
     assert.ok(context.includes('exo settings:'));
     assert.ok(!context.includes('# exo on Codex'));
-    assert.equal(output.systemMessage, undefined);
+    assert.equal(output.systemMessage, 'exo is on');
     assert.ok(fs.existsSync(path.join(home, '.claude', 'exo', 'plugin-root')));
     assert.equal(fs.existsSync(path.join(home, '.codex')), false);
   } finally {
@@ -90,4 +91,21 @@ test('a headless run session gets no additionalContext, a plain session still do
   const stdout = execFileSync(process.execPath, [HOOK], { env, input: JSON.stringify({ session_id: 's1', source: 'startup', cwd: os.tmpdir() }) }).toString();
   assert.ok(!stdout.includes('additionalContext'), stdout);
   assert.equal(fs.readFileSync(path.join(home, '.claude', 'exo', 'plugin-root'), 'utf8'), `${REPOSITORY}\n`);
+});
+
+test('a Codex compact names a fresh progress file, a startup does not', () => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-codex-progress-'));
+  fs.mkdirSync(path.join(project, '.exo', 'topic'), { recursive: true });
+  fs.writeFileSync(path.join(project, '.exo', 'topic', 'progress.md'), 'progress');
+  const contextFor = (source) => {
+    const { home, output } = run({ EXO_HOST: 'codex' }, { session_id: 's3', source, cwd: project });
+    fs.rmSync(home, { recursive: true, force: true });
+    return output.hookSpecificOutput.additionalContext;
+  };
+  try {
+    assert.match(contextFor('compact'), /A progress file sits at `[^`]*\.exo\/topic\/progress\.md`\. Read it only when this session continues that work\./);
+    assert.doesNotMatch(contextFor('startup'), /A progress file sits at/);
+  } finally {
+    fs.rmSync(project, { recursive: true, force: true });
+  }
 });

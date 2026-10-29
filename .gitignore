@@ -4,6 +4,7 @@
 node_modules/
 .DS_Store
 docs/*
+!docs/principles/
 !docs/skills/
 !docs/codex.md
 !docs/settings.md
@@ -14,3 +15,5 @@ benchmarks/replay/**/runs/
 /tmp
 harnesses/codex/generated/
 __pycache__/
+benchmarks/results/*.runs/
+*.cpuprofile

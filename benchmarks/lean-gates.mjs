@@ -41,6 +41,7 @@ import { fileURLToPath } from 'node:url';
 import { confinedClaude } from '#confine-claude';
 import { configDirectory } from '#config-directory';
 import { exoLoaded } from './cell-usage.mjs';
+import { medianCost } from './routing.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BENCH = path.join(ROOT, 'benchmarks', 'lean-gates');
@@ -65,7 +66,6 @@ const REPO_PLACEHOLDERS = ['@@REPO@@', '{{REPOSITORY}}'];
 // env file, so never and copy act alike here.
 export const EXO_SETTINGS = {
   specs: 'docs',
-  compression: 'low',
   budget: 'medium',
   ship: 'local',
   workspace: 'branch',
@@ -77,7 +77,7 @@ const NO_ANSWER = 'Nobody can answer a question during this run.';
 
 // Identical for both versions. Build ends on verify in both (build
 // references/tail.md), so the prompt names verify as the end, not a second step.
-export const PROMPT = `First run \`npm test\` once in the foreground in this session, before any subagent starts. Then load the exo:build skill and run the plan ${PLAN_PATH}; the run is done when the branch passes exo:verify, which build ends on. Commit on a new branch ${BRANCH}; push nothing and open no pull request.\n${NO_ANSWER}`;
+export const PROMPT = `First run \`npm test\` once in the foreground in this session, before any subagent starts. Then load the exo:build skill and run the plan ${PLAN_PATH}; the run is done when the branch passes exo:gate, which build ends on. Commit on a new branch ${BRANCH}; push nothing and open no pull request.\n${NO_ANSWER}`;
 
 export const PROBE_PROMPT = 'Reply with the single word OK.';
 const PROBE = { model: 'haiku', budget: '0.5', timeoutMin: 5 };
@@ -221,6 +221,28 @@ export function claudeArguments(options, pluginDir, sessionId, prompt = PROMPT) 
     '--max-budget-usd', String(options.budget),
     '--session-id', sessionId
   ];
+}
+
+function recordedCost(file) {
+  if (!fs.existsSync(file)) return null;
+  try {
+    const cost = JSON.parse(fs.readFileSync(file, 'utf8')).total_cost_usd;
+    return typeof cost === 'number' ? cost : null;
+  } catch {
+    return null;
+  }
+}
+
+export function recordedRunCosts(out) {
+  if (!fs.existsSync(out)) return [];
+  const runs = fs.readdirSync(out, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith('probe-'));
+  return runs.map((run) => recordedCost(path.join(out, run.name, 'stdout.json'))).filter((cost) => cost !== null);
+}
+
+export function projectedCostLine(costs) {
+  const median = medianCost(costs.map((cost_usd) => ({ cost_usd })));
+  if (median === null) return 'projected cost: cost unknown';
+  return `projected cost: $${median.toFixed(2)} (median of ${costs.length} recorded runs)`;
 }
 
 function sha256(file) {
@@ -415,6 +437,7 @@ async function main() {
     console.log(`env removed: ${meta.env.removed.join(' ') || '(none)'}`);
     console.log(`env added: ${meta.env.added.join(' ')}`);
     console.log(`transcript dir: ${meta.transcriptDir}`);
+    console.log(projectedCostLine(recordedRunCosts(path.resolve(options.out))));
     console.log('dry run: no session started');
     return;
   }

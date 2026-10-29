@@ -1,6 +1,6 @@
 {
   "name": "exo",
-  "version": "0.136.0",
+  "version": "0.137.0",
   "description": "Claude Code plugin with four stages and hooks that refuse risky commands.",
   "license": "MIT",
   "private": true,
@@ -8,6 +8,7 @@
   "imports": {
     "#attempt-fingerprint": "./lib/attempt-fingerprint.mjs",
     "#budgets": "./verify/budgets.mjs",
+    "#build-progress": "./lib/build-progress.mjs",
     "#check-cache": "./lib/check-cache.mjs",
     "#code-comments": "./lib/code-comments.mjs",
     "#code-rules": "./lib/code-rules.mjs",
@@ -18,10 +19,12 @@
     "#default-options-home": "./lib/default-options-home.mjs",
     "#derivation": "./verify/checks/derivation.mjs",
     "#evidence-rules": "./lib/evidence-rules.mjs",
+    "#exo-prune": "./lib/exo-prune.mjs",
     "#export-signatures": "./lib/export-signatures.mjs",
     "#hook-input": "./lib/hook-input.mjs",
     "#host": "./lib/host.mjs",
     "#land-gate": "./lib/land-gate.mjs",
+    "#land-lock": "./lib/land-lock.mjs",
     "#mcp-tool-call": "./lib/mcp-tool-call.mjs",
     "#memory-store": "./lib/memory-store.mjs",
     "#model-kinds": "./lib/model-kinds.mjs",
@@ -29,6 +32,7 @@
     "#package-entry-point": "./lib/package-entry-point.mjs",
     "#page-chrome": "./lib/page-chrome.mjs",
     "#plan-tasks": "./lib/plan-tasks.mjs",
+    "#plugin-pointer": "./lib/plugin-pointer.mjs",
     "#run-decision": "./lib/run-decision.mjs",
     "#process-tree": "./lib/process-tree.mjs",
     "#confine-claude": "./lib/confine-claude.mjs",
@@ -46,7 +50,8 @@
     "#size-facts": "./lib/size-facts.mjs",
     "#stall-guard": "./lib/stall-guard.mjs",
     "#suite-command": "./lib/suite-command.mjs",
-    "#token-weights": "./lib/token-weights.mjs"
+    "#token-weights": "./lib/token-weights.mjs",
+    "#fixer-mark": "./lib/fixer-mark.mjs"
   },
   "repository": "https://github.com/blauwtje/exo",
   "engines": {

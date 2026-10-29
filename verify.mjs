@@ -17,8 +17,13 @@ import { checkAgentDescriptionBudgets, checkDescriptionBudgets } from './verify/
 import { checkRouting } from './verify/checks/routing.mjs';
 import { checkInjectedContext } from './verify/checks/injected-context.mjs';
 import { checkHookSize } from './verify/checks/hook-size.mjs';
+import { checkHookLatency } from './verify/checks/hook-latency.mjs';
+import { checkNameClash } from './verify/checks/name-clash.mjs';
 import { checkPluginValidate } from './verify/checks/plugin-validate.mjs';
 import { checkTestSize } from './verify/checks/test-size.mjs';
+import { checkTestTiming } from './verify/checks/test-timing.mjs';
+import { checkCoveringTests } from './verify/checks/covering-tests.mjs';
+import { checkBoundaryRows } from './verify/checks/boundary-rows.mjs';
 import { checkChangelogPlacement } from './verify/checks/changelog-placement.mjs';
 import { checkSessionLoad } from './verify/checks/session-load.mjs';
 import { checkBannedText } from './verify/checks/banned-text.mjs';
@@ -30,17 +35,22 @@ import { checkSharedContracts } from './verify/checks/shared-contracts.mjs';
 import { checkReturnCaps } from './verify/checks/return-caps.mjs';
 import { checkScriptSyntax } from './verify/checks/script-syntax.mjs';
 import { checkSkillScripts } from './verify/checks/skill-scripts.mjs';
-import { checkSkillScriptBehavior } from './verify/checks/skill-script-behavior.mjs';
+import { startSkillScriptBehavior } from './verify/checks/skill-script-behavior.mjs';
 import { checkGitWhitespace } from './verify/checks/git-whitespace.mjs';
 import { checkPluginVersion } from './verify/checks/plugin-version.mjs';
 import { checkModelKinds } from './verify/checks/model-kinds.mjs';
 import { checkCodexOverrides } from './verify/checks/codex-overrides.mjs';
 import { checkQuestionOptions } from './verify/checks/question-options.mjs';
 import { checkPaidRuns } from './verify/checks/paid-runs.mjs';
+import { checkPrinciples } from './verify/checks/principles.mjs';
+import { checkSpeedLedger } from './verify/checks/speed-ledger.mjs';
+import { checkPaidBenchmarks } from './verify/checks/paid-benchmarks.mjs';
 import { checkBoundaryWords } from './verify/checks/boundary-words.mjs';
 import { checkEditEvidence } from './verify/checks/edit-evidence.mjs';
 import { checkInstructionDensity } from './verify/checks/instruction-density.mjs';
 import { checkCodeComments } from './verify/checks/code-comments.mjs';
+import { checkFixClassLoad } from './verify/checks/fix-class-load.mjs';
+import { checkScriptHelp } from './verify/checks/script-help.mjs';
 
 const MINIMUM_NODE_MAJOR = 22;
 
@@ -65,17 +75,23 @@ if (!fs.existsSync(path.join(root, 'skills'))) {
 
 const report = createReport();
 const repository = createRepository(root);
+const behavior = values.static ? null : startSkillScriptBehavior(repository);
 
 checkSkillFrontmatter(report, repository);
 checkProcessStructure(report, repository);
 checkMarkdownReferences(report, repository);
 checkDescriptionBudgets(report, repository);
 checkAgentDescriptionBudgets(report, repository);
-checkRouting(report, repository);
+checkRouting(report, repository, { staticOnly: values.static });
 checkInjectedContext(report, repository);
 checkHookSize(report, repository);
+checkHookLatency(report, repository);
+checkNameClash(report, repository);
 checkPluginValidate(report, repository);
 checkTestSize(report, repository);
+checkTestTiming(report, repository);
+checkCoveringTests(report, repository);
+checkBoundaryRows(report, repository);
 checkChangelogPlacement(report, repository);
 checkSessionLoad(report, repository);
 checkBannedText(report, repository);
@@ -88,16 +104,24 @@ checkReturnCaps(report, repository);
 checkScriptSyntax(report, repository);
 checkSkillScripts(report, repository);
 checkCodeComments(report, repository);
-if (!values.static) checkSkillScriptBehavior(report, repository);
+if (behavior) {
+  const outcome = await behavior;
+  report.result(outcome.status, outcome.name, outcome.detail);
+}
 checkGitWhitespace(report, repository);
 if (!values.static) checkPluginVersion(report, repository);
 checkModelKinds(report, repository);
 checkCodexOverrides(report, repository);
 checkQuestionOptions(report, repository);
 checkPaidRuns(report, repository);
+checkPaidBenchmarks(report, repository);
+checkSpeedLedger(report, repository);
+checkPrinciples(report, repository);
 checkInstructionDensity(report, repository);
 checkBoundaryWords(report, repository);
 checkEditEvidence(report, repository);
+checkFixClassLoad(report, repository);
+checkScriptHelp(report, repository);
 
 const counts = report.counts();
 console.log(`SUMMARY PASS=${counts.PASS} FAIL=${counts.FAIL} WARN=${counts.WARN} UNRUN=${counts.UNRUN}`);

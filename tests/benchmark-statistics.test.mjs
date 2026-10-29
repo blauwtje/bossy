@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { meanAndSd, minDetectableEffect, minDetectableMeanEffect, signTest } from '../benchmarks/statistics.mjs';
+import { mannWhitney, meanAndSd, minDetectableEffect, minDetectableMeanEffect, signTest } from '../benchmarks/statistics.mjs';
 import { summarize } from '../benchmarks/lean-gates-metrics.mjs';
 
 const SCORE = path.join(import.meta.dirname, '..', 'benchmarks', 'score.mjs');
@@ -63,14 +63,31 @@ test('signTest gives the one-sided binomial p and drops ties', () => {
 test('minDetectableEffect and the mde script agree', () => {
   const effect = minDetectableEffect({ rate: 0.5, n: 100 });
   assert.ok(Math.abs(effect - 2.84 * Math.sqrt(0.005)) < 1e-12);
-  assert.equal(minDetectableEffect({ rate: 0.5, n: 10 }), 0.5);
-  assert.ok(minDetectableEffect({ rate: 0.9, n: 2 }) <= 0.1 + 1e-9);
-  const run = spawnSync(process.execPath, [path.join(import.meta.dirname, '..', 'benchmarks', 'mde.mjs'), '--rate', '0.5', '--n', '10'], { encoding: 'utf8' });
+  assert.ok(Math.abs(minDetectableEffect({ rate: 0.5, n: 10 }) - 2.84 * Math.sqrt(0.05)) < 1e-12);
+  assert.ok(minDetectableEffect({ rate: 0.9, n: 2 }) > 0.1);
+  const run = spawnSync(process.execPath, [path.join(import.meta.dirname, '..', 'benchmarks', 'mde.mjs'), '--rate', '0.5', '--n', '100'], { encoding: 'utf8' });
   assert.equal(run.status, 0);
-  assert.match(run.stdout, /0\.500/);
+  assert.match(run.stdout, /min detectable effect: 0\.201\n/);
+});
+
+test('the mde script prints undetectable, not the cap, when the uncapped effect exceeds 1 - rate', () => {
+  const mde = path.join(import.meta.dirname, '..', 'benchmarks', 'mde.mjs');
+  const out = (n) => spawnSync(process.execPath, [mde, '--rate', '0.7', '--n', n], { encoding: 'utf8' }).stdout;
+  assert.match(out('3'), /min detectable effect: undetectable at n=3 \(needs 1\.063, the largest possible effect is 0\.300\)/);
+  assert.match(out('30'), /undetectable at n=30 \(needs 0\.336,/);
+  assert.match(out('100'), /min detectable effect: 0\.184\n/);
+  assert.doesNotMatch(out('100'), /undetectable/);
 });
 
 test('minDetectableMeanEffect scales with spread and shrinks with runs', () => {
   assert.ok(Math.abs(minDetectableMeanEffect({ sd: 1, n: 2 }) - 2.84) < 1e-9);
   assert.ok(Math.abs(minDetectableMeanEffect({ sd: 0.5, n: 8 }) - 2.84 * 0.5 * 0.5) < 1e-9);
+});
+
+test('mannWhitney matches the reference two-sided p, ties included', () => {
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} vs ${expected}`);
+  near(mannWhitney([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]), 0.009023438818080336);
+  near(mannWhitney([1, 2, 2, 3], [2, 3, 4, 4, 5]), 0.059451093311553654);
+  near(mannWhitney([1, 2, 3], [1.5, 2.5, 3.5, 9]), 0.28884436634648497);
+  assert.equal(mannWhitney([2, 2], [2, 2, 2]), 1);
 });

@@ -1,6 +1,6 @@
 {
   "name": "exo",
-  "version": "0.136.0",
+  "version": "0.137.0",
   "description": "Claude Code plugin with four stages and hooks that refuse risky commands.",
   "author": {
     "name": "Thomas Hoogteijling"
@@ -17,19 +17,12 @@
       "options": ["docs", "issues", "both"],
       "default": "docs"
     },
-    "compression": {
-      "type": "string",
-      "title": "How compact replies are",
-      "description": "short: short replies in small, easy words. shorter: just the answer and key facts, in easy words. off: normal full replies. A project overrides this in .claude/exo.json.",
-      "options": ["off", "short", "shorter"],
-      "default": "short"
-    },
     "budget": {
       "type": "string",
       "title": "Agent model budget",
-      "description": "off: no exo dispatch sets a model or effort, so every agent inherits the session. fast, balanced, quality: a hook sets each dispatch's model and effort from the column of that name in the kind table in lib/model-kinds.json. Not sure? Keep balanced. A project overrides this in .claude/exo.json.",
-      "options": ["off", "fast", "balanced", "quality"],
-      "default": "balanced"
+      "description": "off: no exo dispatch sets a model or effort, so every agent inherits the session. on: a hook sets each dispatch's model and effort from the kind table in lib/model-kinds.json and steps a build-task or doc-task up one level on its retry. Not sure? Keep on. A project overrides this in .claude/exo.json.",
+      "options": ["off", "on"],
+      "default": "on"
     },
     "ship": {
       "type": "string",
@@ -44,6 +37,20 @@
       "description": "ask: the run puts the question. branch: a new branch in this checkout. worktree: a new git worktree. current: the branch already checked out. Not sure? Keep ask. A project overrides this in .claude/exo.json.",
       "options": ["ask", "branch", "worktree", "current"],
       "default": "ask"
+    },
+    "receipts": {
+      "type": "string",
+      "title": "Show a line when exo acts",
+      "description": "on: a short line to you when exo starts, hands work to a helper or refuses a command; it costs the model no tokens. off: no such lines. A project overrides this in .claude/exo.json.",
+      "options": ["on", "off"],
+      "default": "on"
+    },
+    "memory": {
+      "type": "string",
+      "title": "Keep a project memory",
+      "description": "on: sessions read the project memory and book lessons and decisions into it. off: nothing is read or written; an existing memory file is never deleted. A project overrides this in .claude/exo.json.",
+      "options": ["on", "off"],
+      "default": "on"
     },
     "env": {
       "type": "string",

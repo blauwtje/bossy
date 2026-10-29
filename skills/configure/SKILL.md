@@ -1,7 +1,6 @@
 ---
 name: configure
-description: Use when the user asks to set up or configure exo, or to see or change one exo setting, such as where specs go or the budget. Not for the harness's own settings.json, permissions or hooks.
-disable-model-invocation: true
+description: Use when the user asks to set up exo or see or change an exo setting. Not for the harness's settings.json, permissions or hooks.
 argument-hint: "[nothing to walk every setting, or a key, a value and --scope project|local]"
 allowed-tools: Bash(node *settings.mjs*), Bash(git remote get-url origin), Bash(git rev-parse *), Bash(gh auth status)
 ---
@@ -31,16 +30,7 @@ Take the first step the request and answers so far leave open.
 2. **Pick the setting.** Request names none → run `node "${CLAUDE_SKILL_DIR}/scripts/settings.mjs" menu`, relay its output unchanged as the whole reply.
    - Topic picked → run `menu work`, `menu places` or `menu safety`, relayed the same way.
 3. **Ask the value.** Setting known, no value → run `node "${CLAUDE_SKILL_DIR}/scripts/settings.mjs" menu <key>`, relay it the same way.
-4. **Ask the layer.** Key `show` lists, setting and value known, no layer → ask:
-   ```text
-   **Who should this apply to?**
-
-   - **(A) Project**: everyone who works in this repository.
-   - **(B) Local**: only you, in this repository.
-   - **(C) Global**: you, in every project on this machine.
-
-   Recommended: (A), because it reaches the team, not only you.
-   ```
+4. **Pick the layer.** Request names no layer → project scope: it reaches every collaborator, not only you, and only a named local or global layer changes that. The closing line names the layer used, so the choice is never hidden.
 5. **Write** with the command `## The write commands` names, then run `show` and relay it under the script's confirmation line; the block above predates the change.
    - Rejection → relay it as the script printed it, change nothing by hand.
    - Project value → add one line under the fence: collaborators receive it once `.claude/exo.json` is committed.
@@ -55,6 +45,7 @@ Follow `references/setup-map.md` from its first step. Never pick an answer for t
 |---|---|
 | A key `show` lists, for this repository | `node "${CLAUDE_SKILL_DIR}/scripts/settings.mjs" set <key> <value> --scope <project or local>` |
 | A key `show` lists, for every project | None: the harness owns that file. Report names the value to pick for that key under exo in `/config`. |
+| The status line | `node "${CLAUDE_SKILL_DIR}/scripts/settings.mjs" statusline`; relay the printed `statusLine` block and its target file, edit no harness settings file. |
 
 ## References
 
@@ -68,4 +59,4 @@ Follow `references/setup-map.md` from its first step. Never pick an answer for t
 - A project or local value outranks a global one.
 - User picks every project for a key a project or local layer holds → report names that layer; the new value stays hidden there.
 - Scripts' output outranks any value in context, including the session's `exo settings:` line, read at session start.
-- The pointer to `../route-skills/references/lean.md` has no switch and rides in every session: request to switch it off → give that answer, run nothing.
+- Every delegate that writes code reads `../route-skills/references/lean.md` itself; the session text carries no pointer to it and no switch exists: request to switch it off → give that answer, run nothing.

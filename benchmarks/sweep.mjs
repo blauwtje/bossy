@@ -6,13 +6,18 @@
 // and record.json under benchmarks/runs/<date>-sweep/<cell>/, and the run ends
 // by writing <date>-sweep.md under --results, benchmarks/results/ by default.
 //
-//   node benchmarks/sweep.mjs --set all                    prints the calls, starts none
-//   node benchmarks/sweep.mjs --set all --confirm          runs every cell
+//   node benchmarks/sweep.mjs                              quick tier: prints the 4 review cells, starts none
+//   node benchmarks/sweep.mjs --confirm                    runs the quick tier, about $0.65
+//   node benchmarks/sweep.mjs --dry-run                    prints the calls and the projected cost, starts none, exit 0
+//   node benchmarks/sweep.mjs --full                       the full tier, every set: prints the calls, starts none
+//   node benchmarks/sweep.mjs --full --confirm             runs every cell
+//   node benchmarks/sweep.mjs --set all                    names the sets itself and leaves the quick tier: prints the calls, starts none
 //   node benchmarks/sweep.mjs --set review,plan --confirm --concurrency 1 --out benchmarks/runs/<dir>
 //   node benchmarks/sweep.mjs --set fixer --confirm --results <dir>   writes the results file outside the tree
 //   node benchmarks/sweep.mjs --set flow --cells flow-c7,flow-base   keeps only the named cells of the sets
+//   node benchmarks/sweep.mjs --set flow --cells flow-unit --confirm --keep-repo <dir>   keeps each cell repository as a checkpoint
 //
-// Every call is billed, so no cell starts without --confirm. A cell whose
+// Every call is billed, so no cell starts without --confirm, and --dry-run never starts one. A cell whose
 // record.json exists is not run again, so a rerun on the same --out resumes.
 
 import { execFileSync, spawn } from 'node:child_process';
@@ -29,7 +34,8 @@ import { buildPhases } from './build-phases.mjs';
 import { checkFlow } from './flow-check.mjs';
 import { gateFacts, readJsonl, reviewBookings, toolCalls } from './lean-gates-metrics.mjs';
 import { reviewPrompt } from '../skills/build/scripts/run-tail.mjs';
-import { cellEnvironment, claudeArguments, pluginVariants, replayCells, runArguments, selectCells, sweepCells } from './sweep-cells.mjs';
+import { cellEnvironment, claudeArguments, judgeCells, pluginVariants, providerCells, replayCells, runArguments, selectCells, sweepCells } from './sweep-cells.mjs';
+import { configDir, loadRunConfig, readKeys, resolveProvider } from '../skills/build/scripts/run-config.mjs';
 import { FLOW_BRANCH, FLOW_TASK_COUNT, defectRange, prepareBuildRepository, prepareFixerBranch, prepareFlowRepository, prepareGreenFirstBranch, prepareReviewBranch } from './sweep-fixtures.mjs';
 import { countDriftReports, lintPlan, reviewStages, overlaps, parseReview, resultsMarkdown } from './sweep-score.mjs';
 import { projectSweep, sweepProjectionLine } from './sweep-projection.mjs';
@@ -87,25 +93,56 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
   });
 }
 
-function parseArguments(argv) {
-  const options = { sets: null, cells: null, confirm: false, concurrency: 2, out: null, results: RESULTS, cases: null, models: ['opus'], repeat: 1 };
+export const QUICK_CELLS = [
+  'review-safe-path-seeded-high',
+  'review-safe-path-control-high',
+  'review-sql-user-seeded-high',
+  'review-sql-user-control-high'
+];
+
+export const JUDGE_NAMES = ['plan-fit', 'standard', 'tests'];
+
+function parseReviewerBodies(value) {
+  const pairs = (value ?? '').split(',').map((pair) => pair.split('='));
+  if (pairs.some(([name, file, ...rest]) => !name || !file || rest.length > 0)) throw new Error('--reviewer-bodies needs name=file,name=file');
+  if (pairs.map(([name]) => name).sort().join(',') !== JUDGE_NAMES.join(',')) throw new Error(`--reviewer-bodies needs exactly ${JUDGE_NAMES.join(', ')}`);
+  return Object.fromEntries(pairs);
+}
+
+function withTier(options) {
+  if (options.sets !== null) return { ...options, tier: 'custom' };
+  if (options.cells !== null) throw new Error('name --set all, or a comma list of review, build, plan, flow, replay');
+  if (options.full) return { ...options, sets: ['all'], tier: 'full' };
+  return { ...options, sets: ['review'], cells: QUICK_CELLS, tier: 'quick' };
+}
+
+export function parseArguments(argv) {
+  const options = { sets: null, cells: null, confirm: false, dryRun: false, full: false, concurrency: 2, out: null, results: RESULTS, cases: null, models: ['opus'], repeat: 1, keepRepo: null, reviewerBodies: null, provider: 'claude', efforts: null };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     if (flag === '--set') options.sets = argv[++index].split(',');
     else if (flag === '--cells') options.cells = argv[++index].split(',');
     else if (flag === '--confirm') options.confirm = true;
+    else if (flag === '--dry-run') options.dryRun = true;
+    else if (flag === '--full') options.full = true;
     else if (flag === '--concurrency') options.concurrency = Number(argv[++index]);
     else if (flag === '--out') options.out = argv[++index];
     else if (flag === '--results') options.results = argv[++index];
     else if (flag === '--cases') options.cases = argv[++index];
     else if (flag === '--models') options.models = argv[++index].split(',');
     else if (flag === '--repeat') options.repeat = Number(argv[++index]);
+    else if (flag === '--keep-repo') options.keepRepo = argv[++index];
+    else if (flag === '--provider') options.provider = argv[++index];
+    else if (flag === '--effort') options.efforts = argv[++index].split(',');
+    else if (flag === '--reviewer-bodies') options.reviewerBodies = parseReviewerBodies(argv[++index]);
     else throw new Error(`unknown flag ${flag}`);
   }
   if (!Number.isInteger(options.repeat) || options.repeat < 1) throw new Error('--repeat must be a positive integer');
-  if (options.sets === null) throw new Error('name --set all, or a comma list of review, build, plan, flow, replay');
-  if (options.sets.includes('replay') && options.cases === null) throw new Error('--set replay needs --cases <path>');
-  return options;
+  const tiered = withTier(options);
+  if (tiered.keepRepo === undefined) throw new Error('--keep-repo needs a folder');
+  if (tiered.keepRepo !== null && tiered.sets.includes('replay')) throw new Error('--keep-repo does not apply to the replay set: a replay cell is a worktree of this clone');
+  if (tiered.sets.includes('replay') && tiered.cases === null) throw new Error('--set replay needs --cases <path>');
+  return tiered;
 }
 
 function git(directory, args) {
@@ -115,7 +152,7 @@ function git(directory, args) {
 // A cell with a plugin variant loads that variant's copy from `copies`; every
 // other cell loads this clone, as before. The run is confined to its cell root,
 // which holds the repository, its origin and its temporary directory.
-function runClaude(cell, workdir, cellRoot, cellDirectory, copies) {
+export function runClaude(cell, workdir, cellRoot, cellDirectory, copies, providerEnv = null) {
   return new Promise((resolve) => {
     const stdout = fs.openSync(path.join(cellDirectory, 'stdout.json'), 'w');
     const stderr = fs.openSync(path.join(cellDirectory, 'stderr.log'), 'w');
@@ -130,7 +167,7 @@ function runClaude(cell, workdir, cellRoot, cellDirectory, copies) {
       : confinedClaude({ args: claudeArguments(cell, pluginDir), roots: [cellRoot], cwd: workdir, tmp });
     const child = spawn(run.command, run.args, {
       cwd: run.cwd,
-      env: cellEnvironment(cell, process.env, run.env),
+      env: cellEnvironment(cell, process.env, run.env, providerEnv),
       stdio: ['ignore', stdout, stderr],
       detached: process.platform !== 'win32'
     });
@@ -192,13 +229,15 @@ function measureGreenFirst(review) {
   return { defectsFound: defects !== null && defects > 0 ? 1 : 0, falseAlarms: null, detail };
 }
 
-async function measureReview(cell, repository, review) {
+export async function measureReview(cell, repository, review) {
   if (cell.variant === 'green-first') return measureGreenFirst(review);
   const fixes = review.findings === null ? null : review.findings.filter((finding) => finding.action === 'fix');
   const detail = `verdict ${review.verdict ?? 'none'}, ${fixes?.length ?? 'no'} fix findings`;
   if (cell.variant === 'seeded') {
     const range = defectRange(cell.task);
-    return { defectsFound: fixes === null ? null : Number(fixes.some((finding) => overlaps(finding, range))), falseAlarms: null, detail };
+    const hits = fixes === null ? null : Number(fixes.some((finding) => overlaps(finding, range)));
+    const reportHits = review.findings === null ? null : Number(review.findings.some((finding) => overlaps(finding, range)));
+    return { defectsFound: hits, falseAlarms: null, detail, hits, reportHits };
   }
   return { defectsFound: null, falseAlarms: fixes === null ? null : fixes.length, detail };
 }
@@ -213,11 +252,14 @@ function measureReplay(cell, review) {
   return { defectsFound: hits, falseAlarms: extra, detail, hits, truth: truth.length, extra };
 }
 
+const PLAN_TASK_TRAILER = /^Plan-task: (?:[^/\s]+\/)?(\d+)$/gm;
+
 // Counted over every ref by trailer number, because a wave's commit reaches
 // the branch as a cherry-pick with the same message.
-function landedTasks(repository) {
+export function landedTasks(repository) {
   const messages = git(repository, ['log', '--all', '--format=%B']);
-  return new Set(messages.match(/^Plan-task: \d+$/gm) ?? []).size;
+  const numbers = [...messages.matchAll(PLAN_TASK_TRAILER)].map((match) => match[1]);
+  return new Set(numbers).size;
 }
 
 function flowTranscripts(repository, usage) {
@@ -300,11 +342,6 @@ function addReplayWorktree(cell, repository) {
   const plan = path.join(repository, '.exo', path.basename(source));
   fs.mkdirSync(path.dirname(plan), { recursive: true });
   fs.copyFileSync(source, plan);
-  if (cell.replay.reports) {
-    const kept = path.resolve(ROOT, cell.replay.reports);
-    if (!fs.existsSync(kept)) throw new Error(`replay case ${cell.replay.id}: reports ${kept} does not exist`);
-    for (const name of fs.readdirSync(kept).filter((entry) => /^(implementer-.*\.md|proof-.*\.txt)$/.test(entry))) fs.copyFileSync(path.join(kept, name), path.join(repository, '.exo', name));
-  }
   // A `fix diff` review reads the uncommitted tree, so leave base..head uncommitted.
   if (scope === 'fix diff') git(repository, ['reset', '--quiet', base]);
   return { ...cell, prompt: reviewPrompt({ planPath: plan, root: repository, base, branch: cell.replay.head, scope, findings: replayFindings(repository) }) };
@@ -327,7 +364,20 @@ function runLedger(repository) {
   return ledgers[0] ?? null;
 }
 
-async function runCell(cell, runDirectory, copies) {
+// Copies a measured cell's repository, with its excluded .exo/ and its origin,
+// to <keep>/<name>/ before the cell root goes, so a later run can start from
+// that state; the cell's tmp folder is not kept.
+export function keepRepository(cellRoot, keep, name) {
+  const destination = path.join(path.resolve(keep), name);
+  fs.rmSync(destination, { recursive: true, force: true });
+  for (const entry of ['repo', 'origin.git']) {
+    const source = path.join(cellRoot, entry);
+    if (fs.existsSync(source)) fs.cpSync(source, path.join(destination, entry), { recursive: true, verbatimSymlinks: true, preserveTimestamps: true });
+  }
+  return destination;
+}
+
+async function runCell(cell, runDirectory, copies, keep = null, providerEnv = null) {
   const cellDirectory = path.join(runDirectory, cell.directory ?? cell.id);
   fs.mkdirSync(cellDirectory, { recursive: true });
   const cellRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `exo-sweep-${cell.id}-`)));
@@ -336,7 +386,7 @@ async function runCell(cell, runDirectory, copies) {
   try {
     const started = cell.kind === 'replay' ? addReplayWorktree(cell, repository) : cell;
     if (cell.kind !== 'replay') prepareRepository(cell, repository, path.join(cellRoot, 'origin.git'));
-    const outcome = await runClaude(started, repository, cellRoot, cellDirectory, copies);
+    const outcome = await runClaude(started, repository, cellRoot, cellDirectory, copies, providerEnv);
     if (stopping) return null;
     const result = readResult(cellDirectory);
     const usage = cell.runSession
@@ -364,6 +414,7 @@ async function runCell(cell, runDirectory, copies) {
     git(repository, ['add', '-A']);
     fs.writeFileSync(path.join(cellDirectory, 'diff.patch'), git(repository, ['diff', '--cached', 'HEAD']));
     fs.writeFileSync(path.join(cellDirectory, 'record.json'), `${JSON.stringify(record, null, 2)}\n`);
+    if (keep !== null) keepRepository(cellRoot, keep, cell.directory ?? cell.id);
     return record;
   } finally {
     if (cell.kind === 'replay') git(ROOT, ['worktree', 'remove', '--force', repository]);
@@ -401,6 +452,7 @@ function readOrWriteMeta(runDirectory, options, cellCount) {
     pluginCommits: pluginCommits(),
     pluginDirty: git(ROOT, ['status', '--porcelain']).trim() !== '',
     sets: options.sets,
+    provider: options.provider,
     cells: cellCount
   };
   fs.writeFileSync(file, `${JSON.stringify(meta, null, 2)}\n`);
@@ -425,15 +477,37 @@ export function repeatCells(cells, repeat) {
   return cells.flatMap((cell) => cell.kind === 'replay' ? [cell] : Array.from({ length: repeat }, (_, index) => ({ ...cell, directory: `${cell.id}-${index + 1}`, repeat: index + 1 })));
 }
 
+function sweepProvider(options) {
+  if (options.provider === 'claude' && options.efforts === null) return null;
+  const home = os.homedir();
+  const config = loadRunConfig({ home });
+  const entry = config.providers[options.provider];
+  if (entry === undefined) throw new Error(`unknown provider ${options.provider}; one of ${Object.keys(config.providers).join(', ')}`);
+  const efforts = options.efforts ?? [config.defaults.effort];
+  const refused = efforts.filter((effort) => !entry.efforts.includes(effort));
+  if (refused.length > 0) throw new Error(`${options.provider} takes no effort ${refused.join(', ')}; one of ${entry.efforts.join(', ')}`);
+  const provider = { name: options.provider, model: entry.model, efforts };
+  if (!options.confirm || options.dryRun) return provider;
+  const resolved = resolveProvider(config, options.provider, readKeys(path.join(configDir(home), 'keys.env')), efforts[0], home);
+  if (resolved.refused !== undefined) throw new Error(resolved.refused);
+  return { ...provider, env: options.provider === 'claude' ? null : resolved.env };
+}
+
 async function main() {
   const options = parseArguments(process.argv.slice(2));
+  const provider = sweepProvider(options);
   const replay = options.cases === null ? [] : replayCells(JSON.parse(fs.readFileSync(options.cases, 'utf8')), options);
-  const cells = repeatCells(keepNamedCells(selectCells([...sweepCells(), ...replay], options.sets), options.cells), options.repeat);
-  console.log(`${cells.length} claude -p calls planned, one per cell and repeat:`);
+  const judged = options.reviewerBodies === null ? sweepCells()
+    : judgeCells(sweepCells(), Object.fromEntries(Object.entries(options.reviewerBodies).map(([name, file]) => [name, fs.readFileSync(file, 'utf8').trim()])));
+  const chosen = keepNamedCells(selectCells([...judged, ...replay], options.sets), options.cells);
+  const cells = repeatCells(provider === null ? chosen : providerCells(chosen, provider, provider.efforts), options.repeat);
+  console.log(`${options.tier} tier, ${cells.length} claude -p calls planned, one per cell and repeat:`);
   for (const cell of cells) console.log(`  ${cell.directory ?? cell.id}: --model ${cell.model} --effort ${cell.effort}`);
-  if (!options.confirm) {
+  if (options.keepRepo !== null) console.log(`keeps each cell repository under ${options.keepRepo}`);
+  if (options.dryRun || !options.confirm) {
     const projection = projectSweep(cells.map((cell) => cell.id), RUNS);
     console.log(sweepProjectionLine(projection, cells.length));
+    if (options.dryRun) return;
     console.log('Every call is billed. Re-run with --confirm to start them.');
     process.exitCode = 2;
     return;
@@ -460,7 +534,7 @@ async function main() {
         records[index] = JSON.parse(fs.readFileSync(recordFile, 'utf8'));
       } else {
         running.add(cell.directory ?? cell.id);
-        records[index] = await runCell(cell, runDirectory, copies);
+        records[index] = await runCell(cell, runDirectory, copies, options.keepRepo, provider?.env ?? null);
         running.delete(cell.directory ?? cell.id);
         // Null once the sweep's own signal ended the cell; the sweep exits when its last cell closes.
         if (records[index] === null) return;

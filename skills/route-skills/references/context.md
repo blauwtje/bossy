@@ -1,6 +1,6 @@
 # Context
 
-- **Language.** Replies, reports and questions go in the language of the user's latest message, whatever the skill's; a session opened only by a plan command writes in the plan's language.
+- **Language.** Replies, reports and questions go entirely in the language of the user's latest message, whatever the skill's, fixed or scripted phrases and option labels included, never mixed; a session opened only by a plan command writes in the plan's language.
 - **Written language.** Code, commits, issues and written files keep the repository's language.
 - **Progress.** No message between steps of a run except a block, a failed check or a question only the user can answer.
 - **Heartbeat.** Step that may pass two minutes → one progress line at least every minute; silence reads as a hang.
@@ -11,8 +11,16 @@
 - **Command output.** Output that may pass forty lines → log under `.exo/` or a temp directory outside git; read back only failing lines.
 - **Delegate brief.** Name scope, acceptance criteria, stop condition, pointers (paths, ids, logs) not pasted content, a tool-call budget, and return shape: verdict first, a few lines, full detail in a named file.
 - **Fix rounds.** Fix round or retry of delegated work → fresh subagent briefed with the earlier report and findings file; resume the earlier one only once, to fetch a missing report or findings file.
-- **Discovery routing.** Read-only discovery of where code lives → `locate-code`, one bounded question per dispatch, independent questions in parallel; Haiku reads cheaper than the default agent, which only edits or a task no named agent fits use.
+- **Discovery routing.** Read-only discovery of where code lives → `locate-code`, one bounded question per dispatch, independent questions in parallel; the default agent only for edits or a task no named agent fits.
 - **Unsure lines.** Line `locate-code` lists under `Unsure:` → re-ask as one new question or read it yourself, never guess.
 - **Isolated commands.** Worktree-isolated delegate's Bash refuses some shapes: double-quote a runtime value with a literal prefix, or put `--` before it; run plain commands one at a time, not `;` chains with variables; wait with a background run, never `sleep`.
 - **Files.** Create files with Write, not compound Bash; one simple command per Bash call.
 - **Scope.** Write only the artifacts a skill names, at the length needed.
+- Default inline → work leaves the main session only when one of T1 to T6 below holds.
+- T1 small task (at most 5 tool turns, or one file to edit with at most 2 to read) → inline.
+- T2 web research, or a search or read of 6+ tool turns whose output the lead need not keep → `fetch-docs` or `locate-code`, verdict and file path back.
+- T3 2+ independent parts, each 6+ tool turns → one subagent per part, Agent calls in one message; shared-file parts → one agent.
+- T4 steps that each need the previous result → one worker, inline or one agent, never split.
+- T5 at the soft limit, remaining work of 2+ tool turns → subagents.
+- T6 agent expected to run over 5 minutes → `run_in_background`, lead keeps working.
+- T7 multi-part task whose independent parts each need workers, lead keeping only the verdict → `exo:orchestrate` agent, one brief, verdict back.

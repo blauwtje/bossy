@@ -1,7 +1,6 @@
 ---
 name: edit-skills
-description: Use when creating, editing or sizing a skill or agent, and before it is done. Not for a rule or CLAUDE.md; read references/instruction-style.md.
-disable-model-invocation: true
+description: Use when the user asks to create, edit or size a skill, agent, hook or skill script. Not for a rule or CLAUDE.md; read references/instruction-style.md.
 argument-hint: <skill or agent to create, edit or size>
 ---
 
@@ -11,7 +10,7 @@ A skill earns its place only by stopping a mistake the model makes without it, i
 
 ## When to use
 
-- Creating, changing or sizing a skill or agent.
+- Creating, changing or sizing a skill, agent, hook or skill script.
 - Borrowed by a stage → hand control back once done; otherwise own the turn.
 - Not for a one-time fix, one project's habit, or a limit a regex can check: a commit, `CLAUDE.md` or the verifier holds those; a skill is for a call needing judgment.
 
@@ -20,7 +19,7 @@ A skill earns its place only by stopping a mistake the model makes without it, i
 1. **Catch the mistake.** Write one prompt per `references/pressure-scenarios.md` whose answer shows the mistake as one observable symptom.
 2. **Watch it happen.** Read `benchmarks/results/` and any earlier `pressure.mjs` answers directory for the case first; a stored result covering the edited file, made after its last edit, stands in for the run. The user asks for a run, or none covers the file → run `scripts/pressure.mjs --prompt <file> --cells <cells> --plugin-dir <clone>` on the cells `--cells-for <edited file>` prints, else the session's own; read only the `without` answers now.
 3. **Choose the home.** Place the fix per `references/where-a-fix-lives.md`; write prose in the shape below, style per `references/instruction-style.md`, register per `references/wording.md`.
-4. **Watch it stop.** Rerun `pressure.mjs` on the same cells only under step 2's condition (the user asks, or no stored result covers the file); read the `with` answers. `without` run also passed → case shows nothing; harden it until that run fails.
+4. **Watch it stop.** Rerun `pressure.mjs` on the same cells only under step 2's condition (the user asks, or no stored result covers the file); read the `with` answers (`--grade` verdict `INCONCLUSIVE` → rerun with `--full`; one setting alone → `--contrast-env`). `without` run also passed → case shows nothing; harden it until that run fails.
 5. **Close each new excuse.** Each justification the `with` run still produced → apply `references/plugging-holes.md`, rerun all cases. Done when a full rerun adds nothing to its tables.
 6. **Verify.** Run the check the caller's rules assign to this edit (a caller that reserves the full check to its lead → only the proof it names). Red check → fix the structure; never add an exemption, lock or allowlist entry to turn it green.
 7. **Judge blind.** Step 4's read a close call → judge stored pre-edit and edited `with` answers blind, per `references/blind-eval.md`; run its clones only when the user asks.
@@ -61,12 +60,17 @@ A skill earns its place only by stopping a mistake the model makes without it, i
 | `scripts/rename-skill.mjs` | Renaming a skill: `node scripts/rename-skill.mjs --from <old> --to <new>` moves its folder, docs page and pressure folder and rewrites every mention in one pass. |
 | `references/pressure-scenarios.md` | Step 1. |
 | `references/where-a-fix-lives.md` | Step 3, before the first rule is written. |
-| `references/instruction-style.md` | Step 3, before writing or editing any instruction file, `CLAUDE.md`, rule, agent, output style or hook included. |
+| `references/instruction-style.md` | Step 3, before writing or editing any instruction file: `CLAUDE.md`, a rule or an output style. |
 | `references/wording.md` | Step 3, when two phrasings compete or a rule's tone is unclear. |
 | `references/description.md` | Step 3 for the frontmatter; step 5 when a symptom joins the description. |
 | `references/skill-shape.md` | Step 3 for a skill started from nothing; never for a change to an existing skill. |
+| `references/agent-shape.md` | Step 3 for an agent started from nothing. |
+| `references/hook-shape.md` | Step 3 for a hook started from nothing. |
+| `references/script-shape.md` | Step 3 for a skill script started from nothing. |
+| `../../docs/principles/README.md` | Step 3, when the edit designs a prompt, context, agent, tool, harness or eval. |
 | `references/plugging-holes.md` | Step 5, once a run with the skill loaded still produced a justification. |
 | `references/blind-eval.md` | Step 7, when step 4's `with`/`without` read is a close call. |
+| `../route-skills/references/closing.md` | Before the final message. |
 
 ## Judgment
 

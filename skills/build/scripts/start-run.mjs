@@ -1,24 +1,30 @@
 #!/usr/bin/env node
 
-import fs from 'node:fs';
+import fs, { realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseFlags, UsageError, isMain } from '#script-flags';
 import { scratchPath } from '#scratch-path';
-import { runRules } from './next-task.mjs';
-import { frameOf, openPoints, parsePlan, PlanError } from '#plan-tasks';
+import { blockReport, runRules } from './next-task.mjs';
+import { planCheckReport } from '../../spec/scripts/plan-check.mjs';
+import { decisionsPathOf, frameOf, landedTasks, openPoints, parsePlan, planIdOf, PlanError } from '#plan-tasks';
+import { pruneBuildProgress, writeBuildProgress } from '#build-progress';
+import { refusalHandler } from '../../../lib/refusal-handlers.mjs';
+import { ensureServices } from '../../../lib/services.mjs';
 
 const PLAN_DIRECTORIES = ['docs/plans', 'docs/specs'];
 const SCRATCH_EXCLUDE = fileURLToPath(new URL('../../../lib/scratch-exclude.mjs', import.meta.url));
+const PLAN_CHECK = fileURLToPath(new URL('../../spec/scripts/plan-check.mjs', import.meta.url));
+const PRE_RUN_COMMIT = 'fix(run): keep work present before the run';
 const USAGE = 'usage: node start-run.mjs --find-only | --plan <path> --checkout <run-checkout> [--root <checkout>]';
 const HELP = [
   'usage: node start-run.mjs [--root <checkout>] [--checkout <run-checkout>] [--plan <path>] [--find-only]',
   '--plan names the plan the user gave, which skips the search.',
   "--find-only prints the picked plan's absolute path, then its `Repository:` and `Branch:` lines (`none` when absent).",
-  'The starting call prints one `run started` line naming the plan, checkout and branch.',
-  'A refusal (zero or several plans, a --checkout that is not a checkout) exits 1 with one line naming the cause and the next command.',
+  'The starting call prints one `run started` line naming the plan, checkout and branch, then `next-task.mjs --block` output when the checkout is on the plan\'s Branch: or the plan names none.',
+  'A refusal (zero or several plans, a --checkout that is not a checkout, a plan failing plan-check --loop --run) exits 1 with one line naming the cause and the next command.',
 ].join('\n');
 
 export class RefusalError extends Error {}
@@ -85,16 +91,75 @@ function main(argv) {
   }
   const checkout = flags.checkout ?? root;
   const branch = checkoutBranch(checkout);
+  if (planFrame(planPath) !== null) requirePlanCheck(planPath, checkout);
+  requireServices(checkout);
   execFileSync(process.execPath, [SCRATCH_EXCLUDE], { cwd: root });
   const frame = planFrame(planPath);
   if (frame !== null) fs.writeFileSync(scratchPath(checkout, 'run-rules.md'), runRules(frame));
   const onBranch = branch === '' ? 'detached HEAD' : `branch ${branch}`;
-  process.stdout.write(`start-run: run started: plan ${planPath}, checkout ${checkout} on ${onBranch}. Step 1 is done; never rerun start-run in this run.\n`);
   const planBranch = frame?.branch;
+  if (!planBranch || planBranch === branch) commitPreexistingWork(checkout, planPath);
+  process.stdout.write(`start-run: run started: plan ${planPath}, checkout ${checkout} on ${onBranch}. Step 1 is done; never rerun start-run in this run.\n`);
+  if (frame !== null) recordProgress(planPath, checkout);
   if (planBranch && planBranch !== branch) {
     const switchArgs = branchExists(checkout, planBranch) ? planBranch : `-c ${planBranch}`;
     process.stdout.write(`start-run: note: checkout ${checkout} is on ${branch || 'detached HEAD'}, not the plan's Branch: ${planBranch}. If the workspace answer is ${planBranch}, run \`git -C ${checkout} switch ${switchArgs}\` and do not rerun start-run.\n`);
+    return;
   }
+  if (frame !== null) process.stdout.write(firstBlock(planPath, checkout));
+}
+
+function excludedFromPreRunCommit(checkout, planPath) {
+  const top = realpathSync(checkout);
+  const listed = gitLine(checkout, ['worktree', 'list', '--porcelain']).split('\n')
+    .filter((line) => line.startsWith('worktree ')).map((line) => line.slice('worktree '.length));
+  const canonical = (file) => path.join(realpathSync(path.dirname(path.resolve(file))), path.basename(file));
+  return [canonical(planPath), canonical(decisionsPathOf(planPath)), ...listed]
+    .map((file) => path.relative(top, path.resolve(file)))
+    .filter((relative) => relative !== '' && !relative.startsWith('..'));
+}
+
+function commitPreexistingWork(checkout, planPath) {
+  const excludes = excludedFromPreRunCommit(checkout, planPath).map((relative) => `:(exclude)${relative}`);
+  gitLine(checkout, ['add', '-A', '--', '.', ...excludes]);
+  if (gitLine(checkout, ['diff', '--cached', '--name-only']) === '') return;
+  gitLine(checkout, ['commit', '-q', '-m', PRE_RUN_COMMIT]);
+  process.stdout.write(`start-run: committed pre-existing work as ${gitLine(checkout, ['rev-parse', '--short', 'HEAD'])} (${PRE_RUN_COMMIT}).\n`);
+}
+
+// why: the status line reads this record; a failure here must never fail the run start.
+function recordProgress(planPath, checkout) {
+  const sessionId = process.env.CLAUDE_CODE_SESSION_ID;
+  if (!sessionId || process.env.EXO_RUN_TASK) return;
+  try {
+    const { tasks } = parsePlan(fs.readFileSync(planPath, 'utf8'));
+    const landed = landedTasks(tasks, checkout, planIdOf(planPath)).length;
+    writeBuildProgress({ sessionId, plan: planPath, checkout: path.resolve(checkout), landed, total: tasks.length });
+    pruneBuildProgress();
+  } catch {
+    return;
+  }
+}
+
+function firstBlock(planPath, checkout) {
+  try {
+    return blockReport({ planPath, planText: fs.readFileSync(planPath, 'utf8'), root: checkout });
+  } catch (error) {
+    if (error instanceof PlanError) return '';
+    throw error;
+  }
+}
+
+function requirePlanCheck(planPath, checkout) {
+  const report = planCheckReport(fs.readFileSync(planPath, 'utf8'), { root: checkout, loop: true, planPath, run: true });
+  if (report.ok) return;
+  throw new RefusalError(`plan-check --loop --run fails on ${planPath}:\n${report.lines.join('\n')}\nNext: fix the plan, confirm with \`node ${PLAN_CHECK} --loop --run --plan ${planPath} --root ${checkout}\`, then rerun start-run.`);
+}
+
+function requireServices(checkout) {
+  const status = ensureServices(path.resolve(checkout));
+  if (status === 'up') return;
+  throw new RefusalError(`${status}. Next: bring the service up, then rerun start-run.`);
 }
 
 function checkoutBranch(checkout) {
@@ -122,7 +187,7 @@ if (isMain(import.meta.url)) {
       process.stderr.write(`start-run: ${error.message}\n${USAGE}\n`);
       process.exitCode = 2;
     } else if (error instanceof RefusalError) {
-      process.stderr.write(`start-run: ${error.message}\n`);
+      process.stderr.write(`start-run: ${error.message}\n${refusalHandler('start stop')}\n`);
       process.exitCode = 1;
     } else {
       throw error;

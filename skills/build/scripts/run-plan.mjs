@@ -8,9 +8,9 @@ import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import process from 'node:process';
 import { attemptFingerprint, failingLine, failureLine } from '#attempt-fingerprint';
-import { commitsOf, criterionCommand, defaultBranch, frameOf, landedTasks, parsePlan, planIdOf, planTaskTrailer, readyTasks, taskCommits } from '#plan-tasks';
-import { INHERIT, readKindTable } from '#model-kinds';
-import { softLimit } from '#context-limits';
+import { commitsOf, criterionCommand, defaultBranch, driftOf, frameOf, isInputDrift, isUnreachableInput, landedTasks, parsePlan, planIdOf, planTaskTrailer, readyTasks, taskCommits } from '#plan-tasks';
+import { INHERIT, readKindTable, TABLE_PATH } from '#model-kinds';
+import { contextLimit, softLimit } from '#context-limits';
 import { settingValue } from '#settings-store';
 import { killTree, startDetached, waitForUrl, withoutRunVariables } from '#process-tree';
 import { redGreen, testPaths } from '#red-green';
@@ -24,6 +24,7 @@ import { agentMaxTurns, allowRules, appendLog, childEnv, claudeArgs, SESSION_REF
 import { breachOf, gitOut, shelveLeftover, snapshot, untrackedPaths, worktreeTree } from './run-worktree.mjs';
 import { planPrompt, sessionMode, taskPrompt } from './run-prompts.mjs';
 import { landChangelogTask } from './changelog-task.mjs';
+import { ensureServices } from '../../../lib/services.mjs';
 import { averageLines, cacheLines, clip, deniedLines, detailLines, idleLine, landedLine, money, numbersText, planLandedLine, planSessionLine, scriptLandedLine, startLine, summaryLines, taskSubject, wallClock } from './run-report.mjs';
 
 const RUN_PLAN_USAGE = `Runs a plan unattended, each unlanded task in a fresh headless claude process, then the review tail.
@@ -42,11 +43,19 @@ class Refusal extends Error {}
 // why: the run's one app process; the entry point's `finally` kills its tree.
 let appPid = null;
 
-function budgetPin(name, flags, kind = 'build-task') {
-  if (name !== 'claude' || flags.model !== undefined || flags.effort !== undefined) return {};
-  const budget = settingValue('budget');
+function listedProvider(name) {
+  const { providers } = JSON.parse(fs.readFileSync(TABLE_PATH, 'utf8'));
+  return Object.hasOwn(providers, name);
+}
+
+const hasPin = (pin) => pin.model !== undefined || pin.effort !== undefined;
+
+export function budgetPin(name, flags, { kind = 'build-task', retry = false, budget = settingValue('budget') } = {}) {
+  if (flags.model !== undefined || flags.effort !== undefined) return {};
+  if (!listedProvider(name)) return {};
   if (budget === 'off') return { model: null, effort: null };
-  const { model, effort } = readKindTable(undefined, { budget }).kinds[kind];
+  const { model, effort } = readKindTable(undefined, { provider: name, budget, retry }).kinds[kind];
+  if (name !== 'claude') return { effort };
   return { model: model === INHERIT ? null : model, effort };
 }
 
@@ -54,28 +63,30 @@ function budgetPin(name, flags, kind = 'build-task') {
 const DOC_EXCLUDED = /^(skills|agents|rules|hooks)\//;
 const isDocTask = (task) => task.files.length > 0 && task.files.every(({ path: file }) => file.endsWith('.md') && !DOC_EXCLUDED.test(file) && path.basename(file) !== 'CLAUDE.md');
 
-function chooseProvider(flags, home, project) {
+export function chooseProvider(flags, home, project) {
   let config;
   try {
     config = loadRunConfig({ home });
   } catch (error) {
     throw new Refusal(`${path.join(configDir(home), 'run.json')} does not load: ${error.message}`);
   }
-  const asked = flags.effort ?? config.defaults.effort;
-  if (!config.efforts.includes(asked)) throw new Refusal(`unknown effort "${asked}"; use one of ${config.efforts.join(', ')}`);
   const name = flags.provider ?? config.defaults.provider;
+  const asked = flags.effort ?? config.providers[name]?.effort ?? config.defaults.effort;
+  if (!config.efforts.includes(asked)) throw new Refusal(`unknown effort "${asked}"; use one of ${config.efforts.join(', ')}`);
   const provider = resolveProvider(config, name, readKeys(path.join(configDir(home), 'keys.env')), asked, home);
   if (provider.refused !== undefined) throw new Refusal(provider.refused);
   if (!Number.isInteger(config.defaults.attemptCap) || config.defaults.attemptCap < 1) throw new Refusal(`run.json defaults.attemptCap must be a positive integer, got ${JSON.stringify(config.defaults.attemptCap)}`);
-  if (!Number.isInteger(config.defaults.contextLimit) || config.defaults.contextLimit < 1) throw new Refusal(`run.json defaults.contextLimit must be a positive integer, got ${JSON.stringify(config.defaults.contextLimit)}`);
   return {
     ...provider,
     asked,
+    explicitEffort: flags.effort !== undefined,
     model: flags.model ?? provider.model,
     ...budgetPin(name, flags),
-    docPin: budgetPin(name, flags, 'doc-task'),
+    docPin: budgetPin(name, flags, { kind: 'doc-task' }),
+    retryPin: budgetPin(name, flags, { retry: true }),
+    docRetryPin: budgetPin(name, flags, { kind: 'doc-task', retry: true }),
     shown: Object.entries(provider.env).map(([variable, value]) => [variable, String(config.providers[name].env[variable]).includes('${') ? '<from keys.env>' : value]),
-    contextBudget: softLimit(config.defaults.contextLimit),
+    contextBudget: softLimit(contextLimit(home)),
     cacheWriteBar: config.defaults.turnOneCacheWriteWarn,
     attemptCap: config.defaults.attemptCap,
     sandbox: sandboxMode(config, project)
@@ -126,15 +137,17 @@ function preflight(planArgument, flags) {
   const passFile = path.join(root, SCRATCH_FOLDER, 'run-plan', planIdOf(planPath), 'plan-check-ok');
   const sha = (file) => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
   const passKey = `${sha(planPath)} ${gitOut(root, ['rev-parse', 'HEAD'])} ${sha(SCRIPT.planCheck)}\n`;
-  if (isFileOnDisk(passFile) && fs.readFileSync(passFile, 'utf8') === passKey) return { claude, planPath, root, plan, branch };
-  const check = spawnSync(process.execPath, [SCRIPT.planCheck, '--plan', planPath, '--root', root, '--loop', '--run'], { encoding: 'utf8' });
-  if (check.status === 0) {
+  if (!(isFileOnDisk(passFile) && fs.readFileSync(passFile, 'utf8') === passKey)) {
+    const check = spawnSync(process.execPath, [SCRIPT.planCheck, '--plan', planPath, '--root', root, '--loop', '--run'], { encoding: 'utf8' });
+    if (check.status !== 0) {
+      const lines = `${check.stdout}\n${check.stderr}`.split('\n').filter((line) => line.trim() !== '');
+      throw new Refusal(`plan-check --loop fails: ${lines.find((line) => line.startsWith('loop: ')) ?? lines[0] ?? `exit ${check.status}`}`);
+    }
     fs.mkdirSync(path.dirname(passFile), { recursive: true });
     fs.writeFileSync(passFile, passKey);
-  } else {
-    const lines = `${check.stdout}\n${check.stderr}`.split('\n').filter((line) => line.trim() !== '');
-    throw new Refusal(`plan-check --loop fails: ${lines.find((line) => line.startsWith('loop: ')) ?? lines[0] ?? `exit ${check.status}`}`);
   }
+  const services = ensureServices(root);
+  if (services !== 'up') throw new Refusal(services);
   return { claude, planPath, root, plan, branch };
 }
 
@@ -423,7 +436,12 @@ async function main(argv) {
   };
   const blockedStop = (n, reason) => {
     say(`task ${n} blocked: ${clip(reason, 80)}`);
-    return { line: `task ${n} blocked: ${reason}`, why: `Task ${n} is blocked: ${clip(reason, 100)}`, next: 'repair per exo:spec references/watching.md, then run exo run again' };
+    const next = isUnreachableInput(reason) ? 'make that input readable on this machine or drop it from the plan, then run exo run again' : 'repair per exo:spec references/watching.md, then run exo run again';
+    return { line: `task ${n} blocked: ${reason}`, why: `Task ${n} is blocked: ${clip(reason, 100)}`, next };
+  };
+  const unreachableInputStop = (n) => {
+    const items = driftOf(plan.tasks.find((entry) => entry.number === n), root, frameOf(plan.frame)).filter(isInputDrift);
+    return items.length === 0 ? undefined : blockedStop(n, `PLAN DRIFT ${items.join('; ')}`);
   };
   const repaired = new Set();
   const withoutFields = (line) => line.replace(/(?:Files|Proof):[^|]*/g, '');
@@ -462,7 +480,7 @@ async function main(argv) {
     return treeAfter === treeBefore ? null : 'working tree changed beyond the plan';
   };
   const repairTask = async (n, report) => {
-    if (repaired.has(n)) return false;
+    if (repaired.has(n) || isUnreachableInput(report)) return false;
     repaired.add(n);
     const before = fs.readFileSync(planPath, 'utf8');
     const treeBefore = treeBesidePlan();
@@ -590,7 +608,7 @@ async function main(argv) {
     return blockedStop(n, `hit --max-turns ${agentMaxTurns('build') * taskCount}`);
   };
   if (stop === undefined && chosen.mode === 'plan' && order.length > 0) {
-    stop = budgetStop() ?? undefined;
+    stop = budgetStop() ?? unreachableInputStop(order[0]);
     const first = order[0];
     if (stop === undefined) {
       iteration += 1;
@@ -670,7 +688,7 @@ async function main(argv) {
       stop = { line: `iteration cap ${cap} reached, ${landed.length}/${plan.tasks.length} landed`, why: `The run hit its limit of ${cap} sessions`, next: 'run exo run again to continue, or raise --max-iterations' };
       break;
     }
-    stop = budgetStop() ?? undefined;
+    stop = budgetStop() ?? unreachableInputStop(task.number);
     if (stop !== undefined) break;
     iteration += 1;
     const n = task.number;
@@ -692,8 +710,11 @@ async function main(argv) {
       markLanded(n, { byScript: true, iteration: 0, task: n, turns: 0, weightedTokens: 0, cost: 0, peakContext: 0 }, null);
       continue;
     }
-    const taskPin = isDocTask(task) && provider.docPin.model !== undefined ? provider.docPin : { model, effort };
-    const { before, outcome, parsed } = await spawnOne({ prompt, allow: taskAllow, settings: taskSettings, pin: `${planId}/${n}`, log, task: n, sessionModel: taskPin.model, sessionEffort: taskPin.effort, resume });
+    const retrying = retryNote !== '';
+    const docPin = retrying ? provider.docRetryPin : provider.docPin;
+    const basePin = retrying && resume === null && hasPin(provider.retryPin) ? provider.retryPin : { model, effort };
+    const taskPin = isDocTask(task) && hasPin(docPin) ? docPin : basePin;
+    const { before, outcome, parsed } = await spawnOne({ prompt, allow: taskAllow, settings: taskSettings, pin: `${planId}/${n}`, log, task: n, sessionModel: taskPin.model ?? model, sessionEffort: taskPin.effort, resume });
     sayIdle(startedTask);
     writeReplyReport(n, outcome.timedOut ? '' : parsed.resultText);
     const last =outcome.timedOut ? `timed out after ${timeoutMs / 60_000} minutes` : lastLine(parsed.resultText) || `no result event (exit ${outcome.code ?? outcome.signal})`;
@@ -820,7 +841,7 @@ async function main(argv) {
         say('repair landed');
         return null;
       }
-      const last = `${landed.stdout ?? ''}${landed.stderr ?? ''}`.trim().split('\n').at(-1);
+      const last = failingLine(`${landed.stdout ?? ''}${landed.stderr ?? ''}`);
       return { line: `repair landing failed: ${last}`, why: `Landing the Success criterion repair failed (${clip(last, 80)})`, next: 'repair on the branch, then run exo run again', gate: 'FAIL' };
     };
     const successGate = async () => {

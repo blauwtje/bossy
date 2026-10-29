@@ -10,6 +10,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+// The hook reads the session provider from the environment; these tests expect the claude column.
+delete process.env.EXO_PROVIDER;
+
 const REPOSITORY = fileURLToPath(new URL('../', import.meta.url));
 const HOOKS = JSON.parse(fs.readFileSync(path.join(REPOSITORY, 'hooks', 'hooks.json'), 'utf8')).hooks;
 const PLUGIN_PATH = /\$\{CLAUDE_PLUGIN_ROOT\}\/([^"\s]+)/g;
@@ -54,11 +57,11 @@ test('no hook runs a delegate budget, and only Bash, Agent, the context tools an
 test('the one Stop hook and the AskUserQuestion hook run the run-no-wait script', () => {
   const entries = hookEntries().filter((entry) => entry.event === 'Stop' || entry.matcher === 'AskUserQuestion');
   assert.deepEqual(entries.map((entry) => entry.event).sort(), ['PreToolUse', 'Stop']);
-  for (const { hook } of entries) assert.equal(hook.command, 'node "${CLAUDE_PLUGIN_ROOT}/hooks/run-no-wait.mjs"');
+  for (const { hook } of entries) assert.ok(hook.command.endsWith('; node "${CLAUDE_PLUGIN_ROOT}/hooks/run-no-wait.mjs"'), hook.command);
 });
 
-test('only SessionStart, PreToolUse and Stop have hooks, and the prompt dispatcher is gone', () => {
-  assert.deepEqual(Object.keys(HOOKS).sort(), ['PreToolUse', 'SessionStart', 'Stop']);
+test('only SessionStart, SessionEnd, PreToolUse, SubagentStart and Stop have hooks, and the prompt dispatcher is gone', () => {
+  assert.deepEqual(Object.keys(HOOKS).sort(), ['PreToolUse', 'SessionEnd', 'SessionStart', 'Stop', 'SubagentStart']);
   for (const file of ['hooks/dispatch-prompt.mjs', 'hooks/dispatch-steps.mjs', 'hooks/guards/guard-runner.mjs']) {
     assert.equal(fs.existsSync(path.join(REPOSITORY, file)), false, file);
   }
@@ -76,6 +79,8 @@ test('the session hook points at a memory file only where one exists', () => {
   assert.match(hook, /--git-common-dir/, 'the memory pointer does not resolve the common git directory');
   assert.match(hook, /fs\.existsSync\(memoryFile\)/, 'the memory pointer is added without testing for the file');
   assert.match(hook, /A project memory for/, 'the memory pointer sentence is missing');
+  assert.match(hook, /and use \\`exo:remember\\` to change it/, 'the memory pointer does not name exo:remember');
+  assert.doesNotMatch(hook, /\/exo:remember/, 'the memory pointer names the slash command');
 });
 
 test('the session hook prints no book command', () => {
@@ -102,12 +107,12 @@ test('no tool name matches more than one PreToolUse entry', () => {
 test('the session hook runs the Node file under bash', () => {
   const [entry] = hookEntries().filter((candidate) => candidate.event === 'SessionStart');
   assert.equal(entry.hook.shell, 'bash');
-  assert.equal(entry.hook.command, 'node "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs"');
+  assert.ok(entry.hook.command.endsWith('; node "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs"'), entry.hook.command);
 });
 
-test('the plugin registers seven hook commands, each under bash', () => {
+test('the plugin registers nine hook commands, each under bash', () => {
   const entries = hookEntries();
-  assert.equal(entries.length, 7, JSON.stringify(entries.map((entry) => entry.hook.command)));
+  assert.equal(entries.length, 9, JSON.stringify(entries.map((entry) => entry.hook.command)));
   for (const { event, hook } of entries) assert.equal(hook.shell, 'bash', `${event}: ${hook.command}`);
 });
 
@@ -122,17 +127,14 @@ test('the run-watch wake prompt names the watching reference, and that reference
   assert.ok(fs.statSync(path.join(REPOSITORY, 'skills', 'spec', 'references', 'watching.md')).isFile());
 });
 
-test('the session hook deletes the savings folder an earlier version left and keeps the rest', () => {
-  const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-savings-'));
+test('the session hook writes plugin-root and leaves the rest of the config folder', () => {
+  const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-config-'));
   const exoDirectory = path.join(configHome, 'exo');
-  fs.mkdirSync(path.join(exoDirectory, 'savings'), { recursive: true });
-  fs.writeFileSync(path.join(exoDirectory, 'savings', 'ledger.jsonl'), '{}\n');
   fs.mkdirSync(path.join(exoDirectory, 'handoff'), { recursive: true });
   const hook = path.join(REPOSITORY, 'hooks', 'session-start.mjs');
   const env = { ...process.env, CLAUDE_CONFIG_DIR: configHome, CLAUDE_PLUGIN_ROOT: REPOSITORY };
   try {
     execFileSync(process.execPath, [hook], { env, input: JSON.stringify({ session_id: 's1', source: 'startup' }) });
-    assert.equal(fs.existsSync(path.join(exoDirectory, 'savings')), false);
     assert.ok(fs.existsSync(path.join(exoDirectory, 'handoff')));
     assert.ok(fs.existsSync(path.join(exoDirectory, 'plugin-root')));
     execFileSync(process.execPath, [hook], { env, input: JSON.stringify({ session_id: 's1', source: 'startup' }) });
@@ -157,51 +159,119 @@ test('the session hook writes no plugin-root when CLAUDE_PLUGIN_ROOT is unset or
   }
 });
 
-test('the session hook shows no welcome and writes no welcomed marker', () => {
+test('receipts off drops the "exo is on" line from the session hook', () => {
+  const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-receipts-off-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-receipts-off-project-'));
+  const hook = path.join(REPOSITORY, 'hooks', 'session-start.mjs');
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: configHome, CLAUDE_PLUGIN_ROOT: REPOSITORY };
+  delete env.CLAUDE_PROJECT_DIR;
+  try {
+    fs.mkdirSync(path.join(project, '.claude'));
+    fs.writeFileSync(path.join(project, '.claude', 'exo.local.json'), '{"receipts":"off"}');
+    const run = (cwd) => JSON.parse(execFileSync(process.execPath, [hook], { env, input: JSON.stringify({ session_id: 's1', source: 'startup', cwd }) }).toString());
+    const off = run(project);
+    assert.equal(Object.hasOwn(off, 'systemMessage'), false);
+    assert.equal(run(os.tmpdir()).systemMessage, 'exo is on');
+  } finally {
+    for (const directory of [configHome, project]) fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('the session hook shows the user one "exo is on" line and writes no welcomed marker', () => {
   const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-welcome-'));
   const hook = path.join(REPOSITORY, 'hooks', 'session-start.mjs');
   const env = { ...process.env, CLAUDE_CONFIG_DIR: configHome, CLAUDE_PLUGIN_ROOT: REPOSITORY };
   try {
     const output = JSON.parse(execFileSync(process.execPath, [hook], { env, input: JSON.stringify({ session_id: 's1', source: 'startup' }) }).toString());
-    assert.equal(output.systemMessage, undefined);
+    assert.equal(output.systemMessage, 'exo is on');
+    assert.doesNotMatch(output.hookSpecificOutput.additionalContext, /exo is on/);
     assert.equal(fs.existsSync(path.join(configHome, 'exo', 'welcomed')), false);
   } finally {
     fs.rmSync(configHome, { recursive: true, force: true });
   }
 });
 
-// The plan's low rule, written out so editing schema.json alone fails this test.
-const PLAIN_TEXT_LOW_RULE = 'Replies are short. Say the answer first. Use small, everyday words a young child knows. Keep each sentence under 12 words, with one idea. If you must use a work word, say what it means in a few small words. Or leave the work word out. This counts for all text the user reads. Do not start with a warm-up line. Do not end by saying again what you said. Leave out filler words. Do not add words that make you sound unsure. Do not write a wall of text. A list has at most about 5 items, unless the user asks for more. Use no table, unless the user asks for detail. Use no list inside a list, unless the user asks for detail. Keep code, commands, paths and names from code exactly as they are. Keep error text, numbers and warnings exactly as they are. Keep every not, no, only and except. Write a security warning in full sentences. Some steps cannot be undone. Before one, ask the user to confirm. Write that check in full sentences. If the user sends only `?`, say your last reply again in full sentences. Then write out every step, reason and work word. Start every report to the user with at most three short lines. Say what happened. Say whether it worked. Say what the user must do now, or that nothing is needed. Some details go in the run report. These are hashes, counts, paths, changes from the plan and review notes. The run report is `.exo/run-report.md`, or its `.exo/kept/<run>/` copy after cleanup. With no run report, put them in the file the work already wrote. Point to that file in one line. Do not repeat them in the reply. With neither file, share them only when the user asks. Ask the user one question per message. Keep the question to about 10 words. Add at most one short sentence of background. Give 2-3 options of a few words each, in a fixed order. Mark the best option where it stands. The user answers with one letter or ok. The question names no file, no word from inside exo and no model. Name them only when the user picks between them. If more questions wait, the title shows how far you are, like 1/3. Reply in the language the user writes in.';
-
-test('the session hook with no exo settings injects the plain-text short compression rule', () => {
-  const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-plain-'));
+function sessionContext(prefix, option) {
+  const configHome = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const hook = path.join(REPOSITORY, 'hooks', 'session-start.mjs');
   const env = { ...process.env, CLAUDE_CONFIG_DIR: configHome, CLAUDE_PLUGIN_ROOT: REPOSITORY };
   for (const name of Object.keys(env)) if (name.startsWith('CLAUDE_PLUGIN_OPTION_')) delete env[name];
   for (const name of ['CODEX_HOME', 'EXO_HOST']) delete env[name];
+  if (option) env.CLAUDE_PLUGIN_OPTION_COMPRESSION = option;
   try {
     const output = JSON.parse(execFileSync(process.execPath, [hook], { env, input: JSON.stringify({ session_id: 's1', source: 'startup' }) }).toString());
-    const context = output.hookSpecificOutput.additionalContext;
-    assert.ok(context.includes(PLAIN_TEXT_LOW_RULE));
-    assert.ok(context.includes('Ask the user one question per message. Keep the question to about 10 words.'));
+    return output.hookSpecificOutput.additionalContext;
   } finally {
     fs.rmSync(configHome, { recursive: true, force: true });
   }
+}
+
+test('the session hook with no exo settings injects no reply rules, only the fix-all and confirm lines', () => {
+  const context = sessionContext('exo-plain-');
+  assert.ok(!context.includes('compression'));
+  assert.ok(!context.includes('Say the answer first.'));
+  assert.ok(!context.includes('one question per message'));
+  assert.ok(context.includes('Diagnosed causes → fix all, not cut scope or ask;'));
+  assert.ok(context.includes('Irreversible step → confirm with user first.'));
 });
 
-test('the session hook injects the shorter compression rule when the plugin option is shorter', () => {
-  const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-shorter-'));
+test('the exo:adhd output style carries its frontmatter and each outranking rule', () => {
+  const style = fs.readFileSync(path.join(REPOSITORY, 'output-styles', 'adhd.md'), 'utf8');
+  assert.match(style, /^---\nname: adhd\ndescription: .+\nkeep-coding-instructions: true\n---\n/);
+  for (const phrase of ['exactly as they are', 'every not, no, only and except', 'security warning in full sentences', 'ask the user to confirm', 'one question per message', 'reply entirely in the user\'s language', '.exo/run-report.md', 'lone `?`']) {
+    assert.ok(style.toLowerCase().includes(phrase.toLowerCase()), phrase);
+  }
+});
+
+test('the session hook gives no compression entry and no rule text for a stored compression value', () => {
+  for (const option of ['short', 'shorter', 'low', 'high']) {
+    const context = sessionContext('exo-stored-', option);
+    assert.ok(!context.includes('compression'));
+    assert.ok(!context.includes('Say the answer first.'));
+    assert.ok(!context.includes('one question per message'));
+  }
+});
+
+test('the session hook reads project settings from the session directory in the hook input, not its own working directory', () => {
+  const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-cwd-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-cwd-project-'));
+  const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-cwd-elsewhere-'));
   const hook = path.join(REPOSITORY, 'hooks', 'session-start.mjs');
-  const env = { ...process.env, CLAUDE_CONFIG_DIR: configHome, CLAUDE_PLUGIN_ROOT: REPOSITORY, CLAUDE_PLUGIN_OPTION_COMPRESSION: 'shorter' };
-  for (const name of ['CODEX_HOME', 'EXO_HOST']) delete env[name];
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: configHome, CLAUDE_PLUGIN_ROOT: REPOSITORY };
+  for (const name of Object.keys(env)) if (name.startsWith('CLAUDE_PLUGIN_OPTION_')) delete env[name];
+  for (const name of ['CODEX_HOME', 'EXO_HOST', 'CLAUDE_PROJECT_DIR']) delete env[name];
   try {
-    const output = JSON.parse(execFileSync(process.execPath, [hook], { env, input: JSON.stringify({ session_id: 's1', source: 'startup' }) }).toString());
-    const context = output.hookSpecificOutput.additionalContext;
-    assert.ok(context.includes('compression=shorter'));
-    assert.ok(context.includes('Replies are short. Say the answer first. After the answer, write at most three more lines.'));
-    assert.ok(context.includes('Every sentence adds a new fact. Still write whole, simple sentences. Do not cut words short.'));
+    execFileSync('git', ['init', '-q', project]);
+    fs.mkdirSync(path.join(project, '.claude'));
+    fs.writeFileSync(path.join(project, '.claude', 'exo.json'), JSON.stringify({ specs: 'issues' }));
+    const output = JSON.parse(execFileSync(process.execPath, [hook], { env, cwd: elsewhere, input: JSON.stringify({ session_id: 's1', source: 'startup', cwd: project }) }).toString());
+    assert.ok(output.hookSpecificOutput.additionalContext.includes('specs=issues'));
   } finally {
-    fs.rmSync(configHome, { recursive: true, force: true });
+    for (const directory of [configHome, project, elsewhere]) fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('the session hook adds a Node warning to the user line only when Node is older than package.json engines', () => {
+  const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-node-'));
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-node-root-'));
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: configHome };
+  for (const name of ['CLAUDE_PLUGIN_ROOT', 'CODEX_HOME', 'EXO_HOST', 'EXO_RUN_DIR']) delete env[name];
+  const manifest = JSON.parse(fs.readFileSync(path.join(REPOSITORY, 'package.json'), 'utf8'));
+  fs.mkdirSync(path.join(copy, 'hooks'));
+  for (const folder of new Set(Object.values(manifest.imports).map((target) => target.split('/')[1]))) fs.symlinkSync(path.join(REPOSITORY, folder), path.join(copy, folder));
+  for (const file of ['session-start.mjs', 'dispatch-rules.mjs']) fs.copyFileSync(path.join(REPOSITORY, 'hooks', file), path.join(copy, 'hooks', file));
+  try {
+    const messageFor = (engines) => {
+      fs.writeFileSync(path.join(copy, 'package.json'), JSON.stringify({ type: 'module', engines, imports: manifest.imports }));
+      return JSON.parse(execFileSync(process.execPath, [path.join(copy, 'hooks', 'session-start.mjs')], { env, input: '{}' }).toString()).systemMessage;
+    };
+    const current = Number(process.versions.node.split('.')[0]);
+    assert.equal(messageFor({ node: `>=${current}` }), 'exo is on');
+    const warned = messageFor({ node: `>=${current + 1}` });
+    assert.ok(warned.startsWith('exo is on\n'));
+    assert.ok(warned.includes(`needs Node ${current + 1} or newer`) && warned.includes(`this is Node ${process.versions.node}`));
+  } finally {
+    for (const directory of [configHome, copy]) fs.rmSync(directory, { recursive: true, force: true });
   }
 });
 
@@ -212,4 +282,165 @@ test('the Stop hook lets a repair session end without a task status line', async
   const input = { hook_event_name: 'Stop', session_id: 's', last_assistant_message: 'Plan: docs/plan.md\nTask 1 rewritten: Files: line names lib/a.mjs.' };
   assert.equal(runNoWait(input, { env }), null);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('the dispatch rules leave agent models to the kind table and send long command output to a log', () => {
+  const rules = fs.readFileSync(path.join(REPOSITORY, 'hooks', 'dispatch-rules.md'), 'utf8');
+  assert.match(rules, /pass no `model` or `effort`, the kind table decides/);
+  assert.match(rules, /long command output goes to a log under `\.exo\/`/);
+  assert.doesNotMatch(rules, /cheapest and low for lookups/);
+});
+
+test('the dispatch file rule names exo:fetch-docs as returning inline', () => {
+  const rules = fs.readFileSync(path.join(REPOSITORY, 'hooks', 'dispatch-rules.md'), 'utf8');
+  assert.match(rules, /agent writes findings to a named file under `\.exo\/<topic>\/`[^\n]*`exo:fetch-docs` returns inline/);
+  const contributing = fs.readFileSync(path.join(REPOSITORY, 'CONTRIBUTING.md'), 'utf8');
+  assert.match(contributing, /\*\*Dispatch rules\*\*[^\n]*`exo:fetch-docs` returns inline/);
+});
+
+test('the dispatch rules send a brief with an open choice or unknown cause to the hardest kind and a decided fix to build', async () => {
+  const rules = fs.readFileSync(path.join(REPOSITORY, 'hooks', 'dispatch-rules.md'), 'utf8');
+  assert.match(rules, /design, architecture or solution choice open, or asks for an unknown cause → first brief line `exo-kind: hardest`/);
+  assert.match(rules, /fully decided fix → `exo-kind: build`/);
+  const { agentEffort } = await import('../hooks/agent-effort.mjs');
+  const { readKindTable } = await import('../lib/model-kinds.mjs');
+  const { kinds } = readKindTable(undefined, { budget: 'on' });
+  const modelOf = (prompt) => agentEffort({ tool_name: 'Agent', tool_input: { subagent_type: 'general-purpose', prompt } }, 'on').hookSpecificOutput.updatedInput.model;
+  assert.equal(modelOf('exo-kind: hardest\nPick the cache design'), kinds.hardest.model);
+  assert.equal(modelOf('exo-kind: build\nApply the decided fix'), kinds.build.model);
+});
+
+test('a subagent Bash call is denied a shared-state git command at command position, the lead and other commands are not', async () => {
+  const { dispatchBash } = await import('../hooks/dispatch-bash.mjs');
+  const decide = async (command, agentId) => {
+    const output = await dispatchBash({ hook_event_name: 'PreToolUse', tool_name: 'Bash', agent_id: agentId, tool_input: { command } }, undefined, () => false);
+    return output?.hookSpecificOutput?.permissionDecision;
+  };
+  const denied = ['git stash', 'git stash pop', 'cd x && git stash list', 'git -C ../other worktree remove w', 'git worktree prune', 'git branch -D run', 'git branch -m old new', 'git branch --delete x', '(git worktree move a b)', 'git --no-pager stash', 'git -c k=v stash pop', 'git --git-dir=.git stash', 'git --git-dir x stash', 'git -C dir stash', 'git --work-tree w --no-pager worktree remove w', 'git worktree  remove w', 'git branch -q -D x', 'git branch -df x', 'git branch --force -d x', 'git branch -f -m a b', 'if git stash; then :; fi', '{ git stash; }', 'time git stash', 'x=`git stash`', 'echo ok | git stash', 'if true; then git stash; fi', 'git branch run -D', 'git branch run -d', 'git branch old -m new', 'git branch --del x', 'git branch --de x', 'git branch --d x', 'git branch -f -D x', '! git stash', 'exec git stash', 'command git stash', 'env git stash', 'env A=1 git stash', 'sudo git stash', 'git stash>/dev/null', 'git worktree prune>/dev/null', 'git 2>/dev/null stash', 'git >log branch -D x'];
+  for (const command of denied) assert.equal(await decide(command, 'agent-1'), 'deny', command);
+  for (const command of denied) assert.notEqual(await decide(command, undefined), 'deny', `lead ${command}`);
+  const allowed = ['git commit -m "no git stash here"', 'grep "git stash" notes.md', 'git status', 'git branch --show-current', 'git worktree list', 'git log --oneline', 'git --no-pager log --oneline', 'git -c k=v status', 'git --git-dir=.git worktree list', 'git commit --amend -m x', 'git log --stash', 'git branch --sort -committerdate', 'git commit -m "then git stash later"', 'git branch -v', 'git branch -a --list x', 'git branch --no-merged', 'git branch -vv', 'git status >/dev/null 2>&1', 'git log >stash'];
+  for (const command of allowed) assert.notEqual(await decide(command, 'agent-1'), 'deny', command);
+});
+
+test('a subagent Bash call is denied a shared-state git command handed to a wrapper or behind any prefix before git, and echo git stash is a documented deny', async () => {
+  const { dispatchBash } = await import('../hooks/dispatch-bash.mjs');
+  const decide = async (command) => {
+    const output = await dispatchBash({ hook_event_name: 'PreToolUse', tool_name: 'Bash', agent_id: 'agent-1', tool_input: { command } }, undefined, () => false);
+    return output?.hookSpecificOutput?.permissionDecision;
+  };
+  const denied = ['bash -c "git stash"', "sh -c 'git branch -D x'", 'zsh -c "cd x && git stash"', 'bash -lc "git stash"', 'nohup git stash', 'nice git stash', 'xargs git branch -D', 'sudo bash -c "git stash"', 'bash -c "bash -c \\"git stash\\""', 'xargs -n1 git branch -D', 'xargs -r git stash', 'nice -n 10 git stash', 'timeout 5 git stash', 'sudo -u me git worktree remove w', 'env A=1 git stash', '/usr/bin/git stash', 'eval "git stash"', 'eval git branch -D x', 'echo git stash', "sh -c 'echo git stash'"];
+  for (const command of denied) assert.equal(await decide(command), 'deny', command);
+  const allowed = ['bash -c "git status"', 'bash script.sh', 'nohup git status', 'xargs git log', 'bash -c "echo hi"', 'xargs -n1 git log', 'timeout 5 git status', 'git commit -m "then git stash"'];
+  for (const command of allowed) assert.notEqual(await decide(command), 'deny', command);
+});
+
+test('the git deny list is not a sandbox: git code fed to a shell through here-string or pipe is out of scope and allowed', async () => {
+  const { dispatchBash } = await import('../hooks/dispatch-bash.mjs');
+  const decide = async (command) => {
+    const output = await dispatchBash({ hook_event_name: 'PreToolUse', tool_name: 'Bash', agent_id: 'agent-1', tool_input: { command } }, undefined, () => false);
+    return output?.hookSpecificOutput?.permissionDecision;
+  };
+  const outOfScope = ['bash <<< "git stash"', 'echo "git stash" | sh'];
+  for (const command of outOfScope) assert.notEqual(await decide(command), 'deny', command);
+});
+
+const LINEAR_SMALL = 2000;
+const LINEAR_GROWTH = 8;
+const LINEAR_MAX_RATIO = 20;
+const LINEAR_RUNS = 5;
+
+const allowedGitCommands = (count) => [`git${' --git-dir'.repeat(count)} log`, 'git branch '.repeat(count * 2), `git${' -C git'.repeat(count)} log`, 'bash '.repeat(count * 2)];
+const deniedGitCommand = (count) => `git${' --git-dir'.repeat(count)} stash`;
+
+const cpuUsage = process.threadCpuUsage ?? process.cpuUsage;
+
+function cpuMilliseconds() {
+  const { user, system } = cpuUsage();
+  return (user + system) / 1000;
+}
+
+function cpuTime(action) {
+  const start = cpuMilliseconds();
+  action();
+  return cpuMilliseconds() - start;
+}
+
+function bestTimes(smallAction, largeAction) {
+  let small = Infinity;
+  let large = Infinity;
+  for (let run = 0; run < LINEAR_RUNS; run += 1) {
+    small = Math.min(small, cpuTime(smallAction));
+    large = Math.min(large, cpuTime(largeAction));
+  }
+  return { small, large };
+}
+
+function decideAllGitCommands(sharesGitState, count, repeats = 1) {
+  const allowed = allowedGitCommands(count);
+  const denied = deniedGitCommand(count);
+  return () => {
+    for (let repeat = 0; repeat < repeats; repeat += 1) {
+      allowed.forEach((command) => sharesGitState(command));
+      sharesGitState(denied);
+    }
+  };
+}
+
+test('deciding a long run of git global options grows linearly with its length', async () => {
+  const { sharesGitState } = await import('../lib/git-deny.mjs');
+  allowedGitCommands(LINEAR_SMALL).forEach((command) => assert.equal(sharesGitState(command), false, command.slice(0, 40)));
+  assert.equal(sharesGitState(deniedGitCommand(LINEAR_SMALL)), true);
+  const smallRepeated = decideAllGitCommands(sharesGitState, LINEAR_SMALL, LINEAR_GROWTH);
+  smallRepeated();
+  const times = bestTimes(smallRepeated, decideAllGitCommands(sharesGitState, LINEAR_SMALL * LINEAR_GROWTH));
+  const small = times.small / LINEAR_GROWTH;
+  const large = times.large;
+  const ratio = large / Math.max(small, 0.05);
+  assert.ok(ratio < LINEAR_MAX_RATIO, `${LINEAR_GROWTH}x the options took ${ratio.toFixed(1)}x the time (${small.toFixed(2)} ms to ${large.toFixed(2)} ms)`);
+});
+
+function progressPointer(source, { ageMs = 0, env = {}, files = ['topic/progress.md'] } = {}) {
+  const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-progress-config-'));
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-progress-project-'));
+  const hook = path.join(REPOSITORY, 'hooks', 'session-start.mjs');
+  const hookEnv = { ...process.env, CLAUDE_CONFIG_DIR: configHome, CLAUDE_PLUGIN_ROOT: REPOSITORY, ...env };
+  for (const name of ['CODEX_HOME', 'EXO_HOST', 'EXO_RUN_DIR']) delete hookEnv[name];
+  try {
+    files.forEach((file, index) => {
+      const target = path.join(project, '.exo', file);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, 'progress');
+      const stamp = new Date(Date.now() - ageMs - index * 1000);
+      fs.utimesSync(target, stamp, stamp);
+    });
+    const output = JSON.parse(execFileSync(process.execPath, [hook], { env: hookEnv, input: JSON.stringify({ session_id: 's1', source, cwd: project }) }).toString());
+    return output.hookSpecificOutput.additionalContext;
+  } finally {
+    for (const directory of [configHome, project]) fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test('the session hook names a fresh progress file after a compact, clear or resume only', () => {
+  for (const source of ['compact', 'clear', 'resume']) {
+    const context = progressPointer(source);
+    assert.match(context, /A progress file sits at `[^`]*\.exo\/topic\/progress\.md`\. Read it only when this session continues that work\./, source);
+  }
+  for (const source of ['startup', 'fork']) assert.doesNotMatch(progressPointer(source), /A progress file sits at/, source);
+});
+
+test('the session hook names the newest progress file one level under .exo and skips deeper ones', () => {
+  const context = progressPointer('compact', { files: ['run-plan/id/stamp/progress.md', 'newer/progress.md', 'older/progress.md'] });
+  assert.match(context, /\.exo\/newer\/progress\.md/);
+  assert.doesNotMatch(context, /run-plan/);
+});
+
+test('the session hook skips a progress file older than EXO_PROGRESS_POINTER_MS and honours a shorter window', () => {
+  assert.doesNotMatch(progressPointer('compact', { ageMs: 3700000 }), /A progress file sits at/);
+  assert.match(progressPointer('compact', { ageMs: 3500000 }), /A progress file sits at/);
+  assert.doesNotMatch(progressPointer('compact', { ageMs: 120000, env: { EXO_PROGRESS_POINTER_MS: '60000' } }), /A progress file sits at/);
+});
+
+test('the session hook names no progress file when none exists', () => {
+  assert.doesNotMatch(progressPointer('clear', { files: [] }), /A progress file sits at/);
 });

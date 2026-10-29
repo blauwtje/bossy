@@ -1,6 +1,6 @@
 {
   "efforts": ["low", "medium", "high", "xhigh", "max"],
-  "defaults": { "provider": "claude", "effort": "medium", "contextLimit": 100000, "promptCacheTtl": "5m", "turnOneCacheWriteWarn": 20000, "attemptCap": 4, "tbench": { "limitUsd": 55, "trialUsd": 1.5 }, "sandbox": { "enabled": true, "allowedDomains": [] } },
+  "defaults": { "provider": "claude", "effort": "medium", "capHeadroomTokens": 50, "contextLimit": 120000, "pruneAfterDays": 7, "promptCacheTtl": "5m", "turnOneCacheWriteWarn": 20000, "attemptCap": 4, "improve": { "briefFileBytes": 12000, "noIdeaStop": 2, "inlineBytes": 4000, "outputLines": 5 }, "tbench": { "limitUsd": 55, "trialUsd": 1.5 }, "sandbox": { "enabled": true, "allowedDomains": [] } },
   "providers": {
     "claude": {
       "model": "sonnet",
@@ -9,7 +9,7 @@
     },
     "deepseek": {
       "model": "deepseek-flash",
-      "efforts": ["high", "max"],
+      "efforts": ["low", "high", "max"],
       "key": "DEEPSEEK_API_KEY",
       "env": {
         "ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
@@ -33,7 +33,7 @@
         "ANTHROPIC_MODEL": "glm-5.3",
         "ANTHROPIC_DEFAULT_OPUS_MODEL": "glm-5.3",
         "ANTHROPIC_DEFAULT_SONNET_MODEL": "glm-5.3",
-        "ANTHROPIC_DEFAULT_HAIKU_MODEL": "glm-5.3",
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL": "glm-5.3-flash",
         "CLAUDE_CODE_SUBAGENT_MODEL": "glm-5.3",
         "CLAUDE_CODE_ALWAYS_ENABLE_EFFORT": "1"
       }

@@ -35,13 +35,13 @@ function fixture() {
   return root;
 }
 
-const run = (root) => {
+const run = (root, env = {}) => {
   const report = createReport();
   const lines = [];
   const log = console.log;
   console.log = (line) => lines.push(line);
   try {
-    checkEditEvidence(report, { root });
+    checkEditEvidence(report, { root }, { env });
   } finally {
     console.log = log;
   }
@@ -97,7 +97,7 @@ test('a branch with no wording change passes and a missing base is UNRUN', () =>
 });
 
 test('a session-start text edit with no trailer fails', () => {
-  for (const file of ['hooks/session-routing.md', 'hooks/session-rules.md', 'harnesses/codex/host-note.md']) {
+  for (const file of ['hooks/session-routing.md', 'hooks/session-rules.md', 'hooks/dispatch-rules.md', 'harnesses/codex/host-note.md']) {
     const root = fixture();
     edit(root, 'reword', file);
     const r = run(root);
@@ -109,4 +109,54 @@ test('a code-only edit to the session-start injector needs no trailer', () => {
   const root = fixture();
   edit(root, 'reword', 'hooks/session-start.mjs');
   assert.equal(run(root).FAIL, 0);
+});
+
+test('a bad trailer is prefixed with the short sha of its commit', () => {
+  const root = fixture();
+  edit(root, 'good\n\nEvidence: none (typo fix)');
+  edit(root, 'bad\n\nEvidence: tests/foo.mjs');
+  const sha = git(root, 'rev-parse', '--short', 'HEAD');
+  const r = run(root);
+  assert.equal(r.FAIL, 1);
+  assert.match(r.lines[0], new RegExp(`${sha} Evidence: tests/foo\\.mjs names neither`));
+  assert.doesNotMatch(r.lines[0], new RegExp(`${git(root, 'rev-parse', '--short', 'HEAD~1')} Evidence`));
+});
+
+test('a malformed trailer fails even when no wording file changed', () => {
+  const root = fixture();
+  edit(root, 'code\n\nEvidence: tests/foo.mjs', 'lib/a.mjs');
+  const r = run(root);
+  assert.equal(r.FAIL, 1);
+  assert.match(r.lines[0], /Evidence: tests\/foo\.mjs names neither/);
+});
+
+test('a well-formed result path not in the range passes when no wording file changed', () => {
+  const root = fixture();
+  edit(root, 'code\n\nEvidence: benchmarks/results/elsewhere.json', 'lib/a.mjs');
+  const r = run(root);
+  assert.equal(r.FAIL, 0);
+  assert.equal(r.PASS, 1);
+});
+
+test('an empty or command-result value fails with text naming Proof when no wording file changed', () => {
+  for (const value of ['', 'npm test → 12 pass']) {
+    const root = fixture();
+    edit(root, `code\n\nEvidence: ${value}`, 'lib/a.mjs');
+    const r = run(root);
+    assert.equal(r.FAIL, 1, value);
+    assert.match(r.lines[0], /a command result goes in a `Proof: <command> → <result>` line/);
+  }
+});
+
+test('a pending Evidence value from an unlanded task stands in for the missing trailer', () => {
+  const root = fixture();
+  edit(root, 'reword');
+  assert.equal(run(root, { EXO_PENDING_EVIDENCE: 'none (typo fix)' }).FAIL, 0);
+  assert.equal(run(root, { EXO_PENDING_EVIDENCE: '' }).FAIL, 1);
+});
+
+test('a pending Evidence value does not excuse an invalid committed trailer', () => {
+  const root = fixture();
+  edit(root, 'reword\n\nEvidence: none ()');
+  assert.equal(run(root, { EXO_PENDING_EVIDENCE: 'none (typo fix)' }).FAIL, 1);
 });

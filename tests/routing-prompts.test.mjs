@@ -1,14 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { modelInvocableSkills, quickPrompts } from '../benchmarks/routing.mjs';
 
 const prompts = JSON.parse(readFileSync(new URL('../benchmarks/routing/prompts.json', import.meta.url), 'utf8'));
-const skillsDir = new URL('../skills/', import.meta.url);
-const invocable = readdirSync(skillsDir).filter((name) => {
-  const text = readFileSync(new URL(`${name}/SKILL.md`, skillsDir), 'utf8');
-  const front = text.split('---')[1] ?? '';
-  return !/^disable-model-invocation:\s*true/m.test(front);
-});
+const invocable = modelInvocableSkills(fileURLToPath(new URL('..', import.meta.url)));
 
 test('every entry has a prompt, a valid expect and a valid split', () => {
   assert.ok(Array.isArray(prompts));
@@ -21,11 +18,19 @@ test('every entry has a prompt, a valid expect and a valid split', () => {
   assert.equal(new Set(prompts.map((p) => p.prompt)).size, prompts.length);
 });
 
-test('each model-invocable skill and null has 10 prompts split 6 train, 4 held-out', () => {
+test('each model-invocable skill and null has at least 30 prompts, at least 15 train and 15 held-out', () => {
   for (const key of [...invocable, null]) {
     const group = prompts.filter((p) => p.expect === key);
-    assert.equal(group.length, 10, `${key} count`);
-    assert.equal(group.filter((p) => p.split === 'train').length, 6, `${key} train`);
-    assert.equal(group.filter((p) => p.split === 'held-out').length, 4, `${key} held-out`);
+    assert.ok(group.length >= 30, `${key} count ${group.length}`);
+    assert.ok(group.filter((p) => p.split === 'train').length >= 15, `${key} train`);
+    assert.ok(group.filter((p) => p.split === 'held-out').length >= 15, `${key} held-out`);
   }
+});
+
+test('the quick set is held-out only, covers every model-invocable skill and none, and stays fixed in size', () => {
+  const quick = quickPrompts(prompts);
+  assert.ok(quick.every((p) => p.split === 'held-out'));
+  assert.deepEqual([...new Set(quick.map((p) => p.expect))].sort(), [...invocable, null].sort());
+  assert.equal(quick.length, invocable.length + 4);
+  assert.deepEqual(quickPrompts(prompts), quick);
 });

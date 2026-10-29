@@ -1,6 +1,6 @@
 ---
 name: find-cause
-description: Use when behavior is reported wrong (bug, error, crash, regression, slowdown) and no evidence shows the causal line and its mechanism. Not when a diagnostic's file, line and symbol match the source, the stated cause holds, or for a feature complaint.
+description: Use when reported wrong behavior (bug, error, crash, regression, slowdown) has no one-command repro, or its proof stays red after one plain fix attempt. Not for a feature complaint.
 argument-hint: <symptom, failing command or error>
 ---
 # Find cause
@@ -18,7 +18,7 @@ d. **Report.** Read only status lines and Report fields. After compaction, re-ru
 4. **Predict, then fix.**
 5. **Prove.**
 6. **Retain project knowledge.** Per the table.
-7. **Fresh eyes.** No PR review: run `node "${CLAUDE_SKILL_DIR}/../../lib/size-facts.mjs"`; when it prints `changed files` above 2 or `dependency-added yes`, or the fix crosses a public signature, persisted format or security boundary, run `code-review` at `node "${CLAUDE_SKILL_DIR}/../verify/scripts/pick-reviewer.mjs" --effort`'s level (`skip`, `low` or `medium`); fix under Step 5. End on `node "${CLAUDE_SKILL_DIR}/../route-skills/scripts/next-stage.mjs" --after find-cause --artifact none`'s output when edits to build remain; else end on `ship`.
+7. **Fresh eyes.** No PR review: run `node "${CLAUDE_SKILL_DIR}/../../lib/size-facts.mjs"`; when it prints `changed files` above 2 or `dependency-added yes`, or the fix crosses a public signature, persisted format or security boundary, run `code-review` at `node "${CLAUDE_SKILL_DIR}/../gate/scripts/pick-reviewer.mjs" --effort`'s level (`skip`, `low` or `medium`); fix under Step 5. End on `node "${CLAUDE_SKILL_DIR}/../route-skills/scripts/next-stage.mjs" --after find-cause --artifact none`'s output when edits to build remain; else end on `ship`.
    - Invoked by a stage or workflow: ask nothing, return to caller.
 
 ## References
@@ -37,5 +37,6 @@ d. **Report.** Read only status lines and Report fields. After compaction, re-ru
 | `../build/references/data-migration.md` | When its first line applies. |
 | `../build/references/test-design.md` | When its first line applies. |
 | `../build/references/project-knowledge.md` | 6 |
+| `../route-skills/references/closing.md` | Before the final message. |
 
-Report: the session's report rule with the debug log path as the pointer; mechanism, proof lines and SHAs go to the log; unproven: `Repro`, `Expected`, `Actual`, `Hypotheses`.
+Report: the report rule in `../route-skills/references/closing.md` with the debug log path as the pointer; mechanism, proof lines and SHAs go to the log; unproven: `Repro`, `Expected`, `Actual`, `Hypotheses`.

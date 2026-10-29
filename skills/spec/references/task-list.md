@@ -5,7 +5,7 @@
 1. `## Goal`: one sentence naming result.
 2. `## Plan basis`: `Repository: <absolute root>`, `Branch: <branch>`; no repo → `Branch: main`; executor runs `git init -b main` before first task, never an owner init step.
    - Two tasks share no `Depends on:` chain → `Worktree setup: <command>` or `Worktree setup: none`; without it run builds one task at a time.
-   - `Land gate:` → `npm run <script>`, first of `check`, `test`, `typecheck` in root package.json, else `none`; lands only on pass. Per task only if full check under 60 s, else verify runs it once.
+   - `Land gate:` → `npm run <script>`, first of `check`, `test`, `typecheck` in root package.json, else `none`; lands only on pass. Per task only if full check under 60 s, else gate runs it once.
    - `Land:` → `ship` setting; `push` → `push-main`; `open-pr`, `pr-merge` → `pr`; `ask` → recommend `local`.
    - `Land:` `local` or `push-main` → `Commit: <type(scope): subject>`, the squash commit's subject.
    - Root package.json `lint` script → `Lint: <linter binary>`, else `none`; `npm run lint` skips `Files:`.
@@ -40,7 +40,7 @@ Depends on: none | <n>[, <n>] | Files: `<path>`[, `<path>`] | Data: <structure, 
 1. **Verified names only.** List path or symbol only after reading it.
 2. **One field line, one task.** Second field line, `Run:`, `Expected:` or code block → long-format, needing `Commit:`, `Run:`, `Expected:`.
 3. **Small tasks.** One concern; split only when `Files:` spans shared write target and independent one.
-   - Size → (task + `Files:` bytes) / 4 over 25,000 fails.
+   - Size → (task + `Files:` bytes) / 4 over 15,000 fails.
    - `Files:` → also each registry, index or test list naming added file, and one existing test per changed source.
 4. **Shared write target.** File, key or branch two tasks touch → split, unless shared invariant earns `Depends on:` edge.
 5. **No manual task.** User-only check → one `## Manual checks` line.

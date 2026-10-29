@@ -1,104 +1,104 @@
 ---
 name: design-ui
-description: "Use when a page or component's look or copy changes, or looks empty, boring or generic. Not for a typo or non-visual change."
-argument-hint: <page, component or visual change>
+description: Use when a page or component's look or copy changes, or it looks empty, boring or generic. Not for a typo, a non-visual change, or a request that leaves data or behavior open (spec).
 ---
 
-# Visual Design
+# design-ui
 
-Design so the result reads polished, modern and cleanly finished in the chosen mood: every visual choice traceable to that mood, the audience, the page job or the content. Produce a type pairing with a voice, a lit tinted ground, deliberate spacing and every state drawn. Avoid the unfinished default: stock type, a flat ground, loose spacing, missing states. Avoid a costume: a theme, metaphor or prop drawn from the subject, such as a barcode or a ledger, unless the user asks for one; `## Slop tropes` of `references/build-pass.md` lists the tropes.
+Build the page as a real product someone could ship tomorrow, designed from the world of the people who use it. The enemy is a style picked with no link to the subject, which gives one house look across unrelated briefs. The overcorrection is a page that passes every lint line, or paints one themed motif on every surface, yet nobody would choose it. The subject's own world makes a page specific, and a critique by fresh eyes makes it good.
 
-A full or bounded redesign fails when the rendered result stays materially interchangeable with the baseline.
+Plan on about 900 s at effort high. Spend it on the direction, the imagery and the critique round, since those decide the result; a fast build that skips them looks finished and generic.
 
-Every screen ships the scope `references/composition.md` completes and the motion bar of `references/motion.md`.
+## Kind
 
-**After a compaction**, see `## The run directory` of `references/intake.md`.
+Decide first whether the page is an app or a document, because the two fit the screen differently.
 
-## Size the request
+- App → launcher, feed, inbox, dashboard, editor, store, any tool someone uses daily.
+- App at 1440 → it fits the 1440x900 window like a desktop app: chrome bar, panes, lists that scroll inside their pane.
+- App at 390 → a phone app with a top bar and a bottom tab bar switching views.
+- Document → landing, marketing, docs and article pages, laid out per `references/marketing.md`. One message per screen, each shown through a product artifact rather than copy on an empty ground, and each explicit ask high on the page where readers still are.
+- App hierarchy → the largest type and image go to the primary object (the game, the post, the tracked number), not a greeting or slogan. Chrome stays smaller and quieter than content, so the eye lands on what the person came for.
 
-Any visual change belongs here, at any file count; an undecided surface goes to `spec` first, added state, persistence, a dependency `references/stack.md` lacks or a network call to `build`.
+## Direction
 
-- **Page or redesign:** a new page/view/identity; a request changing at least three of composition, palette, type, motion, and content hierarchy; or a report that an existing surface is empty, boring, generic, flat, unfinished, or not distinctive. It takes the one pass below; the existing direction is evidence, not a veto.
-- **Sketch, new piece, tweak:** `## Sizes` of `references/phase-build.md`.
+A named direction wins: the request's own look, the repo's tokens, a plan's `## Visual direction` or a task's `Contract:`. Build against it and pick none. Otherwise derive the direction from the subject, in visible text before any code:
 
-## Route
+1. Name the category default: the look most products in this category ship (white cards and a blue primary for a dashboard, a food photo hero on cream for a recipe site), then its opposite. The default is where the page drifts unless something specific pulls it away.
+2. List 5-7 artifacts and traditions from the audience's own life: objects they handle, places they go, crafts and print they know. A cycling club suggests race numbers, jersey stripes and route cards; a tea shop suggests tins, paper wrappers and ledger books.
+3. Run `node "${CLAUDE_SKILL_DIR}/scripts/deal.mjs"` and add its two seeds to the list. They are nudges from outside the subject, useful when your own list feels thin; a seed with no link to the audience loses to one that has it.
+4. Pick the candidate that fits this audience best and is furthest from the category default.
+5. Write the contract in a few lines: thesis (what the page should feel like and why), world and materials, palette (dominant color, sharp accent), type roles (display face, text face). Add the signature object that recurs across the page and the per-item imagery idea.
+6. Add density, tight or airy, for this audience: a trading desk runs tight, a recipe journal can breathe. Airy is where pages drift, so pick it on purpose.
+7. Add a region inventory: every region of the first viewport at 1440 (each pane, rail, band and the hero's two halves) with the content it holds. A region with nothing to list is a dead region; give it a module that belongs there or remove it, before any code.
 
-Resolve the surface from the markup and style files in the working-tree diff, then the last touched one; with neither, ask only which surface. Then stop at the first matching rung:
+Read `references/slop.md` while choosing; it names the generic looks and copy tells to steer away from. Ask the user only when the page cannot be built without the answer; else decide and list the decision in the report.
 
-1. **Tweak:** the tweak path.
-2. **Handed a direction:** a plan's `Contract:` or a brief's `contract-selected.json` is copied to `$RUN/contract-selected.json` and resumes at one-pass step 5.
-3. **Asked to choose:** the user asks to see or choose between looks, or the brief's `## Visual direction` names the user as chooser: `## The direction offer` of `references/intake.md`, then the sketch round.
-4. **Sketch:** the sketch path.
-5. **Settled identity:** the evidence `## Settled identity` of `references/intake.md` lists, while neither the user nor the brief lets it be replaced: the plan keeps that identity. A component library in the manifest is not that evidence on its own.
-6. **Everything else**, a landing or marketing page included: the scope form in `references/intake.md`, then one direction in the plan from its mood and the nearest sibling surface.
+Steer away from the exo house look, since it is what this skill produced across unrelated briefs: pale ground, serif display with sans body and mono labels, hairline rules, small stamped props. The model's own defaults are listed in `references/slop.md`. Banning a look alone swaps it for another fixed look, or leaves the space empty, so put working detail where the banned detail stood:
 
-Only a request from the user opens the picker: a landing page or an open identity does not.
+- Mono labels and stamped props → real labels set in the item's own color, counters, status chips, timestamps and progress.
+- Hairline rules → the world's own edges and dividers (a track line, a dock stripe, a tape edge), or a change of ground value.
+- Eyebrows and section numbers → annotations on the art that name what it shows (a callout on a chart point, a label on a map pin).
 
-## The one pass
+## Craft
 
-The default for every rung but 1 and 4; `exo:build-ui` writes the code, since code here overruns context. References call the first group Phase 1-2 and steps 4-7 Phase 3.
+Open each reference when you reach its part of the build; each holds the reasons and the depth this file leaves out.
 
-Before building, each part uses judgment:
+- Type → `references/typography.md`: a display face for titles and the primary object, a quiet text face for everything else, local font files allowed.
+- Color → `references/color.md`: one dominant color with a sharp accent, value range, materials and depth.
+- Layout → `references/layout.md`: app and document structure, filling the frame, hierarchy, spacing, density.
+- Marketing → `references/marketing.md`: product in the hero, an artifact per section, band rhythm.
+- Motion → `references/motion.md`: one orchestrated load, state transitions, reduced motion.
 
-- **Context:** read the Phase 1 sections of `references/phase-detail.md`.
-- **Plan:** after one line each naming the scope groups and mood, write the plan to `$RUN/plan.md` under the Phase 2 sections of `references/phase-direction.md` and `references/stack.md`; keep it short enough for `exo:build-ui` to read whole.
-- **Check the plan** per `## Every rung` of `references/phase-direction.md`.
+## Imagery
 
-Then in order, each step needing the one before:
+Imagery is where generic pages show most, so give it real work. Each item (game, post, product, person) gets its own picture of its own subject: the lighthouse for the sea game, the loaf for the baking post, the mountain pass for the ride. A single template recolored per item reads as a placeholder.
 
-4. **Build pass.** Read `## The build floor` and `## Proof` of `references/build-pass.md`.
-5. **Build.** Dispatch fresh `exo:build-ui` per `## Where the build runs` of `references/phase-build.md`, after `## The comp` on a full redesign.
-6. **Capture, look, fix once.** Open `## Capture, look, fix once` of `references/phase-build.md` and take its steps 1-3.
-7. **Finish on a fresh capture.** Take its step 4.
+- Method → an art module of its own (SVG or canvas) with a per-item motif table and hand-written path data where a shape needs it. Size it to the job; a rich module of a few hundred lines is normal.
+- Scale → art fills whole tiles, banners and cover areas edge to edge, and is the largest element of a feed post that has one.
+- Detail → grows with area. A field over about 300px square gets planes (fore, mid, back), one light direction, a texture in the world's terms and small secondary marks; a large flat shape on a flat fill reads as a placeholder.
+- Product as imagery → on marketing pages a real-fidelity UI fragment in HTML and CSS, full of specific data, counts as imagery and usually beats an illustrated metaphor.
+- Subject → the world from the contract shows in the materials and the signature object; the items' own art carries their variety.
 
-## On request only
+## Build
 
-The parts below run only when the user's own words ask for them; a page's size, rung or genre never starts them.
+- Stack → the repo's stack and tokens; with none, plain HTML, CSS and JS. Split CSS, art, data and script into files when it helps; write as many files and Writes as the page needs.
+- Restyle → keep all content, links and working behavior; change only presentation.
+- Content → the request's facts and names as given; specific made-up data where it gives none; no invented proof (reviews, logos, metrics).
+- Product data → rows, logs, builds, schedules, invoices and statuses inside the product can be invented freely and generously, since they are product, not proof; a list holds enough items to fill its pane plus one scroll.
+- Repeated items → one data array plus one render function, so content lands in the DOM before the first paint.
+- Finish → a full, working product surface, not a hero with stubs: tabs and views switch, toggles toggle, progress moves, each requested state (loading, empty, error, success) has a styled place.
+- Controls → hover, `:focus-visible`, active and disabled styles; themed `::selection`, `caret-color` and scrollbar.
+- Semantics → real `button`, `a` and `label`, heading order, alt text, `lang`, viewport meta, touch targets about 44px at 390.
+- Network → no CDN or network fonts unless the request allows them; a failed request shows as a `CONSOLE` line.
+- Copy → passes the swap test in `references/slop.md`.
 
-- **Variants or a picker** ("show me options", "let me choose"): rung 3.
-- **Working or live comps**: `## The comps` of `references/phase-direction.md`.
-- **A survey, a critique or QA** ("run the full process", "critique it"): `## Full run` of `references/phase-detail.md`, where `exo:survey-ui` writes `$RUN/inventory.md`.
+## Check
+
+The floors catch what is broken; the critique catches what is weak. A page with zero lint lines can still be generic, so the critique is part of done.
+
+1. Floors → `node "${CLAUDE_SKILL_DIR}/scripts/look.mjs" <file-or-url> --out <dir>`, with `--app` for an app, one `--expect "<text>"` per explicit ask, and one `--state "<name>=<js>"` per state worth seeing (a second tab, an open sheet, a filled form, an error, keyboard focus). The JS runs in the page and puts it in that state, for example `document.querySelector('#tab-friends').click()`.
+2. Fix each printed line: `CONTRAST` (the ratio decides, not the eye), `CLIP`, `OVERLAP`, `FONTS`, `FIT`, `NAV`, `OVERFLOW`, `CONSOLE`, `MISSING`, `BELOW`, `STATE`. A hidden view counts for an ask only when its tab or control is visible and its content is in the DOM.
+3. Critique → dispatch one fresh delegate whose prompt opens with `exo-kind: review` as critic, briefed per `references/critic.md`. It sees the shots, the request and the contract, never your code or reasoning, so it judges what a user sees.
+4. Fix round → act on its findings in one round of edits, then rerun look with `--no-shots` to confirm the floors still hold. A `rebuild` verdict on one area means rebuilding that area in this round.
+
+## Report
+
+- Contents → the contract lines, files changed, shot paths, the final `LOOK fail=<n>` line, the critic's verdict and what you changed for it, each explicit ask with a pass mark, any decision taken in place of a question.
+- Length → under 15 lines, no praise of the result.
 
 ## References
 
-- Load only the sections a row names, all if none.
-- Read a section by `offset`/`limit` from `grep -n '^## '`; never `cat`, `awk` or `sed` a whole reference, which loads sections no row names.
-- Never Read a `tool-results/` file the run holds, which loads it twice.
-- Each section → read once per run; a phase's sections → one message of parallel Reads.
-- Preview, rung 3 before the click → only Phase 1 and `preview:` sections; other Phase 2 ones after the pick.
-
 | File | Read it when |
 |---|---|
-| `references/intake.md` | Before Phase 1: `## Asking`, `## The run directory`; preview: `## The direction offer`; `## Symptoms` for a reported fault; `## Settled identity` when Route rungs 1-4 miss. |
-| `../route-skills/references/question.md` | Never on rung 3; a question beyond the form and the offer. |
-| `references/phase-detail.md` | Phase 1: `## Context`, `## Precedence`, `## Judgment`, and `## The build floor` off the one pass; the rest on the full run. |
-| `references/phase-direction.md` | Phase 2, before the plan: `## Every rung`, `## Mood to look`, `## Judgment`; preview: `## Mood to look`, `## Rung 3`, `## Judgment`; the rest on a live-comp request or a read-only planning mode. |
-| `references/phase-build.md` | One-pass step 5: `## Where the build runs`; steps 6-7 and every path's capture: `## Capture, look, fix once`; full run, before the first edit: `## The mechanics`, `## Judgment`. |
-| `references/build-pass.md` | One-pass step 4: `## The build floor`, `## Proof`; sketch Phase 3: whole. |
-| `references/stack.md` | Phase 2 and preview: `## Which stack`; the rest when it picks the default stack, `## Scaffold` and `## Theme` builder-only on the one pass. |
-| `references/visual-direction.md` | Phase 2, without `## Design context first` and, off rung 3, `## Reference, variant, selection`; Phase 1 the former alone for a design system in the repository or docs/design/DESIGN.md. |
-| `references/sketch-tab.md` | Preview: `## The commands`, `## The direction round`, `## The answer`; whole before the first other visual choice the user asked to see. |
-| `references/direction-preview.md` | Live comps on request only: after `--check` reports ok, before the first comp. |
-| `references/composition.md` | Phase 1 `## Inventory before layout`; Phase 2 `## Turn subject evidence into a system`, `## Choose structures from relationships`, `## Write a composition contract`; full run Phase 3 `## Build density without clutter`, `## Surface obligations`, `## Responsive recomposition`. |
-| `references/typography.md` | When choosing or changing type: Phase 2 `## Source by character, not by list`, `## Pairing`; preview: `## Pairing`; full run Phase 3 the rest. |
-| `references/controls.md` | Full run Phase 3: `## Tactile hierarchy`, `## Labels`, `## Anatomy of the composite controls`. |
-| `references/implementation.md` | Full run Phase 3: `## Where code lives`, `## One styling mechanism`, `## Tokens and palette derivation`, `## Responsive type and layout`, `## Banned patterns`, `## Finish — browser surfaces`. |
-| `references/motion.md` | Builder alone on the one pass; else before the first animation: `## Motion thesis`, `## Job gate`, `## Timing`, `## Reduced motion`; full run Phase 3 `## Materials`; `## Scroll and view transitions` or `## Continuity contract` when the build uses one, `## Judgment` for an animation library. |
-| `references/interaction-qa.md` | Full run Phase 3; `## Pre-ship interaction sweep`, Phase 5 alone. |
-| `references/feedback-and-status.md` | Full run Phase 3; Phase 5 `## Sweep` alone. |
-| `references/visual-critique.md` | Opt-in Phase 4: `exo:critique-ui` step 1's sections. |
-| `references/craft-recipes.md` | Full run Phase 3. |
-| `references/component-system.md` | Phase 1 `## Adopt before authoring` when the repository ships a component layer; full run Phase 3 before a control, field or surface the design repeats: `## Anatomy`, `## The state row`, `## Scales, not values`, plus `## Composite patterns` for a composite. |
-| `references/tokens.md` | Phase 2: `## Tiers`; then the section matching a DTCG pipeline, a second theme or brand, or a ramp derived from target contrast. |
-| `references/icons-and-imagery.md` | Full run Phase 3. |
-| `references/accessibility.md` | Full run Phase 3: `## Keyboard contracts` alone; Phase 5 `## Sweep` alone. |
-| `references/performance-budget.md` | Full run Phase 3 the sections matching an added hero raster, unloaded font or persistent effect; Phase 5 `## Outcome thresholds` and `## Hard failures` alone. |
-| `references/internationalization.md` | Phase 1 when the product ships more than one language, the repository carries translation machinery, or the audience reads a right-to-left or non-Latin script. |
+| `references/slop.md` | While choosing the direction, and before writing copy. |
+| `references/typography.md` | Before setting type. |
+| `references/color.md` | Before choosing the palette and surfaces. |
+| `references/layout.md` | Before laying out the page. |
+| `references/marketing.md` | Before laying out any document page (landing, marketing, docs). |
+| `references/motion.md` | Before adding motion or state transitions. |
+| `references/critic.md` | At the critique step, to brief the critic. |
 
 ## Judgment
 
-- Explicit brief requirements outrank every design default.
-- Accessibility and complete content/state coverage outrank visual novelty.
-- This skill owns visual decisions only.
-- When a `spec`, `build`, or `find-cause` stage called it, return control for product decisions, ordering, wiring, persistence, validation, proof, and reporting.
-- When no stage called it, execute the visual-only request and report directly.
+- The request's explicit asks outrank taste, the direction and the steering in the references.
+- A real product look outranks a striking concept: a page that could not ship as this product tomorrow is not done.

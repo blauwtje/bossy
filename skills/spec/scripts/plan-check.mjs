@@ -1,9 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseFlags, UsageError, isMain } from '#script-flags';
+import { pathToFileURL } from 'node:url';
+import { environmentMs, parseFlags, UsageError, isMain } from '#script-flags';
 import { codeBlocks, defaultBase, defaultBranch, frameOf, isCovered, landedTasks, loopCommands, openPoints, parallelValueValid, parsePlan, planIdOf, PlanError, taskSize } from '#plan-tasks';
-import { BYTES_PER_TOKEN, TASK_SPLIT_TOKENS } from '#context-limits';
+import { BYTES_PER_TOKEN, capHeadroomTokens, TASK_SPLIT_TOKENS } from '#context-limits';
 import { subjectProblem } from '#commit-text';
 import { dataLiterals, literalFinder, literalFragments } from '#data-literals';
 import { derivedNames } from '#derivation';
@@ -14,10 +15,12 @@ import { isTestPath } from '#red-green';
 import { packageEntryPoints, packageRunTerms } from '#package-entry-point';
 import { wholeSuiteKeys } from '#suite-command';
 
+const NAMED_HEADING = /`(#{1,6}) ([^`\n]+)`/g;
 const STEP_HEADING = /^Step \d+: .*$/;
 const PLACEHOLDER_ELLIPSIS = /(?<![.\w])\.\.\.(?!\w)/;
 const MAX_LINES = 250;
 const MAX_FILES = 4;
+const BODY_SIZE_TIMEOUT_MS = 60_000;
 const TINY_TASK_TOKENS = 2000;
 const TINY_TASK_BYTES = TINY_TASK_TOKENS * BYTES_PER_TOKEN;
 const RISK_CATEGORIES = ['security boundary', 'persisted format', 'public signature', 'dependency'];
@@ -119,8 +122,55 @@ function forkPointOf(root) {
   return fork.status === 0 ? fork.stdout.trim() : null;
 }
 
+function textAtCommit(root, commit, target) {
+  const shown = spawnSync('git', ['-C', root, 'show', `${commit}:${target}`], { encoding: 'utf8', maxBuffer: Infinity });
+  return shown.status === 0 ? shown.stdout : null;
+}
+
+function textOnDisk(target) {
+  try {
+    return fs.readFileSync(target, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+function linesEqual(lines, target) {
+  return lines.flatMap((line, index) => (line === target ? [index] : []));
+}
+
+function headingSectionBytes(text, taskText) {
+  const named = [...taskText.matchAll(NAMED_HEADING)].map((match) => ({ level: match[1].length, line: `${match[1]} ${match[2]}` }));
+  if (named.length === 0) return null;
+  const outerLevel = Math.min(...named.map((heading) => heading.level));
+  const outers = named.filter((heading) => heading.level === outerLevel);
+  if (outers.length !== 1) return null;
+  const lines = text.split('\n');
+  const starts = linesEqual(lines, outers[0].line);
+  if (starts.length !== 1) return null;
+  const closing = new RegExp(`^#{1,${outerLevel}} `);
+  const following = lines.findIndex((line, index) => index > starts[0] && closing.test(line));
+  const section = lines.slice(starts[0], following === -1 ? lines.length : following);
+  if (named.some((heading) => linesEqual(section, heading.line).length !== 1)) return null;
+  return Buffer.byteLength(section.join('\n'));
+}
+
+function referencingLinesBytes(text, others) {
+  const paths = others.map((other) => other.path).filter((otherPath) => !otherPath.endsWith('/'));
+  const matching = text.split('\n').filter((line) => paths.some((otherPath) => line.includes(otherPath)));
+  return matching.length === 0 ? null : Buffer.byteLength(matching.join('\n'));
+}
+
 function taskBytes(task, root, forkPoint) {
-  const sizeOf = (file) => (forkPoint === null ? bytesUnder(path.join(root, file.path)) : bytesAtCommit(root, forkPoint, file.path));
+  const wholeSize = (file) => (forkPoint === null ? bytesUnder(path.join(root, file.path)) : bytesAtCommit(root, forkPoint, file.path));
+  const textOf = (file) => (forkPoint === null ? textOnDisk(path.join(root, file.path)) : textAtCommit(root, forkPoint, file.path));
+  const sizeOf = (file) => {
+    const text = textOf(file);
+    const referencing = text === null ? null : referencingLinesBytes(text, task.files.filter((other) => other !== file));
+    if (referencing !== null) return referencing;
+    if (!file.path.endsWith('.md')) return wholeSize(file);
+    return (text === null ? null : headingSectionBytes(text, task.section)) ?? wholeSize(file);
+  };
   return Buffer.byteLength(task.section) + task.files.reduce((total, file) => total + sizeOf(file), 0);
 }
 
@@ -138,6 +188,33 @@ function warnTinyTasks(tasks, { root, forkPoint, landed }) {
     if (tiny(first) && tiny(second)) warnings.push(`warning: Task ${first.number} and Task ${second.number} are both tiny (under ${TINY_TASK_TOKENS} tokens of task text and Files:) and share Files: and a Depends on chain: merge them into one task`);
   }
   return warnings;
+}
+
+function rootBodySizes(root) {
+  const verify = (name) => JSON.stringify(pathToFileURL(path.join(root, 'verify', name)).href);
+  const script = `const [{ bodySizes }, { createRepository }] = await Promise.all([import(${verify('body-size.mjs')}), import(${verify('repository.mjs')})]); process.stdout.write(JSON.stringify(bodySizes(createRepository(process.argv[1]))));`;
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', script, root], { encoding: 'utf8', timeout: environmentMs('EXO_BODY_SIZE_TIMEOUT_MS', BODY_SIZE_TIMEOUT_MS), maxBuffer: Infinity });
+  if (child.status !== 0) return { reason: (child.stderr || child.error?.message || 'no output').trim().split('\n')[0] };
+  return { records: JSON.parse(child.stdout) };
+}
+
+const dirOf = (file) => path.posix.dirname(file);
+
+// why: a task that edits a skill or agent already near its body cap fails the verify budget check after landing; the plan can raise the lock in the same task instead.
+function warnNearCap(tasks, root, landed) {
+  if (root === undefined || root === null || !fs.existsSync(path.join(root, 'verify/budgets.mjs'))) return [];
+  const sized = rootBodySizes(root);
+  if (sized.reason !== undefined) return [`warning: headroom check skipped, the root's verify/body-size.mjs failed: ${sized.reason}`];
+  const limit = capHeadroomTokens();
+  const near = new Map(sized.records.filter((record) => record.headroom < limit).map((record) => [record.path, record]));
+  const withReferences = new Set();
+  return tasks.flatMap((task) => {
+    for (const file of task.files) if (file.path.includes('/references/')) withReferences.add(file.path.slice(0, file.path.indexOf('/references/')));
+    if (landed.includes(task.number)) return [];
+    return task.files
+      .filter((file) => near.has(file.path) && !withReferences.has(dirOf(file.path)))
+      .map((file) => `warning: Task ${task.number} edits ${file.path}, which has ${near.get(file.path).headroom} tokens of body headroom (cap ${near.get(file.path).cap}): trim it in the same task or raise its cap`);
+  });
 }
 
 function checkContextSize(task, root, forkPoint) {
@@ -240,8 +317,8 @@ function readsRepositoryFile(lines, entry, names) {
   return lines.some((line) => /\breadFile(?:Sync)?\b/.test(line) && namesEntry(line, entry.path, entry.others) && pointsAtRepository(line, names));
 }
 
-function lockProblems(task, root, sources) {
-  const listed = task.files.map((file) => file.path);
+function lockProblems(task, root, sources, later) {
+  const listed = [...task.files.map((file) => file.path), ...later];
   return LOCKS_AND_REGISTRIES.filter((lock) => !isCovered(listed, lock) && fs.existsSync(path.join(root, lock))).flatMap((lock) => {
     const text = fs.readFileSync(path.join(root, lock), 'utf8');
     return sources
@@ -272,7 +349,7 @@ function readerProblems(task, root, sources) {
   });
 }
 
-function checkUnlistedTests(task, root) {
+function checkUnlistedTests(task, root, byNumber) {
   if (root === undefined || root === null) return [];
   const testsDir = path.join(root, 'tests');
   if (!fs.existsSync(testsDir)) return [];
@@ -291,7 +368,7 @@ function checkUnlistedTests(task, root) {
     path: source.path,
     others: new Set(tracked.filter((name) => name !== source.path).map((name) => path.posix.basename(name)))
   }));
-  return [...problems, ...lockProblems(task, root, withOthers), ...readerProblems(task, root, withOthers)];
+  return [...problems, ...lockProblems(task, root, withOthers, laterChainedPaths(byNumber, task.number)),...readerProblems(task, root, withOthers)];
 }
 
 const TEST_FILE_NAME = /^(?:[\w.-]+[._](?:test|spec)|test_[\w.-]+)\.\w+$/;
@@ -304,6 +381,12 @@ function checkProofTestsListed(task, root, byNumber) {
     .map((token) => token.replace(/^\.\//, ''))
     .filter((token) => TEST_FILE_NAME.test(path.posix.basename(token)) && !isCovered(listed, token) && fs.existsSync(path.join(root, token)));
   return [...new Set(unlisted)].map((testPath) => `Task ${task.number}: add \`${testPath}\` to Files: (its Proof runs it)`);
+}
+
+function laterChainedPaths(byNumber, number) {
+  return [...byNumber.values()]
+    .filter((other) => reachesThrough(byNumber, other.number, number))
+    .flatMap((other) => other.files.map((file) => file.path));
 }
 
 function dependencyChainOf(byNumber, from) {
@@ -503,6 +586,16 @@ function checkBareDefaultBranchProof(task) {
   return [`Task ${task.number}: 'Proof: ${task.proof}' diffs against bare \`${match[1]}\`, which moves when the default branch moves: use \`$(git merge-base ${match[1]} HEAD)\` as the base`];
 }
 
+const BOUNDARY_FORMAT = "'Boundary: in <accepted input> | out <rejected input> | test <test file in Files>'";
+
+function checkBoundary(task) {
+  if (task.risk !== 'security boundary') return [];
+  if (task.boundary === null) return [`Task ${task.number}: 'Risk: security boundary' has no 'Boundary:' field: add ${BOUNDARY_FORMAT}`];
+  const listed = task.files.map((file) => file.path);
+  if (isCovered(listed, task.boundary.test)) return [];
+  return [`Task ${task.number}: 'Boundary:' test \`${task.boundary.test}\` is not in Files:: use ${BOUNDARY_FORMAT}`];
+}
+
 function checkCompactFields(task) {
   const problems = [];
   if (task.filesField === null) problems.push(`Task ${task.number}: field line lacks 'Files:'`);
@@ -510,7 +603,7 @@ function checkCompactFields(task) {
   if (task.risk !== null && !RISK_CATEGORIES.includes(task.risk)) {
     problems.push(`Task ${task.number}: 'Risk: ${task.risk}' is not one of ${RISK_CATEGORIES.join(', ')}`);
   }
-  return [...problems, ...checkWholeSuiteProof(task), ...checkBareDefaultBranchProof(task)];
+  return [...problems, ...checkBoundary(task), ...checkWholeSuiteProof(task), ...checkBareDefaultBranchProof(task)];
 }
 
 const WORDING_FOLDER = /^(?:skills\/(?:[^/]+\/(?:references\/)?)?|agents\/|hooks\/|harnesses\/codex\/)$/;
@@ -577,7 +670,25 @@ function checkLoop(plan, root, planPath) {
   return [...problems, ...checkLoopLandGate(basis, root)];
 }
 
-const NESTED_CLAUDE = "exo run's sandbox cannot start a nested claude; move the measurement to the Success line, which verify runs outside the sandbox, with a cost cap in that line";
+const HTML_ENTITY = /&(?:gt|lt|amp|quot|apos|#\d+|#x[0-9a-f]+);/i;
+
+// why: land runs the raw 'Land gate:' and 'Lint:' text in a shell, so a wrapping backtick pair becomes a command substitution; rejecting here keeps one reading of the field in every consumer.
+function checkRunCommands(plan) {
+  const basis = frameOf(plan.frame);
+  const problems = [];
+  for (const [field, value] of [['Land gate', basis.landGate], ['Lint', basis.lint]]) {
+    if (value !== null && /^`[^`]*`$/.test(value.trim())) {
+      problems.push(`'${field}: ${value.trim()}' wraps the command in backticks, which the shell runs as a command substitution; write '${field}: ${value.trim().slice(1, -1)}'`);
+    }
+  }
+  for (const { field, task, command } of loopCommands(plan)) {
+    const entity = command.match(HTML_ENTITY)?.[0];
+    if (entity !== undefined) problems.push(`${field}${task === null ? '' : ` of Task ${task}`}: '${command}' holds the HTML entity '${entity}', which the shell runs as written; write the plain character`);
+  }
+  return problems;
+}
+
+const NESTED_CLAUDE = "exo run's sandbox cannot start a nested claude; move the measurement to the Success line, which gate runs outside the sandbox, with a cost cap in that line";
 const CLAUDE_COMMAND = /^(?:npx\s+)?claude(?:\s|$)/;
 const CLAUDE_IN_SCRIPT = /confinedClaude\(|\(\s*['"`]claude['"`]/;
 
@@ -662,7 +773,7 @@ export function planCheckReport(planText, { root, loop = false, planPath, run = 
           ...checkFilesExist(task, resolvedRoot, byNumber)
         ])),
     ...plan.tasks.filter((task) => !landed.includes(task.number)).flatMap((task) => checkContextSize(task, resolvedRoot, forkPoint)),
-    ...plan.tasks.flatMap((task) => checkUnlistedTests(task, resolvedRoot)),
+    ...plan.tasks.flatMap((task) => checkUnlistedTests(task, resolvedRoot, byNumber)),
     ...plan.tasks.filter((task) => !landed.includes(task.number)).flatMap((task) => checkProofTestsListed(task, resolvedRoot, byNumber)),
     ...(resolvedRoot === undefined || resolvedRoot === null || !fs.existsSync(resolvedRoot)
       ? []
@@ -673,9 +784,10 @@ export function planCheckReport(planText, { root, loop = false, planPath, run = 
     ...checkParallelDisjoint(plan.tasks, plan.frame),
     ...checkWorktreeSetup(plan.tasks, plan.frame),
     ...checkNestedClaude(plan, resolvedRoot),
+    ...checkRunCommands(plan),
     ...(loop ? checkLoop(plan, resolvedRoot, planPath) : [])
   ];
-  const warnings = warnTinyTasks(plan.tasks, { root: resolvedRoot, forkPoint, landed });
+  const warnings = [...warnTinyTasks(plan.tasks, { root: resolvedRoot, forkPoint, landed }), ...warnNearCap(plan.tasks, resolvedRoot, landed)];
   if (problems.length > 0) return { ok: false, lines: [...problems, ...warnings] };
   const largest = plan.tasks.reduce((best, task) => {
     const size = taskSize(task);
@@ -684,8 +796,14 @@ export function planCheckReport(planText, { root, loop = false, planPath, run = 
   return { ok: true, lines: [`plan-check: ok, ${plan.tasks.length} tasks, largest Task ${largest.number} (${largest.lines} lines)`, ...sizeLines(plan.tasks.filter((task) => !landed.includes(task.number)), resolvedRoot, forkPoint), ...warnings] };
 }
 
+const USAGE = [
+  'usage: plan-check.mjs --plan <plan> [--root <dir>] [--loop] [--run]',
+  'Checks a plan file against the plan rules and prints each problem; exits 1 when the plan fails, 2 on a usage error.',
+  '--loop adds the checks a headless run needs; --run lets a plan leave out the Land: line.'
+].join('\n');
+
 function main(argv) {
-  const flags = parseFlags(argv, { plan: 'value', root: 'value', loop: 'boolean', run: 'boolean' });
+  const flags = parseFlags(argv, { plan: 'value', root: 'value', loop: 'boolean', run: 'boolean' }, { usage: USAGE });
   if (flags.plan === undefined) throw new UsageError("flag '--plan' names the plan file");
   if (!fs.existsSync(flags.plan)) throw new UsageError(`no plan at '${flags.plan}'`);
   const planText = fs.readFileSync(flags.plan, 'utf8');

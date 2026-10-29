@@ -1,11 +1,14 @@
 <p align="center">
-  <img src="assets/social-preview.jpg" alt="exo: Claude Code plugin. Spec, build, verify, ship.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="exo" width="280">
+  </picture>
 </p>
 
 # exo
 
 <p align="center">
-  <strong>A plugin for Claude Code and Codex: four stages from idea to merged pull request, and hooks that refuse risky commands.</strong>
+  <strong>An exoskeleton for AI engineering. A plugin for Claude Code and Codex.</strong>
 </p>
 
 <p align="center">
@@ -14,10 +17,16 @@
 
 ## Install
 
-Open the block for the harness you use and run its commands.
+```bash
+curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash
+```
+
+That asks which harnesses and projects get exo, then installs it. The script keeps its copy in `~/.exo`.
+
+It needs git, Node 22 or newer, and `bash` on `PATH` for the hooks. On Windows, Git Bash runs them; support is best effort.
 
 <details>
-<summary>Claude Code (CLI)</summary>
+<summary>Claude Code plugin</summary>
 
 Inside Claude Code, run these, then restart it:
 
@@ -26,87 +35,81 @@ Inside Claude Code, run these, then restart it:
 /plugin install exo@blauwtje
 ```
 
-Or run this in a terminal:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash -s -- --harness claude
-```
-
-To check, run `/exo:configure` in a new session; if it lists exo's settings, exo is loaded.
+To check, run `/exo:configure` in a new session. If it lists exo's settings, exo is loaded.
 
 </details>
 
 <details>
-<summary>Codex (CLI)</summary>
+<summary>Codex</summary>
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash -s -- --harness codex
 ```
 
-To check, run `$configure` in a new session; if it lists exo's settings, exo is loaded.
-
-Codex needs a ChatGPT plan that includes Sol: Plus, Pro, Business, Enterprise or Edu. The Codex desktop app loads the same skills; its handling of exo's hooks and agents is untested. [docs/codex.md](docs/codex.md) lists what differs from Claude Code.
+To check, run `$configure` in a new session. Codex needs a ChatGPT plan that includes Sol: Plus, Pro, Business, Enterprise or Edu. [docs/codex.md](docs/codex.md) lists what differs from Claude Code.
 
 </details>
 
-`curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash` with no arguments asks which harnesses and projects get exo. The script needs git and Node 22 or newer, and keeps its copy of exo in `~/.exo`.
+<details>
+<summary>Update or uninstall</summary>
 
-### Update and uninstall
-
-These act on every install the script made. Update:
+These act on every install the script made.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash -s -- --update
-```
-
-Uninstall:
-
-```bash
 curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash -s -- --remove
 ```
 
-`--remove` then deletes `~/.exo` when no install is left and the folder has no local changes. Installed from inside Claude Code? Update with `claude plugin update exo@blauwtje` in a terminal, then restart Claude Code; uninstall with `/plugin uninstall exo@blauwtje` inside Claude Code.
+Installed from inside Claude Code? Update with `claude plugin update exo@blauwtje` in a terminal, then restart. Uninstall with `/plugin uninstall exo@blauwtje`.
 
-The hooks need `bash` on `PATH`. On Windows, Git Bash runs them; support is best effort.
+</details>
+
+Already have exo? Run the install command again; it updates the copy in `~/.exo`.
 
 ## Use
 
-Say what you want and Claude starts the skill that fits, or type `/exo:start <goal>` to have it pick one. Six skills never start from plain words and need their command typed: `edit-skills`, `write-docs`, `file-issues`, `configure`, `check-docs` and `prompt`. A feature runs `spec` → `build` → `verify` → `ship`, and each stage asks which one runs next. A bug goes to `find-cause` first.
+Describe what you want and Claude starts the skill that fits. A feature goes through four stages, and each asks which runs next. A bug goes to `find-cause` first. If you do not know a skill's name, type `/exo:start <goal>`.
 
-| You want to | Skill |
-|---|---|
-| Decide what to build | `spec` |
-| Build a plan or a decided change | `build` |
-| Check a branch before a pull request | `verify` |
-| Push, open or merge a pull request | `ship` |
-| Fix a bug from its proven cause | `find-cause` |
-| Rename, move or split code without changing behavior | `refactor` |
-| Design a page or component | `design-ui` |
-| Check how a pinned library behaves | `check-docs` |
-| Write a README, doc, PR or commit text | `write-docs` |
-| File GitHub issues | `file-issues` |
-| Write a skill or agent | `edit-skills` |
-| See or change a setting | `configure` |
-| Rewrite a rough prompt | `prompt` |
+| Stage | Skill | What it does |
+|---|---|---|
+| 1 | `spec` | Decides what to build. |
+| 2 | `build` | Builds a plan or a decided change with subagents. |
+| 3 | `gate` | Checks the branch before a pull request. |
+| 4 | `ship` | Pushes, opens or merges the pull request. |
 
-`build` runs a plan with subagents, the route every Claude Code session takes. The cheap headless loop, one fresh process per task, runs only from a terminal as `exo run <plan>`; `/exo:run-plan setup` installs `exo`, and `/exo:run-plan <plan>` hands the plan to `build`. `/exo:save-session` saves where a session is, for a fresh one after `/clear`. `/exo:remember` books a correction about the repository, or approves a claim two sessions have booked. Every skill has a page in [docs/skills/](docs/skills/).
+Other skills, written as you call them. Those with `/exo:` start only when you type them:
 
-## What changes
+- `find-cause`: finds why something broke before any code changes.
+- `refactor`: restructures code without changing what it does.
+- `design-ui`: builds the real page or component directly, asks only when it cannot build without the answer, and finishes motion, reduced motion and every state.
+- `improve`: changes code in a loop against one fixed score command, keeps a commit only when the score gets better, and logs every round.
+- `/exo:check-docs`: looks up how the installed version of a library behaves.
+- `/exo:write-docs`: writes READMEs, pull requests and commit messages.
+- `/exo:file-issues`: writes GitHub issues and files them.
+- `/exo:prompt`: rewrites a rough prompt and runs it after you say yes.
+- `/exo:save-session`: saves unfinished work for a fresh session.
+- `/exo:remember`: keeps a repository correction after two sessions have booked it.
+- `/exo:run-plan`: builds a plan through `build`; `/exo:run-plan setup` installs `exo run <plan>` for your terminal.
+- `/exo:configure`: shows or changes exo's settings.
 
-| When Claude | exo answers |
-|---|---|
-| opens a reply with "Great question, let me look into that" and closes with a recap | Under the default `compression=short`, the preamble, the recap and the filler are gone. |
-| gets a bug report | `find-cause` builds a reproduction that fails on demand and names one cause before anything is fixed. |
+[docs/skills/](docs/skills/) has a page for every skill. [docs/settings.md](docs/settings.md) covers the settings, including shorter replies and the status line.
 
-These hold in every session, no skill needed. Searches and reviews run in helpers, keeping their file dumps out of your context. [docs/settings.md](docs/settings.md) describes all the settings.
+## Before and after
+
+Each "before" is plain Claude Code. Nothing here compares exo with other plugins.
+
+| Before | After | Test |
+|---|---|---|
+| A task lands once Claude says the tests pass, even if the proof never failed. | A task lands only if its proof fails before the change and passes after; otherwise `no red proof`. | [tests/red-bound.test.mjs](tests/red-bound.test.mjs) |
+| A task lands even when the project's own check is red. | A failing Land gate is refused before anything commits. | [tests/land-task-land-gate.test.mjs](tests/land-task-land-gate.test.mjs) |
+
+On `value-test-pollution`, a suite that fails only in CI, plain Claude Code passed 0 of 5 runs and exo 2 of 5. Over all five benchmark tasks it was 18 of 25 against 20 of 25. That is 0.7 standard errors, so it does not separate them, and exo cost 1.38 times as much. See [the results](benchmarks/results/2026-10-21-h2h-baseline-exo.md).
 
 ## More
 
-| Page | Covers |
-|---|---|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Working on exo: the checks, agents, hooks and releases. |
-| [ABOUT.md](ABOUT.md) | The words exo uses for its own parts. |
-| [benchmarks/README.md](benchmarks/README.md) | Paired runs that measure exo against a session without it. |
-| [CHANGELOG.md](CHANGELOG.md) | What changed in each release. |
+- [CONTRIBUTING.md](CONTRIBUTING.md): working on exo.
+- [ABOUT.md](ABOUT.md): the words exo uses for its own parts.
+- [benchmarks/README.md](benchmarks/README.md): paired runs of exo against a session without it.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release.
 
 [MIT](LICENSE) licensed.
