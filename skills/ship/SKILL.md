@@ -33,7 +33,7 @@ Read the state with `gh pr view <n> --json mergeable,statusCheckRollup,reviews,c
 
 1. **Conflicts.** Resolve each file from its markers, regenerate a lockfile with the package manager, run the check, and push a merge commit, not a rebase.
 2. **Failing checks.** Read the log, run the formatter, and fix only failures inside the diff. Send a code fix to a fresh `exo:builder` that writes a failing test first.
-3. **Comments.** Act only on what you agree with, and send code changes to `exo:builder`. Ask before acting on a security, data or high-severity finding. Write each reply to `<scratch>/reply-<n>.md` and post it after the fix is pushed, citing the commit.
+3. **Comments.** Act only on what you agree with, and send code changes to `exo:builder`. Ask before acting on a security, data or high-severity finding. Write each reply to `<scratch>/reply-<n>.md` and post it after any fix is pushed, citing the commit.
 
 Run `gh pr ready <n>` when it is a draft.
 
@@ -43,7 +43,6 @@ Run `gh pr ready <n>` when it is a draft.
 |---|---|
 | It passes locally and fails in CI | Compare versions, environment and base commit first. |
 | A hook or check blocks the push | Fix the cause. |
-| A comment asks for a change you disagree with | Reply with your reason; leave the code. |
 | A fix needs a product decision | Stop and ask. |
 
 ## Report

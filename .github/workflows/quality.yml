@@ -31,4 +31,3 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm install -g @anthropic-ai/claude-code
       - run: npm run check
-      - run: npm run --silent validate:static | grep '^\[PASS\] plugin validate'

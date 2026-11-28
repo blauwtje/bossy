@@ -50,4 +50,4 @@ if (!values.static) {
 
 const counts = report.counts();
 console.log(`SUMMARY PASS=${counts.PASS} FAIL=${counts.FAIL} WARN=${counts.WARN} UNRUN=${counts.UNRUN}`);
-process.exit(counts.FAIL > 0 ? 1 : 0);
+process.exit(counts.FAIL > 0 || counts.UNRUN > 0 ? 1 : 0);

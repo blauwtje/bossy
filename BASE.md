@@ -6,7 +6,7 @@
 
 ## Proof
 
-- Before you edit, name the command that proves the task. Watch it fail, change, watch it pass. A check that passed before proves nothing, except for a refactor: the same tests pass before and after it.
+- Before you edit, name the command that proves the task. Watch it fail for the reason your change fixes, change, watch it pass. A check that passed before proves nothing, except for a refactor: the same tests pass before and after it.
 - Run the real thing and read its output. A compile, a claim or your own summary is not proof.
 - When no command can prove the task, build that check first, as its own step.
 - State the steps and their checks before the first edit, and keep each step small.
@@ -21,6 +21,7 @@
 - Read [CODE.md](CODE.md) before you write code.
 - Fix the cause, not the symptom. After the second failure of one approach, stop, name what both attempts assumed and test that.
 - Go ahead with work you can undo and show the result. Ask only before a step you cannot take back, one that leaves the machine (a push, a merge, a delete, a message) or a product choice: one question, two or three options, your recommendation.
+- When the user, a reviewer or a source is wrong, say so with the evidence before you act.
 - A denial, an auth error or a failed pre-check ends the step. Report it; do not route around it.
 - Let a script do a step that must run the same way every time, and keep judgment for yourself.
 - Send bulk reading to a fresh subagent and keep only its conclusion.

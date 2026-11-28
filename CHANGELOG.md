@@ -54,6 +54,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `BASE.md` asks to see a proof fail for the reason your change fixes.
+- `BASE.md` asks to say so with the evidence when the user, a reviewer or a source is wrong.
+- `ship` drops its own row for a comment you disagree with; `BASE.md` covers it.
+- `npm run check` exits 1 when a check could not run (`UNRUN`), so CI drops its separate `plugin validate` grep and the release job installs Claude Code.
 - `CODE.md` and `BASE.md` follow the four Karpathy rules: name every reading, say when a simpler approach exists, name what is unclear, refactor nothing that works unless asked, state the steps before the first edit, and prove a refactor with tests that pass before and after; the line to delete dead code first is gone.
 - `CODE.md` says which of two readings it takes instead of asking, and allows a license header and a public API doc comment.
 - The check and release scripts share one owner for the report shape, frontmatter rules, repository listing, root, manifest names, version parser and release heading.
