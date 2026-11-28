@@ -6,9 +6,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#basics": "./scripts/lib/basics.mjs",
     "#git": "./scripts/lib/git.mjs",
-    "#script-flags": "./scripts/lib/script-flags.mjs",
     "#shared-values": "./scripts/lib/shared-values.mjs"
   },
   "repository": "https://github.com/blauwtje/exo",

@@ -1,17 +1,13 @@
 # Landing
 
-This file covers the start-of-run cleanup and how a finished branch lands on `main`.
-
 ## Start of run
 
-- At the start of a run, squash and push leftover commits on `main`, then run `git pull --ff-only` and `git fetch --prune`.
-- Then remove every worktree and branch merged into `main` or marked `: gone]` in `git branch -vv`, local and remote.
-- Drop a stash made on a run branch once its content is on `main`, and leave every other stash untouched.
+- Squash and push leftover `main` commits, then `git pull --ff-only` and `git fetch --prune`.
+- Remove every worktree and branch, local and remote, merged into `main` or marked `: gone]` in `git branch -vv`.
+- Drop a run-branch stash once `main` has it; keep others.
 
 ## Land
 
-- Squash: run `npm run check` once to a log first.
-- Then run `git merge --squash <branch>` and commit one Conventional Commit that copies every branch `Evidence:` and `Proof:` line into the body, with no push or pull request.
-- Remove a worktree as the last command of its call and delete its branch with `git branch -D <name>` in the next call, because a call that starts inside a removed worktree runs no command.
-- Session push, at session end or when the user asks: run `git reset --soft origin/main` and commit one Conventional Commit named after the main change, with the batch's highest type (`feat` over `fix` over the rest).
-- Give its body one line per squashed change plus every `Evidence:`, `Proof:` and `Drops:` line, then push `main` directly.
+- Squash: run `npm run check` once to a log, then `git merge --squash <branch>` and commit with each branch `Evidence:` and `Proof:` line in the body, unpushed.
+- Remove a worktree as the last command of its call, then `git branch -D <name>` next, because a call starting in it runs nothing.
+- Session push, at session end or on request: `git reset --soft origin/main` and commit named for the main change, with the top type (`feat`, then `fix`, then the rest). The body has a line per change and each `Evidence:`, `Proof:` and `Drops:` line. Push `main` directly.

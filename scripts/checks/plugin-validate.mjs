@@ -2,10 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
-import { onPath } from '#basics';
+import { isFile } from '../lib/repository.mjs';
 import { PLUGIN_FILE } from './plugin-version.mjs';
 
 const NAME = 'plugin validate';
+
+function onPath(command, env) {
+  const extensions = process.platform === 'win32' ? (env.PATHEXT ?? '.EXE;.CMD;.BAT').split(';') : [''];
+  const folders = (env.PATH ?? '').split(path.delimiter).filter((folder) => folder !== '');
+  return folders.some((folder) => extensions.some((extension) => isFile(path.join(folder, `${command}${extension}`))));
+}
 
 function findings(result, root) {
   const found = [];

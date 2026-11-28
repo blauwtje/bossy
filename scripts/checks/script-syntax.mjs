@@ -4,7 +4,6 @@ import path from 'node:path';
 import process from 'node:process';
 import vm from 'node:vm';
 import { git } from '#git';
-import { isMain } from '#script-flags';
 import { isFile } from '../lib/repository.mjs';
 
 const PARSER = import.meta.filename;
@@ -38,10 +37,8 @@ export function listedFiles(repository, keep) {
     .filter(isFile);
 }
 
-const moduleFiles = (repository) => listedFiles(repository, (entry) => entry.endsWith('.mjs'));
-
 export function checkScriptSyntax(report, repository) {
-  const files = moduleFiles(repository);
+  const files = listedFiles(repository, (entry) => entry.endsWith('.mjs'));
   const javascriptErrors = parseAll(files).map(({ file, message }) => `${repository.relative(file)}: ${message}`);
   report.assert(
     javascriptErrors.length === 0,
@@ -50,7 +47,7 @@ export function checkScriptSyntax(report, repository) {
   );
 }
 
-if (isMain(import.meta.url)) {
+if (process.argv[1] === PARSER) {
   let input = '';
   process.stdin.setEncoding('utf8');
   for await (const chunk of process.stdin) input += chunk;

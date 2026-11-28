@@ -52,6 +52,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `learn` acts on every correction, not only a repeated one: first a type, data structure or architecture change, then a check, a note last.
+- `BASE.md` has a task that no command can prove build that check first.
+- `BASE.md` and `CODE.md` state the Karpathy rules and the pstack principles once, and every skill, agent and doc says the same in about 20% fewer words.
 - `build` and `diagnose` read `CODE.md` beside `BASE.md`.
 - One frontmatter reader in `scripts/lib/frontmatter.mjs` serves skills, agents and output styles; an agent or output style with a duplicate key or a line that is not `key: value` now fails.
 - The `plugin validate` check reports UNRUN instead of a note when `claude` is not on `PATH`.

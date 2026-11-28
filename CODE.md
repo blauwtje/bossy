@@ -1,51 +1,49 @@
 # Code
 
-**Write code the next reader understands in one pass.** Every line you add is a line someone has to read, keep and debug, so the better change is often the smaller one, and a deleted line counts as a gain. The project's own lint and formatter decide style; these rules decide the rest.
+**Write the least code the next reader understands in one pass.** Every line costs reading, keeping and debugging, so a deleted line is a gain. The project's lint and formatter decide style; these rules decide the rest.
 
-## Before you write
+## Think first
 
-- Say your assumptions and the trade-off first. When the request is unclear, name what confuses you instead of guessing.
-- Name the data shape and the one module that owns it. The logic follows from the shape.
-- Search the project before you add a helper or a name. A second copy drifts from the first.
+- State your assumptions and the trade-off. With two readings, name both and ask instead of picking one silently.
+- Shape the data first: name the types and the one module that owns them. The logic follows from the shape.
+- Search the project before you add a helper or a name, because a second copy drifts.
+
+## Simple
+
+- Add no feature, option, abstraction or error path nobody asked for.
+- Subtract before you add: delete dead code and needless layers first, then build on what is left.
+- Inline a wrapper, adapter or pass-through with one caller.
+- Give a caller that needs a flag its own function.
+- Extract on the third copy, or sooner when the copies encode one rule.
+- Write the plain version that is surely correct, and optimise only a path you measured.
+
+## Surgical
+
+- Trace every changed line to the request, in the style already there.
+- Leave nearby code alone. Remove only what your change left unused, and report other dead code on a `Noticed:` line.
 
 ## Design
 
-- Let a type or a lookup table rule out an invalid state, instead of a check or a chain of branches.
-- Prefer a deep module: a small interface over a lot of work. A wrapper that only forwards a call hides nothing and costs the reader a jump.
-- Extract on the third copy, or sooner when the copies encode one rule. Give a caller that needs a flag its own function.
-- Compute in pure functions, keep input and output at the edges, and make an operation safe to run twice.
-- Replace an API by moving every caller and deleting the old one in the same change, because two ways to do one thing drift apart.
-- Write the plain version that is surely correct first, and optimise only a path you measured.
-
-## Scope
-
-- Trace every changed line to the request. Add no option, abstraction or error path for a case nobody asked for.
-- Leave nearby code alone. Remove only what your own change left unused, and report other dead code on a `Noticed:` line.
-
-## Readability
-
-- Put the reason in a name, a test or the commit message. Write no comment unless an outside dependency forces one, because a comment goes stale while the code changes.
-- Use early returns and flat control flow. Report on a `Noticed:` line each function past about 50 lines or 3 levels of nesting, and each file past about 300 lines.
-- Write no em-dash in code, docs or commits; use a comma, a colon, a period or parentheses.
+- Hold a rule in one type, table or state machine, not in branches spread over callers, so an invalid state cannot be written.
+- Check input once where it crosses a boundary (arguments, files, config, network) and trust it inside.
+- Compute in pure functions and keep input and output in a thin shell around them.
+- Keep state small: return over mutate, local over module, derived over synced.
+- Make an operation safe to run twice.
+- Give each worker its own copy of shared state, such as a worktree or a file, before you add locks.
+- Replace an API by moving every caller and deleting the old one in the same change.
+- Fit a new requirement in as if it had been there from the start, not bolted on.
 
 ## Errors
 
-- Check untrusted input once, where it enters, and trust it inside.
-- Catch an error only where you can recover or add context. Otherwise let it throw, with the operation and the bad value in the message, and never return `null` or `false` to mean failure.
-- Guard only a state that can happen. Fix a state that should never happen where it is produced.
-- Word an error as the state you found ("session not found"), not as what you expected.
+- Catch only where you can recover or add context. Otherwise throw with the operation and the bad value, and never return `null` or `false` to mean failure.
+- Guard only a state that can happen, and fix an impossible one where it is produced.
+- Word an error as the state you found: "session not found".
 
 Bad:
 
 ```js
 function findUser(id) {
-  try {
-    const user = users.get(id);
-    if (!user) return null;
-    return user;
-  } catch {
-    return null;
-  }
+  try { return users.get(id) ?? null; } catch { return null; }
 }
 ```
 
@@ -59,14 +57,20 @@ function findUser(id) {
 }
 ```
 
-The first catches an error that `Map.get` never throws, and turns "not found" into a `null` that every caller must remember to check.
+`Map.get` never throws, so the bad version turns "not found" into a null every caller must check.
+
+## Readability
+
+- Put the reason in a name, a test or the commit message. Write no comment unless an outside dependency forces one.
+- Use early returns and flat control flow. Report on a `Noticed:` line a function past about 50 lines or 3 levels of nesting, or a file past about 300 lines.
+- Write no em-dash; use a comma, a colon, a period or parentheses.
 
 ## Tests
 
-- Take the expected value from the requirement, never from running the code: a copied output only records today's behaviour.
-- Assert what a caller can see, so breaking the behaviour fails the test and rewriting the inside does not.
-- Pick fixture values that a wrong implementation cannot match by accident.
+- Take the expected value from the requirement, never from running the code.
+- Assert what a caller can see, so a broken behaviour fails and a rewritten inside does not.
+- Pick fixture values a wrong implementation cannot match by accident.
 
 ## Before you report
 
-Read your own diff once and delete what the task does not need: comments that narrate, guards for impossible states, compatibility paths, unrelated edits and scratch files. When your diff is much longer than the problem needs, rewrite it shorter.
+Read your diff once and delete what the task does not need: narrating comments, impossible guards, compatibility paths, unrelated edits and scratch files. When the diff is much longer than the problem, rewrite it shorter.

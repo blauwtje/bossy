@@ -12,26 +12,8 @@ const THREE_FIELDS = /^\d+\.\d+\.\d+$/;
 function compareVersions(left, right) {
   const leftFields = left.split('.').map(Number);
   const rightFields = right.split('.').map(Number);
-  for (let field = 0; field < Math.max(leftFields.length, rightFields.length); field += 1) {
-    const difference = (leftFields[field] ?? 0) - (rightFields[field] ?? 0);
-    if (difference !== 0) return Math.sign(difference);
-  }
-  return 0;
-}
-
-function marketplaceEntry(manifest, pluginName) {
-  if (!Array.isArray(manifest.plugins)) return undefined;
-  return manifest.plugins.find((plugin) => plugin.name === pluginName);
-}
-
-function treeDiffers(repository) {
-  if (git(repository.root, ['diff', '--quiet', BASE_REF]).status !== 0) return true;
-  return (git(repository.root, ['ls-files', '--others', '--exclude-standard']).stdout ?? '').trim() !== '';
-}
-
-function changelogText(repository) {
-  const file = repository.join(CHANGELOG_FILE);
-  return fs.existsSync(file) ? repository.text(file) : '';
+  const field = [0, 1, 2].find((index) => leftFields[index] !== rightFields[index]);
+  return field === undefined ? 0 : Math.sign(leftFields[field] - rightFields[field]);
 }
 
 function readManifests(repository) {
@@ -52,7 +34,7 @@ function disagreementVerdict({ packageManifest, plugin, marketplace }) {
   if (!THREE_FIELDS.test(declared ?? '')) {
     return ['FAIL', `${PLUGIN_FILE} carries ${declared ?? 'no version'}, not a three-field version`];
   }
-  const entry = marketplaceEntry(marketplace, plugin.name);
+  const entry = Array.isArray(marketplace.plugins) ? marketplace.plugins.find((candidate) => candidate.name === plugin.name) : undefined;
   const elsewhere = { [PACKAGE_FILE]: packageManifest.version, [MARKETPLACE_FILE]: entry?.version ?? null };
   const disagreeing = Object.entries(elsewhere).filter(([, version]) => version !== declared);
   if (disagreeing.length > 0) {
@@ -64,7 +46,6 @@ function disagreementVerdict({ packageManifest, plugin, marketplace }) {
   if (differing.length > 0) {
     return ['FAIL', `${differing.map(([file]) => file).join(' and ')} describe the plugin differently from ${PLUGIN_FILE}`];
   }
-  return null;
 }
 
 function belowBaseVerdict(repository, declared, baseVersion) {
@@ -76,15 +57,10 @@ function belowBaseVerdict(repository, declared, baseVersion) {
   return ['FAIL', `every manifest carries ${declared}, below ${BASE_REF} at ${baseVersion}`];
 }
 
-function aboveBaseVerdict(changelog, declared, baseVersion) {
-  if (releaseHeading(changelog, declared) !== undefined) {
-    return ['PASS', `every manifest carries ${declared}, above ${BASE_REF} at ${baseVersion}`];
-  }
-  return ['FAIL', `the version rose to ${declared} but ${CHANGELOG_FILE} has no "## ${declared} - <date>" section: raise it with npm run bump`];
-}
-
 function unreleasedVerdict(repository, changelog, declared) {
-  if (!treeDiffers(repository)) return ['PASS', `every manifest carries ${declared}, matching an unchanged ${BASE_REF}`];
+  const treeDiffers = git(repository.root, ['diff', '--quiet', BASE_REF]).status !== 0
+    || (git(repository.root, ['ls-files', '--others', '--exclude-standard']).stdout ?? '').trim() !== '';
+  if (!treeDiffers) return ['PASS', `every manifest carries ${declared}, matching an unchanged ${BASE_REF}`];
   const unreleased = sectionBody(changelog, UNRELEASED_HEADING);
   if (unreleased !== null && unreleased !== '') {
     return ['PASS', `every manifest carries ${declared}; the changes since ${BASE_REF} wait under ${UNRELEASED_HEADING}`];
@@ -104,8 +80,14 @@ function baseVerdict(repository, declared) {
   const baseVersion = JSON.parse(shown.stdout).version;
   const order = compareVersions(declared, baseVersion);
   if (order < 0) return belowBaseVerdict(repository, declared, baseVersion);
-  const changelog = changelogText(repository);
-  if (order > 0) return aboveBaseVerdict(changelog, declared, baseVersion);
+  const changelogFile = repository.join(CHANGELOG_FILE);
+  const changelog = fs.existsSync(changelogFile) ? repository.text(changelogFile) : '';
+  if (order > 0) {
+    if (releaseHeading(changelog, declared) !== undefined) {
+      return ['PASS', `every manifest carries ${declared}, above ${BASE_REF} at ${baseVersion}`];
+    }
+    return ['FAIL', `the version rose to ${declared} but ${CHANGELOG_FILE} has no "## ${declared} - <date>" section: raise it with npm run bump`];
+  }
   return unreleasedVerdict(repository, changelog, declared);
 }
 

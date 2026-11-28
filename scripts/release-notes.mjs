@@ -1,17 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { gitText } from '#git';
+import { git, gitText } from '#git';
 import { releaseHeading, sectionBody } from './lib/changelog.mjs';
 
-const ORDER = ['Highlights', 'Added', 'Changed', 'Fixed', 'Removed'];
-const TITLES = new Map([
+const SECTIONS = [
   ['Highlights', 'Highlights'],
   ['Added', 'New'],
   ['Changed', 'Improved'],
   ['Fixed', 'Fixed'],
   ['Removed', 'Removed']
-]);
+];
 const SQUASH_SUBJECT = /\(#(\d+)\)$/;
 const PULL_REQUEST_MERGE = /^Merge pull request #(\d+) from /;
 const BRANCH_MERGE = /^Merge branch '([^']+)'/;
@@ -27,37 +26,14 @@ if (heading === undefined) {
   process.exit(1);
 }
 
-function succeeds(args) {
-  try {
-    gitText(root, args);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function previousTag(reference) {
-  try {
-    return gitText(root, ['describe', '--tags', '--abbrev=0', '--match', 'v*', `${reference}^`]);
-  } catch {
-    return undefined;
-  }
-}
-
 const tag = `v${version}`;
-const reference = succeeds(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`]) ? tag : 'HEAD';
-const previous = previousTag(reference);
+const reference = git(root, ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`]).status === 0 ? tag : 'HEAD';
+const described = git(root, ['describe', '--tags', '--abbrev=0', '--match', 'v*', `${reference}^`]);
+const previous = described.status === 0 ? described.stdout.trim() : undefined;
 const range = previous === undefined ? reference : `${previous}..${reference}`;
 const repositoryUrl = String(packageJson.repository).replace(/\.git$/, '');
 
-function firstParentLine() {
-  try {
-    return new Set(gitText(root, ['rev-list', '--first-parent', range]).split('\n'));
-  } catch {
-    return new Set();
-  }
-}
-const mainLine = firstParentLine();
+const mainLine = new Set(gitText(root, ['rev-list', '--first-parent', range]).split('\n'));
 
 function mergesBringing(sha) {
   const merges = [];
@@ -65,17 +41,9 @@ function mergesBringing(sha) {
     if (line === '') continue;
     const [hash, parents, subject] = line.split('\t');
     const firstParent = parents.split(' ')[0];
-    if (!succeeds(['merge-base', '--is-ancestor', sha, firstParent])) merges.push({ hash, subject });
+    if (git(root, ['merge-base', '--is-ancestor', sha, firstParent]).status !== 0) merges.push({ hash, subject });
   }
   return merges.filter((merge) => mainLine.has(merge.hash)).concat(merges.filter((merge) => !mainLine.has(merge.hash)));
-}
-
-function addingCommit(line) {
-  try {
-    return gitText(root, ['log', '--reverse', '--format=%H%x09%h%x09%s', `-S${line}`, range, '--', 'CHANGELOG.md']).split('\n')[0];
-  } catch {
-    return undefined;
-  }
 }
 
 function mergeSource(sha) {
@@ -87,7 +55,7 @@ function mergeSource(sha) {
 }
 
 function source(line) {
-  const added = addingCommit(line);
+  const added = gitText(root, ['log', '--reverse', '--format=%H%x09%h%x09%s', `-S${line}`, range, '--', 'CHANGELOG.md']).split('\n')[0];
   if (!added) return undefined;
   const [sha, short, subject] = added.split('\t');
   const squash = subject.match(SQUASH_SUBJECT);
@@ -110,12 +78,10 @@ for (const block of body.split(/^(?=### )/m)) {
   if (match) subsections.set(match[1].trim(), match[2].trim());
 }
 
-const known = ORDER.filter((name) => subsections.has(name));
-const unknown = [...subsections.keys()].filter((name) => !ORDER.includes(name));
-const parts = [...known, ...unknown].map((name) => {
-  const title = TITLES.get(name) ?? name;
-  return `## ${title}\n\n${attributed(subsections.get(name))}`;
-});
+const titles = new Map(SECTIONS);
+const known = SECTIONS.map(([name]) => name).filter((name) => subsections.has(name));
+const unknown = [...subsections.keys()].filter((name) => !titles.has(name));
+const parts = [...known, ...unknown].map((name) => `## ${titles.get(name) ?? name}\n\n${attributed(subsections.get(name))}`);
 if (subsections.size === 0) parts.push(attributed(body));
 
 if (previous !== undefined) {

@@ -15,68 +15,48 @@
   <a href="https://github.com/blauwtje/exo/actions/workflows/quality.yml"><img src="https://github.com/blauwtje/exo/actions/workflows/quality.yml/badge.svg" alt="quality"></a>
 </p>
 
-Claude says it is done. The test never ran, the bug fix was a guess, and the pull request went out without a check. exo is a small set of skills built on one rule:
+Claude says it is done, but the test never ran. exo is built on one rule:
 
 > **Nothing counts as done until you have seen it run.**
 
-Each skill turns that rule into a habit at one point of the work: a plan where every task carries a command that fails today, a build that watches each one go from red to green, a bug hunt that starts with a reproduction, and a push that waits for your yes.
+Each skill applies it at one point of the work, from a plan with a failing command per task to a push that waits for your yes.
 
 ## Install
 
-It needs git and `bash` on `PATH`.
-
-Inside Claude Code, run these, then restart it:
+It needs git and `bash` on `PATH`. In Claude Code, run these, then restart:
 
 ```text
 /plugin marketplace add blauwtje/exo
 /plugin install exo@blauwtje
 ```
 
-To check, type `/exo:` in a new session. If it lists exo's skills, exo is loaded.
+Type `/exo:` in a new session to see the skills.
 
 <details>
 <summary>Update or uninstall</summary>
 
-Update with `claude plugin update exo@blauwtje` in a terminal, then restart. Uninstall with `/plugin uninstall exo@blauwtje`.
+Update: `claude plugin update exo@blauwtje`, then restart. Uninstall: `/plugin uninstall exo@blauwtje`.
 
 </details>
 
-## How it works
-
-```mermaid
-flowchart LR
-  spec -->|tasks with a proof each| build -->|red, then green| ship
-  bug([something breaks]) --> diagnose -->|fix with a test| ship
-```
-
-You do not call the skills by name. Say what you want and Claude starts the one that fits.
-
 ## Skills
+
+Say what you want and Claude starts the skill that fits.
 
 | You say | Skill | What it does |
 |---|---|---|
-| "plan how we add CSV export" | [spec](skills/spec/SKILL.md) | Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. |
-| "run the plan" | [build](skills/build/SKILL.md) | Builds a planned change task by task, each proof seen failing then passing, and reviews it once. |
-| "the export writes duplicate rows, find out why" | [diagnose](skills/diagnose/SKILL.md) | Finds a bug's proven root cause, then fixes it with a test seen red first. |
-| "ship it" or "open a PR" | [ship](skills/ship/SKILL.md) | Pushes, opens, watches and merges pull requests, fixing failing checks, conflicts and review comments. |
-| "save this session", later "continue from the handoff" | [save](skills/save/SKILL.md) | Writes a handoff for unfinished work and resumes it in a fresh session. |
-| "do not leave `console.log` in `src/`, remember this" | [learn](skills/learn/SKILL.md) | Turns a repeated correction into a failing check or one short lesson note. |
-| "search for what people say about X" | [search](skills/search/SKILL.md) | Writes a cited research report from pages read in the run. |
-| a video link and a question | [watch](skills/watch/SKILL.md) | Answers from a video's captions or speech transcript, citing the moment of each fact. |
-| "give me ideas for X" | [ideas](skills/ideas/SKILL.md) | Generates ideas on any question and judges them apart against what already exists. |
+| "plan how we add CSV export" | [spec](skills/spec/SKILL.md) | Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs. |
+| "run the plan" | [build](skills/build/SKILL.md) | Builds a planned change task by task, each proof seen failing then passing, and reviews it once. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs. |
+| "the export writes duplicate rows, why" | [diagnose](skills/diagnose/SKILL.md) | Finds a bug's proven root cause, then fixes it with a test seen red first. Use when something fails, crashes or slows down ('why does X fail', 'this broke', 'debug this'). Not for missing features. |
+| "ship it" or "open a PR" | [ship](skills/ship/SKILL.md) | Pushes, opens, watches and merges pull requests, fixing failing checks, conflicts and review comments. Use when the user says 'ship it' or 'open a PR', or asks to push, watch or merge. Not for releases. |
+| "save this session", then "continue" | [save](skills/save/SKILL.md) | Writes a handoff for unfinished work and resumes it in a fresh session. Use when the user asks to save, pause or hand off, or says 'continue where I left off'. Not for finished work. |
+| "never leave `console.log` in `src/`" | [learn](skills/learn/SKILL.md) | Turns a correction into a design fix, a failing check or a note. Use when the user says remember this, or asks to mine past sessions or prune CLAUDE.md. Not for fixing a bug. |
+| "search what people say about X" | [search](skills/search/SKILL.md) | Writes a cited research report from pages read in the run. Use when the user says 'search for', 'research X' or 'find sources on' a question. Not for this repo's code or a video url. |
+| a video link and a question | [watch](skills/watch/SKILL.md) | Answers from a video's captions or speech transcript, citing the moment of each fact. Use when the user gives a video url or YouTube id to summarise, question or mine. Not for web pages. |
+| "give me ideas for X" | [ideas](skills/ideas/SKILL.md) | Generates ideas on any question and judges them apart against what already exists. Use when the user says 'give me ideas' or asks for options on a problem. Not for design options on code. |
 
-A typo or a one-line edit needs no skill.
+The agents [builder](agents/builder.md) and [researcher](agents/researcher.md) take work from the skills. The [adhd](output-styles/adhd.md) output style keeps replies short.
 
-The helper agents [builder](agents/builder.md) and [researcher](agents/researcher.md) do work the skills send them, and the [adhd](output-styles/adhd.md) output style keeps replies short.
+## More
 
-## Philosophy
-
-Each skill and agent first reads [BASE.md](BASE.md), one page of shared rules. Code rules are in [CODE.md](CODE.md).
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for working on exo and [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
-
-## License
-
-[MIT](LICENSE) licensed.
+Skills and agents read [BASE.md](BASE.md) first. Code rules: [CODE.md](CODE.md). Work on exo: [CONTRIBUTING.md](CONTRIBUTING.md). Releases: [CHANGELOG.md](CHANGELOG.md). License: [MIT](LICENSE).

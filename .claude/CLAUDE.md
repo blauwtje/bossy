@@ -1,35 +1,33 @@
 # exo
 
-This is the source of the Claude Code plugin `exo`. Layout, commands and internals are in `CONTRIBUTING.md`.
+Source of the plugin `exo`; see `CONTRIBUTING.md`.
 
 ## Workflow
 
-- Keep the main checkout on `main` and run every edit in a worktree under `.claude/worktrees/`, because exo loads in place from this checkout.
-- The lead (main session) plans, reads a named file itself and makes a one-file, one-concern edit itself in a worktree, because a subagent for small work costs more tokens and time than the edit.
-- Send parallel parts, work that needs a fresh context and every review to a fresh subagent, a worktree subagent for an edit, one concern each, because parallel work and a reader who did not write the change are what a subagent adds.
-- Before the start-of-run cleanup, a squash, a worktree removal, a branch delete or a session push, read `.claude/landing.md`.
+- Keep the main checkout on `main`; run every edit in a worktree under `.claude/worktrees/`, because exo loads in place from here.
+- The lead (main session) plans, reads a named file and makes a one-file, one-concern edit itself.
+- Send parallel parts, fresh-context work and every review to a fresh subagent, one concern each (a worktree subagent for an edit).
+- Before the start-of-run cleanup, a squash, a worktree removal, a branch delete or a session push, read `.claude/landing.md`. It says where work lands, so never ask where to commit or about a pull request.
 - Outside a run, only the lead writes `CHANGELOG.md`.
-- Ask nothing about where to commit or whether to open a pull request: work lands on `main` as `.claude/landing.md` says.
-- When a report changed exo, tell the user that a new session runs it and that `/reload-plugins` updates only the open session.
+- After a report changed exo, tell the user a new session runs it and `/reload-plugins` updates only the open one.
 
 ## Checks
 
-- Run one test file with `node --import ./tests/clean-run-env.mjs --test tests/<name>.test.mjs`, the import `npm test` uses in package.json, because one file answers faster than `npm run check`.
-- `npm run check` gates every commit, and a clean run ends `SUMMARY` with `FAIL=0 WARN=0 UNRUN=0`.
-- Plan tasks use `Commit check: npm run validate:static`, and `npm run check` runs once as the Success criterion.
-- Change a skill only after a real session that went wrong, and then remove something rather than add something.
+- Run one test file with `node --import ./tests/clean-run-env.mjs --test tests/<name>.test.mjs`.
+- `npm run check` gates every commit and ends clean with `SUMMARY` and `FAIL=0 WARN=0 UNRUN=0`.
+- Plan tasks use `Commit check: npm run validate:static`; `npm run check` is the one Success criterion.
+- Change a skill only after a real session went wrong, and remove rather than add.
 
 ## Editing
 
-- Before you design or change a skill, agent or check, read `BASE.md`.
-- Before a change to a skill, agent, `BASE.md`, `CODE.md` or the README lands, have a fresh reviewer compare it with `## The standard` in `CONTRIBUTING.md`, and fix the proven gaps in one pass.
-- Scripts do mechanical work only: count, match, parse, store, run. Code that judges meaning, like a word list per language, breaks on other languages.
-- Skills and agents keep the judgment and run plain commands, because the model reads every language and phrasing.
-- A bare skill name in a skill or prompt body means `exo:<name>`.
-- Keep skills model-invoked, and make one manual only when the user asks.
-- Follow the four karpathy-guidelines rules in every file: think first, write the least text and code, touch only what the task needs, and prove it by running it. State each rule in one file and point to it, because a repeated rule drifts.
+- Read `BASE.md` before you change a skill, agent or check.
+- Before a change to a skill, agent, `BASE.md`, `CODE.md` or the README lands, a fresh reviewer checks it against `## The standard` in `CONTRIBUTING.md`; fix proven gaps in one pass.
+- Scripts do mechanical work only: count, match, parse, store, run. Skills and agents keep the judgment, because code that judges meaning breaks across languages.
+- A bare skill name in a skill or prompt means `exo:<name>`.
+- Keep skills model-invoked; make one manual only on request.
+- Follow the four karpathy-guidelines rules in every file, each stated once and point to it.
 
 ## Release
 
-- Add one line per change under `## Unreleased` in `CHANGELOG.md`, in `### Added`, `### Changed`, `### Fixed` or `### Removed`, and raise no version.
-- When the user asks for a release, run `gh workflow run release.yml`, and never run `npm run bump`, `git tag v<version>` or `gh release create` by hand, because a hand-cut version collides with the workflow's.
+- Add one line per change under `## Unreleased` in `CHANGELOG.md`, in `### Added`, `### Changed`, `### Fixed` or `### Removed`; raise no version.
+- For a release, run `gh workflow run release.yml`, never `npm run bump`, `git tag v<version>` or `gh release create`, which collide with the workflow's version.
