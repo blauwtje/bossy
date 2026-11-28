@@ -35,31 +35,41 @@ test('a full claude model id passes', () => {
 });
 
 const BAD = {
-  'a model outside the list': { model: 'gpt-4' },
-  'an effort outside the list': { effort: 'ultra' },
-  'a color outside the list': { color: 'magenta' },
-  'a missing color': { color: null },
-  'a non-numeric maxTurns': { maxTurns: 'lots' },
-  'a zero maxTurns': { maxTurns: '0' },
-  'a fractional maxTurns': { maxTurns: '2.5' },
-  'a bare claude- model': { model: 'claude-' },
-  'a misspelled field': { colour: 'red' },
-  'a missing name': { name: null },
-  'a missing description': { description: null },
-  'a name holding a colon': { name: 'a:b' },
-  'a name starting with a dash': { name: '-a' },
-  'a name over 256 characters': { name: 'a'.repeat(257) }
+  'a model outside the list': [{ model: 'gpt-4' }, /model must be/],
+  'an effort outside the list': [{ effort: 'ultra' }, /effort must be one of/],
+  'a color outside the list': [{ color: 'magenta' }, /color must be one of/],
+  'a missing color': [{ color: null }, /color must be one of/],
+  'a non-numeric maxTurns': [{ maxTurns: 'lots' }, /maxTurns must be a positive integer/],
+  'a zero maxTurns': [{ maxTurns: '0' }, /maxTurns must be a positive integer/],
+  'a fractional maxTurns': [{ maxTurns: '2.5' }, /maxTurns must be a positive integer/],
+  'a bare claude- model': [{ model: 'claude-' }, /model must be/],
+  'a misspelled field': [{ colour: 'red' }, /unknown field colour/],
+  'a missing name': [{ name: null }, /missing name/],
+  'a missing description': [{ description: null }, /missing description/],
+  'a name holding a colon': [{ name: 'a:b' }, /name must not hold a colon/],
+  'a name starting with a dash': [{ name: '-a' }, /name must not hold a colon/],
+  'a name over 256 characters': [{ name: 'a'.repeat(257) }, /name is over 256 characters/]
 };
 
-for (const [label, changes] of Object.entries(BAD)) {
+for (const [label, [changes, pattern]] of Object.entries(BAD)) {
   test(`fails ${label}`, () => {
-    assert.equal(agentOutcome(changes).ok, false);
+    const result = agentOutcome(changes);
+    assert.equal(result.ok, false);
+    assert.match(result.detail, pattern);
   });
 }
 
+test('a repeated key fails, naming it', () => {
+  const result = outcome({ 'agents/demo.md': agent().replace('color: purple', 'color: purple\ncolor: red') });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /duplicate frontmatter key: color/);
+});
+
 test('an output style with a misspelled key fails', () => {
   const style = '---\nname: x\ndescription: y\nkeep-coding-instruction: true\n---\nBody\n';
-  assert.equal(outcome({ 'output-styles/x.md': style }).ok, false);
+  const result = outcome({ 'output-styles/x.md': style });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /unknown field keep-coding-instruction/);
 });
 
 test('an output style with the documented keys passes', () => {

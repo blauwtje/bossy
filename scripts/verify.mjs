@@ -10,6 +10,7 @@ import { checkPluginValidate } from './checks/plugin-validate.mjs';
 import { checkScriptSyntax } from './checks/script-syntax.mjs';
 import { checkInvisibleUnicode } from './checks/invisible-unicode.mjs';
 import { checkPersonalPaths } from './checks/personal-paths.mjs';
+import { checkScriptTests } from './checks/script-tests.mjs';
 import { checkPluginVersion } from './checks/plugin-version.mjs';
 import { checkSkillSize } from './checks/skill-size.mjs';
 import { checkPluginShape } from './checks/plugin-shape.mjs';
@@ -44,6 +45,7 @@ checkSkillSize(report, repository);
 checkPluginShape(report, repository);
 checkUnusedExports(report, repository);
 checkNoComments(report, repository);
+checkScriptTests(report, repository);
 if (!values.static) {
   checkPluginVersion(report, repository);
 }

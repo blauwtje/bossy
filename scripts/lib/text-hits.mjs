@@ -6,5 +6,6 @@ function hitsInFile(repository, file, hitsOfLine) {
 }
 
 export function textHits(repository, hitsOfLine, keep = () => true) {
-  return repository.listedFiles(keep).flatMap((file) => hitsInFile(repository, file, hitsOfLine));
+  const files = repository.listedFiles(keep);
+  return { hits: files.flatMap((file) => hitsInFile(repository, file, hitsOfLine)), inspected: files.length };
 }

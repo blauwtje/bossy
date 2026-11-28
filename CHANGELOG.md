@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- A check that inspects no file fails, the `script tests` check fails a script no test names, and `CODE.md` states both rules.
+- Tests cover `script-syntax`, `release-notes`, each `plugin-version` verdict, the `bump` CHANGELOG rewrite and auto level, frontmatter error texts, the empty Claude config folder and the git file listing.
 - The `no-comments` check fails a comment line in a script or test.
 - `CODE.md` names things by meaning with one name each, keeps each fact in one place, gives a function one job and a module a small interface.
 - The `build-plan-trailer` eval case gains an `llm` grader that reads the trace for a test run that fails before the first edit and passes after.

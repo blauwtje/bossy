@@ -20,11 +20,12 @@ test('the preload removes every temp folder its process creates', () => {
 
 test('the preload points the Claude config folder at an empty folder', () => {
   const developer = tempDir('clean-run-env-config-');
-  fs.writeFileSync(path.join(developer, 'settings.json'), JSON.stringify({ pluginConfigs: { exo: { options: { specs: 'issues' } } } }));
   const env = { ...process.env, CLAUDE_CONFIG_DIR: developer };
   delete env.EXO_TEST_TMP_ROOT;
-  const code = `console.log(process.env.CLAUDE_CONFIG_DIR)`;
-  const run = spawnSync(process.execPath, ['--import', preload, '--input-type=module', '-e', code], { env, encoding: 'utf8' });
+  const code = `const fs=require('node:fs');const dir=process.env.CLAUDE_CONFIG_DIR;console.log(JSON.stringify({ dir, entries: fs.readdirSync(dir) }))`;
+  const run = spawnSync(process.execPath, ['--import', preload, '-e', code], { env, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
-  assert.notEqual(run.stdout.trim(), developer);
+  const { dir, entries } = JSON.parse(run.stdout);
+  assert.notEqual(dir, developer);
+  assert.deepEqual(entries, []);
 });

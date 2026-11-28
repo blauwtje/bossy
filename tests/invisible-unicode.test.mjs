@@ -31,6 +31,6 @@ test('a file with a NUL byte is skipped', () => {
 });
 
 test('a file under a dotted folder is skipped', () => {
-  const result = run({ '.github/a.md': `\u200B` });
+  const result = run({ '.github/a.md': `\u200B`, 'b.md': 'plain' });
   assert.equal(result.ok, true, result.detail);
 });

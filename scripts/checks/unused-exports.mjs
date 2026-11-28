@@ -61,5 +61,5 @@ export function checkUnusedExports(report, repository) {
       ...(unread.length > 0 ? [`${file} exports ${unread.join(', ')}, which no other file imports`] : [])
     ];
   });
-  assertNoProblems(report, problems, 'unused exports', 'every export has a reader');
+  assertNoProblems(report, problems, files.length, 'unused exports', 'every export has a reader');
 }

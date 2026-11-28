@@ -17,9 +17,11 @@ function docFiles(repository) {
 }
 
 export function checkMarkdownReferences(report, repository) {
+  const pluginFiles = repository.pluginMarkdownFiles();
+  const docs = docFiles(repository);
   const errors = [
-    ...repository.pluginMarkdownFiles().flatMap((file) => unresolvedTargets(file, repository, [file])),
-    ...docFiles(repository).flatMap((file) => unresolvedTargets(file, repository, [file, repository.join('README.md')]))
+    ...pluginFiles.flatMap((file) => unresolvedTargets(file, repository, [file])),
+    ...docs.flatMap((file) => unresolvedTargets(file, repository, [file, repository.join('README.md')]))
   ];
-  assertNoProblems(report, errors, 'Markdown references', 'all local Markdown references resolve');
+  assertNoProblems(report, errors, pluginFiles.length + docs.length, 'Markdown references', 'all local Markdown references resolve');
 }

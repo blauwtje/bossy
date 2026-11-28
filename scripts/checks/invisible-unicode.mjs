@@ -10,6 +10,6 @@ const hitsOfLine = (line) => [...line]
   .map(codePoint);
 
 export function checkInvisibleUnicode(report, repository) {
-  const hits = textHits(repository, hitsOfLine);
-  assertNoProblems(report, hits, 'invisible unicode', 'no shipped file holds an invisible or bidi character');
+  const { hits, inspected } = textHits(repository, hitsOfLine);
+  assertNoProblems(report, hits, inspected, 'invisible unicode', 'no shipped file holds an invisible or bidi character');
 }

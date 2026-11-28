@@ -13,6 +13,6 @@ const hitsOfLine = (line) => [...line.matchAll(PERSONAL_PATH)]
   .map((match) => match[0]);
 
 export function checkPersonalPaths(report, repository) {
-  const hits = textHits(repository, hitsOfLine);
-  assertNoProblems(report, hits, 'personal paths', 'no shipped file holds a personal absolute path');
+  const { hits, inspected } = textHits(repository, hitsOfLine);
+  assertNoProblems(report, hits, inspected, 'personal paths', 'no shipped file holds a personal absolute path');
 }

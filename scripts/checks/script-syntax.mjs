@@ -28,7 +28,7 @@ function failureOf(file) {
 export function checkScriptSyntax(report, repository) {
   const files = repository.listedFiles(isModule);
   const javascriptErrors = parseAll(files).map(({ file, message }) => `${repository.relative(file)}: ${message}`);
-  assertNoProblems(report, javascriptErrors, 'javascript syntax', 'every JavaScript module parses');
+  assertNoProblems(report, javascriptErrors, files.length, 'javascript syntax', 'every JavaScript module parses');
 }
 
 if (process.argv[1] === PARSER) {

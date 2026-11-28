@@ -71,6 +71,7 @@ export function checkPluginShape(report, repository) {
   assertNoProblems(
     report,
     problems,
+    skills.length + agents.length,
     'plugin shape',
     'every skill opens with a title and a bold rule, holds an example and reads BASE.md, every agent shows a report, README.md links every skill, agent and output style, and every script sits under scripts/ or tests/'
   );

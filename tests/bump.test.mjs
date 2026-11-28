@@ -10,7 +10,7 @@ function copy(root, file, text) {
   fs.writeFileSync(path.join(root, file), text);
 }
 
-function checkout(lockVersion, version = '1.2.3') {
+function checkout(lockVersion, version = '1.2.3', entries = '### Fixed\n- a fix\n') {
   const root = tempDir('bump-');
   for (const file of ['scripts/bump.mjs', 'scripts/lib/changelog.mjs', 'scripts/lib/root.mjs']) {
     copy(root, file, fs.readFileSync(path.join(REPO, file), 'utf8'));
@@ -24,7 +24,7 @@ function checkout(lockVersion, version = '1.2.3') {
     '    "": {', '      "name": "exo",', `      "version": "${lockVersion}",`, '      "engines": { "node": ">=22" }', '    },',
     '    "node_modules/dep": {', '      "version": "1.2.3"', '    }', '  }', '}', ''
   ].join('\n'));
-  copy(root, 'CHANGELOG.md', '# Changelog\n\n## Unreleased\n\n### Fixed\n- a fix\n\n## 1.2.3 - 2026-01-01\n\n### Added\n- shipped\n');
+  copy(root, 'CHANGELOG.md', `# Changelog\n\n## Unreleased\n\n${entries}\n## 1.2.3 - 2026-01-01\n\n### Added\n- shipped\n`);
   return root;
 }
 
@@ -55,3 +55,25 @@ test('bump rejects a four-field version and writes nothing', () => {
   assert.match(run.stderr, /1\.2\.3\.4 is not a three-field version/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '1.2.3.4');
 });
+
+test('bump moves the unreleased entries under a heading of the next version and today', () => {
+  const root = checkout('1.2.3');
+  const run = spawnSync(process.execPath, [path.join(root, 'scripts/bump.mjs'), 'patch'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const today = new Date().toISOString().slice(0, 10);
+  const changelog = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
+  assert.match(changelog, new RegExp(`## Unreleased\\n\\n## 1\\.2\\.4 - ${today}\\n\\n### Fixed\\n- a fix\\n\\n## 1\\.2\\.3 - 2026-01-01`));
+});
+
+for (const [entries, expected] of [
+  ['### Removed\n- gone\n\n### Added\n- new\n', '2.0.0'],
+  ['### Added\n- new\n\n### Fixed\n- a fix\n', '1.3.0'],
+  ['### Fixed\n- a fix\n', '1.2.4']
+]) {
+  test(`bump auto raises 1.2.3 to ${expected} for ${entries.split('\n')[0]}`, () => {
+    const root = checkout('1.2.3', '1.2.3', entries);
+    const run = spawnSync(process.execPath, [path.join(root, 'scripts/bump.mjs'), 'auto'], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, expected);
+  });
+}

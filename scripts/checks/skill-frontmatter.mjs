@@ -42,8 +42,8 @@ function skillErrors(file, values) {
   return errors;
 }
 
-function frontmatterErrors(repository) {
-  return repository.everySkillFile().flatMap((file) => {
+function frontmatterErrors(repository, files) {
+  return files.flatMap((file) => {
     const parsed = readFrontmatter(repository.lines(file), SKILL_SPEC);
     const messages = parsed.errors.length > 0 ? parsed.errors : skillErrors(file, parsed.values);
     return prefixErrors(repository.relative(file), messages);
@@ -51,5 +51,6 @@ function frontmatterErrors(repository) {
 }
 
 export function checkSkillFrontmatter(report, repository) {
-  assertNoProblems(report, frontmatterErrors(repository), 'YAML frontmatter', 'every skill uses the strict portable subset');
+  const files = repository.everySkillFile();
+  assertNoProblems(report, frontmatterErrors(repository, files), files.length, 'YAML frontmatter', 'every skill uses the strict portable subset');
 }

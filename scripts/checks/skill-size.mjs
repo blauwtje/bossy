@@ -26,10 +26,12 @@ function problemsOf(repository, skill) {
 }
 
 export function checkSkillSize(report, repository) {
-  const problems = repository.skillNames().flatMap((skill) => problemsOf(repository, skill));
+  const skills = repository.skillNames();
+  const problems = skills.flatMap((skill) => problemsOf(repository, skill));
   assertNoProblems(
     report,
     problems,
+    skills.length,
     'skill size',
     `every SKILL.md holds at most ${MAXIMUM_LINES} lines, every skill folder only .md files and names no script`
   );

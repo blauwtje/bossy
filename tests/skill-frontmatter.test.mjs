@@ -41,36 +41,41 @@ test('accepts a description of 35 words and rejects 36', () => {
   assert.match(rejected.detail, /36 words, over 35/);
 });
 
+function assertRejected(outcome, pattern) {
+  assert.equal(outcome.ok, false);
+  assert.match(outcome.detail, pattern);
+}
+
 test('rejects a name holding claude', () => {
-  assert.equal(frontmatterResult('claude-x', []).ok, false);
+  assertRejected(frontmatterResult('claude-x', []), /reserved word/);
 });
 
 test('accepts a 500-char compatibility and rejects 501', () => {
   assert.equal(frontmatterResult(null, [`compatibility: ${'a'.repeat(500)}`]).ok, true);
-  assert.equal(frontmatterResult(null, [`compatibility: ${'a'.repeat(501)}`]).ok, false);
+  assertRejected(frontmatterResult(null, [`compatibility: ${'a'.repeat(501)}`]), /compatibility exceeds 500/);
 });
 
 test('rejects a non-boolean user-invocable', () => {
-  assert.equal(frontmatterResult(null, ['user-invocable: maybe']).ok, false);
+  assertRejected(frontmatterResult(null, ['user-invocable: maybe']), /user-invocable must be true or false/);
 });
 
 test('rejects hooks and points to CONTRIBUTING.md', () => {
-  const outcome = frontmatterResult(null, ['hooks: {}']);
-  assert.equal(outcome.ok, false);
-  assert.match(outcome.detail, /CONTRIBUTING\.md/);
+  assertRejected(frontmatterResult(null, ['hooks: {}']), /CONTRIBUTING\.md/);
 });
 
 test('rejects a non-boolean background', () => {
-  assert.equal(frontmatterResult(null, ['background: maybe']).ok, false);
+  assertRejected(frontmatterResult(null, ['background: maybe']), /background must be true or false/);
 });
 
 test('rejects the list form of arguments, naming the field', () => {
-  const outcome = frontmatterResult(null, ['arguments: [issue, branch]']);
-  assert.equal(outcome.ok, false);
-  assert.match(outcome.detail, /arguments/);
+  assertRejected(frontmatterResult(null, ['arguments: [issue, branch]']), /arguments uses an ambiguous plain YAML scalar/);
+});
+
+test('rejects a repeated key, naming it', () => {
+  assertRejected(frontmatterResult(null, ['license: MIT', 'license: MIT']), /duplicate frontmatter key: license/);
 });
 
 test('rejects description plus when_to_use over 1536 characters', () => {
-  assert.equal(frontmatterResult(null, [`when_to_use: ${'a'.repeat(1500)}`]).ok, false);
+  assertRejected(frontmatterResult(null, [`when_to_use: ${'a'.repeat(1500)}`]), /exceed 1536 characters/);
   assert.equal(frontmatterResult(null, [`when_to_use: ${'a'.repeat(1000)}`]).ok, true);
 });

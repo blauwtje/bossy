@@ -24,6 +24,10 @@ export function createReport() {
 
 export const prefixErrors = (file, messages) => messages.map((message) => `${file}: ${message}`);
 
-export function assertNoProblems(report, problems, name, pass) {
+export function assertNoProblems(report, problems, inspected, name, pass) {
+  if (inspected === 0) {
+    report.assert(false, name, { pass, fail: 'inspected nothing' });
+    return;
+  }
   report.assert(problems.length === 0, name, { pass, fail: problems.join('; ') });
 }

@@ -74,6 +74,7 @@ function findUser(id) {
 - Take the expected value from the requirement, never from running the code.
 - Assert what a caller can see, so a broken behaviour fails and a rewritten inside does not.
 - Pick fixture values a wrong implementation cannot match by accident.
+- A check that finds nothing to inspect fails, and every script has a test that fails when it breaks.
 
 ## Before you report
 

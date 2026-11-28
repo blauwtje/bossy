@@ -27,6 +27,6 @@ test('a shebang passes', () => {
 });
 
 test('a comment outside scripts and tests passes', () => {
-  const result = run({ 'src/a.mjs': '// why\n' });
+  const result = run({ 'src/a.mjs': '// why\n', 'scripts/b.mjs': 'export const b = 1;\n' });
   assert.equal(result.ok, true, result.detail);
 });

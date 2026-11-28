@@ -36,9 +36,11 @@ function fileErrors(repository, file, keys, strict) {
 }
 
 export function checkAgentFrontmatter(report, repository) {
+  const agents = repository.markdownIn('agents');
+  const styles = repository.markdownIn('output-styles');
   const errors = [
-    ...repository.markdownIn('agents').flatMap((file) => fileErrors(repository, file, AGENT_FIELDS, true)),
-    ...repository.markdownIn('output-styles').flatMap((file) => fileErrors(repository, file, STYLE_FIELDS, false))
+    ...agents.flatMap((file) => fileErrors(repository, file, AGENT_FIELDS, true)),
+    ...styles.flatMap((file) => fileErrors(repository, file, STYLE_FIELDS, false))
   ];
-  assertNoProblems(report, errors, 'Agent and output style frontmatter', 'every agent and output style uses the documented frontmatter');
+  assertNoProblems(report, errors, agents.length + styles.length, 'Agent and output style frontmatter', 'every agent and output style uses the documented frontmatter');
 }
