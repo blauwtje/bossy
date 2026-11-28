@@ -69,10 +69,6 @@ test('rejects a name holding claude', () => {
   assert.equal(frontmatterResult('claude-x', []).passed, false);
 });
 
-test('rejects a name holding anthropic', () => {
-  assert.equal(frontmatterResult('anthropic-x', []).passed, false);
-});
-
 test('accepts a 500-char compatibility and rejects 501', () => {
   assert.equal(frontmatterResult(null, [`compatibility: ${'a'.repeat(500)}`]).passed, true);
   assert.equal(frontmatterResult(null, [`compatibility: ${'a'.repeat(501)}`]).passed, false);

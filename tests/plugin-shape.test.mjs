@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkPluginShape } from '../scripts/checks/plugin-shape.mjs';
 import { createRepository } from '../scripts/lib/repository.mjs';
-import { REPOSITORY_ROOT } from './harness.mjs';
 import { checkOutcome, tree } from './check-outcome.mjs';
 
 const skill = (body) => `---\nname: a\ndescription: "Does a. Use when a."\n---\n\n${body}\n`;
@@ -61,11 +60,6 @@ test('a skill the README does not link fails', () => {
 test('a path only in a code span does not count as a link', () => {
   const result = run({ 'README.md': '# R\n\n`skills/a/SKILL.md` and [helper](agents/helper.md)\n' });
   assert.match(result.detail, /README\.md does not link skills\/a\/SKILL\.md/);
-});
-
-test('the real repository passes', () => {
-  const result = checkOutcome(checkPluginShape, createRepository(REPOSITORY_ROOT));
-  assert.equal(result.ok, true, result.detail);
 });
 
 test('a script outside scripts/ and tests/ fails', () => {

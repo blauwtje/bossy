@@ -11,9 +11,6 @@ export function createReport() {
 
   return {
     result,
-    note(name, detail) {
-      console.log(`[INFO] ${name}: ${detail}`);
-    },
     assert(condition, name, details) {
       result(condition ? 'PASS' : 'FAIL', name, condition ? details.pass : details.fail);
     },

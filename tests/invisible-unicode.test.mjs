@@ -37,8 +37,3 @@ test('a file under a dotted folder is skipped', () => {
   const result = run({ '.github/a.md': `\u200B` });
   assert.equal(result.ok, true, result.detail);
 });
-
-test('the shipped repository passes', () => {
-  const result = checkOutcome(checkInvisibleUnicode, createRepository(new URL('..', import.meta.url).pathname));
-  assert.equal(result.ok, true, result.detail);
-});

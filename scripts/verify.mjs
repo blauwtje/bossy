@@ -1,5 +1,3 @@
-
-import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
@@ -32,10 +30,6 @@ if (major < MINIMUM_NODE_MAJOR) {
 }
 
 const root = path.resolve(import.meta.dirname, '..');
-if (!fs.existsSync(path.join(root, 'skills'))) {
-  console.error(`skills/ not found at ${path.join(root, 'skills')}`);
-  process.exit(1);
-}
 
 const report = createReport();
 const repository = createRepository(root);

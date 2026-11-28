@@ -35,7 +35,7 @@ Read the state with `gh pr view <n> --json mergeable,statusCheckRollup,reviews,c
 2. **Failing checks.** Read the log first. Run the formatter, and fix only failures inside the diff. Send a code fix to a fresh `exo:builder` that writes a failing test first.
 3. **Comments.** Act only on what you agree with, and send code changes to `exo:builder` the same way. Ask before acting on a security, data or high-severity finding. Write each reply to `<scratch>/reply-<n>.md` and post it after the fix is pushed, citing the commit.
 
-The pull request is ready when the checks pass, every comment is answered and it merges cleanly. Run `gh pr ready <n>` when it is a draft.
+Run `gh pr ready <n>` when it is a draft.
 
 ## When stuck
 
@@ -52,7 +52,5 @@ The pull request is ready when the checks pass, every comment is answered and it
 Merged #42. 2 fixes pushed (a1b2c3d..e4f5a6b): a lint error and a missing null check.
 Comments: 3 answered, 1 left for you: the reviewer wants the delimiter configurable.
 ```
-
-Say what happened (pushed, opened, merged, kept local, or why it stopped), the fixes as a count and a commit range, the comments answered or left, and what needs the user.
 
 Next: `exo:learn`, when this run needed the same correction twice.

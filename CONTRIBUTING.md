@@ -26,8 +26,6 @@ A marketplace added from `blauwtje/exo` on GitHub installs a cache copy, so an e
 | `npm test` | The tests under `tests/`. |
 | `claude plugin eval . --scaffold --trust-plugin --no-publish --max-cost-usd 10 --allow-tools Bash Edit Write` | The eval cases in `evals/`, three runs each with exo and three without, scored per case as `WITH`, `W/OUT` and `Δ`. It costs model usage, so run it by hand after a change to a skill; CI does not run it. |
 
-CI runs `npm run check` on Node 22 and 24 on Ubuntu for every push to `main` and every pull request.
-
 ## The standard
 
 exo reads and works like the best-known Claude Code plugins and skill-authoring guides. That holds after every refactor, addition or removal, in two layers:
@@ -65,10 +63,7 @@ A skill whose work leaves the machine (a push, pull request or merge) runs only 
 ## How a skill dispatches work
 
 - Two roles are plugin agents under `agents/`, `builder` and `researcher`, because an agent file fixes a tool list, a model, an effort and a turn limit. The lead sends one fresh agent per separate job with file paths in the prompt, and runs jobs in parallel only when they share no file.
-- Every scratch file lives in `<scratch>`, defined in `BASE.md`, and the lead names the file in each agent prompt.
 - A subagent takes its model and effort from its agent file's frontmatter. A dispatch passes the Agent tool's `model` or `effort` only where a skill says so, such as the second attempt in `build`.
-- The builder's report starts with one status, `DONE`, `BLOCKED`, `NEEDS ANSWER` or `PLAN WRONG`, defined once in `agents/builder.md`.
-- Each agent sets `maxTurns` in its frontmatter, and the harness ends a delegate at that turn.
 
 ## Releasing
 

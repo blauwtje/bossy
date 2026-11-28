@@ -7,7 +7,7 @@ export function isFile(target) {
 
 function readLines(file) {
   const split = fs.readFileSync(file, 'utf8').split('\n');
-  if (split.length > 0 && split[split.length - 1] === '') split.pop();
+  if (split[split.length - 1] === '') split.pop();
   return split;
 }
 

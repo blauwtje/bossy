@@ -22,13 +22,6 @@ This is most of the work, so spend your effort here. Find one command that goes 
 - **It is slow:** time the path at least five times and keep the median and the spread. One run cannot tell a fix from noise.
 - **No loop at all:** stop and say so. List what you tried and ask for access, a captured artifact or permission to add logging. Do not guess your way forward.
 
-The loop is ready when:
-
-- [ ] one command shows the failure
-- [ ] it gives the same answer every run
-- [ ] it runs in seconds
-- [ ] you quoted its failing output
-
 ## 2. Find the cause
 
 Keep two hypotheses alive and look once at the place where they predict different things. When a similar input or code path works, list every difference from the failing one and remove them one by one until the symptom clears.

@@ -16,7 +16,6 @@ function recorder() {
   return {
     results,
     result,
-    note: () => {},
     assert: (ok, name, details) => result(ok ? 'PASS' : 'FAIL', name, ok ? details.pass : details.fail)
   };
 }

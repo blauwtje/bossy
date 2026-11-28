@@ -71,7 +71,7 @@ The helper agents [builder](agents/builder.md) and [researcher](agents/researche
 
 ## Philosophy
 
-Each skill and agent first reads [BASE.md](BASE.md), one page of shared rules. Each skill is one Markdown file of at most 500 lines, with longer layouts in a `references/` folder beside it. Code rules are in [CODE.md](CODE.md).
+Each skill and agent first reads [BASE.md](BASE.md), one page of shared rules. Code rules are in [CODE.md](CODE.md).
 
 ## Contributing
 

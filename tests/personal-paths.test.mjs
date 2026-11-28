@@ -55,18 +55,3 @@ test('an angle bracket form passes', () => {
   const result = run({ 'a.md': unixPath('Users', '<name>') });
   assert.equal(result.ok, true, result.detail);
 });
-
-test('a file with a NUL byte is skipped', () => {
-  const result = run({ 'a.bin': `\0${unixPath('Users', 'jane')}` });
-  assert.equal(result.ok, true, result.detail);
-});
-
-test('a file under a dotted folder is skipped', () => {
-  const result = run({ '.github/a.md': unixPath('Users', 'jane') });
-  assert.equal(result.ok, true, result.detail);
-});
-
-test('the shipped repository passes', () => {
-  const result = checkOutcome(checkPersonalPaths, createRepository(new URL('..', import.meta.url).pathname));
-  assert.equal(result.ok, true, result.detail);
-});

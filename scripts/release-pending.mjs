@@ -1,4 +1,3 @@
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { sectionBody, UNRELEASED_HEADING } from './lib/changelog.mjs';

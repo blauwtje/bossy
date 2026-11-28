@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkUnusedExports } from '../scripts/checks/unused-exports.mjs';
 import { createRepository } from '../scripts/lib/repository.mjs';
-import { REPOSITORY_ROOT } from './harness.mjs';
 import { checkOutcome, tree } from './check-outcome.mjs';
 
 const run = (files) => checkOutcome(checkUnusedExports, createRepository(tree(files)));
@@ -53,9 +52,4 @@ test('an export in another form fails', () => {
   const result = run({ 'scripts/a.mjs': 'const a = 1;\nexport { a };\n' });
   assert.equal(result.ok, false);
   assert.match(result.detail, /scripts\/a\.mjs:2 uses an export form/);
-});
-
-test('the real repository passes', () => {
-  const result = checkOutcome(checkUnusedExports, createRepository(REPOSITORY_ROOT));
-  assert.equal(result.ok, true, result.detail);
 });

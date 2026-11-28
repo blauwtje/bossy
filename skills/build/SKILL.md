@@ -23,15 +23,8 @@ A typo or a one-line edit needs no plan: make it and run the check.
 Take the first task whose `<topic>/<n>` no `Plan-task:` trailer in `git log` names and whose `Depends on:` tasks have landed. Repeat until none is left.
 
 1. **Red.** Run the task's `Proof:`. It must fail, unless the task says `Red: none`. A proof that already passes means the plan is wrong: send it back to `exo:spec`.
-2. **Build.** Do a task that touches one file yourself. Send a larger one to a fresh `exo:builder` with the plan copy, the task number, the checkout and a report path in `<scratch>`; it does not commit. A task's `Model:` field sets the builder's `model` and `effort`. A fresh builder keeps your context on the plan and keeps the one who did the work apart from the one who judges it.
-3. **Green.** Run the proof and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name when there is no plan file. That trailer, not anyone's summary, is how you and a later session know what landed.
-
-   Before each commit:
-
-   - [ ] the proof failed first, or the task says `Red: none`
-   - [ ] you ran the proof yourself and it passes
-   - [ ] the commit check passes
-   - [ ] the commit holds one task and its `Plan-task:` trailer
+2. **Build.** Do a task that touches one file yourself. Send a larger one to a fresh `exo:builder` with the plan copy, the task number, the checkout and a report path in `<scratch>`; it does not commit. A task's `Model:` field sets the builder's `model` and `effort`.
+3. **Green.** Run the proof and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name when there is no plan file.
 4. **Not green.** Read the builder's status line and act as `## When stuck` says.
 
 ## When stuck

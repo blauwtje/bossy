@@ -27,6 +27,7 @@ This is the source of the Claude Code plugin `exo`. Layout, commands and interna
 - Skills and agents keep the judgment and run plain commands, because the model reads every language and phrasing.
 - A bare skill name in a skill or prompt body means `exo:<name>`.
 - Keep skills model-invoked, and make one manual only when the user asks.
+- Follow the four karpathy-guidelines rules in every file: think first, write the least text and code, touch only what the task needs, and prove it by running it. State each rule in one file and point to it, because a repeated rule drifts.
 
 ## Release
 
