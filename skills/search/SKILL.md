@@ -2,6 +2,7 @@
 name: search
 description: "Writes a cited research report from pages read in the run. Use when the user says 'search for', 'research X' or 'find sources on' a question. Not for this repo's code or a video url."
 argument-hint: "question"
+disable-model-invocation: true
 ---
 
 # Search

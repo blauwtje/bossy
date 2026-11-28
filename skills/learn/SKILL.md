@@ -2,6 +2,7 @@
 name: learn
 description: "Turns a correction into a design fix, a failing check or a note. Use when the user says remember this, or asks to mine past sessions or prune CLAUDE.md. Not for fixing a bug."
 argument-hint: "[capture | mine | prune]"
+disable-model-invocation: true
 ---
 
 # Learn

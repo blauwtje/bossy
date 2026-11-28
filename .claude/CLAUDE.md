@@ -26,7 +26,7 @@ Source of the plugin `exo`; see `CONTRIBUTING.md`.
 - Fix proven gaps from that review in one pass.
 - Scripts do mechanical work only: count, match, parse, store, run. Skills and agents keep the judgment, because code that judges meaning breaks across languages.
 - A bare skill name in a skill or prompt means `exo:<name>`.
-- Keep skills model-invoked; make one manual only on request.
+- Make a skill user-only when the user starts it by hand more often than the model loads it right, or when it leaves the machine.
 
 ## Release
 

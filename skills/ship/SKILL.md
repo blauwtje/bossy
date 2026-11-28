@@ -2,6 +2,7 @@
 name: ship
 description: "Pushes, opens, watches and merges pull requests, fixing failing checks, conflicts and review comments. Use when the user says 'ship it' or 'open a PR', or asks to push, watch or merge. Not for releases."
 argument-hint: "[pull request numbers]"
+disable-model-invocation: true
 model: sonnet
 effort: medium
 ---
@@ -50,4 +51,4 @@ Merged #42. 2 fixes pushed (a1b2c3d..e4f5a6b): a lint error and a missing null c
 Comments: 3 answered, 1 left for you: the reviewer wants the delimiter configurable.
 ```
 
-Next: `exo:learn`, when the user corrected this run.
+Next: tell the user to type `/exo:learn` when they corrected this run.

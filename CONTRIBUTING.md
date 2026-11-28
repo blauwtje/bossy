@@ -38,7 +38,7 @@ exo ships one hook, which puts `BASE.md` in context at startup, `/clear` and com
 
 ## Editing a skill
 
-A skill is `skills/<name>/SKILL.md`, plus `references/*.md` for a long layout. Its frontmatter keeps `name`, `description`, `argument-hint`, `model` and `effort` where needed.
+A skill is `skills/<name>/SKILL.md`, plus `references/*.md` for a long layout. Its frontmatter keeps `name`, `description`, `argument-hint`, `model`, `effort` and `disable-model-invocation` where needed; `.claude/CLAUDE.md` says when a skill is user-only.
 
 A skill reads like a page from an experienced engineer:
 

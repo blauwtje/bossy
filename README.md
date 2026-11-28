@@ -41,7 +41,7 @@ Update: `claude plugin update exo@blauwtje`, then restart. Uninstall: `/plugin u
 
 ## Skills
 
-Say what you want and Claude starts the skill that fits.
+Say what you want and Claude starts the skill that fits. Type ship, learn, search and ideas yourself, as `/exo:ship`.
 
 | You say | Skill | What it does |
 |---|---|---|

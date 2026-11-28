@@ -59,6 +59,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `ship`, `learn`, `search` and `ideas` start only when the user types them, because the user typed them more than Claude loaded them right.
 - The `script tests` check needs a test that imports each check, the rule files hold one rule per bullet in sentences of at most 25 words, and `CONTRIBUTING.md` points to the checks instead of restating them.
 - `BASE.md` asks to see a proof fail for the reason your change fixes.
 - `BASE.md` asks to say so with the evidence when the user, a reviewer or a source is wrong.
