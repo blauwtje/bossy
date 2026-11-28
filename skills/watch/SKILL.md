@@ -10,8 +10,6 @@ effort: medium
 
 **Answer from the transcript, and cite the moment.** The user checks a claim by jumping to that second, so stamp each fact.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
-
 ## Get the transcript
 
 Quote every url, because zsh reads `?` as a glob.

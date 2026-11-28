@@ -8,8 +8,6 @@ argument-hint: "outcome to shape"
 
 **Ask the user only what the code cannot answer.** A guessed decision gets rebuilt. Get the user's decisions, then write tasks `exo:build` can prove one by one. You write no code.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
-
 ## Look first
 
 Run `rg -il -e <word> docs/specs docs/research` and `rg --files docs/specs docs/research | rg -i <word>`. Edit a brief on the same outcome in place; if one covers the request, stop and say so.

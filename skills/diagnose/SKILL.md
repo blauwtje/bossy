@@ -10,7 +10,7 @@ effort: medium
 
 **No fix without a reproduction.** A fix for a guessed cause hides the bug. Turn "it is broken" into one failing command, then a cause that predicts it, then a fix.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` and `${CLAUDE_PLUGIN_ROOT}/CODE.md` first.
+Read `${CLAUDE_PLUGIN_ROOT}/CODE.md` first.
 
 ## 1. Build the feedback loop
 

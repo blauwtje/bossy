@@ -8,8 +8,6 @@ argument-hint: "question"
 
 **Judge ideas apart from the one who wrote them.** The writer favours its own ideas. A scout maps what exists, two generators write without seeing each other, and a judge who wrote none scores the ideas against the best existing answer.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
-
 ## Run
 
 1. Take the question from `$ARGUMENTS` or the request, else ask once, and after the question ask nothing. Set `RUN=<scratch>/ideas-<short ascii slug of the question>`.

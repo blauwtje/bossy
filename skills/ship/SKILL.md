@@ -10,8 +10,6 @@ effort: medium
 
 **Nothing leaves the machine without a yes.** A push or merge cannot be taken back. Ask one question for the push with its pull request and one for the merge; the first yes also covers the fix pushes and the review replies to that pull request. Then carry it through until the checks pass, every comment is answered and it merges cleanly, or only the user can decide.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
-
 ## Ask
 
 Confirm the target. Give three lines: what changed, what you verified, what is left. Offer a push with a pull request, naming its assignee, labels, project and milestone, or a merge, naming the worktrees and branches it removes. Offer a push alone only when a pull request exists or the user asks for it. File no follow-up issue before a yes.

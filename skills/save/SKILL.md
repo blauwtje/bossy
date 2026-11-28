@@ -8,8 +8,6 @@ argument-hint: "[what the next session must not lose]"
 
 **Write down only what the next session cannot rebuild.** Point to files and commands, not pasted diffs or logs. Build the progress list from git, not memory.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
-
 ## Write the handoff
 
 1. Finish or undo the step in progress. Start no new work.

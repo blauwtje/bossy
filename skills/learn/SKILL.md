@@ -8,8 +8,6 @@ argument-hint: "[capture | mine | prune]"
 
 **Every correction the user makes is fixed so it cannot come back: in the code's structure first, else a failing check, a note last.** Write a note only when no check fits and the lesson holds on other tasks.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
-
 Pick the mode: a correction or "remember this" is **capture**, a search of past sessions is **mine**, a clean-up of CLAUDE.md is **prune**.
 
 ## Capture

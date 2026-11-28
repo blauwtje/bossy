@@ -4,7 +4,7 @@ import { checkPluginShape } from '../scripts/checks/plugin-shape.mjs';
 import { checkOutcome } from './check-outcome.mjs';
 
 const skill = (body) => `---\nname: a\ndescription: "Does a. Use when a."\n---\n\n${body}\n`;
-const GOOD_SKILL = skill('# A\n\n**One rule.** Why it holds.\n\nRead `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.\n\n| You think | Do instead |\n|---|---|\n| x | y |\n\nMore in [references/more.md](references/more.md).\n\n```text\nexample\n```');
+const GOOD_SKILL = skill('# A\n\n**One rule.** Why it holds.\n\n| You think | Do instead |\n|---|---|\n| x | y |\n\nMore in [references/more.md](references/more.md).\n\n```text\nexample\n```');
 const GOOD_AGENT = '---\nname: helper\n---\n\n# Helper\n\nYou are a helper.\n\n```text\nDONE\n```\n';
 const GOOD = {
   'README.md': '# R\n\n[a](skills/a/SKILL.md) and [helper](agents/helper.md)\n',
@@ -38,11 +38,6 @@ test('a skill with a table but no code block fails', () => {
 test('a reference file the skill does not link fails', () => {
   const result = run({ 'skills/a/references/other.md': '# Other' });
   assert.match(result.detail, /skills\/a\/references\/other\.md is not linked from skills\/a\/SKILL\.md/);
-});
-
-test('a skill that does not read BASE.md fails', () => {
-  const result = run({ 'skills/a/SKILL.md': GOOD_SKILL.replace('Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.\n\n', '') });
-  assert.match(result.detail, /skills\/a\/SKILL\.md does not read \$\{CLAUDE_PLUGIN_ROOT\}\/BASE\.md/);
 });
 
 test('an agent with no title or report example fails', () => {

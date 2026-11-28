@@ -4,10 +4,8 @@
 
 ## Think first
 
-- State your assumptions and the trade-off.
-- With several readings, name them and say which you take.
-- Say so when a simpler approach exists.
-- Name what is unclear before you write code.
+- State your assumptions, the trade-off and any simpler approach.
+- Before you write code, name what is unclear and each reading, and say which you take.
 - Shape the data first: name the types and the one module that owns them. The logic follows from the shape.
 - Keep each fact, such as a constant, path or format, in one place and import it. Search before you add a helper or a name, because a second copy drifts.
 
@@ -23,7 +21,6 @@
 ## Surgical
 
 - Trace every changed line to the request, in the style already there.
-- Refactor nothing that works unless asked.
 - Remove only what your change left unused, and report other dead code on a `Noticed:` line.
 
 ## Design

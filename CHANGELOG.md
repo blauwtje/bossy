@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- A `SessionStart` hook puts `BASE.md` in context at startup, `/clear` and compaction, so skills no longer read it.
+- `build` asks the user about a review finding that reverses a plan decision or Acceptance line.
 - The `em dash` and `sentence length` checks fail an em-dash in a shipped file and a rule sentence over 25 words, and property tests cover the next version and a missing `## Unreleased` heading.
 - A check that inspects no file fails, the `script tests` check fails a script no test names, and `CODE.md` states both rules.
 - Tests cover `script-syntax`, `release-notes`, each `plugin-version` verdict, the `bump` CHANGELOG rewrite and auto level, frontmatter error texts, the empty Claude config folder and the git file listing.
@@ -24,7 +26,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `plugin shape` check fails a README that does not link every skill, agent and output style.
 - The `plugin shape` check fails a script outside `scripts/` and `tests/`.
 - The `unused exports` check fails an export that no other file imports, where a test file counts only as a reader of test helpers.
-- The `plugin shape` check fails a skill without a `#` title, a bold rule, an example in a code block or a read of `${CLAUDE_PLUGIN_ROOT}/BASE.md`, an unlinked reference file, and an agent without a report example.
+- The `plugin shape` check fails a skill without a `#` title, a bold rule, an example in a code block or an unlinked reference file, and an agent without a report example.
 - `skills/spec/references/brief.md`, `skills/search/references/report.md` and `skills/ideas/references/judging.md` hold the layouts their skills point to.
 - `CODE.md`: the code principles (scope, design, readability, errors, tests), each with its reason, read by the builder before it writes code.
 - The repo has a Dependabot config that opens weekly update pull requests for GitHub Actions and npm.
@@ -62,13 +64,13 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `BASE.md` asks to say so with the evidence when the user, a reviewer or a source is wrong.
 - `ship` drops its own row for a comment you disagree with; `BASE.md` covers it.
 - `npm run check` exits 1 when a check could not run (`UNRUN`), so CI drops its separate `plugin validate` grep and the release job installs Claude Code.
-- `CODE.md` and `BASE.md` follow the four Karpathy rules: name every reading, say when a simpler approach exists, name what is unclear, refactor nothing that works unless asked, state the steps before the first edit, and prove a refactor with tests that pass before and after; the line to delete dead code first is gone.
+- `CODE.md` and `BASE.md` follow the four Karpathy rules: name every reading, say when a simpler approach exists, name what is unclear, state the steps before the first edit, and prove a refactor with tests that pass before and after; the line to delete dead code first is gone.
 - `CODE.md` says which of two readings it takes instead of asking, and allows a license header and a public API doc comment.
 - The check and release scripts share one owner for the report shape, frontmatter rules, repository listing, root, manifest names, version parser and release heading.
 - `learn` acts on every correction, not only a repeated one: first a type, data structure or architecture change, then a check, a note last.
 - `BASE.md` has a task that no command can prove build that check first.
 - `BASE.md` and `CODE.md` state the Karpathy rules and the pstack principles once, and every skill, agent and doc says the same in about 20% fewer words.
-- `build` and `diagnose` read `CODE.md` beside `BASE.md`.
+- `build` and `diagnose` read `CODE.md`.
 - One frontmatter reader in `scripts/lib/frontmatter.mjs` serves skills, agents and output styles; an agent or output style with a duplicate key or a line that is not `key: value` now fails.
 - The `plugin validate` check reports UNRUN instead of a note when `claude` is not on `PATH`.
 - Skills accept a full `claude-` model id, as agents do, through one model rule in `shared-values.mjs`.

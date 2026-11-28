@@ -59,4 +59,4 @@ The agents [builder](agents/builder.md) and [researcher](agents/researcher.md) t
 
 ## More
 
-Skills and agents read [BASE.md](BASE.md) first. Code rules: [CODE.md](CODE.md). Work on exo: [CONTRIBUTING.md](CONTRIBUTING.md). Releases: [CHANGELOG.md](CHANGELOG.md). License: [MIT](LICENSE).
+Each session starts with [BASE.md](BASE.md), and agents read it first. Code rules: [CODE.md](CODE.md). Work on exo: [CONTRIBUTING.md](CONTRIBUTING.md). Releases: [CHANGELOG.md](CHANGELOG.md). License: [MIT](LICENSE).

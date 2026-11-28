@@ -36,7 +36,6 @@ function skillProblems(repository, skill) {
     if (opener === -1 || !body[opener].startsWith('**')) problems.push(`${name} does not open its first paragraph with a bold rule`);
   }
   if (!FENCE.test(text)) problems.push(`${name} holds no example in a code block`);
-  if (!text.includes('${CLAUDE_PLUGIN_ROOT}/BASE.md')) problems.push(`${name} does not read \${CLAUDE_PLUGIN_ROOT}/BASE.md`);
   for (const reference of repository.markdownIn(path.join('skills', skill, 'references'))) {
     const link = posixRelative(folder, reference);
     if (!text.includes(`(${link})`)) problems.push(`${repository.relative(reference)} is not linked from ${name}`);
@@ -74,6 +73,6 @@ export function checkPluginShape(report, repository) {
     problems,
     skills.length + agents.length,
     'plugin shape',
-    'every skill opens with a title and a bold rule, holds an example and reads BASE.md, every agent shows a report, README.md links every skill, agent and output style, and every script sits under scripts/ or tests/'
+    'every skill opens with a title and a bold rule, holds an example, every agent shows a report, README.md links every skill, agent and output style, and every script sits under scripts/ or tests/'
   );
 }

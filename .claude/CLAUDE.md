@@ -21,7 +21,7 @@ Source of the plugin `exo`; see `CONTRIBUTING.md`.
 
 ## Editing
 
-- Read `BASE.md` before you change a skill, agent or check.
+- A subagent reads `BASE.md` before it changes or reviews a skill, agent or check.
 - Before a change to a skill, agent, `BASE.md`, `CODE.md` or the README lands, a fresh reviewer checks it against `## The standard` in `CONTRIBUTING.md`.
 - Fix proven gaps from that review in one pass.
 - Scripts do mechanical work only: count, match, parse, store, run. Skills and agents keep the judgment, because code that judges meaning breaks across languages.

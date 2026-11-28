@@ -9,6 +9,7 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 ## Codemap
 
 - `BASE.md` and `CODE.md`: the shared and the code rules.
+- `hooks/`: the SessionStart hook that prints `BASE.md`.
 - `skills/`: one folder per skill, with `references/` for a long layout.
 - `agents/`: the agent prompts.
 - `scripts/`: `verify.mjs`, which runs `checks/`, the release scripts `bump.mjs`, `release-notes.mjs` and `release-pending.mjs`, and `lib/` helpers.
@@ -33,7 +34,7 @@ The standard has two layers:
 
 ## Hooks
 
-exo ships no hooks. Encode a rule as a check in `scripts/checks/`, a test or a script first. Add a hook only when none can, for mechanical work, and delete the instruction it replaces in the same change.
+exo ships one hook, which puts `BASE.md` in context at startup, `/clear` and compaction. Encode a rule as a check in `scripts/checks/`, a test or a script first. Add a hook only when none can, for mechanical work, and delete the instruction it replaces in the same change.
 
 ## Editing a skill
 
