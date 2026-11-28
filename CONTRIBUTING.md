@@ -60,7 +60,7 @@ The `skill size` check (`scripts/checks/skill-size.mjs`) enforces two rules:
 
 A skill's description holds at most 35 words, names the words the user says, and keeps a `Use when ` clause and, where a neighbour skill is close, a `Not for` clause, because a trigger on a fact nobody knows when the request arrives leaves the model to guess. The frontmatter check enforces the word limit.
 
-A skill whose work leaves the machine (a push, pull request or merge) runs only on the authorization its body names. `ship` asks before each push, pull request or merge.
+A skill whose work leaves the machine (a push, pull request or merge) runs only on the authorization its body names. `ship` asks once before a push with its pull request, and once before a merge.
 
 ## How a skill dispatches work
 

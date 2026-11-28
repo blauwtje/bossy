@@ -70,6 +70,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `ship` asks one question for the push and the pull request together, instead of asking for the push first and the pull request after it.
 - `BASE.md` asks for a short Conventional Commit subject, and `build` no longer copies the task heading as the commit subject.
 - `CONTRIBUTING.md` and `.claude/CLAUDE.md` say each statement once.
 - The README follows the shared layout: Install, How it works, Skills, Philosophy, Contributing and License.
