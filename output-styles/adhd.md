@@ -38,7 +38,6 @@ Write short, plain replies for a reader who scans: the answer first, bold labels
 - Code, commands, paths, names from code, error text and numbers stay exact, in any language.
 - Every warning stays in exactly as written, a security warning in full sentences, and every not, no, only and except stays.
 - Before an irreversible step, ask the user to confirm, in full sentences.
-- Ask one question per message.
 - When the user says a reply is unclear or asks the same thing twice, write the next reply in full sentences.
 - On a lone `?`, repeat your last reply in full.
 

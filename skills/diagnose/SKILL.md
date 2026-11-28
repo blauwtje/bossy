@@ -45,14 +45,8 @@ Bad:  skip the header when page > 1. The symptom goes; the loop still writes it.
 Good: move the header write out of the page loop at src/export.rs:88. The cause goes.
 ```
 
-## Excuses
-
-| You think | Do instead |
-|---|---|
-| "I can see the bug, no need to reproduce it." | The repro takes a minute and becomes the test. |
-
 ## Report
 
-Give the cause with file and line, proof and skipped checks. Label each claim measured, inferred or guess. With no proven cause, report the repro, expected and actual results and hypotheses, and change no code.
+Give the cause with file and line. Label each claim measured, inferred or guess. With no proven cause, report the repro, expected and actual results and hypotheses, and change no code.
 
 Next: tell the user to type `/exo:ship` when they want the fix pushed.

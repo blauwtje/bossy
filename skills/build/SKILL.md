@@ -50,12 +50,6 @@ Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
 2. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
 3. **Report** from `git log` and `git diff --stat`.
 
-## Excuses
-
-| You think | Do instead |
-|---|---|
-| "These two tasks touch one file; I'll do both at once." | One task, one commit. |
-
 ## Report
 
 ```text

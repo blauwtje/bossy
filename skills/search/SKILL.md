@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Search
 
-**No claim without a quote from a page you read in this run.** A claim without its source cannot be checked, and memory of a page is not the page. Split the question, send researchers out, keep their raw pages out of your context, and give every claim a link and a word-for-word quote.
+**No claim without a quote from a page you read in this run.** A claim without its source cannot be checked, and memory of a page is not the page. Split the question, send researchers out, and give every claim a link and a word-for-word quote.
 
 ## Look first
 

@@ -34,22 +34,16 @@ Dutch-locale Excel splits comma files wrong.
 Recommended: A, because the users work in Dutch Excel.
 ```
 
-Take no default for the user. A second "I don't know" goes under `## Open points` and blocks dependent tasks.
+A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 
 ## Write the brief
 
-Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). Each task is the smallest change its proof can prove; see each proof fail once. For over three tasks, a fresh `exo:researcher` reads it as a builder who cannot ask; put its questions to the user the same way.
+Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). See each proof fail once. For over three tasks, a fresh `exo:researcher` reads it as a builder who cannot ask; put its questions to the user the same way.
 
 ## Hand off
 
 When another skill invoked you, return to it. Otherwise end with the brief path, a code block with a paste-ready prompt that runs `exo:build` on it, then `Sonnet, medium`.
 
 On `PLAN WRONG` from `exo:build`, edit only tasks with no `Plan-task:` commit yet, and add a dated line under `## Log`.
-
-## Excuses
-
-| You think | Do instead |
-|---|---|
-| "The user surely wants X." | Ask. |
 
 Next: `exo:build`.

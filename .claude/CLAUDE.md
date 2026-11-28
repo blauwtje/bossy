@@ -24,7 +24,6 @@ Source of the plugin `exo`; see `CONTRIBUTING.md`.
 - A subagent reads `BASE.md` before it changes or reviews a skill, agent or check.
 - Before a change to a skill, agent, `BASE.md`, `CODE.md` or the README lands, a fresh reviewer checks it against `## The standard` in `CONTRIBUTING.md`.
 - Fix proven gaps from that review in one pass.
-- Scripts do mechanical work only: count, match, parse, store, run. Skills and agents keep the judgment, because code that judges meaning breaks across languages.
 - A bare skill name in a skill or prompt means `exo:<name>`.
 - Make a skill user-only when the user starts it by hand more often than the model loads it right, or when it leaves the machine.
 

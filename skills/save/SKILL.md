@@ -6,11 +6,11 @@ argument-hint: "[what the next session must not lose]"
 
 # Save
 
-**Write down only what the next session cannot rebuild.** Point to files and commands, not pasted diffs or logs. Build the progress list from git, not memory.
+**Write down only what the next session cannot rebuild.** Build the progress list from git, not memory.
 
 ## Write the handoff
 
-1. Finish or undo the step in progress. Start no new work.
+1. Finish or undo the step in progress.
 2. Pick `<scratch>/handoff-<topic>.md`, with a short kebab-case topic.
 3. Keep the edits safe, by branch:
    - **A plan's run branch:** commit nothing. Run `git diff > <scratch>/handoff-<topic>-task<n>.patch` and list the patch under Progress.

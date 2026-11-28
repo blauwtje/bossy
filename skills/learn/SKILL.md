@@ -38,5 +38,3 @@ paths: ["test/fixtures/**"]
 ---
 Ask before you delete or rewrite a fixture file: fixtures are recorded from production and cannot be made again.
 ```
-
-End with one line per lesson.

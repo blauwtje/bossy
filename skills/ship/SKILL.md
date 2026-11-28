@@ -20,7 +20,7 @@ Confirm the target. Give three lines: what changed, what you verified, what is l
 - Commit a dirty tree as ordered commits and show their subjects. Change a pushed commit only with a new commit.
 - Title the pull request like recent commit subjects, follow the repository's template and keep the body under 40 lines: why, scope, how it was verified, `Closes #<n>`.
 - Set assignee, labels, project, milestone and linked issue only as recent merged pull requests show (`gh pr list --state merged --limit 5 --json assignees,labels,projectItems,milestone`).
-- Before a push or merge, run the check the project's CLAUDE.md, README or CI names, such as `npm run check`. Push nothing when it fails.
+- Before a push or merge, run the check the project's CLAUDE.md, README or CI names, such as `npm run check`.
 
 ## Merge
 
@@ -41,7 +41,6 @@ Run `gh pr ready <n>` when it is a draft.
 | Situation | Do |
 |---|---|
 | It passes locally and fails in CI | Compare versions, environment and base commit first. |
-| A hook or check blocks the push | Fix the cause. |
 | A fix needs a product decision | Stop and ask. |
 
 ## Report

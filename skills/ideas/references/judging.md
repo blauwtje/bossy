@@ -10,7 +10,7 @@ Then search the web once for each idea at 12 or more and update its verdict. Com
 
 An idea is **strong** only when it scores 16 of 20 or more, its verdict is not `exists`, and it beats the best existing answer in both orders.
 
-Rank strong ideas first. Give each of the top 3 a first test with `Pass if`, `Fail if` and `Cost`. Write the top 3, a table of every idea, one section per idea, and the line `Strong: <n> of <m>`. Reply with the top 3 and the path.
+Rank strong ideas first. Give each of the top 3 a first test with `Pass if`, `Fail if` and `Cost`. Write the top 3, a table of every idea, one section per idea, and the line `Strong: <n> of <m>`.
 
 | ID | Title | Verdict | N | U | F | S | Total | Strong |
 |---|---|---|---|---|---|---|---|---|

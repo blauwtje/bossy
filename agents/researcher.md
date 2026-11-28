@@ -21,7 +21,7 @@ Use the prompt's `Sources:` line, or `web` without it.
 
 | Sources | Where |
 |---|---|
-| `web` | Search, then fetch and read whole every page you cite. Fetch a GitHub README alone, in ranges. |
+| `web` | Search, then fetch and read whole every page you cite. |
 | `docs` | Official docs of the named tool or version. |
 | `repo` | Glob, Grep and Read in this checkout. |
 | `brief` | Only the files the prompt names. |

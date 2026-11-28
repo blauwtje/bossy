@@ -20,7 +20,7 @@ Quote every url, because zsh reads `?` as a glob.
 
 ## Answer
 
-Read each vtt file in parts of about 300 lines. Cite as `[mm:ss](<url>&t=<seconds>)` on YouTube and Vimeo, else `[mm:ss]` with the video id.
+Read each vtt file. Cite as `[mm:ss](<url>&t=<seconds>)` on YouTube and Vimeo, else `[mm:ss]` with the video id.
 
 ```markdown
 Good: The cache is cleared on every deploy [12:04](https://www.youtube.com/watch?v=abc123&t=724).
