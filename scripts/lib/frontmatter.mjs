@@ -40,12 +40,12 @@ function parseLine(line, values, spec) {
 export function readFrontmatter(lines, spec) {
   const values = new Map();
   const errors = [];
-  const closing = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
-  if (closing < 0) {
+  const closingLine = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  if (closingLine < 0) {
     errors.push('frontmatter must open on line 1 and close with ---');
     return { values, errors };
   }
-  for (const line of lines.slice(1, closing)) {
+  for (const line of lines.slice(1, closingLine)) {
     const parsed = parseLine(line, values, spec);
     if (parsed.error) errors.push(parsed.error);
     else values.set(parsed.key, parsed.value);

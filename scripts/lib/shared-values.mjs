@@ -1,5 +1,17 @@
 const ALLOWED_MODEL = ['sonnet', 'opus', 'haiku', 'fable', 'inherit'];
-export const ALLOWED_EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'];
+const ALLOWED_EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'];
 const FULL_MODEL = /^claude-[\w.-]+$/;
-export const isAllowedModel = (model) => ALLOWED_MODEL.includes(model) || FULL_MODEL.test(model);
-export const MODEL_RULE = `${ALLOWED_MODEL.join(', ')} or a claude- id`;
+const MODEL_RULE = `${ALLOWED_MODEL.join(', ')} or a claude- id`;
+
+export function missingFieldErrors(fields) {
+  return ['name', 'description'].filter((key) => !fields.get(key)).map((key) => `missing ${key}`);
+}
+
+export function modelAndEffortErrors(fields) {
+  const errors = [];
+  const model = fields.get('model');
+  if (model !== undefined && !ALLOWED_MODEL.includes(model) && !FULL_MODEL.test(model)) errors.push(`model must be ${MODEL_RULE}`);
+  const effort = fields.get('effort');
+  if (effort !== undefined && !ALLOWED_EFFORT.includes(effort)) errors.push(`effort must be one of ${ALLOWED_EFFORT.join(', ')}`);
+  return errors;
+}

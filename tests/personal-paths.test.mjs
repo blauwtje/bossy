@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkPersonalPaths } from '../scripts/checks/personal-paths.mjs';
-import { createRepository } from '../scripts/lib/repository.mjs';
-import { checkOutcome, tree } from './check-outcome.mjs';
+import { checkOutcome } from './check-outcome.mjs';
 
-const unixPath = (root, segment) => ['', root, segment, 'code'].join('/');
+const unixPath = (topFolder, segment) => ['', topFolder, segment, 'code'].join('/');
 const windowsPath = (separator, segment) => ['C:', 'Users', segment].join(separator);
 
-function run(files) {
-  return checkOutcome(checkPersonalPaths, createRepository(tree(files)));
-}
+const run = (files) => checkOutcome(checkPersonalPaths, files);
 
 test('a file without a path passes', () => {
   const result = run({ 'a.md': 'plain text\n' });
@@ -34,7 +31,7 @@ test('a drive path fails with each separator form', () => {
 });
 
 test('a segment inside a longer path passes', () => {
-  const nested = (root) => ['src', root, 'index.md'].join('/');
+  const nested = (topFolder) => ['src', topFolder, 'index.md'].join('/');
   const result = run({ 'a.md': `${nested('home')} ${nested('Users')}` });
   assert.equal(result.ok, true, result.detail);
 });

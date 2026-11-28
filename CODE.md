@@ -4,14 +4,14 @@
 
 ## Think first
 
-- State your assumptions and the trade-off. With two readings, name both and ask instead of picking one silently.
+- State your assumptions and the trade-off. With several readings, name them and say which you take. Say so when a simpler approach exists, and name what is unclear before you write code.
 - Shape the data first: name the types and the one module that owns them. The logic follows from the shape.
-- Search the project before you add a helper or a name, because a second copy drifts.
+- Keep each fact, such as a constant, path or format, in one place and import it. Search before you add a helper or a name, because a second copy drifts.
 
 ## Simple
 
 - Add no feature, option, abstraction or error path nobody asked for.
-- Subtract before you add: delete dead code and needless layers first, then build on what is left.
+- Give a function one job: it answers or it changes state, not both.
 - Inline a wrapper, adapter or pass-through with one caller.
 - Give a caller that needs a flag its own function.
 - Extract on the third copy, or sooner when the copies encode one rule.
@@ -20,10 +20,12 @@
 ## Surgical
 
 - Trace every changed line to the request, in the style already there.
-- Leave nearby code alone. Remove only what your change left unused, and report other dead code on a `Noticed:` line.
+- Refactor nothing that works unless asked.
+- Remove only what your change left unused, and report other dead code on a `Noticed:` line.
 
 ## Design
 
+- Give a module a small interface that hides its inside, so a caller knows the least.
 - Hold a rule in one type, table or state machine, not in branches spread over callers, so an invalid state cannot be written.
 - Check input once where it crosses a boundary (arguments, files, config, network) and trust it inside.
 - Compute in pure functions and keep input and output in a thin shell around them.
@@ -61,7 +63,9 @@ function findUser(id) {
 
 ## Readability
 
-- Put the reason in a name, a test or the commit message. Write no comment unless an outside dependency forces one.
+- Name a thing by what it means, with one name everywhere and no made-up abbreviation or empty word (`data`, `info`, `tmp`, `handle`).
+- Name a boolean as a question: `isEmpty`, `hasHeader`.
+- Put the reason in a name, a test or the commit message. Write no comment except a license header, a public API doc comment or a note on behaviour an outside dependency forces.
 - Use early returns and flat control flow. Report on a `Noticed:` line a function past about 50 lines or 3 levels of nesting, or a file past about 300 lines.
 - Write no em-dash; use a comma, a colon, a period or parentheses.
 
@@ -73,4 +77,4 @@ function findUser(id) {
 
 ## Before you report
 
-Read your diff once and delete what the task does not need: narrating comments, impossible guards, compatibility paths, unrelated edits and scratch files. When the diff is much longer than the problem, rewrite it shorter.
+Read your diff once and delete what the task does not need: impossible guards, compatibility paths, unrelated edits and scratch files. When the diff is much longer than the problem, rewrite it shorter.

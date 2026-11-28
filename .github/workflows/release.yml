@@ -35,7 +35,9 @@ jobs:
           node-version: 24
       - run: npm ci
       - id: pending
-        run: echo "release=$(node scripts/release-pending.mjs)" >> "$GITHUB_OUTPUT"
+        run: |
+          release=$(node scripts/release-pending.mjs)
+          echo "release=$release" >> "$GITHUB_OUTPUT"
       - if: steps.pending.outputs.release == 'yes'
         run: npm run check
       - if: steps.pending.outputs.release == 'yes'

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { listedFiles } from './script-syntax.mjs';
+import { assertNoProblems } from '../lib/report.mjs';
+import { isModule } from '../lib/repository.mjs';
 
 const EXPORT_LINE = /^export\b.*$/;
 const EXPORT_FORM = /^export (?:async function|function|const|class) ([\w$]+)/;
@@ -48,7 +49,7 @@ function isRead(uses, file, name) {
 }
 
 export function checkUnusedExports(report, repository) {
-  const files = listedFiles(repository, (entry) => entry.endsWith('.mjs')).map((file) => repository.relative(file));
+  const files = repository.listedFiles(isModule).map((file) => repository.relative(file));
   const imports = packageImports(repository);
   const texts = new Map(files.map((file) => [file, repository.text(repository.join(file))]));
   const uses = files.flatMap((file) => importsOf(texts.get(file), imports, file));
@@ -60,9 +61,5 @@ export function checkUnusedExports(report, repository) {
       ...(unread.length > 0 ? [`${file} exports ${unread.join(', ')}, which no other file imports`] : [])
     ];
   });
-  report.assert(
-    problems.length === 0,
-    'unused exports',
-    { pass: 'every export has a reader', fail: problems.join('; ') }
-  );
+  assertNoProblems(report, problems, 'unused exports', 'every export has a reader');
 }

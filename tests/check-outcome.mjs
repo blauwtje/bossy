@@ -3,16 +3,9 @@ import path from 'node:path';
 import { createRepository } from '../scripts/lib/repository.mjs';
 import { tempDir } from './harness.mjs';
 
-export function checkOutcome(check, repository) {
-  const results = [];
-  const report = { assert: (ok, name, details) => results.push({ ok, detail: ok ? details.pass : details.fail }) };
-  check(report, repository);
-  return results[0];
-}
-
 function recorder() {
   const results = [];
-  const result = (...entry) => results.push({ status: entry[0], name: entry[1], detail: entry[2] });
+  const result = (status, name, detail) => results.push({ status, name, detail });
   return {
     results,
     result,
@@ -20,7 +13,7 @@ function recorder() {
   };
 }
 
-export function tree(files) {
+function tree(files) {
   const root = tempDir('exo-check-red-');
   for (const [relativePath, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, relativePath)), { recursive: true });
@@ -29,8 +22,17 @@ export function tree(files) {
   return root;
 }
 
-export function failures(check, root, options) {
+function recordedResults(check, files) {
   const report = recorder();
-  check(report, createRepository(root), options);
-  return report.results.filter((entry) => entry.status === 'FAIL');
+  check(report, createRepository(tree(files)));
+  return report.results;
+}
+
+export function checkOutcome(check, files) {
+  const [first] = recordedResults(check, files);
+  return { ok: first.status === 'PASS', detail: first.detail };
+}
+
+export function failures(check, files) {
+  return recordedResults(check, files).filter((entry) => entry.status === 'FAIL');
 }

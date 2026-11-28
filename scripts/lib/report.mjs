@@ -21,3 +21,9 @@ export function createReport() {
     }
   };
 }
+
+export const prefixErrors = (file, messages) => messages.map((message) => `${file}: ${message}`);
+
+export function assertNoProblems(report, problems, name, pass) {
+  report.assert(problems.length === 0, name, { pass, fail: problems.join('; ') });
+}

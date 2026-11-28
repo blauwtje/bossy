@@ -20,7 +20,7 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 | Command | What it runs |
 |---|---|
 | `npm run check` | The commit gate: `npm test`, then `node scripts/verify.mjs`, ending `SUMMARY PASS=n FAIL=n WARN=n UNRUN=n`. |
-| `npm run validate:static` | The static checks: `claude plugin validate --strict`, frontmatter, local Markdown links, skill size, JavaScript syntax, invisible Unicode, personal paths and unused exports. |
+| `npm run validate:static` | The static checks: `claude plugin validate --strict`, frontmatter, local Markdown links, skill size, JavaScript syntax, invisible Unicode, personal paths, unused exports and comment lines in scripts and tests. |
 | `npm test` | The tests. |
 | `claude plugin eval . --scaffold --trust-plugin --no-publish --max-cost-usd 10 --allow-tools Bash Edit Write` | The eval cases, three runs each with and without exo, scored as `WITH`, `W/OUT` and `Δ`. It costs model usage. |
 

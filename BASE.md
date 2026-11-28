@@ -6,10 +6,10 @@
 
 ## Proof
 
-- Before you edit, name the command that proves the task. Watch it fail, change, watch it pass. A check that passed before proves nothing.
+- Before you edit, name the command that proves the task. Watch it fail, change, watch it pass. A check that passed before proves nothing, except for a refactor: the same tests pass before and after it.
 - Run the real thing and read its output. A compile, a claim or your own summary is not proof.
 - When no command can prove the task, build that check first, as its own step.
-- Work in small steps that each end in their check.
+- State the steps and their checks before the first edit, and keep each step small.
 - Never weaken, skip or delete a test to get green. Report a test that looks wrong.
 - A check that hangs is a finding: report it instead of retrying it away.
 - Before you trust a number, say what limits it and rule out that it measured something else.

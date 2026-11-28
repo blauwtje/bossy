@@ -1,3 +1,4 @@
+import { assertNoProblems } from '../lib/report.mjs';
 import { textHits } from '../lib/text-hits.mjs';
 
 const SEPARATOR = String.raw`(?:\\\\|\\|/)`;
@@ -13,9 +14,5 @@ const hitsOfLine = (line) => [...line.matchAll(PERSONAL_PATH)]
 
 export function checkPersonalPaths(report, repository) {
   const hits = textHits(repository, hitsOfLine);
-  report.assert(
-    hits.length === 0,
-    'personal paths',
-    { pass: 'no shipped file holds a personal absolute path', fail: hits.join('; ') }
-  );
+  assertNoProblems(report, hits, 'personal paths', 'no shipped file holds a personal absolute path');
 }

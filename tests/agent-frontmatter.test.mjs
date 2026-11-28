@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkAgentFrontmatter } from '../scripts/checks/agent-frontmatter.mjs';
-import { createRepository } from '../scripts/lib/repository.mjs';
-import { checkOutcome, tree } from './check-outcome.mjs';
+import { checkOutcome } from './check-outcome.mjs';
 
 const GOOD = {
   name: 'demo',
@@ -20,9 +19,7 @@ function agent(changes = {}) {
   return `---\n${lines.join('\n')}\n---\n# Demo\n`;
 }
 
-function outcome(files) {
-  return checkOutcome(checkAgentFrontmatter, createRepository(tree(files)));
-}
+const outcome = (files) => checkOutcome(checkAgentFrontmatter, files);
 
 function agentOutcome(changes) {
   return outcome({ 'agents/demo.md': agent(changes) });

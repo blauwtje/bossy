@@ -1,6 +1,6 @@
-import path from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
+import { ROOT } from './lib/root.mjs';
 import { createReport } from './lib/report.mjs';
 import { createRepository } from './lib/repository.mjs';
 import { checkSkillFrontmatter } from './checks/skill-frontmatter.mjs';
@@ -14,6 +14,7 @@ import { checkPluginVersion } from './checks/plugin-version.mjs';
 import { checkSkillSize } from './checks/skill-size.mjs';
 import { checkPluginShape } from './checks/plugin-shape.mjs';
 import { checkUnusedExports } from './checks/unused-exports.mjs';
+import { checkNoComments } from './checks/no-comments.mjs';
 
 const MINIMUM_NODE_MAJOR = 22;
 
@@ -29,10 +30,8 @@ if (major < MINIMUM_NODE_MAJOR) {
   process.exit(1);
 }
 
-const root = path.resolve(import.meta.dirname, '..');
-
 const report = createReport();
-const repository = createRepository(root);
+const repository = createRepository(ROOT);
 
 checkSkillFrontmatter(report, repository);
 checkAgentFrontmatter(report, repository);
@@ -44,6 +43,7 @@ checkPersonalPaths(report, repository);
 checkSkillSize(report, repository);
 checkPluginShape(report, repository);
 checkUnusedExports(report, repository);
+checkNoComments(report, repository);
 if (!values.static) {
   checkPluginVersion(report, repository);
 }

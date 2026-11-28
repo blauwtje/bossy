@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkUnusedExports } from '../scripts/checks/unused-exports.mjs';
-import { createRepository } from '../scripts/lib/repository.mjs';
-import { checkOutcome, tree } from './check-outcome.mjs';
+import { checkOutcome } from './check-outcome.mjs';
 
-const run = (files) => checkOutcome(checkUnusedExports, createRepository(tree(files)));
+const run = (files) => checkOutcome(checkUnusedExports, files);
 const PRODUCER = { 'scripts/a.mjs': 'export const a = 1;\n' };
 
 test('an export no other file imports fails and is named', () => {

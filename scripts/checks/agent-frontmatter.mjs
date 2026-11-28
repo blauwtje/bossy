@@ -1,5 +1,6 @@
-import { ALLOWED_EFFORT, MODEL_RULE, isAllowedModel } from '#shared-values';
+import { assertNoProblems, prefixErrors } from '../lib/report.mjs';
 import { readFrontmatter } from '../lib/frontmatter.mjs';
+import { missingFieldErrors, modelAndEffortErrors } from '#shared-values';
 
 const AGENT_FIELDS = [
   'name', 'description', 'model', 'effort', 'maxTurns', 'autoCompactWindow', 'tools', 'disallowedTools',
@@ -10,9 +11,8 @@ const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'c
 const NAME_LIMIT = 256;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
-function identityErrors(fields) {
+function nameErrors(fields) {
   const errors = [];
-  for (const key of ['name', 'description']) if (!fields.get(key)) errors.push(`missing ${key}`);
   const name = fields.get('name') ?? '';
   if (name.length > NAME_LIMIT) errors.push(`name is over ${NAME_LIMIT} characters`);
   if (name.includes(':') || name.startsWith('-')) errors.push('name must not hold a colon or start with a dash');
@@ -20,13 +20,7 @@ function identityErrors(fields) {
 }
 
 function valueErrors(fields) {
-  const errors = [];
-  const model = fields.get('model');
-  if (model !== undefined && !isAllowedModel(model)) {
-    errors.push(`model must be ${MODEL_RULE}`);
-  }
-  const effort = fields.get('effort');
-  if (effort !== undefined && !ALLOWED_EFFORT.includes(effort)) errors.push(`effort must be one of ${ALLOWED_EFFORT.join(', ')}`);
+  const errors = modelAndEffortErrors(fields);
   if (!COLORS.includes(fields.get('color'))) errors.push(`color must be one of ${COLORS.join(', ')}`);
   const turns = fields.get('maxTurns');
   if (turns !== undefined && !POSITIVE_INTEGER.test(turns)) errors.push('maxTurns must be a positive integer');
@@ -35,22 +29,16 @@ function valueErrors(fields) {
 
 function fileErrors(repository, file, keys, strict) {
   const { values, errors } = readFrontmatter(repository.lines(file), { keys });
-  const all = [...errors, ...(strict && errors.length === 0 ? [...identityErrors(values), ...valueErrors(values)] : [])];
-  return all.map((message) => `${repository.relative(file)}: ${message}`);
-}
-
-function markdownIn(repository, folder) {
-  return repository.walk(repository.join(folder), (full) => full.endsWith('.md'));
+  const messages = strict && errors.length === 0
+    ? [...missingFieldErrors(values), ...nameErrors(values), ...valueErrors(values)]
+    : errors;
+  return prefixErrors(repository.relative(file), messages);
 }
 
 export function checkAgentFrontmatter(report, repository) {
   const errors = [
-    ...markdownIn(repository, 'agents').flatMap((file) => fileErrors(repository, file, AGENT_FIELDS, true)),
-    ...markdownIn(repository, 'output-styles').flatMap((file) => fileErrors(repository, file, STYLE_FIELDS, false))
+    ...repository.markdownIn('agents').flatMap((file) => fileErrors(repository, file, AGENT_FIELDS, true)),
+    ...repository.markdownIn('output-styles').flatMap((file) => fileErrors(repository, file, STYLE_FIELDS, false))
   ];
-  report.assert(
-    errors.length === 0,
-    'Agent and output style frontmatter',
-    { pass: 'every agent and output style uses the documented frontmatter', fail: errors.join('; ') }
-  );
+  assertNoProblems(report, errors, 'Agent and output style frontmatter', 'every agent and output style uses the documented frontmatter');
 }

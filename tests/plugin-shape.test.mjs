@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkPluginShape } from '../scripts/checks/plugin-shape.mjs';
-import { createRepository } from '../scripts/lib/repository.mjs';
-import { checkOutcome, tree } from './check-outcome.mjs';
+import { checkOutcome } from './check-outcome.mjs';
 
 const skill = (body) => `---\nname: a\ndescription: "Does a. Use when a."\n---\n\n${body}\n`;
 const GOOD_SKILL = skill('# A\n\n**One rule.** Why it holds.\n\nRead `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.\n\n| You think | Do instead |\n|---|---|\n| x | y |\n\nMore in [references/more.md](references/more.md).\n\n```text\nexample\n```');
@@ -14,7 +13,7 @@ const GOOD = {
   'agents/helper.md': GOOD_AGENT
 };
 
-const run = (changes) => checkOutcome(checkPluginShape, createRepository(tree({ ...GOOD, ...changes })));
+const run = (changes) => checkOutcome(checkPluginShape, { ...GOOD, ...changes });
 
 test('a skill and agent in the standard shape pass', () => {
   const result = run({});
@@ -65,4 +64,9 @@ test('a path only in a code span does not count as a link', () => {
 test('a script outside scripts/ and tests/ fails', () => {
   const result = run({ 'src/bad.mjs': 'export const a = 1;\n' });
   assert.match(result.detail, /src\/bad\.mjs is a script outside scripts\/ and tests\//);
+});
+
+test('a skill folder without SKILL.md fails', () => {
+  const result = run({ 'skills/b/references/more.md': '# More' });
+  assert.match(result.detail, /skills\/b\/SKILL\.md is missing/);
 });

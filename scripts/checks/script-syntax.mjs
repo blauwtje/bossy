@@ -1,20 +1,19 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
 import process from 'node:process';
 import vm from 'node:vm';
-import { git } from '#git';
-import { isFile } from '../lib/repository.mjs';
+import { assertNoProblems } from '../lib/report.mjs';
+import { isModule } from '../lib/repository.mjs';
 
 const PARSER = import.meta.filename;
 const FLAGS = ['--experimental-vm-modules', '--disable-warning=ExperimentalWarning'];
 
-const undotted = (target) => !path.basename(target).startsWith('.');
+const oneLine = (text) => String(text).split('\n').join(' ').trim();
 
 function parseAll(files) {
   const parse = spawnSync(process.execPath, [...FLAGS, PARSER], { input: files.join('\n'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (parse.status === 0) return JSON.parse(parse.stdout);
-  return [{ file: PARSER, message: `the parser stopped: ${`${parse.stdout ?? ''}${parse.stderr ?? ''}`.split('\n').join(' ').trim()}` }];
+  return [{ file: PARSER, message: `the parser stopped: ${oneLine(`${parse.stdout ?? ''}${parse.stderr ?? ''}`)}` }];
 }
 
 function failureOf(file) {
@@ -22,29 +21,14 @@ function failureOf(file) {
     new vm.SourceTextModule(fs.readFileSync(file, 'utf8'), { identifier: file });
     return null;
   } catch (error) {
-    return { file, message: String(error.message).split('\n').join(' ').trim() };
+    return { file, message: oneLine(error.message) };
   }
-}
-
-export function listedFiles(repository, keep) {
-  const listing = git(repository.root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']);
-  if (listing.status !== 0) {
-    return repository.walk(repository.root, (file) => keep(repository.relative(file)) && undotted(file), undotted);
-  }
-  return listing.stdout.split('\0')
-    .filter((entry) => keep(entry) && entry.split('/').every((part) => !part.startsWith('.')))
-    .map((entry) => repository.join(entry))
-    .filter(isFile);
 }
 
 export function checkScriptSyntax(report, repository) {
-  const files = listedFiles(repository, (entry) => entry.endsWith('.mjs'));
+  const files = repository.listedFiles(isModule);
   const javascriptErrors = parseAll(files).map(({ file, message }) => `${repository.relative(file)}: ${message}`);
-  report.assert(
-    javascriptErrors.length === 0,
-    'javascript syntax',
-    { pass: 'every JavaScript module parses', fail: javascriptErrors.join('; ') }
-  );
+  assertNoProblems(report, javascriptErrors, 'javascript syntax', 'every JavaScript module parses');
 }
 
 if (process.argv[1] === PARSER) {

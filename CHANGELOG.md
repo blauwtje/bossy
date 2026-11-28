@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- The `no-comments` check fails a comment line in a script or test.
+- `CODE.md` names things by meaning with one name each, keeps each fact in one place, gives a function one job and a module a small interface.
 - The `build-plan-trailer` eval case gains an `llm` grader that reads the trace for a test run that fails before the first edit and passes after.
 - `ship` fills assignee, labels, project, milestone and linked issue like the last 5 merged pull requests, and names them in its question.
 - After a merge, `ship` removes this session's merged and clean worktrees and branches, named in the merge question.
@@ -52,6 +54,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `CODE.md` and `BASE.md` follow the four Karpathy rules: name every reading, say when a simpler approach exists, name what is unclear, refactor nothing that works unless asked, state the steps before the first edit, and prove a refactor with tests that pass before and after; the line to delete dead code first is gone.
+- `CODE.md` says which of two readings it takes instead of asking, and allows a license header and a public API doc comment.
+- The check and release scripts share one owner for the report shape, frontmatter rules, repository listing, root, manifest names, version parser and release heading.
 - `learn` acts on every correction, not only a repeated one: first a type, data structure or architecture change, then a check, a note last.
 - `BASE.md` has a task that no command can prove build that check first.
 - `BASE.md` and `CODE.md` state the Karpathy rules and the pstack principles once, and every skill, agent and doc says the same in about 20% fewer words.
@@ -225,6 +230,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:ship` no longer starts on finished commits alone; it starts when the user asks to push, ship, open, watch or merge.
 
 ### Fixed
+- The `markdown references` check also reads `agents/` and `output-styles/`.
+- `plugin shape` and `skill size` fail a skill folder without `SKILL.md`.
+- `bump` rejects a four-field version, and `release-pending` and the release workflow fail on a missing `## Unreleased` heading.
 - `learn` writes a note as one line in the rules folder's `lessons.md`, because Claude Code does not load a file the index only links to.
 - `build` writes the trailer as `Plan-task: <topic>/<n>` again, so a second plan in one repository no longer skips the task numbers an earlier plan used.
 - `exo:watch` asks for one fact per claim under the stamp of the line where it is said, because claims of three sentences passed the judge 1 of 31 times.

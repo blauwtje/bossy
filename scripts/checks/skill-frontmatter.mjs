@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { ALLOWED_EFFORT, MODEL_RULE, isAllowedModel } from '#shared-values';
+import { missingFieldErrors, modelAndEffortErrors } from '#shared-values';
+import { assertNoProblems, prefixErrors } from '../lib/report.mjs';
 import { readFrontmatter } from '../lib/frontmatter.mjs';
 
 const SKILL_NAME_SHAPE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -18,48 +19,37 @@ const SKILL_SPEC = {
   forbidden: { hooks: 'hooks is not allowed in a skill: CONTRIBUTING.md ## Hooks says when a hook may be added' }
 };
 
-function skillErrors(file, relative, values) {
-  const errors = [];
-  if (!values.has('name') || !values.has('description')) errors.push(`${relative}: frontmatter must contain name and description`);
-  if (values.has('effort') && !ALLOWED_EFFORT.includes(values.get('effort'))) {
-    errors.push(`${relative}: effort must be one of ${ALLOWED_EFFORT.join(', ')}`);
-  }
-  if (values.has('model') && !isAllowedModel(values.get('model'))) errors.push(`${relative}: model must be ${MODEL_RULE}`);
+function skillErrors(file, values) {
+  const errors = [...missingFieldErrors(values), ...modelAndEffortErrors(values)];
   const name = values.get('name') ?? '';
   const description = values.get('description') ?? '';
-  if (!SKILL_NAME_SHAPE.test(name) || name.length > 64) errors.push(`${relative}: invalid skill name '${name}'`);
-  if (RESERVED_NAME.test(name)) errors.push(`${relative}: skill name '${name}' holds a reserved word`);
+  if (!SKILL_NAME_SHAPE.test(name) || name.length > 64) errors.push(`invalid skill name '${name}'`);
+  if (RESERVED_NAME.test(name)) errors.push(`skill name '${name}' holds a reserved word`);
   if ((values.get('compatibility') ?? '').length > COMPATIBILITY_LIMIT) {
-    errors.push(`${relative}: compatibility exceeds ${COMPATIBILITY_LIMIT} characters`);
+    errors.push(`compatibility exceeds ${COMPATIBILITY_LIMIT} characters`);
   }
-  if (name !== path.basename(path.dirname(file))) errors.push(`${relative}: name does not match directory`);
+  if (name !== path.basename(path.dirname(file))) errors.push('name does not match directory');
   if (description.trim() === '' || description.length > 1024 || /[<>]/.test(description)) {
-    errors.push(`${relative}: invalid description`);
+    errors.push('invalid description');
   }
   if (description.length + (values.get('when_to_use') ?? '').length > LISTING_LIMIT) {
-    errors.push(`${relative}: description and when_to_use exceed ${LISTING_LIMIT} characters`);
+    errors.push(`description and when_to_use exceed ${LISTING_LIMIT} characters`);
   }
   const descriptionWords = description.trim().split(/\s+/).filter(Boolean).length;
   if (descriptionWords > DESCRIPTION_WORD_LIMIT) {
-    errors.push(`${relative}: description holds ${descriptionWords} words, over ${DESCRIPTION_WORD_LIMIT}`);
+    errors.push(`description holds ${descriptionWords} words, over ${DESCRIPTION_WORD_LIMIT}`);
   }
   return errors;
 }
 
 function frontmatterErrors(repository) {
   return repository.everySkillFile().flatMap((file) => {
-    const relative = repository.relative(file);
     const parsed = readFrontmatter(repository.lines(file), SKILL_SPEC);
-    if (parsed.errors.length > 0) return parsed.errors.map((message) => `${relative}: ${message}`);
-    return skillErrors(file, relative, parsed.values);
+    const messages = parsed.errors.length > 0 ? parsed.errors : skillErrors(file, parsed.values);
+    return prefixErrors(repository.relative(file), messages);
   });
 }
 
 export function checkSkillFrontmatter(report, repository) {
-  const errors = frontmatterErrors(repository);
-  report.assert(
-    errors.length === 0,
-    'YAML frontmatter',
-    { pass: 'every skill uses the strict portable subset', fail: errors.join('; ') }
-  );
+  assertNoProblems(report, frontmatterErrors(repository), 'YAML frontmatter', 'every skill uses the strict portable subset');
 }

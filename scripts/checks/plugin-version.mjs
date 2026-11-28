@@ -1,29 +1,24 @@
 import fs from 'node:fs';
-import { releaseHeading, sectionBody, UNRELEASED_HEADING } from '../lib/changelog.mjs';
-import { git } from '#git';
+import { CHANGELOG_FILE, findReleaseHeading, hasHeading, isVersion, parseVersion, releaseHeadingText, sectionBody, UNRELEASED_HEADING } from '../lib/changelog.mjs';
+import { MANIFEST_FILES, MARKETPLACE_FILE, PACKAGE_FILE, PLUGIN_FILE, readJson } from '../lib/root.mjs';
+import { gitResult } from '#git';
 
-const PACKAGE_FILE = 'package.json';
-export const PLUGIN_FILE = '.claude-plugin/plugin.json';
-const MARKETPLACE_FILE = '.claude-plugin/marketplace.json';
-const CHANGELOG_FILE = 'CHANGELOG.md';
 const BASE_REF = 'origin/main';
-const THREE_FIELDS = /^\d+\.\d+\.\d+$/;
 
 function compareVersions(left, right) {
-  const leftFields = left.split('.').map(Number);
-  const rightFields = right.split('.').map(Number);
+  const leftFields = parseVersion(left);
+  const rightFields = parseVersion(right);
   const field = [0, 1, 2].find((index) => leftFields[index] !== rightFields[index]);
   return field === undefined ? 0 : Math.sign(leftFields[field] - rightFields[field]);
 }
 
-function readManifests(repository) {
-  const manifests = [PACKAGE_FILE, PLUGIN_FILE, MARKETPLACE_FILE];
-  if (!manifests.every((manifest) => fs.existsSync(repository.join(manifest)))) {
+function loadManifests(repository) {
+  if (!MANIFEST_FILES.every((file) => fs.existsSync(repository.join(file)))) {
     return { verdict: ['UNRUN', 'the repository root carries no plugin manifests'] };
   }
   try {
-    const [packageManifest, plugin, marketplace] = manifests.map((manifest) => JSON.parse(repository.text(repository.join(manifest))));
-    return { packageManifest, plugin, marketplace };
+    const [packageManifest, plugin, marketplace] = MANIFEST_FILES.map((file) => readJson(repository.root, file));
+    return { manifests: { packageManifest, plugin, marketplace } };
   } catch (error) {
     return { verdict: ['FAIL', `a plugin manifest is not valid JSON: ${error.message}`] };
   }
@@ -31,7 +26,7 @@ function readManifests(repository) {
 
 function disagreementVerdict({ packageManifest, plugin, marketplace }) {
   const declared = plugin.version;
-  if (!THREE_FIELDS.test(declared ?? '')) {
+  if (!isVersion(declared)) {
     return ['FAIL', `${PLUGIN_FILE} carries ${declared ?? 'no version'}, not a three-field version`];
   }
   const entry = Array.isArray(marketplace.plugins) ? marketplace.plugins.find((candidate) => candidate.name === plugin.name) : undefined;
@@ -46,26 +41,30 @@ function disagreementVerdict({ packageManifest, plugin, marketplace }) {
   if (differing.length > 0) {
     return ['FAIL', `${differing.map(([file]) => file).join(' and ')} describe the plugin differently from ${PLUGIN_FILE}`];
   }
+  return undefined;
 }
 
 function belowBaseVerdict(repository, declared, baseVersion) {
-  const mergeBase = git(repository.root, ['merge-base', 'HEAD', BASE_REF]).stdout.trim();
-  const forked = mergeBase === '' ? { status: 1 } : git(repository.root, ['show', `${mergeBase}:${PLUGIN_FILE}`]);
+  const mergeBase = gitResult(repository.root, ['merge-base', 'HEAD', BASE_REF]).stdout.trim();
+  const forked = mergeBase === '' ? { status: 1 } : gitResult(repository.root, ['show', `${mergeBase}:${PLUGIN_FILE}`]);
   if (forked.status === 0 && JSON.parse(forked.stdout).version === declared) {
     return ['WARN', `every manifest carries ${declared}, as at the fork point; ${BASE_REF} moved ahead to ${baseVersion} with a release: rebase onto ${BASE_REF}`];
   }
   return ['FAIL', `every manifest carries ${declared}, below ${BASE_REF} at ${baseVersion}`];
 }
 
+function hasUnreleasedEntry(changelog) {
+  return hasHeading(changelog, UNRELEASED_HEADING) && sectionBody(changelog, UNRELEASED_HEADING) !== '';
+}
+
 function unreleasedVerdict(repository, changelog, declared) {
-  const treeDiffers = git(repository.root, ['diff', '--quiet', BASE_REF]).status !== 0
-    || (git(repository.root, ['ls-files', '--others', '--exclude-standard']).stdout ?? '').trim() !== '';
+  const treeDiffers = gitResult(repository.root, ['diff', '--quiet', BASE_REF]).status !== 0
+    || (gitResult(repository.root, ['ls-files', '--others', '--exclude-standard']).stdout ?? '').trim() !== '';
   if (!treeDiffers) return ['PASS', `every manifest carries ${declared}, matching an unchanged ${BASE_REF}`];
-  const unreleased = sectionBody(changelog, UNRELEASED_HEADING);
-  if (unreleased !== null && unreleased !== '') {
+  if (hasUnreleasedEntry(changelog)) {
     return ['PASS', `every manifest carries ${declared}; the changes since ${BASE_REF} wait under ${UNRELEASED_HEADING}`];
   }
-  const branch = git(repository.root, ['symbolic-ref', '--short', '-q', 'HEAD']).stdout.trim();
+  const branch = gitResult(repository.root, ['symbolic-ref', '--short', '-q', 'HEAD']).stdout.trim();
   if (branch !== '' && branch !== BASE_REF.replace(/^origin\//, '')) {
     return ['PASS', `every manifest carries ${declared}; the tree differs from ${BASE_REF} and the lead writes the ${UNRELEASED_HEADING} line at landing`];
   }
@@ -73,7 +72,7 @@ function unreleasedVerdict(repository, changelog, declared) {
 }
 
 function baseVerdict(repository, declared) {
-  const shown = git(repository.root, ['show', `${BASE_REF}:${PLUGIN_FILE}`]);
+  const shown = gitResult(repository.root, ['show', `${BASE_REF}:${PLUGIN_FILE}`]);
   if (shown.status !== 0) {
     return ['UNRUN', `every manifest carries ${declared}; ${BASE_REF} is not available to compare against`];
   }
@@ -83,19 +82,23 @@ function baseVerdict(repository, declared) {
   const changelogFile = repository.join(CHANGELOG_FILE);
   const changelog = fs.existsSync(changelogFile) ? repository.text(changelogFile) : '';
   if (order > 0) {
-    if (releaseHeading(changelog, declared) !== undefined) {
+    if (findReleaseHeading(changelog, declared) !== undefined) {
       return ['PASS', `every manifest carries ${declared}, above ${BASE_REF} at ${baseVersion}`];
     }
-    return ['FAIL', `the version rose to ${declared} but ${CHANGELOG_FILE} has no "## ${declared} - <date>" section: raise it with npm run bump`];
+    return ['FAIL', `the version rose to ${declared} but ${CHANGELOG_FILE} has no "${releaseHeadingText(declared, '<date>')}" section: raise it with npm run bump`];
   }
   return unreleasedVerdict(repository, changelog, declared);
 }
 
+function pluginVersionVerdict(repository) {
+  const loaded = loadManifests(repository);
+  if (loaded.verdict) return loaded.verdict;
+  const disagreement = disagreementVerdict(loaded.manifests);
+  if (disagreement) return disagreement;
+  return baseVerdict(repository, loaded.manifests.plugin.version);
+}
+
 export function checkPluginVersion(report, repository) {
-  const name = 'plugin version';
-  const manifests = readManifests(repository);
-  const [status, detail] = manifests.verdict
-    ?? disagreementVerdict(manifests)
-    ?? baseVerdict(repository, manifests.plugin.version);
-  report.result(status, name, detail);
+  const [status, detail] = pluginVersionVerdict(repository);
+  report.result(status, 'plugin version', detail);
 }

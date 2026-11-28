@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkSkillSize } from '../scripts/checks/skill-size.mjs';
-import { createRepository } from '../scripts/lib/repository.mjs';
-import { checkOutcome, tree } from './check-outcome.mjs';
+import { checkOutcome } from './check-outcome.mjs';
 
 const lines = (count) => Array.from({ length: count }, (_, index) => `line ${index}`).join('\n');
 
-function run(files) {
-  return checkOutcome(checkSkillSize, createRepository(tree(files)));
-}
+const run = (files) => checkOutcome(checkSkillSize, files);
 
 test('a SKILL.md of 500 lines passes', () => {
   const result = run({ 'skills/a/SKILL.md': lines(500) });
@@ -34,4 +31,10 @@ test('a skill naming x.mjs fails, in a reference file too', () => {
 test('a non-markdown file in a skill folder fails', () => {
   const result = run({ 'skills/a/SKILL.md': 'text', 'skills/a/run.txt': 'text' });
   assert.match(result.detail, /skills\/a\/run\.txt is not a \.md file/);
+});
+
+test('a skill folder without SKILL.md fails', () => {
+  const result = run({ 'skills/a/references/more.md': 'text' });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /skills\/a\/SKILL\.md is missing/);
 });

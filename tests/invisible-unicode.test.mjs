@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkInvisibleUnicode } from '../scripts/checks/invisible-unicode.mjs';
-import { createRepository } from '../scripts/lib/repository.mjs';
-import { checkOutcome, tree } from './check-outcome.mjs';
+import { checkOutcome } from './check-outcome.mjs';
 
-function run(files) {
-  return checkOutcome(checkInvisibleUnicode, createRepository(tree(files)));
-}
+const run = (files) => checkOutcome(checkInvisibleUnicode, files);
 
 test('a clean file passes', () => {
   const result = run({ 'a.md': 'plain text\n' });

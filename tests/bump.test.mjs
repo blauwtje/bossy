@@ -10,15 +10,15 @@ function copy(root, file, text) {
   fs.writeFileSync(path.join(root, file), text);
 }
 
-function checkout(lockVersion) {
+function checkout(lockVersion, version = '1.2.3') {
   const root = tempDir('bump-');
-  for (const file of ['scripts/bump.mjs', 'scripts/lib/changelog.mjs']) {
+  for (const file of ['scripts/bump.mjs', 'scripts/lib/changelog.mjs', 'scripts/lib/root.mjs']) {
     copy(root, file, fs.readFileSync(path.join(REPO, file), 'utf8'));
   }
-  const json = (version) => `{\n  "name": "exo",\n  "version": "${version}"\n}\n`;
-  copy(root, 'package.json', json('1.2.3'));
-  copy(root, '.claude-plugin/plugin.json', json('1.2.3'));
-  copy(root, '.claude-plugin/marketplace.json', json('1.2.3'));
+  const json = `{\n  "name": "exo",\n  "version": "${version}"\n}\n`;
+  copy(root, 'package.json', json);
+  copy(root, '.claude-plugin/plugin.json', json);
+  copy(root, '.claude-plugin/marketplace.json', json);
   copy(root, 'package-lock.json', [
     '{', '  "name": "exo",', `  "version": "${lockVersion}",`, '  "lockfileVersion": 3,', '  "packages": {',
     '    "": {', '      "name": "exo",', `      "version": "${lockVersion}",`, '      "engines": { "node": ">=22" }', '    },',
@@ -46,4 +46,12 @@ test('bump fails and writes nothing when the lockfile has no version fields', ()
   const run = spawnSync(process.execPath, [path.join(root, 'scripts/bump.mjs'), 'patch'], { encoding: 'utf8' });
   assert.notEqual(run.status, 0);
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '1.2.3');
+});
+
+test('bump rejects a four-field version and writes nothing', () => {
+  const root = checkout('1.2.3.4', '1.2.3.4');
+  const run = spawnSync(process.execPath, [path.join(root, 'scripts/bump.mjs'), 'patch'], { encoding: 'utf8' });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /1\.2\.3\.4 is not a three-field version/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '1.2.3.4');
 });

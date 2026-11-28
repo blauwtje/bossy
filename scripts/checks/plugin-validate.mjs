@@ -3,7 +3,8 @@ import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
 import { isFile } from '../lib/repository.mjs';
-import { PLUGIN_FILE } from './plugin-version.mjs';
+import { prefixErrors } from '../lib/report.mjs';
+import { PLUGIN_FILE } from '../lib/root.mjs';
 
 const NAME = 'plugin validate';
 
@@ -18,9 +19,8 @@ function findings(result, root) {
   for (const entry of [result.manifest, ...(result.contents ?? [])]) {
     if (!entry) continue;
     const file = path.relative(root, entry.file ?? root) || '.';
-    for (const item of [...(entry.errors ?? []), ...(entry.warnings ?? [])]) {
-      found.push(`${file}: ${typeof item === 'string' ? item : (item.message ?? JSON.stringify(item))}`);
-    }
+    const items = [...(entry.errors ?? []), ...(entry.warnings ?? [])];
+    found.push(...prefixErrors(file, items.map((item) => (typeof item === 'string' ? item : (item.message ?? JSON.stringify(item))))));
   }
   return found;
 }
