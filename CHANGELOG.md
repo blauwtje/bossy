@@ -237,6 +237,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:ship` no longer starts on finished commits alone; it starts when the user asks to push, ship, open, watch or merge.
 
 ### Fixed
+- `learn` writes a note as one line in the rules folder's `lessons.md`, because Claude Code does not load a file the index only links to.
 - `build` writes the trailer as `Plan-task: <topic>/<n>` again, so a second plan in one repository no longer skips the task numbers an earlier plan used.
 - `exo:watch` asks for one fact per claim under the stamp of the line where it is said, because claims of three sentences passed the judge 1 of 31 times.
 - `exo:spec` finds an earlier brief by file name and by each topic word, and no longer lists the docs folders with `ls | head`.
