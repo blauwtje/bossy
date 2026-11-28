@@ -8,8 +8,6 @@ argument-hint: "[plan path]"
 
 **Red, green, commit: one task per commit.** A task is done when its proof failed before the change and passes after.
 
-Read `${CLAUDE_PLUGIN_ROOT}/CODE.md` first.
-
 ## Before the first task
 
 - **Branch.** Use the branch the request names, else the current one; on `main`, branch off.

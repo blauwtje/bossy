@@ -18,7 +18,6 @@
 
 - Read only the part of a long file you need.
 - Make the smallest change that does the task. Report other problems instead of fixing them on the side.
-- Read [CODE.md](CODE.md) before you write code.
 - Fix the cause, not the symptom.
 - After the second failure of one approach, stop, name what both attempts assumed and test that.
 - Go ahead with work you can undo and show the result.

@@ -7,14 +7,15 @@ import test from 'node:test';
 
 const root = path.resolve(import.meta.dirname, '..');
 
-test('the SessionStart hook prints the root path and BASE.md', () => {
+test('the SessionStart hook prints the root path, BASE.md and CODE.md', () => {
   const config = JSON.parse(fs.readFileSync(path.join(root, 'hooks', 'hooks.json'), 'utf8'));
   const [entry] = config.hooks.SessionStart;
   assert.equal(entry.matcher, 'startup|clear|compact');
   const pluginRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'exo root '));
-  fs.copyFileSync(path.join(root, 'BASE.md'), path.join(pluginRoot, 'BASE.md'));
+  for (const name of ['BASE.md', 'CODE.md']) fs.copyFileSync(path.join(root, name), path.join(pluginRoot, name));
   const out = execFileSync('sh', ['-c', entry.hooks[0].command], { env: { ...process.env, CLAUDE_PLUGIN_ROOT: pluginRoot }, encoding: 'utf8' });
   assert.ok(out.includes(pluginRoot));
   assert.ok(out.includes(fs.readFileSync(path.join(root, 'BASE.md'), 'utf8')));
-  assert.ok(out.length < 10000);
+  assert.ok(out.includes(fs.readFileSync(path.join(root, 'CODE.md'), 'utf8')));
+  assert.ok(out.length < 12000);
 });

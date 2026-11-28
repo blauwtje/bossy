@@ -8,7 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
-- A `SessionStart` hook puts `BASE.md` in context at startup, `/clear` and compaction, so skills no longer read it.
+- A `SessionStart` hook puts `BASE.md` and `CODE.md` in context at startup, `/clear` and compaction, so skills no longer read them and every project gets the code rules.
 - `build` asks the user about a review finding that reverses a plan decision or Acceptance line.
 - The `em dash` and `sentence length` checks fail an em-dash in a shipped file and a rule sentence over 25 words, and property tests cover the next version and a missing `## Unreleased` heading.
 - A check that inspects no file fails, the `script tests` check fails a script no test names, and `CODE.md` states both rules.

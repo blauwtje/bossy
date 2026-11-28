@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo \"exo rules, from ${CLAUDE_PLUGIN_ROOT}/BASE.md:\"; cat \"${CLAUDE_PLUGIN_ROOT}/BASE.md\""
+            "command": "echo \"exo rules, from ${CLAUDE_PLUGIN_ROOT}/BASE.md:\"; cat \"${CLAUDE_PLUGIN_ROOT}/BASE.md\"; echo \"exo code rules, from ${CLAUDE_PLUGIN_ROOT}/CODE.md:\"; cat \"${CLAUDE_PLUGIN_ROOT}/CODE.md\""
           }
         ]
       }
