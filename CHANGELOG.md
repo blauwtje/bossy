@@ -59,6 +59,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- CONTRIBUTING.md no longer asks a skill for an `## Excuses` table, and `watch` again reads a vtt file in parts of about 300 lines.
 - Skills, agents, the `adhd` style and `.claude/CLAUDE.md` drop lines that `BASE.md`, another line or a check already covers.
 - `ship`, `learn`, `search` and `ideas` start only when the user types them, because the user typed them more than Claude loaded them right.
 - The `script tests` check needs a test that imports each check, the rule files hold one rule per bullet in sentences of at most 25 words, and `CONTRIBUTING.md` points to the checks instead of restating them.

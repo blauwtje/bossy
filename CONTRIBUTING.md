@@ -44,7 +44,7 @@ A skill reads like a page from an experienced engineer:
 
 - `# Title`, then one second-person paragraph that opens with the skill's rule in bold and says why it holds.
 - Sections named after parts of the job, such as `## Find the cause`, not `## Steps`.
-- An `## Excuses` table (You think, Do instead) where a shortcut tempts, and a `## When stuck` table (Situation, Do) where work can stall.
+- A `## When stuck` table (Situation, Do) where work can stall.
 - One example in a code block: a report, a file layout, or a Good and Bad pair.
 - A `Next:` line naming the skill that usually follows, when one does.
 - A reason only where a rule is not obvious, and no rule `BASE.md` states.
