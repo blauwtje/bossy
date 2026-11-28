@@ -6,7 +6,7 @@ argument-hint: "[plan path]"
 
 # Build
 
-**Red, green, commit: one task at a time.** A task is done when its proof failed before your change and passes after it.
+**Red, green, commit: one task per commit.** A task is done when its proof failed before your change and passes after it.
 
 Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
 
@@ -20,11 +20,11 @@ A typo or a one-line edit needs no plan: make it and run the check.
 
 ## The loop
 
-Take the first task whose number no `Plan-task:` trailer in `git log` names and whose `Depends on:` tasks have landed. Repeat until none is left.
+Take the first task whose `<topic>/<n>` no `Plan-task:` trailer in `git log` names and whose `Depends on:` tasks have landed. Repeat until none is left.
 
 1. **Red.** Run the task's `Proof:`. It must fail, unless the task says `Red: none`. A proof that already passes means the plan is wrong: send it back to `exo:spec`.
 2. **Build.** Do a task that touches one file yourself. Send a larger one to a fresh `exo:builder` with the plan copy, the task number, the checkout and a report path in `<scratch>`; it does not commit. A task's `Model:` field sets the builder's `model` and `effort`. A fresh builder keeps your context on the plan and keeps the one who did the work apart from the one who judges it.
-3. **Green.** Run the proof and the commit check yourself. Both pass: commit with the task title as the subject and a `Plan-task: <n>` trailer. That trailer, not anyone's summary, is how you and a later session know what landed.
+3. **Green.** Run the proof and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name when there is no plan file. That trailer, not anyone's summary, is how you and a later session know what landed.
 
    Before each commit:
 
@@ -37,6 +37,16 @@ Take the first task whose number no `Plan-task:` trailer in `git log` names and 
    - `NEEDS ANSWER`: ask the user, then resend the task with the answer.
    - `PLAN WRONG`: note it in the plan and hand it to `exo:spec`.
    - A failed proof: one fresh builder gets the failing lines. Unless the failure was missing input, give that builder `model: opus` and `effort: high`. A second failure goes to `exo:diagnose`.
+
+## Parallel tasks
+
+When two or more tasks are ready and no two share a path in `Files:`, run up to 5 of them at once, each in its own worktree, so no builder writes over another's files. Tasks that share a file or depend on one another run one at a time, as in `## The loop`.
+
+1. **Worktrees.** For each task, run `git worktree add <scratch>/wt-<n> -b <topic>-<n>` from the run branch. Install the dependencies there when the proof needs them, and run red there.
+2. **Builders.** Send each task, also one that touches one file, to its own fresh `exo:builder` in one message, with its worktree as the checkout.
+3. **Green.** For each `DONE`, run the proof and the commit check in its worktree, and commit there as in Green.
+4. **Land.** On the run branch, `git cherry-pick` each commit and run the commit check. On a conflict, run `git cherry-pick --abort` and build that task again alone after the others, as in `## The loop`.
+5. **Clean up.** Remove each worktree with `git worktree remove` and its branch with `git branch -D`.
 
 ## After the last task
 

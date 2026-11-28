@@ -14,6 +14,7 @@ A marketplace added from `blauwtje/exo` on GitHub installs a cache copy, so an e
 - `agents/`: the `builder` and `researcher` prompts.
 - `scripts/`: `scripts/verify.mjs`, which runs the checks in `scripts/checks/`, the release scripts `scripts/bump.mjs`, `scripts/release-notes.mjs` and `scripts/release-pending.mjs`, and in `scripts/lib/` the helpers they share.
 - `tests/`: the tests of the kept files, which reach into any module by path.
+- `evals/`: the eval cases that `claude plugin eval` runs; each run writes to the ignored `evals/results/`.
 - `docs/`: gitignored; `exo:spec` writes briefs to `docs/specs/` and `exo:search` writes reports to `docs/research/`.
 
 ## Checks
@@ -23,6 +24,7 @@ A marketplace added from `blauwtje/exo` on GitHub installs a cache copy, so an e
 | `npm run check` | The gate before any commit: `npm test`, then `node scripts/verify.mjs`. It ends with `SUMMARY PASS=n FAIL=n WARN=n UNRUN=n`. |
 | `npm run validate:static` | The static checks only: `claude plugin validate --strict`, skill and agent frontmatter, local Markdown links, skill size, JavaScript syntax, invisible Unicode, personal paths and unused exports. |
 | `npm test` | The tests under `tests/`. |
+| `claude plugin eval . --scaffold --trust-plugin --no-publish --max-cost-usd 10 --allow-tools Bash Edit Write` | The eval cases in `evals/`, three runs each with exo and three without, scored per case as `WITH`, `W/OUT` and `Δ`. It costs model usage, so run it by hand after a change to a skill; CI does not run it. |
 
 CI runs `npm run check` on Node 22 and 24 on Ubuntu for every push to `main` and every pull request.
 

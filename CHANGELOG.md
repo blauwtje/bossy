@@ -8,6 +8,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- The `build-plan-trailer` eval case checks that `build` runs the proof before the edit and commits with a `Plan-task: sum/1` trailer.
+- The `spec-late-fees` eval case checks that `spec` writes a brief under `docs/specs/` and takes no silent default.
+- The `diagnose-stale-rate` eval case checks that `diagnose` finds the true cause of a wrong quote and commits a test for it, and two regex graders score the batch total and the untouched bracket comparison.
+- CONTRIBUTING.md says how to run the eval cases in `evals/` by hand, and `evals/results/` is ignored.
+- `build` runs up to 5 ready tasks that share no file at once, each in its own worktree, and cherry-picks each green commit onto the run branch.
 - The `plugin shape` check fails a README that does not link every skill, agent and output style.
 - The `plugin shape` check fails a script outside `scripts/` and `tests/`.
 - The `unused exports` check fails an export that no other file imports, where a test file counts only as a reader of test helpers.
@@ -65,6 +70,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `BASE.md` asks for a short Conventional Commit subject, and `build` no longer copies the task heading as the commit subject.
 - `CONTRIBUTING.md` and `.claude/CLAUDE.md` say each statement once.
 - The README follows the shared layout: Install, How it works, Skills, Philosophy, Contributing and License.
 - CI installs Claude Code, so `claude plugin validate --strict` runs on every push.
@@ -230,6 +236,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:ship` no longer starts on finished commits alone; it starts when the user asks to push, ship, open, watch or merge.
 
 ### Fixed
+- `build` writes the trailer as `Plan-task: <topic>/<n>` again, so a second plan in one repository no longer skips the task numbers an earlier plan used.
 - `exo:watch` asks for one fact per claim under the stamp of the line where it is said, because claims of three sentences passed the judge 1 of 31 times.
 - `exo:spec` finds an earlier brief by file name and by each topic word, and no longer lists the docs folders with `ls | head`.
 - The `lib/` files import `shared-values.mjs` by relative path.

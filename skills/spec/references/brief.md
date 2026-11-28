@@ -16,7 +16,7 @@ A brief is one file, `docs/specs/<topic>.md`, with these sections in this order:
 
 ## A task
 
-Each task is a heading with its commit subject and one line of fields:
+Each task is a heading and one line of fields:
 
 ```markdown
 ### Task 2: write the CSV header once

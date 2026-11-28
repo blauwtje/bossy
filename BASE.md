@@ -14,6 +14,7 @@ The loop: `spec` turns a request into tasks that each carry a proof, `build` mak
 ## Scope
 
 - Make the smallest change that does the task, in the style already there. Report other problems instead of fixing them on the side.
+- Write each commit subject as a short Conventional Commit, `type(scope): subject`, such as `fix(export): write the CSV header once`.
 - Code rules live in [CODE.md](CODE.md), next to this file; read it before you write code.
 
 ## When it goes wrong
