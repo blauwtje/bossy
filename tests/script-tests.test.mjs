@@ -21,6 +21,14 @@ test('a script no test names fails with its path', () => {
   assert.equal(others.length, 0);
 });
 
+test('a check named only inside a string fails', () => {
+  const [failure] = failures(checkScriptTests, {
+    'scripts/checks/a.mjs': 'export const a = 1;\n',
+    'tests/a.test.mjs': "const name = 'scripts/checks/a.mjs';\n"
+  });
+  assert.match(failure.detail, /scripts\/checks\/a\.mjs has no test/);
+});
+
 test('a script under scripts/lib needs no test', () => {
   assert.deepEqual(failures(checkScriptTests, {
     'scripts/a.mjs': 'export const a = 1;\n',

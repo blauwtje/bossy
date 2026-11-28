@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { assertNoProblems } from '../lib/report.mjs';
 import { isModule } from '../lib/repository.mjs';
+import { PACKAGE_FILE } from '../lib/root.mjs';
 
 const EXPORT_LINE = /^export\b.*$/;
 const EXPORT_FORM = /^export (?:async function|function|const|class) ([\w$]+)/;
@@ -10,7 +11,7 @@ const IMPORT_STATEMENT = /^import\s+(?:[\w$]+\s*,\s*)?(?:\{([^}]*)\}|\*\s*as\s+[
 const isTest = (file) => file.startsWith('tests/');
 
 function packageImports(repository) {
-  const manifest = repository.join('package.json');
+  const manifest = repository.join(PACKAGE_FILE);
   return fs.existsSync(manifest) ? JSON.parse(repository.text(manifest)).imports ?? {} : {};
 }
 

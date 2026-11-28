@@ -1,6 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 export const CHANGELOG_FILE = 'CHANGELOG.md';
 export const UNRELEASED_HEADING = '## Unreleased';
 const THREE_FIELDS = /^\d+\.\d+\.\d+$/;
+
+export const readChangelog = (root) => fs.readFileSync(path.join(root, CHANGELOG_FILE), 'utf8');
 
 const splitLines = (changelog) => changelog.split(/\r?\n/);
 
@@ -11,6 +16,13 @@ export const hasHeading = (changelog, heading) => splitLines(changelog).includes
 export function parseVersion(version) {
   if (!isVersion(version)) throw new Error(`${version} is not a three-field version`);
   return version.split('.').map(Number);
+}
+
+export function nextVersion(version, release) {
+  const [major, minor, patch] = parseVersion(version);
+  if (release === 'major') return `${major + 1}.0.0`;
+  if (release === 'minor') return `${major}.${minor + 1}.0`;
+  return `${major}.${minor}.${patch + 1}`;
 }
 
 export function sectionBody(changelog, heading) {

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { assertNoProblems } from '../lib/report.mjs';
 import { posixRelative } from '../lib/repository.mjs';
+import { README_FILE } from '../lib/root.mjs';
 
 const FENCE = /^```/m;
 const SCRIPT = /\.(mjs|js|cjs)$/;
@@ -56,7 +57,7 @@ export function checkPluginShape(report, repository) {
   const agents = repository.markdownIn('agents');
   const strayScripts = repository.listedFiles((entry) => SCRIPT.test(entry) && !SCRIPT_FOLDER.test(entry))
     .map((file) => `${repository.relative(file)} is a script outside scripts/ and tests/`);
-  const readme = fs.existsSync(repository.join('README.md')) ? repository.text(repository.join('README.md')) : '';
+  const readme = fs.existsSync(repository.join(README_FILE)) ? repository.text(repository.join(README_FILE)) : '';
   const linkable = [
     ...skills.map((skill) => `skills/${skill}/SKILL.md`),
     ...[...agents, ...repository.markdownIn('output-styles')].map((file) => repository.relative(file))

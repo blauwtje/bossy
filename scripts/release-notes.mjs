@@ -1,8 +1,6 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import process from 'node:process';
 import { gitResult, gitText } from '#git';
-import { CHANGELOG_FILE, findReleaseHeading, releaseHeadingText, sectionBody } from './lib/changelog.mjs';
+import { CHANGELOG_FILE, findReleaseHeading, readChangelog, releaseHeadingText, sectionBody } from './lib/changelog.mjs';
 import { PACKAGE_FILE, PLUGIN_FILE, readJson, ROOT } from './lib/root.mjs';
 
 const SECTIONS = new Map([['Highlights', 'Highlights'], ['Added', 'New'], ['Changed', 'Improved'], ['Fixed', 'Fixed'], ['Removed', 'Removed']]);
@@ -13,7 +11,7 @@ const BRANCH_MERGE = /^Merge branch '([^']+)'/;
 const packageJson = readJson(ROOT, PACKAGE_FILE);
 const version = process.argv[2] ?? readJson(ROOT, PLUGIN_FILE).version;
 
-const changelog = fs.readFileSync(path.join(ROOT, CHANGELOG_FILE), 'utf8');
+const changelog = readChangelog(ROOT);
 const heading = findReleaseHeading(changelog, version);
 if (heading === undefined) {
   console.error(`${CHANGELOG_FILE} has no "${releaseHeadingText(version, '<date>')}" section; run npm run bump first`);

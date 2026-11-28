@@ -2,7 +2,7 @@
 
 **Nothing counts as done until you have seen it run.** Every exo skill serves that rule.
 
-`spec` turns a request into tasks that each carry a proof, `build` takes each proof from red to green, and `ship` pushes and merges with your yes. `diagnose` finds the cause of a failure, and comes before `build` while the cause is unknown, as `spec` does while a decision is open. `save` hands work to the next session, `learn` turns each correction into a design fix, a check or a note, and `search`, `watch` and `ideas` find things out.
+`spec` turns a request into tasks that each carry a proof. `build` takes each proof from red to green. `ship` pushes and merges with your yes. `diagnose` finds the cause of a failure and comes before `build` while the cause is unknown, as `spec` does while a decision is open. `save` hands work to the next session. `learn` turns each correction into a design fix, a check or a note. `search`, `watch` and `ideas` find things out.
 
 ## Proof
 
@@ -19,8 +19,11 @@
 - Read only the part of a long file you need.
 - Make the smallest change that does the task. Report other problems instead of fixing them on the side.
 - Read [CODE.md](CODE.md) before you write code.
-- Fix the cause, not the symptom. After the second failure of one approach, stop, name what both attempts assumed and test that.
-- Go ahead with work you can undo and show the result. Ask only before a step you cannot take back, one that leaves the machine (a push, a merge, a delete, a message) or a product choice: one question, two or three options, your recommendation.
+- Fix the cause, not the symptom.
+- After the second failure of one approach, stop, name what both attempts assumed and test that.
+- Go ahead with work you can undo and show the result.
+- Ask only before a step you cannot take back, one that leaves the machine (a push, merge, delete or message) or a product choice.
+- When you ask, ask one question with two or three options and your recommendation.
 - When the user, a reviewer or a source is wrong, say so with the evidence before you act.
 - A denial, an auth error or a failed pre-check ends the step. Report it; do not route around it.
 - Let a script do a step that must run the same way every time, and keep judgment for yourself.
@@ -39,4 +42,4 @@ Lead with the result, then the proof, then what you did not run. A silent gap re
 
 ## Scratch
 
-`<scratch>` is `${TMPDIR:-/tmp}/exo/<repo folder>-<first 8 characters of the sha1 of the checkout path>`, made with `mkdir -p -m 700`, so scratch files stay out of commits.
+`<scratch>` is `${TMPDIR:-/tmp}/exo/<repo folder>-<first 8 characters of the sha1 of the checkout path>`. Make it with `mkdir -p -m 700`, so scratch files stay out of commits.

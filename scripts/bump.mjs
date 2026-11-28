@@ -1,19 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { CHANGELOG_FILE, parseVersion, releaseHeadingText, releaseLevel, sectionBody, UNRELEASED_HEADING } from './lib/changelog.mjs';
+import { CHANGELOG_FILE, nextVersion, readChangelog, releaseHeadingText, releaseLevel, sectionBody, UNRELEASED_HEADING } from './lib/changelog.mjs';
 import { MANIFEST_FILES, PLUGIN_FILE, readJson, ROOT } from './lib/root.mjs';
 
 const LOCKFILE = 'package-lock.json';
 const UNRELEASED_LINE = new RegExp(`^${UNRELEASED_HEADING}$`, 'm');
 const RELEASES = ['auto', 'patch', 'minor', 'major'];
-
-function raise(version, release) {
-  const [major, minor, patch] = parseVersion(version);
-  if (release === 'major') return `${major + 1}.0.0`;
-  if (release === 'minor') return `${major}.${minor + 1}.0`;
-  return `${major}.${minor}.${patch + 1}`;
-}
 
 const requested = process.argv[2] ?? 'auto';
 if (!RELEASES.includes(requested)) {
@@ -23,7 +16,7 @@ if (!RELEASES.includes(requested)) {
 
 const current = readJson(ROOT, PLUGIN_FILE).version;
 
-const changelog = fs.readFileSync(path.join(ROOT, CHANGELOG_FILE), 'utf8');
+const changelog = readChangelog(ROOT);
 const unreleased = sectionBody(changelog, UNRELEASED_HEADING);
 if (unreleased === '') {
   console.error(`${CHANGELOG_FILE} holds no entry under "${UNRELEASED_HEADING}": nothing to release`);
@@ -31,7 +24,7 @@ if (unreleased === '') {
 }
 
 const release = requested === 'auto' ? releaseLevel(unreleased, current) : requested;
-const next = raise(current, release);
+const next = nextVersion(current, release);
 const versionField = new RegExp(`("version":\\s*")${current.replace(/\./g, '\\.')}(")`, 'g');
 
 const rewritten = [];

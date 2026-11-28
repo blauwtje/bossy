@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- The `em dash` and `sentence length` checks fail an em-dash in a shipped file and a rule sentence over 25 words, and property tests cover the next version and a missing `## Unreleased` heading.
 - A check that inspects no file fails, the `script tests` check fails a script no test names, and `CODE.md` states both rules.
 - Tests cover `script-syntax`, `release-notes`, each `plugin-version` verdict, the `bump` CHANGELOG rewrite and auto level, frontmatter error texts, the empty Claude config folder and the git file listing.
 - The `no-comments` check fails a comment line in a script or test.
@@ -56,6 +57,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- The `script tests` check needs a test that imports each check, the rule files hold one rule per bullet in sentences of at most 25 words, and `CONTRIBUTING.md` points to the checks instead of restating them.
 - `BASE.md` asks to see a proof fail for the reason your change fixes.
 - `BASE.md` asks to say so with the evidence when the user, a reviewer or a source is wrong.
 - `ship` drops its own row for a comment you disagree with; `BASE.md` covers it.

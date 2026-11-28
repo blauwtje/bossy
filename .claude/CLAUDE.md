@@ -7,7 +7,8 @@ Source of the plugin `exo`; see `CONTRIBUTING.md`.
 - Keep the main checkout on `main`; run every edit in a worktree under `.claude/worktrees/`, because exo loads in place from here.
 - The lead (main session) plans, reads a named file and makes a one-file, one-concern edit itself.
 - Send parallel parts, fresh-context work and every review to a fresh subagent, one concern each (a worktree subagent for an edit).
-- Before the start-of-run cleanup, a squash, a worktree removal, a branch delete or a session push, read `.claude/landing.md`. It says where work lands, so never ask where to commit or about a pull request.
+- Before the start-of-run cleanup, a squash, a worktree removal, a branch delete or a session push, read `.claude/landing.md`.
+- Never ask where to commit or about a pull request, because `.claude/landing.md` says where work lands.
 - Outside a run, only the lead writes `CHANGELOG.md`.
 - After a report changed exo, tell the user a new session runs it and `/reload-plugins` updates only the open one.
 
@@ -21,11 +22,11 @@ Source of the plugin `exo`; see `CONTRIBUTING.md`.
 ## Editing
 
 - Read `BASE.md` before you change a skill, agent or check.
-- Before a change to a skill, agent, `BASE.md`, `CODE.md` or the README lands, a fresh reviewer checks it against `## The standard` in `CONTRIBUTING.md`; fix proven gaps in one pass.
+- Before a change to a skill, agent, `BASE.md`, `CODE.md` or the README lands, a fresh reviewer checks it against `## The standard` in `CONTRIBUTING.md`.
+- Fix proven gaps from that review in one pass.
 - Scripts do mechanical work only: count, match, parse, store, run. Skills and agents keep the judgment, because code that judges meaning breaks across languages.
 - A bare skill name in a skill or prompt means `exo:<name>`.
 - Keep skills model-invoked; make one manual only on request.
-- Follow the four karpathy-guidelines rules in every file, each stated once and point to it.
 
 ## Release
 

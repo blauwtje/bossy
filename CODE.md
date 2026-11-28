@@ -4,7 +4,10 @@
 
 ## Think first
 
-- State your assumptions and the trade-off. With several readings, name them and say which you take. Say so when a simpler approach exists, and name what is unclear before you write code.
+- State your assumptions and the trade-off.
+- With several readings, name them and say which you take.
+- Say so when a simpler approach exists.
+- Name what is unclear before you write code.
 - Shape the data first: name the types and the one module that owns them. The logic follows from the shape.
 - Keep each fact, such as a constant, path or format, in one place and import it. Search before you add a helper or a name, because a second copy drifts.
 

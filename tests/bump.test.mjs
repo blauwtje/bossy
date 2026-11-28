@@ -3,28 +3,21 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { REPOSITORY_ROOT as REPO, tempDir } from './harness.mjs';
-
-function copy(root, file, text) {
-  fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-  fs.writeFileSync(path.join(root, file), text);
-}
+import { REPOSITORY_ROOT as REPO, tempDir, writeFiles } from './harness.mjs';
 
 function checkout(lockVersion, version = '1.2.3', entries = '### Fixed\n- a fix\n') {
   const root = tempDir('bump-');
   for (const file of ['scripts/bump.mjs', 'scripts/lib/changelog.mjs', 'scripts/lib/root.mjs']) {
-    copy(root, file, fs.readFileSync(path.join(REPO, file), 'utf8'));
+    writeFiles(root, { [file]: fs.readFileSync(path.join(REPO, file), 'utf8') });
   }
   const json = `{\n  "name": "exo",\n  "version": "${version}"\n}\n`;
-  copy(root, 'package.json', json);
-  copy(root, '.claude-plugin/plugin.json', json);
-  copy(root, '.claude-plugin/marketplace.json', json);
-  copy(root, 'package-lock.json', [
+  writeFiles(root, { 'package.json': json, '.claude-plugin/plugin.json': json, '.claude-plugin/marketplace.json': json });
+  writeFiles(root, { 'package-lock.json': [
     '{', '  "name": "exo",', `  "version": "${lockVersion}",`, '  "lockfileVersion": 3,', '  "packages": {',
     '    "": {', '      "name": "exo",', `      "version": "${lockVersion}",`, '      "engines": { "node": ">=22" }', '    },',
     '    "node_modules/dep": {', '      "version": "1.2.3"', '    }', '  }', '}', ''
-  ].join('\n'));
-  copy(root, 'CHANGELOG.md', `# Changelog\n\n## Unreleased\n\n${entries}\n## 1.2.3 - 2026-01-01\n\n### Added\n- shipped\n`);
+  ].join('\n') });
+  writeFiles(root, { 'CHANGELOG.md': `# Changelog\n\n## Unreleased\n\n${entries}\n## 1.2.3 - 2026-01-01\n\n### Added\n- shipped\n` });
   return root;
 }
 

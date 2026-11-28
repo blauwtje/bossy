@@ -1,7 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { createRepository } from '../scripts/lib/repository.mjs';
-import { tempDir } from './harness.mjs';
+import { tempDir, writeFiles } from './harness.mjs';
 
 function recorder() {
   const results = [];
@@ -13,23 +11,16 @@ function recorder() {
   };
 }
 
-function tree(files) {
-  const root = tempDir('exo-check-red-');
-  for (const [relativePath, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, relativePath)), { recursive: true });
-    fs.writeFileSync(path.join(root, relativePath), text);
-  }
-  return root;
-}
-
 function recordedResults(check, files) {
   const report = recorder();
-  check(report, createRepository(tree(files)));
+  check(report, createRepository(writeFiles(tempDir('exo-check-red-'), files)));
   return report.results;
 }
 
 export function checkOutcome(check, files) {
-  const [first] = recordedResults(check, files);
+  const results = recordedResults(check, files);
+  if (results.length !== 1) throw new Error(`checkOutcome expected 1 result, got ${results.length}`);
+  const [first] = results;
   return { ok: first.status === 'PASS', detail: first.detail };
 }
 

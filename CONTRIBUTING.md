@@ -20,7 +20,7 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 | Command | What it runs |
 |---|---|
 | `npm run check` | The commit gate: `npm test`, then `node scripts/verify.mjs`, ending `SUMMARY PASS=n FAIL=n WARN=n UNRUN=n`. |
-| `npm run validate:static` | The static checks: `claude plugin validate --strict`, frontmatter, local Markdown links, skill size, JavaScript syntax, invisible Unicode, personal paths, unused exports and comment lines in scripts and tests, and a test per script. |
+| `npm run validate:static` | The static checks: `claude plugin validate --strict`, frontmatter, local Markdown links, skill size, JavaScript syntax, invisible Unicode, em-dashes, personal paths, unused exports and comment lines in scripts and tests, a test per script, and rule sentences of at most 25 words. |
 | `npm test` | The tests. |
 | `claude plugin eval . --scaffold --trust-plugin --no-publish --max-cost-usd 10 --allow-tools Bash Edit Write` | The eval cases, three runs each with and without exo, scored as `WITH`, `W/OUT` and `Δ`. It costs model usage. |
 
@@ -28,12 +28,12 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 
 The standard has two layers:
 
-- **Mechanics, checked.** The `plugin shape` check fails a skill that does not open with a `#` title and a bold rule, holds no example in a code block, does not read `${CLAUDE_PLUGIN_ROOT}/BASE.md` or leaves a reference file unlinked; an agent with no title or report example; a README that does not link every skill, agent and output style; and a script outside `scripts/` and `tests/`. The frontmatter and size checks hold the 35-word description and 500-line limits.
+- **Mechanics, checked.** The checks in `scripts/checks/` fail a skill, agent, README or script that breaks the shape, size or frontmatter rules, and name the rule.
 - **Voice, reviewed.** `.claude/CLAUDE.md` says when.
 
 ## Hooks
 
-exo ships no hooks. Encode a rule as a check in `scripts/checks/`, a test or a script first; add a hook only when none can, for mechanical work, and delete the instruction it replaces in the same change.
+exo ships no hooks. Encode a rule as a check in `scripts/checks/`, a test or a script first. Add a hook only when none can, for mechanical work, and delete the instruction it replaces in the same change.
 
 ## Editing a skill
 
@@ -49,12 +49,7 @@ A skill reads like a page from an experienced engineer:
 - A reason only where a rule is not obvious, and no rule `BASE.md` states.
 - Full sentences with one idea each.
 
-The `skill size` check enforces:
-
-- Rule 4: a skill file holds at most 500 lines. `references/` files do not count.
-- Rule 5: a skill folder holds only `.md` files, and its text names no file ending in `.mjs`, `.cjs`, `.js`, `.ts`, `.py`, `.sh`, `.bash`, `.rb`, `.go` or `.ps1`. Commands such as `git`, `gh`, `rg` and `curl` stay allowed.
-
-A description holds at most 35 words, names the words the user says, and keeps a `Use when ` clause and, next to a close neighbour skill, a `Not for` clause. Review enforces the clauses.
+A description names the words the user says, a `Use when ` clause and, next to a close neighbour skill, a `Not for` clause. Review enforces them.
 
 A skill whose work leaves the machine (a push, pull request or merge) runs only on the authorization its body names.
 
@@ -65,6 +60,6 @@ A skill whose work leaves the machine (a push, pull request or merge) runs only 
 
 ## Releasing
 
-Monday 06:00 UTC a scheduled run cuts a release when `## Unreleased` holds an entry, and `gh workflow run release.yml` (optionally with `-f level=patch|minor|major`) cuts one sooner. A scheduled run uses level `auto`, read off `## Unreleased`. `.github/workflows/release.yml` runs on `main`. With an entry (`npm run release-pending`) it runs `npm run check` and `npm run bump`, commits `chore(release): <version>`, tags `v<version>`, pushes both and publishes the GitHub Release from `npm run release-notes`.
+Monday 06:00 UTC a scheduled run cuts a release when `## Unreleased` holds an entry. `gh workflow run release.yml` (optionally with `-f level=patch|minor|major`) cuts one sooner. A scheduled run uses level `auto`, read off `## Unreleased`. `.github/workflows/release.yml` runs on `main`. With an entry (`npm run release-pending`) it runs `npm run check` and `npm run bump`. Then it commits `chore(release): <version>`, tags `v<version>` and pushes both. It publishes the GitHub Release from `npm run release-notes`.
 
 A change the user should read first gets at most three bold sentences under `### Highlights` in `## Unreleased`. Write Highlights in the commit that records the change, not in a release commit. The release push uses `GITHUB_TOKEN` and starts no workflow. After a release, `claude plugin marketplace update blauwtje` and `claude plugin update exo@blauwtje` install it locally.

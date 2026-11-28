@@ -1,12 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import { checkPluginVersion } from '../scripts/checks/plugin-version.mjs';
 import { createRepository } from '../scripts/lib/repository.mjs';
 import { gitText } from '#git';
 import { failures } from './check-outcome.mjs';
-import { tempDir } from './harness.mjs';
+import { tempDir, writeFiles } from './harness.mjs';
 
 const CHANGELOG = '# Changelog\n\n## Unreleased\n\n### Fixed\n- a fix\n';
 
@@ -15,15 +13,8 @@ function manifests(version, description = 'a plugin') {
   return { 'package.json': json, '.claude-plugin/plugin.json': json, '.claude-plugin/marketplace.json': json };
 }
 
-function write(root, files) {
-  for (const [file, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), text);
-  }
-}
-
 function commit(root, files) {
-  write(root, files);
+  writeFiles(root, files);
   gitText(root, ['add', '-A']);
   gitText(root, ['-c', 'user.name=Jane Doe', '-c', 'user.email=user@example.com', 'commit', '-q', '-m', 'commit']);
 }
@@ -59,7 +50,7 @@ test('plugin version passes when the tree matches an unchanged origin/main', () 
 
 test('plugin version fails when the manifests disagree', () => {
   const root = repositoryAtMain('1.0.0');
-  write(root, { 'package.json': manifests('1.0.1')['package.json'] });
+  writeFiles(root, { 'package.json': manifests('1.0.1')['package.json'] });
   const { status, detail } = outcome(root);
   assert.equal(status, 'FAIL');
   assert.match(detail, /plugin\.json carries 1\.0\.0 but package\.json carries 1\.0\.1/);
@@ -80,7 +71,7 @@ test('plugin version fails below origin/main when the fork point carried another
 
 test('plugin version passes when the changes wait under Unreleased', () => {
   const root = repositoryAtMain('1.0.0', { 'CHANGELOG.md': CHANGELOG });
-  write(root, { 'notes.txt': 'new' });
+  writeFiles(root, { 'notes.txt': 'new' });
   const { status, detail } = outcome(root);
   assert.equal(status, 'PASS');
   assert.match(detail, /the changes since origin\/main wait under ## Unreleased/);
@@ -88,7 +79,7 @@ test('plugin version passes when the changes wait under Unreleased', () => {
 
 test('plugin version fails on main when the tree differs and Unreleased is empty', () => {
   const root = repositoryAtMain('1.0.0', { 'CHANGELOG.md': '# Changelog\n\n## Unreleased\n' });
-  write(root, { 'notes.txt': 'new' });
+  writeFiles(root, { 'notes.txt': 'new' });
   const { status, detail } = outcome(root);
   assert.equal(status, 'FAIL');
   assert.match(detail, /the tree differs from origin\/main while CHANGELOG\.md has nothing under ## Unreleased/);

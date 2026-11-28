@@ -27,20 +27,25 @@ function valueErrors(fields) {
   return errors;
 }
 
-function fileErrors(repository, file, keys, strict) {
-  const { values, errors } = readFrontmatter(repository.lines(file), { keys });
-  const messages = strict && errors.length === 0
+function agentErrors(repository, file) {
+  const { values, errors } = readFrontmatter(repository.lines(file), { keys: AGENT_FIELDS });
+  const messages = errors.length === 0
     ? [...missingFieldErrors(values), ...nameErrors(values), ...valueErrors(values)]
     : errors;
   return prefixErrors(repository.relative(file), messages);
+}
+
+function styleErrors(repository, file) {
+  const { errors } = readFrontmatter(repository.lines(file), { keys: STYLE_FIELDS });
+  return prefixErrors(repository.relative(file), errors);
 }
 
 export function checkAgentFrontmatter(report, repository) {
   const agents = repository.markdownIn('agents');
   const styles = repository.markdownIn('output-styles');
   const errors = [
-    ...agents.flatMap((file) => fileErrors(repository, file, AGENT_FIELDS, true)),
-    ...styles.flatMap((file) => fileErrors(repository, file, STYLE_FIELDS, false))
+    ...agents.flatMap((file) => agentErrors(repository, file)),
+    ...styles.flatMap((file) => styleErrors(repository, file))
   ];
   assertNoProblems(report, errors, agents.length + styles.length, 'Agent and output style frontmatter', 'every agent and output style uses the documented frontmatter');
 }
