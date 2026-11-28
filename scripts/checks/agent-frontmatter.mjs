@@ -1,4 +1,5 @@
-import { ALLOWED_EFFORT, ALLOWED_MODEL } from '#shared-values';
+import { ALLOWED_EFFORT, MODEL_RULE, isAllowedModel } from '#shared-values';
+import { readFrontmatter } from '../lib/frontmatter.mjs';
 
 const AGENT_FIELDS = [
   'name', 'description', 'model', 'effort', 'maxTurns', 'autoCompactWindow', 'tools', 'disallowedTools',
@@ -7,24 +8,7 @@ const AGENT_FIELDS = [
 const STYLE_FIELDS = ['name', 'description', 'keep-coding-instructions', 'force-for-plugin'];
 const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
 const NAME_LIMIT = 256;
-const FULL_MODEL = /^claude-[\w.-]+$/;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
-const FIELD_LINE = /^(?<key>[A-Za-z][\w-]*):(?: +(?<value>.*))?$/;
-
-function readFields(lines) {
-  const closing = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
-  if (closing < 0) return undefined;
-  const fields = new Map();
-  for (const line of lines.slice(1, closing)) {
-    const match = FIELD_LINE.exec(line);
-    if (match) fields.set(match.groups.key, (match.groups.value ?? '').trim().replace(/^(["'])(.*)\1$/, '$2'));
-  }
-  return fields;
-}
-
-function unknownKeys(fields, allowed) {
-  return [...fields.keys()].filter((key) => !allowed.includes(key)).map((key) => `unknown field ${key}`);
-}
 
 function identityErrors(fields) {
   const errors = [];
@@ -38,8 +22,8 @@ function identityErrors(fields) {
 function valueErrors(fields) {
   const errors = [];
   const model = fields.get('model');
-  if (model !== undefined && !ALLOWED_MODEL.includes(model) && !FULL_MODEL.test(model)) {
-    errors.push(`model must be ${ALLOWED_MODEL.join(', ')} or a claude- id`);
+  if (model !== undefined && !isAllowedModel(model)) {
+    errors.push(`model must be ${MODEL_RULE}`);
   }
   const effort = fields.get('effort');
   if (effort !== undefined && !ALLOWED_EFFORT.includes(effort)) errors.push(`effort must be one of ${ALLOWED_EFFORT.join(', ')}`);
@@ -49,12 +33,10 @@ function valueErrors(fields) {
   return errors;
 }
 
-function fileErrors(repository, file, allowed, strict) {
-  const fields = readFields(repository.lines(file));
-  const relative = repository.relative(file);
-  if (!fields) return [`${relative}: frontmatter must open on line 1 and close with ---`];
-  const errors = [...unknownKeys(fields, allowed), ...(strict ? [...identityErrors(fields), ...valueErrors(fields)] : [])];
-  return errors.map((message) => `${relative}: ${message}`);
+function fileErrors(repository, file, keys, strict) {
+  const { values, errors } = readFrontmatter(repository.lines(file), { keys });
+  const all = [...errors, ...(strict && errors.length === 0 ? [...identityErrors(values), ...valueErrors(values)] : [])];
+  return all.map((message) => `${repository.relative(file)}: ${message}`);
 }
 
 function markdownIn(repository, folder) {

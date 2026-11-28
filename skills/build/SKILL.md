@@ -8,7 +8,7 @@ argument-hint: "[plan path]"
 
 **Red, green, commit: one task per commit.** A task is done when its proof failed before your change and passes after it.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
+Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` and `${CLAUDE_PLUGIN_ROOT}/CODE.md` first.
 
 A typo or a one-line edit needs no plan: make it and run the check.
 
@@ -32,11 +32,16 @@ Take the first task whose `<topic>/<n>` no `Plan-task:` trailer in `git log` nam
    - [ ] you ran the proof yourself and it passes
    - [ ] the commit check passes
    - [ ] the commit holds one task and its `Plan-task:` trailer
-4. **Not green.** Read the builder's status line:
-   - `BLOCKED`: report its reason to the user, stop that task, and go on with tasks that do not depend on it.
-   - `NEEDS ANSWER`: ask the user, then resend the task with the answer.
-   - `PLAN WRONG`: note it in the plan and hand it to `exo:spec`.
-   - A failed proof: one fresh builder gets the failing lines. Unless the failure was missing input, give that builder `model: opus` and `effort: high`. A second failure goes to `exo:diagnose`.
+4. **Not green.** Read the builder's status line and act as `## When stuck` says.
+
+## When stuck
+
+| Situation | Do |
+|---|---|
+| `BLOCKED` | Report its reason to the user, stop that task, and go on with tasks that do not depend on it. |
+| `NEEDS ANSWER` | Ask the user, then resend the task with the answer. |
+| `PLAN WRONG` | Note it in the plan and hand it to `exo:spec`. |
+| A failed proof | Give one fresh builder the failing lines. Unless the failure was missing input, give that builder `model: opus` and `effort: high`. A second failure goes to `exo:diagnose`. |
 
 ## Parallel tasks
 

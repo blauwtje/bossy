@@ -56,9 +56,9 @@ A skill reads like a page from an engineer who has done the job many times, not 
 The `skill size` check (`scripts/checks/skill-size.mjs`) enforces two rules:
 
 - Rule 4: a skill file holds at most 500 lines. Other `.md` files in the folder, such as `references/`, are allowed and not counted.
-- Rule 5: a skill folder holds only `.md` files, and its text names no file ending in `.mjs`, `.cjs`, `.js`, `.ts`, `.py`, `.sh`, `.bash`, `.rb`, `.go` or `.ps1`, unless the skill and file pair is on the exception list in `skill-size.mjs` with a reason. The list starts empty. Plain commands such as `git`, `gh`, `rg` and `curl` stay allowed.
+- Rule 5: a skill folder holds only `.md` files, and its text names no file ending in `.mjs`, `.cjs`, `.js`, `.ts`, `.py`, `.sh`, `.bash`, `.rb`, `.go` or `.ps1`. Plain commands such as `git`, `gh`, `rg` and `curl` stay allowed.
 
-A skill's description holds at most 35 words, names the words the user says, and keeps a `Use when ` clause and, where a neighbour skill is close, a `Not for` clause, because a trigger on a fact nobody knows when the request arrives leaves the model to guess. The frontmatter check enforces the word limit.
+A skill's description holds at most 35 words, names the words the user says, and keeps a `Use when ` clause and, where a neighbour skill is close, a `Not for` clause, because a trigger on a fact nobody knows when the request arrives leaves the model to guess. Review enforces the clauses, and the frontmatter check enforces only the word limit.
 
 A skill whose work leaves the machine (a push, pull request or merge) runs only on the authorization its body names. `ship` asks once before a push with its pull request, and once before a merge.
 

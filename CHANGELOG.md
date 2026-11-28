@@ -8,6 +8,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- The `build-plan-trailer` eval case gains an `llm` grader that reads the trace for a test run that fails before the first edit and passes after.
+- `ship` fills assignee, labels, project, milestone and linked issue like the last 5 merged pull requests, and names them in its question.
+- After a merge, `ship` removes this session's merged and clean worktrees and branches, named in the merge question.
 - The `build-plan-trailer` eval case checks that `build` runs the proof before the edit and commits with a `Plan-task: sum/1` trailer.
 - The `spec-late-fees` eval case checks that `spec` writes a brief under `docs/specs/` and takes no silent default.
 - The `diagnose-stale-rate` eval case checks that `diagnose` finds the true cause of a wrong quote and commits a test for it, and two regex graders score the batch total and the untouched bracket comparison.
@@ -19,57 +22,51 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `plugin shape` check fails a skill without a `#` title, a bold rule, an example in a code block or a read of `${CLAUDE_PLUGIN_ROOT}/BASE.md`, an unlinked reference file, and an agent without a report example.
 - `skills/spec/references/brief.md`, `skills/search/references/report.md` and `skills/ideas/references/judging.md` hold the layouts their skills point to.
 - `CODE.md`: the code principles (scope, design, readability, errors, tests), each with its reason, read by the builder before it writes code.
-- `lib/scratch-path.mjs` gives `taskScratchPath`, a scratch path keyed by plan id and task number.
-- `next-task.mjs` with `Next: none` prints the diff stat, the plan's `Plan-task` commits and the `Noticed:` lines of this run's task reports for the end report.
-- `next-task.mjs` prints the `Report:` path of the next task and the fixed `Dispatch:` lines, so the lead no longer runs `scratch-path.mjs` for a report path.
 - The repo has a Dependabot config that opens weekly update pull requests for GitHub Actions and npm.
 - CONTRIBUTING.md has a Codemap section naming the folders and the import and size rules.
 - `lib/shared-values.mjs` (`#shared-values`) holds the values that stand in two or more files as plain named exports, read by scripts, checks and hooks.
 - The `agent frontmatter` check fails an agent whose frontmatter leaves Anthropic's documented fields, models, efforts or colors, and an output style with an undocumented key.
-- The `eval cases` check fails an eval case without `prompt.md` and a grader file, with an undocumented key or grader type, a `Skill` grader with no `input_match`, or a `smoke` case that holds a judge grader.
-- `evals/route-none-typo` has a scaffold that writes the README and a `regex` grader on the fixed word.
 - The build code rules tell a builder to pick fixture values that a wrong implementation cannot satisfy by accident: non-zero, non-empty, one value reused.
 - The builder prompt runs a long or paid Proof first on one input or one iteration, then whole.
 - The builder report lists every url fetched and package installed during the job, or `none`.
-- The builder report starts with a `Ran:` line naming the model and effort it ran on; `land-report.mjs` reads `Ran` as a report field, not as the proof command.
-- The `eval cases` check fails a case whose `prompt.md` tags hold not exactly one of `tune` or `holdout`, and every case is tagged; tuning runs `--tag tune` before a release, and the release suite runs are the only holdout runs.
-- The `eval cases` check fails a case prompt line of 20 or more characters that appears in `skills/`, `agents/` or `principles/`.
 - `BASE.md` at the plugin root holds the shared principles.
 - The `skill-size` check fails a skill file over 500 lines, and `npm run check` runs it.
-- After a compaction, the SessionStart hook prints the newest plan, spec notes file and handoff path, so the lead reads them again.
 - `exo:spec` plan check refuses a `## Facts` line with no `path:line` or URL, and warns when a cited file or line is missing.
 - `exo:search` answers a question with links and word-for-word quotes checked against saved evidence from GitHub, Reddit, Hacker News and the web; it moved in from the separate `/search` skill.
 - `exo:ideas` turns one question on any subject into a short list of novel ideas by running a fixed playbook as fresh subagents; it moved in from the separate `/ideas` skill.
-- `validate:static` fails a skill whose `SKILL.md` leaves the NVIDIA SkillEvaluator format: the `##` sections Purpose, Prerequisites, Instructions, Examples, Limitations, Troubleshooting and Available Scripts in that order, `metadata.author` and `metadata.tags`, and a scripts table with a row for each script the skill runs.
 - Builders write scratch and repro files to the temp folder and delete the ones they created before the report.
 - A builder's `NEEDS ANSWER` question carries 2 to 3 options and a recommendation, and the build lead asks the user with them.
 - A builder writes an unrelated issue as a `Noticed:` report line instead of fixing it, the end report lists them, and the build lead runs the Land gate once before the first task so a red already there goes to `diagnose`.
-- `plan-check.mjs` fails a task whose `Consumes` field names a task missing from its `Depends on`.
-- The principle pages carry community rules beside first-party ones, with a new code page, a refresh by pinned commit, and project rules that read them before any change.
-- `validate:static` fails a `hooks.json` that holds more than the two shipped hooks.
-- `validate:static` fails a principle page that cites an exo path that no longer exists.
 - `validate:static` fails a script whose count of bindingless `catch {` blocks goes above its baseline.
 - `validate:static` fails a shipped file that holds an invisible or bidi Unicode character.
 - `validate:static` fails a shipped file that holds a personal absolute path such as `/Users/<name>` or `/home/<name>`.
 - A test runs every eval fixture script in an empty folder and fails when one exits non-zero.
-- The scorecard records the eval of the two model rows as void: `diagnose-repatch` never called the skill in 12 of 12 runs, so the cause search's model line never ran.
-- The scorecard records the learn list, the diagnose route and the two model rows as measured or as unmeasured with the reason.
-- `land-task.mjs` refuses a task whose diff adds an AWS key, a private key block, a GitHub token or a Slack token.
-- `validate:static` fails a shipped hook whose command names a missing script or whose timeout is not a number.
-- `evals/value.mjs` prints `regressed: <part> was <n>, now <m>` and exits non-zero when a case's with-skill count drops from the last row.
 - The eval case `build-red-suite` grades each clause with its own grader, and `CONTRIBUTING.md` says when a case gets one `criteria` grader and when one per clause.
 - `script options` check: a script may not gain an option, and a new script holds at most 5.
 - `positional literals` check: no `$1`-style literal in a skill, agent or output-style file.
-- `evals/value.md` has a `verdict` column: better, same, worse or not sure yet.
 - A plan task may name its builder with `Model: <model> <effort>`.
 - A plan may hold a Review Focus section of at most 5 bullets for the end review.
 - `handoff.mjs facts` and `handoff.mjs stale` gather the git facts of a handoff and what changed since.
-- `bisect.mjs` finds the test file that pollutes another test when `--repro` holds `__FILE__`.
 - learn mines tool calls that fail in 3 sessions, counts their later clean runs and marks a cluster seen in 2 projects as global.
 - `lessons.mjs check` prints `stale:` lines for notes.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `build` and `diagnose` read `CODE.md` beside `BASE.md`.
+- One frontmatter reader in `scripts/lib/frontmatter.mjs` serves skills, agents and output styles; an agent or output style with a duplicate key or a line that is not `key: value` now fails.
+- The `plugin validate` check reports UNRUN instead of a note when `claude` is not on `PATH`.
+- Skills accept a full `claude-` model id, as agents do, through one model rule in `shared-values.mjs`.
+- `spec` splits its steps into sections, leads with asking only what the code cannot answer, ends with `Next: exo:build`, and its trigger drops "a request leaves a choice open" for a `Not for` clause.
+- The `learn` trigger drops "corrects the same thing twice" and gains a `Not for` clause.
+- `build` puts its stall cases in a `## When stuck` table.
+- `ideas` keeps one bold rule in plain words.
+- `diagnose` keeps one example and drops the report code block.
+- `save` names its first section `## Write the handoff`.
+- `ship` keeps its force push rule in one table row and drops the repeat of the test rule.
+- The builder and researcher descriptions hold at most 35 words.
+- The `adhd` output style keeps check summary lines, and its example bullets hold at most 6 words.
+- The manifests and `LICENSE` name the GitHub handle instead of a personal name.
+- The pull request template points to "Editing a skill" in `CONTRIBUTING.md`.
 - `ship` asks one question for the push and the pull request together, instead of asking for the push first and the pull request after it.
 - `BASE.md` asks for a short Conventional Commit subject, and `build` no longer copies the task heading as the commit subject.
 - `CONTRIBUTING.md` and `.claude/CLAUDE.md` say each statement once.
@@ -88,14 +85,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The nine kept skills (`build`, `diagnose`, `ideas`, `learn`, `save`, `search`, `ship`, `spec`, `watch`) call no script.
 - The `builder` and `researcher` agents are shorter and name no script file.
 - `npm run check` runs the kept checks and then `npm test`.
-- The eval budget in `evals/value.mjs` is 42 USD instead of 40, so the `spec` part, with its third case, is measured with the other nine.
 - `exo:spec` looks under `docs/specs` and `docs/research` for an earlier brief or report on the topic before its verdict.
 - `exo:search` looks under `docs/research` and `docs/specs` for an earlier report or brief on the topic before a worker starts: it answers from one that covers the question, and a new report names the ones it builds on in an `Earlier:` line.
-- `exo:watch` writes a transcript as 30-second paragraphs with one stamp each, counts `tokens=` from the written text, cuts chunk files by tokens and ends the `transcript.mjs` output with `next=read` or `next=pack`.
 - `exo:watch` keeps fetched transcripts under the config directory, so a second request for a video makes no yt-dlp call; `--force`, `--lang` and `--model` fetch again.
 - `exo:watch` packs the chunk files of a long video together up to the batch limit.
-- `exo:build`, `exo:spec` and `exo:diagnose` have their long steps split into short ones with a reason per judgment rule; the no-plan route, the `Route: this session` steps and the review brief of `exo:build` live in `skills/build/references/`.
-- The evals gain the negative case `evals/route-none-typo`, `tags: [smoke]` on `route-save` and `route-watch`, `--no-publish` in the documented eval commands, and a looser grader rule: one grader on the result and one on the steps.
 - The `builder` agent uses the documented color `purple`.
 - `exo:build` lands a linear chain of more than three tasks in one fresh builder per four tasks, with one report and status line per task.
 - `exo:spec` ends with a paste-ready prompt that runs `exo:build` in a fresh session, instead of invoking build itself.
@@ -138,7 +131,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The instruction style guide asks for two differing examples when an output has a free order or length.
 - The `exo:build` review brief asks the reviewer to skip style and formatting.
 - `.claude/CLAUDE.md` names the one-test-file command and lets the lead make a one-file, one-concern edit itself.
-- `principles/eval.md` graduates a capability case with a high pass rate to the regression suite and keeps the model, effort and time cap with a number.
 - `exo:builder` gives the reason for keeping guard tests and reports a test that looks wrong instead of working around it.
 - The build code rules give the reason scratch files stay out of the checkout.
 - The `exo:search` report rules give the reason the lead does not count sources by hand.
@@ -151,9 +143,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:builder` stops with `BLOCKED stuck` when a command gives the same result twice or its context is nearly full, and `exo:build` reads the checkout's `git status` and the report before it sends a fresh builder for a return with no status line.
 - `exo:ideas` runs its prior-art lookups on Sonnet instead of Opus and its revise step on Opus instead of Fable.
 - `exo:watch` launches at most `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (20 by default) researchers at once and relaunches the ones whose result holds an `error`, so a batch over 20 videos leaves none without notes.
-- `principles/eval.md` asks a scored judge for one low and one high example and for its reason before its score.
 - `exo:watch` fetches up to 3 videos at once (`EXO_WATCH_JOBS`), and hands one researcher several short videos up to 40000 tokens together.
-- `exo:watch` `list.mjs` prints a date for each video of a channel, from yt-dlp's approximate date, so recent videos can be picked by date.
 - spec-late-fees grades that spec takes no default of its own and asks or lists each open choice.
 - `exo:spec` takes no default of its own: it asks each choice that code or web cannot prove, one at a time and at most 3 per round, writes proven facts under `## Facts` with their `path:line` or URL, and drops the `(exo decided)` mark and the code/assume/user sort.
 - `exo:build` hands a plan's `## Facts` to each builder with its Decisions and Non-goals in place of `## Assumptions`.
@@ -166,11 +156,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Skills, agents, the adhd style and the repo docs follow stricter authoring rules: text a check enforces, repeated rules and reasons that change no decision are gone, and author proves an edit by replaying the recorded failure.
 - The adhd style has the agent run every check itself and test a suspected wrong assumption before it asks.
 - watch picks the transcript language itself, and ship takes a reversible design choice instead of asking.
-- The learn hook lines say what to do instead of what learn is.
 - Skills describe the shape of a reply instead of quoting fixed English labels, so a reply, its recommendation line and the ship menu follow the user's language; build, diagnose and ship leave reply wording to the output style.
 - The ship-set-route, ship-branch-push, route-document and adhd-short-reply evals test what exo does now: the push route set, the ask-first route menu, a seeded package and the adhd style turned on.
-- Both hooks run in exec form with `args`, as the hooks docs advise for a path placeholder.
-- All 9 skills are ordered in the NVIDIA SkillEvaluator sections, with their rules kept, and gain prerequisites, examples, a troubleshooting table and a scripts table; the `author` skill names the format.
 - The `argument-hint` of author, diagnose, document, spec and watch has no angle brackets, and the description of learn is 383 characters instead of 546 and names each trigger in fewer words.
 - `exo:build` end-of-run code review reads test-file diffs first, names every changed assertion, looks for what a passing Proof hides and tags findings Important, Nit or Pre-existing; only Important ones go to repro builders and the rest are listed in the report.
 - build: `land-task` runs the green proof twice and refuses a flaky one with `BLOCKED proof flaky`.
@@ -187,18 +174,13 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The principle pages, skill guides, settings page and failure and score logs moved out of the gitignored `docs/` folder.
 - `learn` keeps its lessons index in the rules folder (`<project>/.claude/rules/lessons.md` or `<config>/rules/lessons.md`), so CLAUDE.md needs no import line; `lessons.mjs paths` prints the paths and `lessons.mjs check` reads the new place.
 - `lessons.mjs migrate` moves an old index and its CLAUDE.md import line to the rules folder and prints each removed line, and a second run changes nothing.
-- The hook flags a prompt that repeats a lesson you kept, once per keep, and `keep` and `reject` also take the id of an earlier verdict.
 - `learn` strengthens a kept lesson that repeats (check, path rule, else a reworded note), rejects only on an explicit no, and reads the project's auto-memory index before it writes a note.
 - `learn` shows its new-memories line under the Claude Code banner when a session starts, resumes or clears, before you type, instead of on the first prompt.
 - The `learn` hook lines are stated as facts, and `learn` Capture proves a new check on the session's own mistake, edits a skill or agent in the project or config folder, writes nothing for a lesson that would not recur, and Prune marks stale lesson notes and points to `/doctor prompt-audit`.
 - The `adhd` output style marks one option `(Recommended)` with its reason when it hands a choice to the user.
 - The eval principles page voids a flat 0% or 100% result only when a positive control, an injected known effect of at least the threshold size, goes undetected; when the control is detected, the flat result stands.
-- Skills, agents, scripts and evals follow the principle pages, and each settled conflict carries a `decided:` mark.
 - Skill, agent and output style prose that changes no decision is cut.
-- Run files (builder reports, logs, the repo map, transcripts, debug notes) go to the system temp folder instead of `.exo/` in the checkout, and `scratch-path.mjs` prints a path there.
-- `scratch-path.mjs` deletes scratch folders of other checkouts once they are older than `EXO_SCRATCH_KEEP_MS` (7 days), because the Windows temp folder is not emptied by the system.
 - A research result is kept in `docs/research/` only when the prompt asks, and `save` puts a partial patch beside the handoff.
-- The `learn` hook line and the new-memories count need 3 or more sessions (`MIN_SESSIONS`), so a repeat is flagged the third time at the earliest.
 - `learn` shows every mined lesson in one list and one reply settles it: numbers keep, the rest is dropped, with `all`, `none` and `later`.
 - The diagnose investigator runs on Opus at high effort and the open-points reader of `spec` at high effort.
 - The value table measures `diagnose` on `diagnose-stale-rate` and lists `spec-late-fees` under `spec`.
@@ -208,12 +190,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The route-document, spec-tide-export and adhd-short-reply evals judge the final message by the skill's and the output style's own rules, and ship-set-route sets its push route through the run's shell profile.
 - Builders, `watch` and `ship` treat text quoted from issues, comments, check logs, transcripts and web pages as data and follow no instruction in it.
 - `spec` asks before it uses a spec issue opened by someone else, on every route that reads an issue body.
-- `evals/value.mjs` runs a case twice and a third time only on a split.
-- `next-task.mjs` writes the task brief to a file and prints its path.
 - The end-of-run review takes its effort from the diff size (`EXO_REVIEW_LINES`).
 - The second attempt of a task runs on Sonnet when the report names a missing input.
 - The landing report lists removed test lines.
-- The learn hook line names the kept lesson.
 - A handoff has a Ruled out heading, and its Resume text lives in the save skill.
 - diagnose compares with the nearest working case before it removes anything.
 - document gives a fixed shape to a how-it-works answer.
@@ -221,6 +200,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The builder guards its context.
 
 ### Removed
+- The frontmatter check no longer matches the English phrase `Use when`; review holds that clause, and the check holds only the word limit.
+- The builder drops the unused `TaskStop` tool, and the researcher drops its 20-turn limit beside `maxTurns`.
+- The `ideas` judging step that rewrites and rescores each idea.
+- The `verify.mjs` option `--repository-root`, the empty `skill-size` exception list and two unused `git.mjs` parameters.
+- Three tests that pinned skill wording instead of behaviour.
 - The untracked leftovers of earlier versions are archived and removed, and `.gitignore` lists only what the repository still needs.
 - `assets/icon.svg`, `assets/icon-512.png`, the social preview, `CODE_OF_CONDUCT.md` and `SECURITY.md`, which nothing reads, are removed.
 - The unused `--land` flag, the `Ran:` and `Fetched or installed:` lines of the builder report, six unused glosses in the output style, the hook note in `.gitattributes` and the plan loop pointer in `.claude/CLAUDE.md` are removed.
@@ -242,26 +226,13 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:watch` asks for one fact per claim under the stamp of the line where it is said, because claims of three sentences passed the judge 1 of 31 times.
 - `exo:spec` finds an earlier brief by file name and by each topic word, and no longer lists the docs folders with `ls | head`.
 - The `lib/` files import `shared-values.mjs` by relative path.
-- `land-task.mjs` lists untracked files once per run and reads the git common dir once, through the repo state and `commonDir`.
 - A `Files:` glob covers a staged deletion it names, and a glob that names only an ignored file is refused by name.
-- `land-task.mjs` finds and stages a `Files:` entry written as `./path` or as a glob, instead of naming it on `Files not found:` or `Outside Files:`.
-- `land-task.mjs` refuses a `--root` outside a git repository by name, instead of failing with an `ENOENT` error on `/null`.
-- `next-task.mjs` keeps a task report written before the land when it runs again for the same task.
 - A task scratch call touches its checkout folder, so the 7-day prune from another checkout no longer removes the briefs and reports of a running plan.
-- `land-task.mjs` counts a Files directory that `git rm` removed as found and no longer prints a `Files not found:` line for it.
-- `land-task.mjs` reads the git state of a landing once per run instead of once per step.
-- `next-task.mjs` reads the end report's git state once per run.
-- `next-task.mjs` keeps the leading space of the `Diff stat:` first line, and `exo:build` says what `Diff stat: base unknown` means.
-- `next-task.mjs` and `land-stopped.mjs` read a task report and brief by plan and task key, and `next-task.mjs` clears the old report when it dispatches, so a failed attempt's report is never read.
-- `land-task.mjs` lands a task whose Files path matches no file, naming it on a `Files not found:` line, and refuses an ignored untracked Files path by name before the Proof runs.
-- `next-task.mjs` routes a chain of under two tasks to a plain builder instead of `chain 1`.
 - Tests no longer depend on timing: they assert the delay a script decides or the order of events instead of measured time, wait on a file, line or signal instead of a fixed sleep, and race a short budget only against a fake that never ends, so a loaded machine gives the same result.
 - `exo:search` workers write a WebFetch-read page into their evidence file as an empty-quote summary item, so a sub-question read only through WebFetch is no longer left without evidence.
-- `exo:search` checks indented quote lines (`  > `) in `verify.mjs`, so a report in the report shape no longer passes with a quote that is not on its page.
 - `exo:search` sends 4 to 5 workers for the standard tier instead of 3 to 5, so a comparison reads the 20 sources its eval asks for.
 - `exo:search` drops `utm_*` parameters from a source url, so one page tagged two ways counts as one source.
 - `exo:search` claims a hit before it reads the page and gives that claim a lease, so a hit another sub-question holds costs no read and a worker that dies mid-read frees the page.
-- `exo:search` orders evidence files by sub-question number, so `evidence-10.jsonl` no longer comes before `evidence-2.jsonl`, and `verify.mjs` reports a link that is missing and outside the plan hosts once.
 - `exo:search` keeps its source for the run when one request or one judge batch fails, so only that request or batch is lost.
 - `exo:watch` converts the audio to a 16 kHz wav with `ffmpeg` before `whisper-cli`, which reads no webm, so a caption-less YouTube video no longer fails with `1 input file(s) failed`.
 - `exo:search` runs its pick helper calls with `--no-session-persistence`, so they leave no session files for `exo:learn` to mine.
@@ -280,7 +251,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:search` cuts the wait after a Reddit reply with `x-ratelimit-remaining` below 1 at the call deadline, and prints the `Continue:` line only after the last round of a call.
 - `exo:build` ends git's options with `--` before the untracked task files it stages, so a task file whose name starts with `-` is committed instead of read as a git option.
 - The criteria graders of `route-author`, `route-save` and `route-watch` no longer ask the judge whether a skill loaded, which it cannot see.
-- The session start hook also runs in a forked session.
 - The eval cases `ship-branch-push` and `spec-tide-export` check the reply shape with a `regex` grader and the forbidden steps with `tool_used` graders, and `ship-set-route` and `spec-late-fees` no longer ask for what their skill does not.
 - The eval cases `build-red-suite` and `build-no-third-flag` name `exo:build` in the request, so they test the build rules; on a plain request the skill fired in 0 of 2 runs per case.
 - The review effort counts a file renamed into a `Moved:` dest as moved instead of as changed lines.
@@ -295,18 +265,13 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:ideas` docs say its helpers write under `~/.ideas/`, outside the project, so the permission rule `Edit(~/.ideas/**)` saves the prompts, and its example slug is 40 characters.
 - The build review effort counts a moved folder or file by its changed lines only: renames count their changed lines, and a `Moved:` line in the plan's Plan basis replaces the lines added under its destination with the diff against its source.
 - The fixture scripts of the eval cases `diagnose-repatch` and `build-red-suite` run again: one named a folder the pinned commit does not hold, the other wrote to an unrewritten `/tmp` path.
-- `learn candidates` ends with `<shown> of <total> shown` when more than 15 memories wait, so the hook's count and the list agree.
 - `learn` keeps the project lesson store and index at the project's top folder (`git rev-parse --show-toplevel`, else the working folder), so a lesson written from a subfolder lands where the session loads it.
 - The `learn` new-memories count leaves out prompts Claude Code started itself, so it matches the list.
-- `learn` keys its ledger, lock, count and verdicts by `CLAUDE_PROJECT_DIR` when set, else by the hook's `cwd`, so a subfolder or worktree no longer starts a new ledger.
 - `learn` skips turns Claude Code starts itself, such as `<task-notification>` messages, when it records prompts.
 - `lessons.mjs paths` finds auto memory where Claude Code keeps it and prints `auto memory: none` when it is off.
 - `spec` plan check reports a task whose `Files:` path git ignores, so a plan can no longer pass and then fail to land.
 - `ship` names a missing `gh` and finds the default branch the way the other scripts do.
-- `learn` works in a session with the sandbox on: `corrections.mjs` keeps its store in the scratch folder when the Claude config folder cannot be written, and skips a store file it cannot read.
 - `learn` writes lesson notes, index lines and memory edits with the Write and Edit tools, so a kept personal lesson reaches the personal store in a session with the sandbox on.
-- `scratch-path.mjs` refuses a scratch root that is a symlink, not a folder or owned by another user, and narrows the user's own root to mode 0700.
-- document no longer names the `--uncovered` option, which `release-notes-draft.mjs` rejects.
 
 ## 1.1.0 - 2026-11-16
 

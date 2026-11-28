@@ -14,17 +14,18 @@ Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
 
 ## Ask
 
-Confirm the target is the one the user named. Then give three lines, what changed, what you verified and what is left, and offer the routes: push and open a pull request, or merge. Offer a push alone only when the branch already has a pull request or the user asks for a push only. File no follow-up issue before a yes.
+Confirm the target is the one the user named. Then give three lines, what changed, what you verified and what is left, and offer the routes: push and open a pull request, naming the assignee, labels, project and milestone it gets, or merge, naming the worktrees and branches it removes afterwards. Offer a push alone only when the branch already has a pull request or the user asks for a push only. File no follow-up issue before a yes.
 
 ## Prepare
 
 - Commit a dirty tree as ordered commits and show their subjects. Change a pushed commit only with a new commit.
 - Title the pull request like the recent commit subjects. Follow the repository's template and keep the body under 40 lines: why, scope, how it was verified, `Closes #<n>`.
+- When you open a pull request, fill assignee, labels, project, milestone and linked issue like the repository's recent merged pull requests (read them with `gh pr list --state merged --limit 5 --json assignees,labels,projectItems,milestone`), and set only what those show.
 - Before a push or a merge, run the check that the project's CLAUDE.md, README or CI names, for example `npm run check`. Push nothing when it fails.
 
 ## Merge
 
-Wait for the checks in the background, and stop waiting after 20 minutes. Merge, then read the state back to confirm it. For several pull requests, check each one, drop a failing one, and merge stacked ones from the bottom up, stopping at the first failure.
+Wait for the checks in the background, and stop waiting after 20 minutes. Merge, then read the state back to confirm it. For several pull requests, check each one, drop a failing one, and merge stacked ones from the bottom up, stopping at the first failure. After a merge, remove the worktrees and local branches of this session whose pull request is MERGED and whose worktree is clean (`git worktree remove`, `git branch -D`, `git fetch --prune`).
 
 ## Watch
 
@@ -41,7 +42,7 @@ The pull request is ready when the checks pass, every comment is answered and it
 | Situation | Do |
 |---|---|
 | It passes locally and fails in CI | Compare versions, environment and base commit before you change code. |
-| A hook or check blocks the push | Fix the cause. Never use `--no-verify`, force push or weaken the check. |
+| A hook or check blocks the push | Fix the cause. Never use `--no-verify` or force push. |
 | A comment asks for a change you disagree with | Reply with your reason. Do not change the code just to close the thread. |
 | A fix needs a product decision | Stop and ask. |
 

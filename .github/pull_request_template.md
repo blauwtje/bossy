@@ -8,6 +8,6 @@ Closes #
 
 - [ ] `npm run check` passes.
 - [ ] A line under `## Unreleased` in `CHANGELOG.md` records the change.
-- [ ] A skill or delegate-prompt edit followed the `skills-tool` skill.
+- [ ] A skill or delegate-prompt edit followed the "## Editing a skill" section of `CONTRIBUTING.md`.
 - [ ] The commits follow Conventional Commits.
 - [ ] Labels, the milestone and the project fields are set on this pull request.

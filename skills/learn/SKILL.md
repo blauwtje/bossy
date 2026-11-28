@@ -1,6 +1,6 @@
 ---
 name: learn
-description: "Turns a repeated correction into a failing check or one short lesson note. Use when the user corrects the same thing twice, says remember this, or asks to mine past sessions or prune CLAUDE.md."
+description: "Turns a repeated correction into a failing check or one short lesson note. Use when the user says remember this, or asks to mine past sessions or prune CLAUDE.md. Not for fixing a bug."
 argument-hint: "[capture | mine | prune]"
 ---
 

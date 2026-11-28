@@ -84,11 +84,11 @@ test('an exit other than 0 or 1 is UNRUN', () => {
   assert.deepEqual(counts, { PASS: 0, FAIL: 0, WARN: 0, UNRUN: 1 }, detail);
 });
 
-test('without claude on PATH the check prints an INFO line outside the tally', () => {
+test('without claude on PATH the check is UNRUN', () => {
   const box = sandbox({ cli: false });
   const { counts, detail } = verdict(box);
-  assert.deepEqual(counts, { PASS: 0, FAIL: 0, WARN: 0, UNRUN: 0 }, detail);
-  assert.match(detail, /^\[INFO\] plugin validate: skipped: claude is not on PATH$/m);
+  assert.deepEqual(counts, { PASS: 0, FAIL: 0, WARN: 0, UNRUN: 1 }, detail);
+  assert.match(detail, /claude is not on PATH/);
 });
 
 test('a root without a plugin manifest is UNRUN and calls no claude', () => {

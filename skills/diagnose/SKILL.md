@@ -10,7 +10,7 @@ effort: medium
 
 **No fix without a reproduction.** A fix for a guessed cause hides the bug and often adds a second one. Your job is to turn "it is broken" into one command that shows the failure, then into a cause that predicts what you see, and only then into a fix.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
+Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` and `${CLAUDE_PLUGIN_ROOT}/CODE.md` first.
 
 ## 1. Build the feedback loop
 
@@ -62,12 +62,6 @@ Good: move the header write out of the page loop at src/export.rs:88. The cause 
 
 ## Report
 
-```text
-Cause: src/export.rs:88 writes the header inside the page loop, so every page after the first repeats it. (measured)
-Proof: `cargo test one_header` failed with 3 headers before the fix and passes after; repro and suite pass.
-Open: exports over 10,000 rows not tried.
-```
-
-Label each claim measured, inferred or guess. When the cause is not proven, report the repro, what you expected, what happened and your hypotheses, and change no code.
+Give the cause with its file and line, the proof, and what you did not try. Label each claim measured, inferred or guess. When the cause is not proven, report the repro, what you expected, what happened and your hypotheses, and change no code.
 
 Next: `exo:ship`, when the user wants the fix pushed.

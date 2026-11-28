@@ -4,10 +4,6 @@ import path from 'node:path';
 const MAXIMUM_LINES = 500;
 const SCRIPT_NAME = /[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|py|sh|bash|rb|go|ps1)\b/g;
 
-const SCRIPT_EXCEPTIONS = [];
-
-const isException = (skill, file) => SCRIPT_EXCEPTIONS.some((entry) => entry.skill === skill && entry.file === file);
-
 function problemsOf(repository, skill) {
   const files = repository.walk(path.join(repository.skillsRoot, skill), () => true);
   const markdown = files.filter((file) => file.endsWith('.md'));
@@ -22,9 +18,7 @@ function problemsOf(repository, skill) {
   }
   for (const file of markdown) {
     const names = new Set(repository.text(file).match(SCRIPT_NAME) ?? []);
-    for (const name of names) {
-      if (!isException(skill, name)) problems.push(`${repository.relative(file)} names the script ${name}`);
-    }
+    for (const name of names) problems.push(`${repository.relative(file)} names the script ${name}`);
   }
   return problems;
 }

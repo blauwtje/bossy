@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "description": "Claude Code plugin with skills for specs, proof-first builds, diagnosis and shipping.",
   "author": {
-    "name": "Thomas Hoogteijling"
+    "name": "blauwtje"
   },
   "homepage": "https://github.com/blauwtje/exo",
   "repository": "https://github.com/blauwtje/exo",

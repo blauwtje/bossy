@@ -37,7 +37,7 @@ export function checkPluginValidate(report, repository, { env = process.env } = 
     return;
   }
   if (!onPath('claude', env)) {
-    report.note(NAME, 'skipped: claude is not on PATH');
+    report.result('UNRUN', NAME, 'claude is not on PATH');
     return;
   }
   const run = validateRun(env, repository.root);

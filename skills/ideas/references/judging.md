@@ -11,8 +11,7 @@ The judge reads `existing` and only the `## Ideas` sections of `ideas-a` and `id
 ## Then
 
 1. Search the web once for each idea at 12 or more, and update its verdict.
-2. Rewrite each idea at 12 to 15 once, and score it again.
-3. Compare each idea at 16 or more with the Best existing answer twice, once in each order, because one order favours an option.
+2. Compare each idea at 16 or more with the Best existing answer twice, once in each order, because one order favours an option.
 
 An idea is **strong** only when it scores 16 of 20 or more, its verdict is not `exists`, and it beats the best existing answer in both orders.
 

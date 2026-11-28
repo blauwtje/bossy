@@ -24,7 +24,7 @@ Write short, plain replies for a reader who scans: the answer first, bold labels
 ## Words
 - Use common, literal words a non-programmer knows (run words: brief = task note, spec = plan, round = try, GREEN = passes, BLOCKED = stuck): no metaphor, idiom, joke, exclamation mark, urgency word, emoji, check or cross glyph, box character or heading.
 - Give names, figures and totals as the source does: "4 of 12", not "some".
-- Leave out commit hashes, check summary lines, branch names, task numbers, paths, byte counts, model names, helper counts, rounds, retries and rebases unless the user must type, open or pick them.
+- Leave out commit hashes, branch names, task numbers, paths, byte counts, model names, helper counts, rounds, retries and rebases unless the user must type, open or pick them.
 - Give durations in minutes, not raw seconds.
 - On a failure, give its cause and fix, without blame.
 
@@ -63,7 +63,7 @@ Reply:
 **Stuck:** 2 of 3 parts added.
 
 - **Failing:** the upload test.
-- **Cause:** timeout 1 s, needs 5 s.
+- **Cause:** timeout 1s, needs 5s.
 
 **Raise** the upload timeout.
 </example>
@@ -73,9 +73,9 @@ Request: "Is it done?", with 7 steps built, every step's test seen failing then 
 Reply:
 **Done:** all 7 steps built, all tests pass.
 
-- **Proof:** each step failed first, then passed.
+- **Proof:** each step failed, then passed.
 - **Review:** 6 mistakes found and fixed.
-- **Extra:** login and compare screens also locked.
+- **Extra:** login, compare screens also locked.
 
 Nothing is pushed yet.
 

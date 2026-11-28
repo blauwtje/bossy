@@ -21,7 +21,6 @@ const MINIMUM_NODE_MAJOR = 22;
 
 const { values } = parseArgs({
   options: {
-    'repository-root': { type: 'string' },
     static: { type: 'boolean', default: false }
   }
 });
@@ -32,7 +31,7 @@ if (major < MINIMUM_NODE_MAJOR) {
   process.exit(1);
 }
 
-const root = path.resolve(values['repository-root'] ?? path.resolve(import.meta.dirname, '..'));
+const root = path.resolve(import.meta.dirname, '..');
 if (!fs.existsSync(path.join(root, 'skills'))) {
   console.error(`skills/ not found at ${path.join(root, 'skills')}`);
   process.exit(1);

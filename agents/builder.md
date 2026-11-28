@@ -1,7 +1,7 @@
 ---
 name: builder
-description: "Builds one job and proves it: a plan task, a repair, a fix or a read-only diagnosis. The lead sends one fresh builder per job, with the plan or prompt path and the checkout in the prompt."
-tools: Read, Edit, Write, Bash, TaskStop
+description: "Builds and proves one job: a plan task, a repair, a fix or a read-only diagnosis. The lead sends one fresh builder per job, with the plan or prompt path and checkout."
+tools: Read, Edit, Write, Bash
 model: sonnet
 color: purple
 effort: medium

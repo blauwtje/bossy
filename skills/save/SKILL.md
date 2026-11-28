@@ -12,7 +12,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
 
 Saving is not shipping: push nothing and open no pull request.
 
-## Save
+## Write the handoff
 
 1. Finish or undo the step in progress. Start no new work.
 2. Pick `<scratch>/handoff-<topic>.md`, with a short kebab-case topic.
