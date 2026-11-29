@@ -47,4 +47,4 @@ Good: move the header write out of the page loop at src/export.rs:88. The cause 
 
 Give the cause with file and line. Label each claim measured, inferred or guess. With no proven cause, report the repro, expected and actual results and hypotheses, and change no code.
 
-Next: tell the user to type `/exo:ship` when they want the fix pushed.
+Next: tell the user to type `/ship` when they want the fix pushed.

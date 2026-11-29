@@ -1,7 +1,7 @@
 {
   "name": "exo",
   "version": "1.1.0",
-  "description": "Claude Code plugin with skills for specs, proof-first builds, diagnosis and shipping.",
+  "description": "Claude Code plugin with skills for specs, proof-first builds and diagnosis.",
   "license": "MIT",
   "private": true,
   "type": "module",

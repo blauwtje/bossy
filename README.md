@@ -41,14 +41,13 @@ Update: `claude plugin update exo@blauwtje`, then restart. Uninstall: `/plugin u
 
 ## Skills
 
-Say what you want and Claude starts the skill that fits. Type ship, learn, search, ideas and interview yourself, as `/exo:ship`.
+Say what you want and Claude starts the skill that fits. Type learn, search, ideas and interview yourself, as `/exo:learn`.
 
 | You say | Skill | What it does |
 |---|---|---|
 | "plan how we add CSV export" | [spec](skills/spec/SKILL.md) | Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs. |
 | "run the plan" | [build](skills/build/SKILL.md) | Builds a planned change task by task, each proof seen failing then passing, and reviews it once. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs. |
 | "the export writes duplicate rows, why" | [diagnose](skills/diagnose/SKILL.md) | Finds a bug's proven root cause, then fixes it with a test seen red first. Use when something fails, crashes or slows down ('why does X fail', 'this broke', 'debug this'). Not for missing features. |
-| "ship it" or "open a PR" | [ship](skills/ship/SKILL.md) | Pushes, opens, watches and merges pull requests, fixing failing checks, conflicts and review comments. Use when the user says 'ship it' or 'open a PR', or asks to push, watch or merge. Not for releases. |
 | "save this session", then "continue" | [save](skills/save/SKILL.md) | Writes a handoff for unfinished work and resumes it in a fresh session. Use when the user asks to save, pause or hand off, or says 'continue where I left off'. Not for finished work. |
 | "never leave `console.log` in `src/`" | [learn](skills/learn/SKILL.md) | Turns a correction into a design fix, a failing check or a note. Use when the user says remember this, or asks to mine past sessions or prune CLAUDE.md. Not for fixing a bug. |
 | "search what people say about X" | [search](skills/search/SKILL.md) | Writes a cited research report from pages read in the run. Use when the user says 'search for', 'research X' or 'find sources on' a question. Not for this repo's code or a video url. |

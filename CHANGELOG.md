@@ -224,6 +224,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The builder guards its context.
 
 ### Removed
+- The `ship` skill: Claude Code's built-in `/ship` and `/steward` push, open and watch a pull request, so `build` and `diagnose` now point to `/ship`.
 - Repeated rules, duplicate tests, an unused npm Dependabot entry and dead script lines, per the four karpathy-guidelines rules.
 - The frontmatter check no longer matches the English phrase `Use when`; review holds that clause, and the check holds only the word limit.
 - The builder drops the unused `TaskStop` tool, and the researcher drops its 20-turn limit beside `maxTurns`.

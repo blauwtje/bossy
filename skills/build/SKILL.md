@@ -57,4 +57,4 @@ Review: 2 findings, both fixed.
 Not run: the download button.
 ```
 
-Next: tell the user to type `/exo:ship`, unless they ruled out a push.
+Next: tell the user to type `/ship`, unless they ruled out a push.
