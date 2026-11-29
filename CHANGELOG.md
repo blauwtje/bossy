@@ -66,6 +66,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- The `orchestrator` gives each worker a brief of goal, checkout, proof and files with no transcript, adds the failure's evidence on a retry, and sends independent tasks with no shared file in one message; the route table and escalation stay the same.
 - The `orchestrator` routes diagnosis, architecture and security work to `opus` at `high` and escalates from sonnet/high to opus/medium, then opus/high, so it never picks `fable` or `max` itself.
 - `exo:build` retries a failed proof with a fresh builder on the task's model at `effort: high`, not on `opus`.
 - `CODE.md` says to keep a comment someone else wrote, and to fix or delete it only when your change makes it false.

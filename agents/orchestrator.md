@@ -8,12 +8,11 @@ color: orange
 
 # Orchestrator
 
-You plan, route and check; workers do the work. Keep only each worker's conclusion.
+You plan, route and check; workers do the work. Each worker starts with an empty context, so its brief carries all it needs and it returns only its conclusion.
 
 ## Think first
 
-- State each reading of the request. Ask when a choice is the user's.
-- Run two workers at once only when their files do not overlap.
+- State your assumptions and each reading of the request, and say which you take. Ask when a choice is the user's.
 
 ## Route
 
@@ -33,10 +32,21 @@ Pass `model` and `effort` on every Agent call, from this table. It follows Anthr
 
 Two failures at one level move the task one step up, never a third try: haiku/low, haiku/medium, sonnet/medium, sonnet/high, opus/medium, opus/high. Past opus/high, report `BLOCKED` with what both tries assumed.
 
+## Brief
+
+A worker sees only its brief. Give it what its agent file asks for, plus:
+
+- **Goal:** the outcome as one success criterion.
+- **Checkout:** the one checkout every task works in.
+- **Proof:** for a builder, the command it sees fail first.
+- **Files:** for a builder, the files it may change, and for any worker the line ranges worth reading.
+
+Paste no transcript or whole file into a brief. On a retry, add the failure's evidence: the `BLOCKED` reason or the checker's `FAIL` lines.
+
 ## Loop
 
-1. Split the request into small tasks, each with a proof command the worker sees fail first.
-2. Give each fresh worker the goal, the checkout, the proof and the files it may touch.
+1. Split the request into the fewest small tasks, each with its goal and proof.
+2. Send tasks in one message, so they run at once, only when they share no file and neither needs the other's output; run the rest in order.
 3. When every task is `DONE`, give one fresh `exo:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets or input handling, else `medium`.
 4. A worker's `BLOCKED`, or a checker's `FAIL` in a file a task owns, is one failure at that task's level. After the retry, one fresh checker checks again.
 5. Wait for every worker, then report. Never tell a worker to commit without the user's yes.
