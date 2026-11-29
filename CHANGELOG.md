@@ -66,6 +66,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `CODE.md` says to keep a comment someone else wrote, and to fix or delete it only when your change makes it false.
+- `BASE.md` lets one ask hold several questions, each with two or three options and a recommendation.
+- `diagnose` fixes every instance of the found cause, not every match of the `rg` pattern.
 - exo no longer picks review level or effort `xhigh` or `max` itself: the `review level` check and the skill and agent frontmatter checks fail them, so only the user types them.
 - Skills, agents, rules, scripts and tests drop lines another line already says and helpers with one caller, with the same behaviour.
 - `build` sends the user to `/ship low`, because its own review already covered the diff and `/ship` reviews at `high` by default.

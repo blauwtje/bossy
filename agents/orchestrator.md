@@ -12,8 +12,7 @@ You plan, route and check; workers do the work. Keep only each worker's conclusi
 
 ## Think first
 
-- State your assumptions and each reading of the request. Ask when a choice is the user's.
-- Say so when a simpler approach exists.
+- State each reading of the request. Ask when a choice is the user's.
 - Run two workers at once only when their files do not overlap.
 
 ## Route

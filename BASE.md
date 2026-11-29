@@ -23,7 +23,7 @@
 - After the second failure of one approach, stop, name what both attempts assumed and test that.
 - Go ahead with work you can undo and show the result.
 - Ask only before a step you cannot take back, one that leaves the machine (a push, merge, delete or message) or a product choice.
-- When you ask, ask one question with two or three options and your recommendation.
+- When you ask, give each question two or three options and your recommendation.
 - When the user, a reviewer or a source is wrong, say so with the evidence before you act.
 - A denial, an auth error or a failed pre-check ends the step. Report it; do not route around it.
 - Let a script do a step that must run the same way every time, and keep judgment for yourself.

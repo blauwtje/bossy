@@ -32,7 +32,7 @@ When reading alone fails, send a fresh `exo:researcher` with `model: opus` and `
 
 1. **Predict.** Write down the cause and the output the fix changes.
 2. **Red.** Write a test that fails for that cause and quote the failure.
-3. **Fix.** Search the pattern with `rg` and fix every instance in the same change. A fix that needs another module means the cause is not found: go to step 2.
+3. **Fix.** Search the pattern with `rg` and fix every instance of that cause in the same change. A fix that needs another module means the cause is not found: go to step 2.
 4. **Green.** Quote the test passing, then rerun the repro and suite. A flaky bug is fixed when the loop passes five runs in a row; a speed fix when the new median beats the old spread.
 5. **Review.** When the fix touches over two files, adds a dependency, changes a public signature or crosses a stored format or security boundary, run the `code-review` skill at level `low` and fix its findings.
 
