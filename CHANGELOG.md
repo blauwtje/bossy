@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- The user-only `interview` skill asks every open choice in tabs with a recommended option, and writes each answer to `docs/notes/<topic>.md`.
 - A `SessionStart` hook puts `BASE.md` and `CODE.md` in context at startup, `/clear` and compaction, so skills no longer read them and every project gets the code rules.
 - `build` asks the user about a review finding that reverses a plan decision or Acceptance line.
 - The `em dash` and `sentence length` checks fail an em-dash in a shipped file and a rule sentence over 25 words, and property tests cover the next version and a missing `## Unreleased` heading.
@@ -59,6 +60,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `spec` takes the decisions of a `docs/notes/` path it is given, and the user answers its questions with an option letter instead of `ok`.
+- `ideas` given a `docs/notes/` path looks for what the notes still miss.
 - CONTRIBUTING.md no longer asks a skill for an `## Excuses` table, and `watch` again reads a vtt file in parts of about 300 lines.
 - Skills, agents, the `adhd` style and `.claude/CLAUDE.md` drop lines that `BASE.md`, another line or a check already covers.
 - `ship`, `learn`, `search` and `ideas` start only when the user types them, because the user typed them more than Claude loaded them right.

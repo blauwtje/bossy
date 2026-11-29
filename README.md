@@ -41,7 +41,7 @@ Update: `claude plugin update exo@blauwtje`, then restart. Uninstall: `/plugin u
 
 ## Skills
 
-Say what you want and Claude starts the skill that fits. Type ship, learn, search and ideas yourself, as `/exo:ship`.
+Say what you want and Claude starts the skill that fits. Type ship, learn, search, ideas and interview yourself, as `/exo:ship`.
 
 | You say | Skill | What it does |
 |---|---|---|
@@ -54,6 +54,7 @@ Say what you want and Claude starts the skill that fits. Type ship, learn, searc
 | "search what people say about X" | [search](skills/search/SKILL.md) | Writes a cited research report from pages read in the run. Use when the user says 'search for', 'research X' or 'find sources on' a question. Not for this repo's code or a video url. |
 | a video link and a question | [watch](skills/watch/SKILL.md) | Answers from a video's captions or speech transcript, citing the moment of each fact. Use when the user gives a video url or YouTube id to summarise, question or mine. Not for web pages. |
 | "give me ideas for X" | [ideas](skills/ideas/SKILL.md) | Generates ideas on any question and judges them apart against what already exists. Use when the user says 'give me ideas' or asks for options on a problem. Not for design options on code. |
+| "interview me about X" | [interview](skills/interview/SKILL.md) | Asks the user every open choice, a few tabs at a time, and writes each answer to a notes file. Use when the user says 'interview me about X'. Not for writing a plan. |
 
 The agents [builder](agents/builder.md) and [researcher](agents/researcher.md) take work from the skills. The [adhd](output-styles/adhd.md) output style keeps replies short.
 

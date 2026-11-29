@@ -12,6 +12,8 @@ argument-hint: "outcome to shape"
 
 Run `rg -il -e <word> docs/specs docs/research` and `rg --files docs/specs docs/research | rg -i <word>`. Edit a brief on the same outcome in place; if one covers the request, stop and say so.
 
+When the user passes a `docs/notes/` path, take its Goal, Decisions, Claude chose and Non-goals as decided. Ask only its Open points and what is still open. Do not search `docs/notes` on your own.
+
 ## Decide whether to plan
 
 Give a verdict, `go`, `clarify` or `stop`, and the likeliest failure. `clarify` asks the one question that makes it `go`. A small change with a known proof is one task, no interview.
@@ -24,7 +26,7 @@ The rest is for the user: what done looks like, data touched, architecture, trad
 
 ## Ask
 
-Ask all open decisions in one message, each in this shape, so `ok` accepts your recommendation:
+Ask all open decisions in one message, each in this shape, so the user answers with an option letter:
 
 ```markdown
 **Which delimiter should the CSV export use?**

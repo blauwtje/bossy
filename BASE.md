@@ -2,7 +2,7 @@
 
 **Nothing counts as done until you have seen it run.** Every exo skill serves that rule.
 
-`spec` turns a request into tasks that each carry a proof. `build` takes each proof from red to green. `ship` pushes and merges with your yes. `diagnose` finds the cause of a failure and comes before `build` while the cause is unknown, as `spec` does while a decision is open. `save` hands work to the next session. `learn` turns each correction into a design fix, a check or a note. `search`, `watch` and `ideas` find things out.
+`spec` turns a request into tasks that each carry a proof. `build` takes each proof from red to green. `ship` pushes and merges with your yes. `diagnose` finds the cause of a failure and comes before `build` while the cause is unknown, as `spec` does while a decision is open. `save` hands work to the next session. `learn` turns each correction into a design fix, a check or a note. `search`, `watch` and `ideas` find things out. The user starts `interview`, which asks each open choice.
 
 ## Proof
 
