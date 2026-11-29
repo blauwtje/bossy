@@ -1,7 +1,7 @@
 import { assertNoProblems } from '../lib/report.mjs';
 
-const CALL = /\bcode-review\b.*\bskill\b|\bskill\b.*\bcode-review\b/;
-const LEVEL = /\blevel\s+`?(?:low|medium|high|xhigh)\b/;
+const MENTION = /\bcode-review\b/;
+const LEVEL = /\blevel\s+`?(?:low|medium|high|xhigh|max)\b/;
 
 export function checkReviewLevel(report, repository) {
   const files = [
@@ -9,19 +9,19 @@ export function checkReviewLevel(report, repository) {
     ...repository.markdownIn('agents')
   ];
   const problems = [];
-  let calls = 0;
+  let mentions = 0;
   for (const file of files) {
     repository.lines(file).forEach((line, index) => {
-      if (!/\b(?:run|use|invoke)\b/i.test(line) || !CALL.test(line)) return;
-      calls += 1;
-      if (!LEVEL.test(line)) problems.push(`${repository.relative(file)}:${index + 1} runs code-review without a level`);
+      if (!MENTION.test(line)) return;
+      mentions += 1;
+      if (!LEVEL.test(line)) problems.push(`${repository.relative(file)}:${index + 1} names code-review without a level`);
     });
   }
   assertNoProblems(
     report,
     problems,
-    calls,
+    mentions,
     'review level',
-    'every line that runs the code-review skill names a level (low, medium, high or xhigh)'
+    'every line that names code-review also names a level (low, medium, high, xhigh or max)'
   );
 }

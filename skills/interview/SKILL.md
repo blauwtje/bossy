@@ -14,7 +14,7 @@ disable-model-invocation: true
 1. Take the topic from `$ARGUMENTS`. Without one, ask what to talk about, with up to 3 topics from the conversation as options, and pick none.
 2. Write the notes to `docs/notes/<topic>.md`, `<topic>` being a short ascii kebab slug. When that file exists, ask whether to continue in it or start a new one.
 3. Look up every fact you can in the code, files, folders and the web, and ask only choices.
-4. When the topic is the user's own way of working, such as a new exo skill, one fresh helper searches past sessions as `exo:learn` mine does. It picks how many sessions give enough context and returns conclusions only.
+4. When the topic is the user's own way of working, such as a new exo skill, one fresh `exo:researcher` (`Sources: brief`, `~/.claude/projects`) searches past sessions as `exo:learn` mine does. It picks how many sessions give enough context and returns conclusions only.
 
 ## Ask
 

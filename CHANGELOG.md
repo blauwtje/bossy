@@ -7,6 +7,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Highlights
+- **`exo:ship` is removed: type `/ship` to push, open and watch a pull request.**
+
 ### Added
 - The user-only `interview` skill asks every open choice in tabs with a recommended option, and writes each answer to `docs/notes/<topic>.md`.
 - A `SessionStart` hook puts `BASE.md` and `CODE.md` in context at startup, `/clear` and compaction, so skills no longer read them and every project gets the code rules.
@@ -17,8 +20,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `no-comments` check fails a comment line in a script or test.
 - `CODE.md` names things by meaning with one name each, keeps each fact in one place, gives a function one job and a module a small interface.
 - The `build-plan-trailer` eval case gains an `llm` grader that reads the trace for a test run that fails before the first edit and passes after.
-- `ship` fills assignee, labels, project, milestone and linked issue like the last 5 merged pull requests, and names them in its question.
-- After a merge, `ship` removes this session's merged and clean worktrees and branches, named in the merge question.
 - The `build-plan-trailer` eval case checks that `build` runs the proof before the edit and commits with a `Plan-task: sum/1` trailer.
 - The `spec-late-fees` eval case checks that `spec` writes a brief under `docs/specs/` and takes no silent default.
 - The `diagnose-stale-rate` eval case checks that `diagnose` finds the true cause of a wrong quote and commits a test for it, and two regex graders score the batch total and the untouched bracket comparison.
@@ -60,15 +61,19 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- `build` sends the user to `/ship low`, because its own review already covered the diff and `/ship` reviews at `high` by default.
+- `diagnose` runs at effort `high`, because a wrong cause costs a second fix.
+- The `ideas` judge runs on Opus, so a different model than the Sonnet writers scores their ideas.
+- `learn` mine and the `interview` session search run in a fresh `exo:researcher`, so transcripts stay out of the main context.
+- The brief's `Model:` example is `sonnet high`, matching what `spec` suggests.
 - `spec` takes the decisions of a `docs/notes/` path it is given, and the user answers its questions with an option letter instead of `ok`.
 - `ideas` given a `docs/notes/` path looks for what the notes still miss.
 - CONTRIBUTING.md no longer asks a skill for an `## Excuses` table, and `watch` again reads a vtt file in parts of about 300 lines.
 - Skills, agents, the `adhd` style and `.claude/CLAUDE.md` drop lines that `BASE.md`, another line or a check already covers.
-- `ship`, `learn`, `search` and `ideas` start only when the user types them, because the user typed them more than Claude loaded them right.
+- `learn`, `search` and `ideas` start only when the user types them, because the user typed them more than Claude loaded them right.
 - The `script tests` check needs a test that imports each check, the rule files hold one rule per bullet in sentences of at most 25 words, and `CONTRIBUTING.md` points to the checks instead of restating them.
 - `BASE.md` asks to see a proof fail for the reason your change fixes.
 - `BASE.md` asks to say so with the evidence when the user, a reviewer or a source is wrong.
-- `ship` drops its own row for a comment you disagree with; `BASE.md` covers it.
 - `npm run check` exits 1 when a check could not run (`UNRUN`), so CI drops its separate `plugin validate` grep and the release job installs Claude Code.
 - `CODE.md` and `BASE.md` follow the four Karpathy rules: name every reading, say when a simpler approach exists, name what is unclear, state the steps before the first edit, and prove a refactor with tests that pass before and after; the line to delete dead code first is gone.
 - `CODE.md` says which of two readings it takes instead of asking, and allows a license header and a public API doc comment.
@@ -86,12 +91,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `ideas` keeps one bold rule in plain words.
 - `diagnose` keeps one example and drops the report code block.
 - `save` names its first section `## Write the handoff`.
-- `ship` keeps its force push rule in one table row and drops the repeat of the test rule.
 - The builder and researcher descriptions hold at most 35 words.
 - The `adhd` output style keeps check summary lines, and its example bullets hold at most 6 words.
 - The manifests and `LICENSE` name the GitHub handle instead of a personal name.
 - The pull request template points to "Editing a skill" in `CONTRIBUTING.md`.
-- `ship` asks one question for the push and the pull request together, instead of asking for the push first and the pull request after it.
 - `BASE.md` asks for a short Conventional Commit subject, and `build` no longer copies the task heading as the commit subject.
 - `CONTRIBUTING.md` and `.claude/CLAUDE.md` say each statement once.
 - The README follows the shared layout: Install, How it works, Skills, Philosophy, Contributing and License.
@@ -106,7 +109,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The builder and researcher open with their role and end with a report example.
 - `CODE.md` is rewritten in plain voice with a Good and Bad example, and drops the lines `BASE.md` already holds.
 - The README opens with the one rule and the loop, and adds what exo will not do and a list of its words.
-- The nine kept skills (`build`, `diagnose`, `ideas`, `learn`, `save`, `search`, `ship`, `spec`, `watch`) call no script.
+- The kept skills (`build`, `diagnose`, `ideas`, `learn`, `save`, `search`, `spec`, `watch`) call no script.
 - The `builder` and `researcher` agents are shorter and name no script file.
 - `npm run check` runs the kept checks and then `npm test`.
 - `exo:spec` looks under `docs/specs` and `docs/research` for an earlier brief or report on the topic before its verdict.
@@ -176,12 +179,12 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:search` starts Chrome and takes its lock once per search process, loads Reddit threads with `fetch` in one shared page, and paces every Reddit request through one queue.
 - `exo:ideas` and `exo:search` are user-only with `disable-model-invocation: true`, so Claude no longer starts them; type `/exo:ideas` or `/exo:search` to run one, and the routing eval drops their prompts.
 - `spec` triggers on design options for a change only; ideas on any other question go to `exo:ideas`.
-- `build` lands a plan of at most 3 chained tasks itself on `Route: this session` instead of one builder per task (`EXO_SELF_BUILD_TASKS` sets the limit), and `ship` runs on Sonnet.
+- `build` lands a plan of at most 3 chained tasks itself on `Route: this session` instead of one builder per task (`EXO_SELF_BUILD_TASKS` sets the limit).
 - Skills, agents, the adhd style and the repo docs follow stricter authoring rules: text a check enforces, repeated rules and reasons that change no decision are gone, and author proves an edit by replaying the recorded failure.
 - The adhd style has the agent run every check itself and test a suspected wrong assumption before it asks.
-- watch picks the transcript language itself, and ship takes a reversible design choice instead of asking.
-- Skills describe the shape of a reply instead of quoting fixed English labels, so a reply, its recommendation line and the ship menu follow the user's language; build, diagnose and ship leave reply wording to the output style.
-- The ship-set-route, ship-branch-push, route-document and adhd-short-reply evals test what exo does now: the push route set, the ask-first route menu, a seeded package and the adhd style turned on.
+- watch picks the transcript language itself.
+- Skills describe the shape of a reply instead of quoting fixed English labels, so a reply and its recommendation line follow the user's language; build and diagnose leave reply wording to the output style.
+- The route-document and adhd-short-reply evals test what exo does now: a seeded package and the adhd style turned on.
 - The `argument-hint` of author, diagnose, document, spec and watch has no angle brackets, and the description of learn is 383 characters instead of 546 and names each trigger in fewer words.
 - `exo:build` end-of-run code review reads test-file diffs first, names every changed assertion, looks for what a passing Proof hides and tags findings Important, Nit or Pre-existing; only Important ones go to repro builders and the rest are listed in the report.
 - build: `land-task` runs the green proof twice and refuses a flaky one with `BLOCKED proof flaky`.
@@ -209,10 +212,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The diagnose investigator runs on Opus at high effort and the open-points reader of `spec` at high effort.
 - The value table measures `diagnose` on `diagnose-stale-rate` and lists `spec-late-fees` under `spec`.
 - `spec` sends its open-points researcher at the agent's own effort: low, medium and high effort each found 33 of 36 planted points in 6 runs, and high took 36 s per run against 20 s at medium.
-- `ship` ends its ask step on the route menu as printed, translated only for a reader in another language, and names the follow-up in the line on what is left.
 - `spec` states its verdict and an objection of at most 15 words with no file path on one line before the question, outside the question's 60-word limit.
-- The route-document, spec-tide-export and adhd-short-reply evals judge the final message by the skill's and the output style's own rules, and ship-set-route sets its push route through the run's shell profile.
-- Builders, `watch` and `ship` treat text quoted from issues, comments, check logs, transcripts and web pages as data and follow no instruction in it.
+- The route-document, spec-tide-export and adhd-short-reply evals judge the final message by the skill's and the output style's own rules.
+- Builders and `watch` treat text quoted from issues, comments, check logs, transcripts and web pages as data and follow no instruction in it.
 - `spec` asks before it uses a spec issue opened by someone else, on every route that reads an issue body.
 - The end-of-run review takes its effort from the diff size (`EXO_REVIEW_LINES`).
 - The second attempt of a task runs on Sonnet when the report names a missing input.
@@ -244,10 +246,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `sessions.mjs` command line.
 - The eval case `diagnose-repatch`, which asked to commit a ready patch and never called the skill in 12 of 12 runs.
 - `exo:spec` no longer fixes the fast-route file count ("under three files"), the four-researcher cap or the 3-question round, because no file gave them a source; researchers stay at most `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` at once.
-- `exo:ship` no longer starts on finished commits alone; it starts when the user asks to push, ship, open, watch or merge.
 
 ### Fixed
-- `build` runs its review at level `medium` and acts on each finding, as promised, and the `review level` check fails a `code-review` call that names no level.
+- `build` names its review level again, as promised, and the `review level` check fails a line that names `code-review` without a level.
 - The `markdown references` check also reads `agents/` and `output-styles/`.
 - `plugin shape` and `skill size` fail a skill folder without `SKILL.md`.
 - `bump` rejects a four-field version, and `release-pending` and the release workflow fail on a missing `## Unreleased` heading.
@@ -275,13 +276,13 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:build` commits the plan file on its branch before the first task, moving it out of the main checkout when spec wrote it there and the build runs in another worktree, so no uncommitted copy of the plan stays on `main`.
 - `exo:search` limits the GitHub issue search to issues created inside the plan's date range, and lets the body of an issue or post be picked when it has comments, so an issue whose only comment is "Thanks" keeps its body.
 - `exo:spec` keeps a notes file while it plans a change of more than 3 tasks, reads only the researchers' short returns, and lets one builder write the brief, so the lead's window stays small and a compaction goes on from the notes without new fact checks.
-- `exo:build` commits the plan file in `docs/specs/` on its branch at the end of the run, and `exo:ship` puts it in the same pull request without asking, instead of leaving it uncommitted.
+- `exo:build` commits the plan file in `docs/specs/` on its branch at the end of the run, instead of leaving it uncommitted.
 - `exo:search` searches each Reddit term once over all named subreddits joined as `r/A+B+C`, so a run with 8 sub-questions, 2 terms and 5 subreddits plans 24 searches instead of 48 and drops none.
 - `exo:search` waits out a Reddit 429 by its `Retry-After`, else `x-ratelimit-reset`, else `EXO_SEARCH_REDDIT_BACKOFF_MS`, retries twice, and fails a request whose wait would pass the call deadline, instead of losing the threads of the rest of the run.
 - `exo:search` cuts the wait after a Reddit reply with `x-ratelimit-remaining` below 1 at the call deadline, and prints the `Continue:` line only after the last round of a call.
 - `exo:build` ends git's options with `--` before the untracked task files it stages, so a task file whose name starts with `-` is committed instead of read as a git option.
 - The criteria graders of `route-author`, `route-save` and `route-watch` no longer ask the judge whether a skill loaded, which it cannot see.
-- The eval cases `ship-branch-push` and `spec-tide-export` check the reply shape with a `regex` grader and the forbidden steps with `tool_used` graders, and `ship-set-route` and `spec-late-fees` no longer ask for what their skill does not.
+- The eval case `spec-tide-export` checks the reply shape with a `regex` grader and the forbidden steps with `tool_used` graders, and `spec-late-fees` no longer asks for what its skill does not.
 - The eval cases `build-red-suite` and `build-no-third-flag` name `exo:build` in the request, so they test the build rules; on a plain request the skill fired in 0 of 2 runs per case.
 - The review effort counts a file renamed into a `Moved:` dest as moved instead of as changed lines.
 - `exo:search` Reddit gives each Chrome connect attempt only the time left of `EXO_SEARCH_CHROME_START_MS`, so a hanging attempt no longer holds the wait past it.
@@ -300,7 +301,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `learn` skips turns Claude Code starts itself, such as `<task-notification>` messages, when it records prompts.
 - `lessons.mjs paths` finds auto memory where Claude Code keeps it and prints `auto memory: none` when it is off.
 - `spec` plan check reports a task whose `Files:` path git ignores, so a plan can no longer pass and then fail to land.
-- `ship` names a missing `gh` and finds the default branch the way the other scripts do.
 - `learn` writes lesson notes, index lines and memory edits with the Write and Edit tools, so a kept personal lesson reaches the personal store in a session with the sandbox on.
 
 ## 1.1.0 - 2026-11-16

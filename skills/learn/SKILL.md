@@ -20,7 +20,7 @@ Pick the mode: a correction or "remember this" is **capture**, a search of past 
 
 ## Mine
 
-Search with `rg -l -g '*.jsonl' -e '<phrase>' ~/.claude/projects` and read the user's own prompts. Keep a correction or wish only when it shows up in at least two sessions. List each as one numbered line with its dates, and ask once which to keep: numbers, `all`, `none` or `later`. Write the kept ones as in Capture.
+A fresh `exo:researcher` (`Sources: brief`, `~/.claude/projects`) searches with `rg -l -g '*.jsonl' -e '<phrase>' ~/.claude/projects` and reads the user's own prompts. It keeps a correction or wish only when it shows up in at least two sessions. List each as one numbered line with its dates, and ask once which to keep: numbers, `all`, `none` or `later`. Write the kept ones as in Capture.
 
 ## Prune
 

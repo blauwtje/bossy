@@ -19,7 +19,7 @@ disable-model-invocation: true
      - `## Ideas` holds the 3 rewrites as `### <ID> <title>`, two or three sentences each, naming no angle.
      - A takes the angles "list as many ideas as you can" and "borrow from an unrelated field", IDs I1 to I3.
      - B takes the angles "flip the assumptions" and "avoid the obvious", IDs I4 to I6.
-3. When all three return, start the **Judge** (`exo:researcher`, high effort, `Sources: web` first). It reads `existing` and only the `## Ideas` sections, writes only `judge`, and scores as [references/judging.md](references/judging.md) says.
+3. When all three return, start the **Judge** on Opus, a different model than the writers (`exo:researcher`, high effort, `Sources: web` first). It reads `existing` and only the `## Ideas` sections, writes only `judge`, and scores as [references/judging.md](references/judging.md) says.
 4. Rerun a failed helper once. When it fails again, stop and name the step.
 5. Reply with the top 3 (title, score, strong or not, one line each) and the path of `judge`. Do not read or edit the helpers' files: they are the evidence.
 

@@ -3,7 +3,7 @@ name: diagnose
 description: "Finds a bug's proven root cause, then fixes it with a test seen red first. Use when something fails, crashes or slows down ('why does X fail', 'this broke', 'debug this'). Not for missing features."
 argument-hint: "symptom, failing command or error"
 model: opus
-effort: medium
+effort: high
 ---
 
 # Diagnose
@@ -26,7 +26,7 @@ Keep two hypotheses and look once where they differ. When a similar input works,
 
 A cause is proven when you name the line and a mechanism that predicts the symptom.
 
-When reading alone fails, send a fresh `exo:researcher` with the symptom, repro, what you ruled out and a `<scratch>` result file. Read only its conclusion.
+When reading alone fails, send a fresh `exo:researcher` with `model: opus` and `effort: high`, with the symptom, repro, what you ruled out and a `<scratch>` result file. Read only its conclusion.
 
 ## 3. Fix it and prove it
 
