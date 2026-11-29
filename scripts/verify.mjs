@@ -22,11 +22,7 @@ import { checkNoComments } from './checks/no-comments.mjs';
 
 const MINIMUM_NODE_MAJOR = 22;
 
-const { values } = parseArgs({
-  options: {
-    static: { type: 'boolean', default: false }
-  }
-});
+const { values } = parseArgs({ options: { static: { type: 'boolean' } } });
 
 const major = Number(process.versions.node.split('.')[0]);
 if (major < MINIMUM_NODE_MAJOR) {
@@ -52,9 +48,7 @@ checkPluginShape(report, repository);
 checkUnusedExports(report, repository);
 checkNoComments(report, repository);
 checkScriptTests(report, repository);
-if (!values.static) {
-  checkPluginVersion(report, repository);
-}
+if (!values.static) checkPluginVersion(report, repository);
 
 const counts = report.counts();
 console.log(`SUMMARY PASS=${counts.PASS} FAIL=${counts.FAIL} WARN=${counts.WARN} UNRUN=${counts.UNRUN}`);

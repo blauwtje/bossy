@@ -27,5 +27,5 @@ Depends on: 1 | Files: `src/export.rs` | Data: rows from `list_orders()` | Proof
 - **Files:** every path it writes.
 - **Data:** what it reads or changes.
 - **Proof:** one command that fails before and passes after.
-- **Model: <model> <effort>**, optional: such as `sonnet high`.
+- **Model: <model> <effort>**, optional: effort low, medium or high, such as `sonnet high`.
 - **Red: none (<reason>)**, optional: when the proof cannot fail first.

@@ -27,10 +27,12 @@ test('a line that names code-review without run, use or invoke still needs a lev
   assert.match(result.detail, /skills\/a\/SKILL\.md:1 names code-review without a level/);
 });
 
-test('level max passes', () => {
-  const result = run({ 'agents/b.md': 'Run the `code-review` skill at level `max`.' });
-  assert.equal(result.ok, true, result.detail);
-});
+for (const level of ['xhigh', 'max']) {
+  test(`level ${level} fails`, () => {
+    const result = run({ 'agents/b.md': `Run the \`code-review\` skill at level \`${level}\`.` });
+    assert.equal(result.ok, false);
+  });
+}
 
 test('a tree with no code-review call fails', () => {
   const result = run({ 'skills/a/SKILL.md': 'nothing here' });

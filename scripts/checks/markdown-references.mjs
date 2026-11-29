@@ -13,13 +13,9 @@ function unresolvedTargets(file, repository, bases) {
   return prefixErrors(repository.relative(file), unresolved.map((target) => `'${target}' does not resolve`));
 }
 
-function docFiles(repository) {
-  return DOC_FILES.map((file) => repository.join(file)).filter(isFile);
-}
-
 export function checkMarkdownReferences(report, repository) {
   const pluginFiles = repository.pluginMarkdownFiles();
-  const docs = docFiles(repository);
+  const docs = DOC_FILES.map((file) => repository.join(file)).filter(isFile);
   const errors = [
     ...pluginFiles.flatMap((file) => unresolvedTargets(file, repository, [file])),
     ...docs.flatMap((file) => unresolvedTargets(file, repository, [file, repository.join(README_FILE)]))

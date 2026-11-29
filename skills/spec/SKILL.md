@@ -6,7 +6,7 @@ argument-hint: "outcome to shape"
 
 # Spec
 
-**Ask the user only what the code cannot answer.** A guessed decision gets rebuilt. Get the user's decisions, then write tasks `exo:build` can prove one by one. You write no code.
+**Ask the user only what the code cannot answer.** A guessed decision gets rebuilt. You write no code.
 
 ## Look first
 

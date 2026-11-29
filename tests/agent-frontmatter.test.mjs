@@ -37,6 +37,8 @@ test('a full claude model id passes', () => {
 const BAD = {
   'a model outside the list': [{ model: 'gpt-4' }, /model must be/],
   'an effort outside the list': [{ effort: 'ultra' }, /effort must be one of/],
+  'effort xhigh': [{ effort: 'xhigh' }, /effort must be one of/],
+  'effort max': [{ effort: 'max' }, /effort must be one of/],
   'a color outside the list': [{ color: 'magenta' }, /color must be one of/],
   'a missing color': [{ color: null }, /color must be one of/],
   'a non-numeric maxTurns': [{ maxTurns: 'lots' }, /maxTurns must be a positive integer/],

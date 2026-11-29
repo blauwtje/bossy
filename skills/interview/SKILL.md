@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Interview
 
-**Only the user's choice counts.** A default Claude fills in is a choice the user never made. Look up every fact yourself, ask every open choice, and write each answer down as it comes.
+**Only the user's choice counts.** A default Claude fills in is a choice the user never made.
 
 ## Start
 
@@ -25,7 +25,6 @@ Ask with the AskUserQuestion tool, up to 4 questions per call that do not depend
 - Give each question 2 or 3 real options, one of them unusual, without marking it as unusual.
 - Mark one option `(Recommended)` and give its reason.
 - Take nothing as accepted without the user's choice, and never offer `ok` as the way to accept.
-
 
 ## Answers
 

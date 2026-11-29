@@ -53,15 +53,11 @@ function belowBaseVerdict(repository, declared, baseVersion) {
   return ['FAIL', `every manifest carries ${declared}, below ${BASE_REF} at ${baseVersion}`];
 }
 
-function hasUnreleasedEntry(changelog) {
-  return hasHeading(changelog, UNRELEASED_HEADING) && sectionBody(changelog, UNRELEASED_HEADING) !== '';
-}
-
 function unreleasedVerdict(repository, changelog, declared) {
   const treeDiffers = gitResult(repository.root, ['diff', '--quiet', BASE_REF]).status !== 0
     || (gitResult(repository.root, ['ls-files', '--others', '--exclude-standard']).stdout ?? '').trim() !== '';
   if (!treeDiffers) return ['PASS', `every manifest carries ${declared}, matching an unchanged ${BASE_REF}`];
-  if (hasUnreleasedEntry(changelog)) {
+  if (hasHeading(changelog, UNRELEASED_HEADING) && sectionBody(changelog, UNRELEASED_HEADING) !== '') {
     return ['PASS', `every manifest carries ${declared}; the changes since ${BASE_REF} wait under ${UNRELEASED_HEADING}`];
   }
   const branch = gitResult(repository.root, ['symbolic-ref', '--short', '-q', 'HEAD']).stdout.trim();

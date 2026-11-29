@@ -61,6 +61,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- exo no longer picks review level or effort `xhigh` or `max` itself: the `review level` check and the skill and agent frontmatter checks fail them, so only the user types them.
+- Skills, agents, rules, scripts and tests drop lines another line already says and helpers with one caller, with the same behaviour.
 - `build` sends the user to `/ship low`, because its own review already covered the diff and `/ship` reviews at `high` by default.
 - `diagnose` runs at effort `high`, because a wrong cause costs a second fix.
 - The `ideas` judge runs on Opus, so a different model than the Sonnet writers scores their ideas.

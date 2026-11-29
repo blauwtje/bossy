@@ -42,15 +42,11 @@ function skillErrors(file, values) {
   return errors;
 }
 
-function frontmatterErrors(repository, files) {
-  return files.flatMap((file) => {
-    const parsed = readFrontmatter(repository.lines(file), SKILL_SPEC);
-    const messages = parsed.errors.length > 0 ? parsed.errors : skillErrors(file, parsed.values);
-    return prefixErrors(repository.relative(file), messages);
-  });
-}
-
 export function checkSkillFrontmatter(report, repository) {
   const files = repository.everySkillFile();
-  assertNoProblems(report, frontmatterErrors(repository, files), files.length, 'YAML frontmatter', 'every skill uses the strict portable subset');
+  const errors = files.flatMap((file) => {
+    const parsed = readFrontmatter(repository.lines(file), SKILL_SPEC);
+    return prefixErrors(repository.relative(file), parsed.errors.length > 0 ? parsed.errors : skillErrors(file, parsed.values));
+  });
+  assertNoProblems(report, errors, files.length, 'YAML frontmatter', 'every skill uses the strict portable subset');
 }

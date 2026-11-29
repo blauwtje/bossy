@@ -1,7 +1,7 @@
 import { assertNoProblems } from '../lib/report.mjs';
 
 const MENTION = /\bcode-review\b/;
-const LEVEL = /\blevel\s+`?(?:low|medium|high|xhigh|max)\b/;
+const LEVEL = /\blevel\s+`?(?:low|medium|high)\b/;
 
 export function checkReviewLevel(report, repository) {
   const files = [
@@ -22,6 +22,6 @@ export function checkReviewLevel(report, repository) {
     problems,
     mentions,
     'review level',
-    'every line that names code-review also names a level (low, medium, high, xhigh or max)'
+    'every line that names code-review also names a level (low, medium or high)'
   );
 }

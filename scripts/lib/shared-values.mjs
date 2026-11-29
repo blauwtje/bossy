@@ -1,5 +1,5 @@
 const ALLOWED_MODEL = ['sonnet', 'opus', 'haiku', 'fable', 'inherit'];
-const ALLOWED_EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'];
+const ALLOWED_EFFORT = ['low', 'medium', 'high'];
 const FULL_MODEL = /^claude-[\w.-]+$/;
 const MODEL_RULE = `${ALLOWED_MODEL.join(', ')} or a claude- id`;
 

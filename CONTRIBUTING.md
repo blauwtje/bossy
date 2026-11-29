@@ -27,8 +27,6 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 
 ## The standard
 
-The standard has two layers:
-
 - **Mechanics, checked.** The checks in `scripts/checks/` fail a skill, agent, README or script that breaks the shape, size or frontmatter rules, and name the rule.
 - **Voice, reviewed.** `.claude/CLAUDE.md` says when.
 

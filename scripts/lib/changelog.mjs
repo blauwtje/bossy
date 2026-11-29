@@ -3,13 +3,12 @@ import path from 'node:path';
 
 export const CHANGELOG_FILE = 'CHANGELOG.md';
 export const UNRELEASED_HEADING = '## Unreleased';
-const THREE_FIELDS = /^\d+\.\d+\.\d+$/;
 
 export const readChangelog = (root) => fs.readFileSync(path.join(root, CHANGELOG_FILE), 'utf8');
 
 const splitLines = (changelog) => changelog.split(/\r?\n/);
 
-export const isVersion = (version) => THREE_FIELDS.test(version);
+export const isVersion = (version) => /^\d+\.\d+\.\d+$/.test(version);
 
 export const hasHeading = (changelog, heading) => splitLines(changelog).includes(heading);
 

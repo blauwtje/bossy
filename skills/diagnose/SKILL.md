@@ -8,7 +8,7 @@ effort: high
 
 # Diagnose
 
-**No fix without a reproduction.** A fix for a guessed cause hides the bug. Turn "it is broken" into one failing command, then a cause that predicts it, then a fix.
+**No fix without a reproduction.** A fix for a guessed cause hides the bug.
 
 ## 1. Build the feedback loop
 
@@ -26,7 +26,7 @@ Keep two hypotheses and look once where they differ. When a similar input works,
 
 A cause is proven when you name the line and a mechanism that predicts the symptom.
 
-When reading alone fails, send a fresh `exo:researcher` with `model: opus` and `effort: high`, with the symptom, repro, what you ruled out and a `<scratch>` result file. Read only its conclusion.
+When reading alone fails, send a fresh `exo:researcher` with `model: opus` and `effort: high`, with the symptom, repro, what you ruled out and a `<scratch>` result file.
 
 ## 3. Fix it and prove it
 
