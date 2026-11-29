@@ -7,11 +7,21 @@ import { createRepository } from '../scripts/lib/repository.mjs';
 import { checkPluginValidate } from '../scripts/checks/plugin-validate.mjs';
 import { tempDir } from './harness.mjs';
 
-const FAKE_CLAUDE = `#!/bin/sh
-printf '%s\\n' "$*" >> "$FAKE_LOG"
-printf '%s' "$FAKE_OUTPUT"
-exit "$FAKE_STATUS"
+const FAKE_CLAUDE = `import fs from 'node:fs';
+fs.appendFileSync(process.env.FAKE_LOG, process.argv.slice(2).join(' ') + '\\n');
+process.stdout.write(process.env.FAKE_OUTPUT);
+process.exitCode = Number(process.env.FAKE_STATUS);
 `;
+
+function writeFakeClaude(bin) {
+  const script = path.join(bin, 'fake-claude.mjs');
+  fs.writeFileSync(script, FAKE_CLAUDE, 'utf8');
+  if (process.platform === 'win32') {
+    fs.writeFileSync(path.join(bin, 'claude.cmd'), `@"${process.execPath}" "${script}" %*\r\n`, 'utf8');
+    return;
+  }
+  fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, { mode: 0o755 });
+}
 
 const entry = (file, errors = [], warnings = []) => ({ file, errors, warnings, notes: ['ignored'] });
 
@@ -36,9 +46,9 @@ function sandbox({ cli = true, manifest = true, status = 0, output = PASSED } = 
     fs.mkdirSync(path.join(root, '.claude-plugin'));
     fs.writeFileSync(path.join(root, '.claude-plugin', 'plugin.json'), '{"name":"fixture"}\n', 'utf8');
   }
-  if (cli) fs.writeFileSync(path.join(bin, 'claude'), FAKE_CLAUDE, { mode: 0o755 });
+  if (cli) writeFakeClaude(bin);
   const log = path.join(base, 'calls.log');
-  const env = { PATH: bin, FAKE_LOG: log, FAKE_OUTPUT: output.replaceAll('/ROOT', root), FAKE_STATUS: String(status) };
+  const env = { PATH: bin, FAKE_LOG: log, FAKE_OUTPUT: output.replaceAll('/ROOT', JSON.stringify(root).slice(1, -1)), FAKE_STATUS: String(status) };
   return { root, env, calls: () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n') : []) };
 }
 

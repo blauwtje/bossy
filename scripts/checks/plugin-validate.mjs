@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
-import { isFile } from '../lib/repository.mjs';
+import { isFile, posixRelative } from '../lib/repository.mjs';
 import { prefixErrors } from '../lib/report.mjs';
 import { PLUGIN_FILE } from '../lib/root.mjs';
 
@@ -18,15 +18,22 @@ function findings(result, root) {
   const found = [];
   for (const entry of [result.manifest, ...(result.contents ?? [])]) {
     if (!entry) continue;
-    const file = path.relative(root, entry.file ?? root) || '.';
+    const file = posixRelative(root, entry.file ?? root) || '.';
     const items = [...(entry.errors ?? []), ...(entry.warnings ?? [])];
     found.push(...prefixErrors(file, items.map((item) => (typeof item === 'string' ? item : (item.message ?? JSON.stringify(item))))));
   }
   return found;
 }
 
+function spawnValidate(env, root) {
+  const args = ['plugin', 'validate', '--strict', '--json'];
+  const options = { encoding: 'utf8', env };
+  if (process.platform !== 'win32') return spawnSync('claude', [...args, root], options);
+  return spawnSync(`claude ${args.join(' ')} "${root}"`, { ...options, shell: true });
+}
+
 function validateRun(env, root) {
-  const run = spawnSync('claude', ['plugin', 'validate', '--strict', '--json', root], { encoding: 'utf8', env });
+  const run = spawnValidate(env, root);
   if (run.error || ![0, 1].includes(run.status)) {
     return { unrun: `claude plugin validate did not run: ${run.error?.message ?? `exit ${run.status}`}` };
   }

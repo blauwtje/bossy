@@ -250,6 +250,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:spec` no longer fixes the fast-route file count ("under three files"), the four-researcher cap or the 3-question round, because no file gave them a source; researchers stay at most `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` at once.
 
 ### Fixed
+- On Windows, the `plugin validate` check finds `claude.cmd` and the tests give git a global config path it can open, so `npm run check` passes there.
 - `build` names its review level again, as promised, and the `review level` check fails a line that names `code-review` without a level.
 - The `markdown references` check also reads `agents/` and `output-styles/`.
 - `plugin shape` and `skill size` fail a skill folder without `SKILL.md`.

@@ -16,7 +16,7 @@ function isolateGit(home) {
   process.env.HOME = home;
   process.env.USERPROFILE = home;
   delete process.env.XDG_CONFIG_HOME;
-  process.env.GIT_CONFIG_GLOBAL = os.devNull;
+  process.env.GIT_CONFIG_GLOBAL = path.join(home, '.gitconfig');
   process.env.GIT_CONFIG_NOSYSTEM = '1';
   GIT_TEST_CONFIG.forEach(([key, value], index) => {
     process.env[`GIT_CONFIG_KEY_${index}`] = key;
