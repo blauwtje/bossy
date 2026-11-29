@@ -11,6 +11,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 - **`exo:ship` is removed: type `/ship` to push, open and watch a pull request.**
 
 ### Added
+- `BASE.md` asks for the least time and tokens that get the job right: the cheapest model that fits, each check run once per change, one review at the end.
+- The `orchestrator` main agent plans, routes each task to a model and effort from one table, and escalates after two failures at one level.
+- The `routing table` check fails a row with an unknown model or effort, or no table under `## Route`.
+- The `checker` agent is told to change no file, and judges the finished work once: it runs every proof, then the `code-review` skill at the level the orchestrator names (`high` for a change to auth, secrets or input handling, else `medium`), and never sees the builder's report.
+- The `agent frontmatter` check fails an `Agent` holder with a tool other than Read, Glob or Grep, a worker that holds `Agent`, and an agent without a pinned model.
 - The user-only `interview` skill asks every open choice in tabs with a recommended option, and writes each answer to `docs/notes/<topic>.md`.
 - A `SessionStart` hook puts `BASE.md` and `CODE.md` in context at startup, `/clear` and compaction, so skills no longer read them and every project gets the code rules.
 - `build` asks the user about a review finding that reverses a plan decision or Acceptance line.

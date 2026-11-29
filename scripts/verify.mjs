@@ -19,6 +19,7 @@ import { checkReviewLevel } from './checks/review-level.mjs';
 import { checkPluginShape } from './checks/plugin-shape.mjs';
 import { checkUnusedExports } from './checks/unused-exports.mjs';
 import { checkNoComments } from './checks/no-comments.mjs';
+import { checkRoutingTable } from './checks/routing-table.mjs';
 
 const MINIMUM_NODE_MAJOR = 22;
 
@@ -47,6 +48,7 @@ checkReviewLevel(report, repository);
 checkPluginShape(report, repository);
 checkUnusedExports(report, repository);
 checkNoComments(report, repository);
+checkRoutingTable(report, repository);
 checkScriptTests(report, repository);
 if (!values.static) checkPluginVersion(report, repository);
 

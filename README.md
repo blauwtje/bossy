@@ -55,7 +55,9 @@ Say what you want and Claude starts the skill that fits. Type learn, search, ide
 | "give me ideas for X" | [ideas](skills/ideas/SKILL.md) | Generates ideas on any question and judges them apart against what already exists. Use when the user says 'give me ideas' or asks for options on a problem. Not for design options on code. |
 | "interview me about X" | [interview](skills/interview/SKILL.md) | Asks the user every open choice, a few tabs at a time, and writes each answer to a notes file. Use when the user says 'interview me about X'. Not for writing a plan. |
 
-The agents [builder](agents/builder.md) and [researcher](agents/researcher.md) take work from the skills. The [adhd](output-styles/adhd.md) output style keeps replies short.
+The [builder](agents/builder.md) and [researcher](agents/researcher.md) agents take work from the skills. The [orchestrator](agents/orchestrator.md) routes work to them and has the [checker](agents/checker.md) judge it. The [adhd](output-styles/adhd.md) output style keeps replies short.
+
+Start it with `claude --agent exo:orchestrator`. It runs on Opus at your session's effort.
 
 ## More
 

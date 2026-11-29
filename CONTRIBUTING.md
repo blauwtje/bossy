@@ -56,6 +56,7 @@ A skill whose work leaves the machine (a push, pull request or merge) runs only 
 
 - `builder` and `researcher` are plugin agents under `agents/`, because an agent file fixes tools, model, effort and turn limit. The lead sends one fresh agent per job with file paths in the prompt; parallel jobs share no file.
 - A subagent takes its model and effort from its agent file. A dispatch passes `model` or `effort` only where a skill says so, such as the second attempt in `build`.
+- The orchestrator passes `model` and `effort` on every call, from the table in `agents/orchestrator.md`.
 
 ## Releasing
 

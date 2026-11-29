@@ -16,6 +16,7 @@
 
 ## Work
 
+- Spend the least time and tokens that get it right. Pick the cheapest model that fits, run each check once per change and review once at the end.
 - Read only the part of a long file you need.
 - Make the smallest change that does the task. Report other problems instead of fixing them on the side.
 - Fix the cause, not the symptom.
