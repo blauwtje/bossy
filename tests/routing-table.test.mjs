@@ -7,17 +7,16 @@ const FILE = 'agents/orchestrator.md';
 const HEADER = '| Task | Model | Effort |\n|---|---|---|';
 
 const row = (kind, model, effort) => `| ${kind} | ${model} | ${effort} |`;
-const orchestrator = (rows) => `# O\n\n## Route\n\nPass both.\n\n${HEADER}\n${rows.join('\n')}\n\n## Escalate\n\nText.\n`;
+const orchestrator = (rows, escalate = 'Text.') => `# O\n\n## Route\n\nPass both.\n\n${HEADER}\n${rows.join('\n')}\n\n## Escalate\n\n${escalate}\n`;
 const badRow = (...cells) => ({ [FILE]: orchestrator([row('Good one', 'opus', 'low'), row('Zebra task', ...cells)]) });
 
 test('every model and effort passes, with another table elsewhere', () => {
   const rows = [
     row('A', 'haiku', 'low'),
     row('B', 'sonnet', 'medium'),
-    row('C', 'opus', 'max'),
-    row('D', 'fable', 'high')
+    row('C', 'opus', 'high')
   ];
-  const result = checkOutcome(checkRoutingTable, { [FILE]: `${orchestrator(rows)}
+  const result = checkOutcome(checkRoutingTable, { [FILE]: `${orchestrator(rows, 'Move up: haiku/low, sonnet/high, opus/high.')}
 ## Notes
 
 | X | Y |
@@ -30,6 +29,10 @@ test('every model and effort passes, with another table elsewhere', () => {
 const BAD = {
   'model inherit': [badRow('inherit', 'low'), /row "Zebra task": model inherit is not one of/],
   'an effort outside the list': [badRow('opus', 'xhigh'), /row "Zebra task": effort xhigh is not one of/],
+  'effort max': [badRow('opus', 'max'), /row "Zebra task": effort max is not one of/],
+  'model fable': [badRow('fable', 'high'), /row "Zebra task": model fable is not one of/],
+  'fable in the escalation line': [{ [FILE]: orchestrator([row('A', 'opus', 'low')], 'Move up: sonnet/high, fable/high.') }, /Escalate: model fable is not one of/],
+  'max in the escalation line': [{ [FILE]: orchestrator([row('A', 'opus', 'low')], 'Move up: sonnet/high, opus/max.') }, /Escalate: effort max is not one of/],
   'the wrong column count': [{ [FILE]: '# O\n\n## Route\n\n| A | B | C | D |\n|---|---|---|---|\n| Zebra task | opus | low | why |\n' }, /row "Zebra task": has 4 columns, not 3/],
   'no Route heading': [{ [FILE]: `# O
 

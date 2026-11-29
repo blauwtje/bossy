@@ -29,7 +29,7 @@ Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n
 | `BLOCKED` | Report the reason, stop that task, and go on with independent tasks. |
 | `NEEDS ANSWER` | Ask the user, then resend the task. |
 | `PLAN WRONG` | Note it in the plan and hand it to `exo:spec`. |
-| A failed proof | Give a fresh builder the failing lines, with `model: opus` and `effort: high` unless input was missing. A second failure goes to `exo:diagnose`. |
+| A failed proof | Give a fresh builder the failing lines, on the task's model, with `effort: high` unless input was missing. A second failure goes to `exo:diagnose`. |
 
 ## Parallel tasks
 

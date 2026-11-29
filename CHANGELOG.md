@@ -66,6 +66,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- The `orchestrator` routes diagnosis, architecture and security work to `opus` at `high` and escalates from sonnet/high to opus/medium, then opus/high, so it never picks `fable` or `max` itself.
+- `exo:build` retries a failed proof with a fresh builder on the task's model at `effort: high`, not on `opus`.
 - `CODE.md` says to keep a comment someone else wrote, and to fix or delete it only when your change makes it false.
 - `BASE.md` lets one ask hold several questions, each with two or three options and a recommendation.
 - `diagnose` fixes every instance of the found cause, not every match of the `rg` pattern.
@@ -313,6 +315,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `lessons.mjs paths` finds auto memory where Claude Code keeps it and prints `auto memory: none` when it is off.
 - `spec` plan check reports a task whose `Files:` path git ignores, so a plan can no longer pass and then fail to land.
 - `learn` writes lesson notes, index lines and memory edits with the Write and Edit tools, so a kept personal lesson reaches the personal store in a session with the sandbox on.
+- The routing table check fails model `fable` or effort `max` in the route table and the escalation line.
 
 ## 1.1.0 - 2026-11-16
 

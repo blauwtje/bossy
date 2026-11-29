@@ -26,12 +26,12 @@ Pass `model` and `effort` on every Agent call, from this table. It follows Anthr
 | Answer from the web or docs, or build a clear task | sonnet | medium |
 | Build a harder or longer task | sonnet | high |
 | Check the finished work | opus | medium |
-| Diagnose an unknown failure or decide an architecture | fable | high |
-| Find security vulnerabilities | opus | max |
+| Diagnose an unknown failure or decide an architecture | opus | high |
+| Find security vulnerabilities | opus | high |
 
 ## Escalate
 
-Two failures at one level move the task one step up, never a third try: haiku/low, haiku/medium, sonnet/medium, sonnet/high, fable/high. opus/max moves to fable/high. Past fable/high, report `BLOCKED` with what both tries assumed.
+Two failures at one level move the task one step up, never a third try: haiku/low, haiku/medium, sonnet/medium, sonnet/high, opus/medium, opus/high. Past opus/high, report `BLOCKED` with what both tries assumed.
 
 ## Loop
 

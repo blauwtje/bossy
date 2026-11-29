@@ -1,7 +1,7 @@
 const ALLOWED_MODEL = ['sonnet', 'opus', 'haiku', 'fable', 'inherit'];
 const ALLOWED_EFFORT = ['low', 'medium', 'high'];
-export const ROUTE_EFFORTS = [...ALLOWED_EFFORT, 'max'];
-export const ROUTE_MODELS = ALLOWED_MODEL.filter((model) => model !== 'inherit');
+export const ROUTE_EFFORTS = ALLOWED_EFFORT;
+export const ROUTE_MODELS = ALLOWED_MODEL.filter((model) => model !== 'inherit' && model !== 'fable');
 const FULL_MODEL = /^claude-[\w.-]+$/;
 const MODEL_RULE = `${ALLOWED_MODEL.join(', ')} or a claude- id`;
 
