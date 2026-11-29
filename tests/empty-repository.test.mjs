@@ -7,6 +7,7 @@ import { checkNoComments } from '../scripts/checks/no-comments.mjs';
 import { checkPersonalPaths } from '../scripts/checks/personal-paths.mjs';
 import { checkPluginShape } from '../scripts/checks/plugin-shape.mjs';
 import { checkScriptSyntax } from '../scripts/checks/script-syntax.mjs';
+import { checkReviewLevel } from '../scripts/checks/review-level.mjs';
 import { checkSkillFrontmatter } from '../scripts/checks/skill-frontmatter.mjs';
 import { checkSkillSize } from '../scripts/checks/skill-size.mjs';
 import { checkUnusedExports } from '../scripts/checks/unused-exports.mjs';
@@ -19,6 +20,7 @@ const CHECKS = {
   checkNoComments,
   checkPersonalPaths,
   checkPluginShape,
+  checkReviewLevel,
   checkScriptSyntax,
   checkSkillFrontmatter,
   checkSkillSize,

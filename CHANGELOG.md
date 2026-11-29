@@ -246,6 +246,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:ship` no longer starts on finished commits alone; it starts when the user asks to push, ship, open, watch or merge.
 
 ### Fixed
+- `build` runs its review at level `medium` and acts on each finding, as promised, and the `review level` check fails a `code-review` call that names no level.
 - The `markdown references` check also reads `agents/` and `output-styles/`.
 - `plugin shape` and `skill size` fail a skill folder without `SKILL.md`.
 - `bump` rejects a four-field version, and `release-pending` and the release workflow fail on a missing `## Unreleased` heading.

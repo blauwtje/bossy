@@ -44,7 +44,7 @@ Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
 
 ## After the last task
 
-1. **Review once.** Run the `code-review` skill on the branch diff. For each important finding, a builder writes a failing test, then fixes it. Ask the user about a finding that reverses a plan decision or Acceptance line, instead of fixing it. Drop a finding nobody can reproduce.
+1. **Review once.** Run the `code-review` skill at level `medium` on the branch diff. For each finding, a builder writes a failing test, then fixes it. Ask the user about a finding that reverses a plan decision or Acceptance line, instead of fixing it. Drop a finding nobody can reproduce.
 2. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
 3. **Report** from `git log` and `git diff --stat`.
 
