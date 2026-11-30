@@ -7,6 +7,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+## 2.0.0 - 2026-11-30
+
 ### Highlights
 - **`exo:ship` is removed: type `/ship` to push, open and watch a pull request.**
 
