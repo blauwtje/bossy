@@ -7,6 +7,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Changed
+- `watch` transcribes the audio only with `whisper-ctranslate2` (faster-whisper), one video at a time, asks before installing it and stops when the user declines, no longer uses captions, `whisper-cli` or `openai-whisper`, and stops on any HTTP 429.
+
 ## 2.0.0 - 2026-11-30
 
 ### Highlights

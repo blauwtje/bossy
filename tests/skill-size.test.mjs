@@ -67,6 +67,7 @@ test('a git-ignored file in a skill folder is not listed, an untracked one is', 
 test('outside a git repository a file under a dot-folder is not listed', () => {
   const root = tempDir();
   writeFiles(root, { 'skills/a/SKILL.md': 'text', 'skills/.cache/x.md': 'x' });
-  const listed = createRepository(root).walk(`${root}/skills`, () => true);
-  assert.deepEqual(listed.map((file) => file.slice(root.length + 1)), ['skills/a/SKILL.md']);
+  const repository = createRepository(root);
+  const listed = repository.walk(`${root}/skills`, () => true);
+  assert.deepEqual(listed.map(repository.relative), ['skills/a/SKILL.md']);
 });
