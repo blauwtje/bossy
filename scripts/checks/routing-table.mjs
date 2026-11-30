@@ -1,5 +1,5 @@
 import { assertNoProblems } from '../lib/report.mjs';
-import { ROUTE_EFFORTS, ROUTE_MODELS } from '#shared-values';
+import { ROUTE_EFFORTS_BY_MODEL } from '#shared-values';
 
 const ORCHESTRATOR = 'agents/orchestrator.md';
 const COLUMNS = 3;
@@ -20,10 +20,10 @@ function routeRows(lines) {
 }
 
 function pairErrors(model, effort) {
-  const errors = [];
-  if (!ROUTE_MODELS.includes(model)) errors.push(`model ${model} is not one of ${ROUTE_MODELS.join(', ')}`);
-  if (!ROUTE_EFFORTS.includes(effort)) errors.push(`effort ${effort} is not one of ${ROUTE_EFFORTS.join(', ')}`);
-  return errors;
+  const models = Object.keys(ROUTE_EFFORTS_BY_MODEL);
+  if (!models.includes(model)) return [`model ${model} is not one of ${models.join(', ')}`];
+  const efforts = ROUTE_EFFORTS_BY_MODEL[model];
+  return efforts.includes(effort) ? [] : [`effort ${effort} is not one of ${efforts.join(', ')} for ${model}`];
 }
 
 function rowErrors(cells) {

@@ -64,6 +64,7 @@ const BAD = {
   'an Agent name of no agent': [{ tools: 'Agent(exo:ghost), Read' }, {}, /Agent\(exo:ghost\) names no agent in agents\//],
   'a Task name of no agent': [{ tools: 'Task(exo:ghost), Read' }, {}, /names no agent in agents\//],
   'an Agent holder with Edit': [{ tools: 'Agent(exo:demo), Read, Edit' }, {}, /Agent holder must not have Edit/],
+  'an Agent holder with Write': [{ tools: 'Agent(exo:demo), Read, Write' }, {}, /Agent holder must not have Write/],
   'a listed agent that holds Agent': [{}, { tools: 'Agent(exo:boss), Read' }, /demo is listed in an Agent\(\.\.\.\) list and must not hold Agent/]
 };
 
@@ -74,6 +75,15 @@ for (const [label, [boss, worker, pattern]] of Object.entries(BAD)) {
     assert.match(result.detail, pattern);
   });
 }
+
+test('the orchestrator may not hold Edit', () => {
+  const result = outcome({
+    'agents/orchestrator.md': agent({ name: 'orchestrator', tools: 'Agent(exo:demo), Read, Edit' }),
+    'agents/demo.md': agent()
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /Agent holder must not have Edit/);
+});
 
 test('a repeated key fails, naming it', () => {
   const result = outcome({ 'agents/demo.md': agent().replace('color: purple', 'color: purple\ncolor: red') });

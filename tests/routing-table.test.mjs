@@ -14,7 +14,8 @@ test('every model and effort passes, with another table elsewhere', () => {
   const rows = [
     row('A', 'haiku', 'low'),
     row('B', 'sonnet', 'medium'),
-    row('C', 'opus', 'high')
+    row('C', 'opus', 'high'),
+    row('D', 'opus', 'xhigh')
   ];
   const result = checkOutcome(checkRoutingTable, { [FILE]: `${orchestrator(rows, 'Move up: haiku/low, sonnet/high, opus/high.')}
 ## Notes
@@ -28,8 +29,11 @@ test('every model and effort passes, with another table elsewhere', () => {
 
 const BAD = {
   'model inherit': [badRow('inherit', 'low'), /row "Zebra task": model inherit is not one of/],
-  'an effort outside the list': [badRow('opus', 'xhigh'), /row "Zebra task": effort xhigh is not one of/],
+  'an effort outside the list': [badRow('opus', 'ultra'), /row "Zebra task": effort ultra is not one of/],
   'effort max': [badRow('opus', 'max'), /row "Zebra task": effort max is not one of/],
+  'effort xhigh on sonnet': [badRow('sonnet', 'xhigh'), /row "Zebra task": effort xhigh is not one of/],
+  'effort xhigh on haiku': [badRow('haiku', 'xhigh'), /row "Zebra task": effort xhigh is not one of/],
+  'xhigh on sonnet in the escalation line': [{ [FILE]: orchestrator([row('A', 'opus', 'low')], 'Move up: sonnet/xhigh.') }, /Escalate: effort xhigh is not one of/],
   'model fable': [badRow('fable', 'high'), /row "Zebra task": model fable is not one of/],
   'fable in the escalation line': [{ [FILE]: orchestrator([row('A', 'opus', 'low')], 'Move up: sonnet/high, fable/high.') }, /Escalate: model fable is not one of/],
   'max in the escalation line': [{ [FILE]: orchestrator([row('A', 'opus', 'low')], 'Move up: sonnet/high, opus/max.') }, /Escalate: effort max is not one of/],

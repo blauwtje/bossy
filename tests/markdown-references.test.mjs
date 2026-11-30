@@ -17,3 +17,8 @@ test('a resolving link passes', () => {
   const result = checkOutcome(checkMarkdownReferences, { 'agents/helper.md': 'See [more](more.md).\n', 'agents/more.md': '# More\n' });
   assert.equal(result.ok, true, result.detail);
 });
+
+test('a backticked home path passes', () => {
+  const result = checkOutcome(checkMarkdownReferences, { 'agents/helper.md': 'Write `~/x/MEMORY.md`.\n' });
+  assert.equal(result.ok, true, result.detail);
+});

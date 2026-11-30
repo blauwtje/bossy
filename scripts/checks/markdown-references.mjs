@@ -7,6 +7,7 @@ const DOC_FILES = [README_FILE, 'CONTRIBUTING.md', 'BASE.md'];
 
 function unresolvedTargets(file, repository, bases) {
   const unresolved = markdownTargets(repository.text(file)).filter((target) => {
+    if (target.startsWith('~/')) return false;
     const resolved = bases.map((base) => resolveMarkdownTarget(base, target));
     return !resolved.includes(null) && !resolved.some(isFile);
   });

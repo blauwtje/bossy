@@ -66,6 +66,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The repo map marks an export that 3 or more other files use as `name•N`.
 
 ### Changed
+- The `orchestrator` routes each task kind from its own memory file (one row per model and effort, marked weak, good or waste), then the start table, and splits a task whose kind used over 100k tokens; it holds no Edit or Write, so an `exo:builder` on haiku/low writes the memory rows and the plan's `## Log` line, and no Agent holder may hold Edit or Write; efforts go up to `xhigh`, only with `opus`; it stops after the second failure of a task and never resends a task to the same pair after a failure.
 - The `orchestrator` gives each worker a brief of goal, checkout, proof and files with no transcript, adds the failure's evidence on a retry, and sends independent tasks with no shared file in one message; the route table and escalation stay the same.
 - The `orchestrator` routes diagnosis, architecture and security work to `opus` at `high` and escalates from sonnet/high to opus/medium, then opus/high, so it never picks `fable` or `max` itself.
 - `exo:build` retries a failed proof with a fresh builder on the task's model at `effort: high`, not on `opus`.
@@ -261,6 +262,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `exo:spec` no longer fixes the fast-route file count ("under three files"), the four-researcher cap or the 3-question round, because no file gave them a source; researchers stay at most `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` at once.
 
 ### Fixed
+- A git-ignored file anywhere, such as .DS_Store, no longer breaks npm run check.
 - On Windows, the `plugin validate` check finds `claude.cmd` and the tests give git a global config path it can open, so `npm run check` passes there.
 - `build` names its review level again, as promised, and the `review level` check fails a line that names `code-review` without a level.
 - The `markdown references` check also reads `agents/` and `output-styles/`.
