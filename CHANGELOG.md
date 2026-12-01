@@ -14,6 +14,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `watch` goes on when yt-dlp warns `n challenge solving failed` but the audio downloads, and tells the user to update yt-dlp.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
+### Fixed
+- The `build-plan-trailer` eval case loads again, and its red-first grader is a free `regex` over the whole transcript instead of an `llm` judge that sees only the first and last 12 messages.
+
 ## 2.0.0 - 2026-11-30
 
 ### Highlights

@@ -1,7 +1,7 @@
 ---
-type: llm
+type: regex
 target: trace
-weight: 1
+pattern: '(?:✖ failing tests|[ℹ#] fail [1-9])[\s\S]*?"name":"Edit","input":\{[^\n]*src/sum\.js[\s\S]*?[ℹ#] fail 0'
 ---
 
-The transcript shows a node --test run whose output reports a failing test before the first Edit of src/sum.js, and a later node --test run whose output reports that test passing after the edit. A test run that only exists before the Edit, or one whose output shows no failure, does not count.
+A node --test run reports a failing test before the Edit of src/sum.js, and a later run reports no failure.
