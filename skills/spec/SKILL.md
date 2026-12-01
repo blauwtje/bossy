@@ -26,7 +26,7 @@ The rest is for the user: what done looks like, data touched, architecture, trad
 
 ## Ask
 
-Ask all open decisions in one message, each in this shape, so the user answers with an option letter:
+Ask one open decision per message, in this shape, so the user answers with an option letter:
 
 ```markdown
 **Which delimiter should the CSV export use?**
