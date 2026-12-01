@@ -20,6 +20,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Fixed
 - The `build-plan-trailer` eval case loads again, and its red-first grader is a free `regex` over the whole transcript instead of an `llm` judge that sees only the first and last 12 messages.
+- The `diagnose-broad-fix` eval case grades the breadth of the fix with an `llm` judge that reads `src/classify.js`, instead of a regex that failed broad fixes such as `[A-Za-z]*Tests?`; with the plugin it passes 1 of 3 runs, without it 3 of 3.
 
 ## 2.0.0 - 2026-11-30
 
