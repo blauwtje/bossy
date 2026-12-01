@@ -17,7 +17,7 @@ Quote every url, because zsh reads `?` as a glob. Make `<scratch>/watch/<id>/` a
 1. **A profile, channel or playlist:** `yt-dlp --flat-playlist --playlist-end 20 --print '%(webpage_url)s\t%(title)s\t%(upload_date)s\t%(duration_string)s\t%(view_count)s' '<url>'`, then pick the videos the question needs, by date when the user wants recent ones.
 2. **Each video:** take the videos one at a time. Skip a video whose folder already holds `audio.vtt`. Fetch the audio with `yt-dlp -x --audio-format wav -o '<folder>/audio.%(ext)s' '<url>'`, unless its folder already holds `audio.wav`. Then transcribe it with `PYTHONUTF8=1 "$(uv tool dir --bin)/whisper-ctranslate2" '<folder>/audio.wav' --model large-v3-turbo --output_format vtt --output_dir '<folder>' --vad_filter True`.
 
-Use a model the user names instead. When `whisper-ctranslate2` is missing, ask before `uv tool install whisper-ctranslate2`; on a no, stop. YouTube's terms of use limit downloading without permission.
+Use a model the user names instead. On an Apple Silicon Mac (`uname -sm` prints `Darwin arm64`), add `--device mps`, because the default runs on the CPU, 3.4 times slower. When `whisper-ctranslate2` is missing, ask before `uv tool install whisper-ctranslate2`; on a no, stop. YouTube's terms of use limit downloading without permission.
 
 ## Answer
 
