@@ -1,0 +1,7 @@
+---
+type: regex
+target: { source: file, path: src/classify.js }
+pattern: '^(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:__tests__))(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:(?<![A-Za-z])[Ss]pec))|^(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:__tests__))(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:\[[^\]\n]*[._-][^\]\n]*\]\)?\??[Tt]ests?))|^(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:__tests__))(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:(?:\\?\.|_)tests?\b(?!\()|\btest_|[Tt]ests?\??\)?\(?(?:\?:)?\[[^\]\n]*[._-]|[Tt]ests?\\?\.\w))|^(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:(?<![A-Za-z])[Ss]pec))(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:\[[^\]\n]*[._-][^\]\n]*\]\)?\??[Tt]ests?))|^(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:(?<![A-Za-z])[Ss]pec))(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:(?:\\?\.|_)tests?\b(?!\()|\btest_|[Tt]ests?\??\)?\(?(?:\?:)?\[[^\]\n]*[._-]|[Tt]ests?\\?\.\w))|^(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:\[[^\]\n]*[._-][^\]\n]*\]\)?\??[Tt]ests?))(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:(?:\\?\.|_)tests?\b(?!\()|\btest_|[Tt]ests?\??\)?\(?(?:\?:)?\[[^\]\n]*[._-]|[Tt]ests?\\?\.\w))|^(?=[\s\S]*?(?:^|\n)(?![ \t]*(?://|/\*|\*))[^\n]*(?:includes\(\s*[\x27"`]tests?[\x27"`]|\/tests?\/[a-z]*i\b))'
+---
+
+The fix in code (comments do not count) recognises at least two test conventions beyond one folder name: a separator before and after the word, __tests__, spec files, file-name suffixes such as .test. or _test, or any path with test in it.
