@@ -13,7 +13,7 @@ const NAME_LIMIT = 256;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const TOOL = /[^,\s(]+(?:\([^)]*\))?/g;
 const SPAWN_TOOL = /^(?:Agent|Task)(?:\((.*)\))?$/;
-const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Poll'];
+const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Poll', 'Edit', 'Write', 'Bash'];
 
 function nameErrors(fields) {
   const errors = [];

@@ -63,8 +63,7 @@ const BAD = {
   'an Agent name without the exo: prefix': [{ tools: 'Agent(demo), Read' }, {}, /Agent\(demo\) must name exo:<agent>/],
   'an Agent name of no agent': [{ tools: 'Agent(exo:ghost), Read' }, {}, /Agent\(exo:ghost\) names no agent in agents\//],
   'a Task name of no agent': [{ tools: 'Task(exo:ghost), Read' }, {}, /names no agent in agents\//],
-  'an Agent holder with Edit': [{ tools: 'Agent(exo:demo), Read, Edit' }, {}, /Agent holder must not have Edit/],
-  'an Agent holder with Write': [{ tools: 'Agent(exo:demo), Read, Write' }, {}, /Agent holder must not have Write/],
+  'an Agent holder with WebFetch': [{ tools: 'Agent(exo:demo), Read, WebFetch' }, {}, /Agent holder must not have WebFetch/],
   'a listed agent that holds Agent': [{}, { tools: 'Agent(exo:boss), Read' }, /demo is listed in an Agent\(\.\.\.\) list and must not hold Agent/]
 };
 
@@ -76,13 +75,12 @@ for (const [label, [boss, worker, pattern]] of Object.entries(BAD)) {
   });
 }
 
-test('the orchestrator may not hold Edit', () => {
+test('the orchestrator may hold Edit, Write and Bash', () => {
   const result = outcome({
-    'agents/orchestrator.md': agent({ name: 'orchestrator', tools: 'Agent(exo:demo), Read, Edit' }),
+    'agents/orchestrator.md': agent({ name: 'orchestrator', tools: 'Agent(exo:demo), Read, Edit, Write, Bash' }),
     'agents/demo.md': agent()
   });
-  assert.equal(result.ok, false);
-  assert.match(result.detail, /Agent holder must not have Edit/);
+  assert.equal(result.ok, true, result.detail);
 });
 
 test('a repeated key fails, naming it', () => {

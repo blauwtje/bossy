@@ -10,6 +10,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ### Changed
 - `watch` transcribes the audio only with `whisper-ctranslate2` (faster-whisper), one video at a time, from uv's tool folder, asks before `uv tool install` and stops when the user declines, no longer uses captions, `whisper-cli` or `openai-whisper`, and stops on any HTTP 429.
 - `watch` transcribes with `--device mps` on an Apple Silicon Mac, 3.4 times faster than the CPU default on a 6-minute talk.
+- The `orchestrator` holds Edit, Write and Bash, does band 0 work of at most 2 files and chores itself, learns per task kind and band, retries a brief, environment or size failure at the same pair, counts only model-fails as `too-weak`, and writes its memory itself.
 
 ## 2.0.0 - 2026-11-30
 
