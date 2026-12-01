@@ -36,3 +36,4 @@ Say what the transcript cannot hold: it mishears names and numbers, misses slide
 |---|---|
 | HTTP 429 | Fetch nothing more, answer from what you have and name the videos left open. |
 | The question needs what is on screen | Say the transcript cannot show it. |
+| yt-dlp warns `n challenge solving failed`, yet the audio downloads | Go on, because the audio is complete; tell the user to update yt-dlp. |

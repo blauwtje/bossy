@@ -22,7 +22,7 @@ Find one fast command that goes red on *this* bug every run: a failing test, a c
 
 ## 2. Find the cause
 
-Keep two hypotheses and look once where they differ. When a similar input works, remove the differences one by one until the symptom clears.
+Keep two hypotheses and look once where they differ. Write each hypothesis you test and its result to `<scratch>/hypotheses.md`, and test none twice. When a similar input works, remove the differences one by one until the symptom clears.
 
 A cause is proven when you name the line and a mechanism that predicts the symptom.
 
