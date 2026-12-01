@@ -1,63 +1,12 @@
 {
   "name": "exo",
-  "version": "0.137.0",
-  "description": "Claude Code plugin with four stages and hooks that refuse risky commands.",
+  "version": "2.0.0",
+  "description": "Claude Code plugin with skills for specs, proof-first builds and diagnosis.",
   "author": {
-    "name": "Thomas Hoogteijling"
+    "name": "blauwtje"
   },
   "homepage": "https://github.com/blauwtje/exo",
   "repository": "https://github.com/blauwtje/exo",
   "license": "MIT",
-  "keywords": ["skills", "agents", "delegates", "workflow", "planning", "debugging"],
-  "userConfig": {
-    "specs": {
-      "type": "string",
-      "title": "Where spec stores specs",
-      "description": "docs: files under docs/specs. issues: GitHub issues. both: a file plus a linked issue. Not sure? Keep docs. A project overrides this in .claude/exo.json.",
-      "options": ["docs", "issues", "both"],
-      "default": "docs"
-    },
-    "budget": {
-      "type": "string",
-      "title": "Agent model budget",
-      "description": "off: no exo dispatch sets a model or effort, so every agent inherits the session. on: a hook sets each dispatch's model and effort from the kind table in lib/model-kinds.json and steps a build-task or doc-task up one level on its retry. Not sure? Keep on. A project overrides this in .claude/exo.json.",
-      "options": ["off", "on"],
-      "default": "on"
-    },
-    "ship": {
-      "type": "string",
-      "title": "How ship finishes a run",
-      "description": "ask: ship puts the question. pr-merge: open a pull request and merge it once checks pass. open-pr: open a pull request and stop. push: push the branch. local: keep the commits on this machine. Not sure? Keep ask. A project overrides this in .claude/exo.json.",
-      "options": ["ask", "pr-merge", "open-pr", "push", "local"],
-      "default": "ask"
-    },
-    "workspace": {
-      "type": "string",
-      "title": "Where a code-changing run commits",
-      "description": "ask: the run puts the question. branch: a new branch in this checkout. worktree: a new git worktree. current: the branch already checked out. Not sure? Keep ask. A project overrides this in .claude/exo.json.",
-      "options": ["ask", "branch", "worktree", "current"],
-      "default": "ask"
-    },
-    "receipts": {
-      "type": "string",
-      "title": "Show a line when exo acts",
-      "description": "on: a short line to you when exo starts, hands work to a helper or refuses a command; it costs the model no tokens. off: no such lines. A project overrides this in .claude/exo.json.",
-      "options": ["on", "off"],
-      "default": "on"
-    },
-    "memory": {
-      "type": "string",
-      "title": "Keep a project memory",
-      "description": "on: sessions read the project memory and book lessons and decisions into it. off: nothing is read or written; an existing memory file is never deleted. A project overrides this in .claude/exo.json.",
-      "options": ["on", "off"],
-      "default": "on"
-    },
-    "env": {
-      "type": "string",
-      "title": "Local env files in a run",
-      "description": "ask: the run puts the question. copy: copy the local env files into the run's worktree. never: copy none. Not sure? Keep ask. A project overrides this in .claude/exo.json.",
-      "options": ["ask", "copy", "never"],
-      "default": "ask"
-    }
-  }
+  "keywords": ["skills", "agents", "delegates", "workflow", "planning", "debugging"]
 }

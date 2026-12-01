@@ -1,108 +1,12 @@
 {
-  "modules": ["./run-watch.mjs"],
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|resume|clear|compact",
+        "matcher": "startup|clear|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || { printf '%s' '{\"systemMessage\":\"exo: Node 22 or newer not found, so exo safety hooks are off. Install Node 22+, then restart Claude Code.\"}'; exit 0; }; node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs\"",
-            "shell": "bash",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-bash.mjs\"",
-            "shell": "bash",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/hooks/agent-effort.mjs\"",
-            "shell": "bash",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-edit.mjs\"",
-            "shell": "bash",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Read|Glob|Grep|WebFetch|WebSearch|Skill|NotebookEdit|ToolSearch|mcp__.*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/hooks/context-limit.mjs\"",
-            "shell": "bash",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "AskUserQuestion",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/hooks/run-no-wait.mjs\"",
-            "shell": "bash",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/hooks/subagent-start.mjs\"",
-            "shell": "bash",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-end.mjs\"",
-            "shell": "bash",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "command -v node >/dev/null 2>&1 || exit 0; node \"${CLAUDE_PLUGIN_ROOT}/hooks/run-no-wait.mjs\"",
-            "shell": "bash",
-            "timeout": 10
+            "command": "echo \"exo rules, from ${CLAUDE_PLUGIN_ROOT}/BASE.md:\"; cat \"${CLAUDE_PLUGIN_ROOT}/BASE.md\"; echo \"exo code rules, from ${CLAUDE_PLUGIN_ROOT}/CODE.md:\"; cat \"${CLAUDE_PLUGIN_ROOT}/CODE.md\""
           }
         ]
       }

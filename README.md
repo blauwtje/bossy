@@ -8,108 +8,57 @@
 # exo
 
 <p align="center">
-  <strong>An exoskeleton for AI engineering. A plugin for Claude Code and Codex.</strong>
+  <strong>An exoskeleton for AI engineering. A plugin for Claude Code.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/blauwtje/exo/actions/workflows/quality.yml"><img src="https://github.com/blauwtje/exo/actions/workflows/quality.yml/badge.svg" alt="quality"></a>
 </p>
 
+Claude says it is done, but the test never ran. exo is built on one rule:
+
+> **Nothing counts as done until you have seen it run.**
+
+Each skill applies it at one point of the work, from a plan with a failing command per task to a push that waits for your yes.
+
 ## Install
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash
-```
-
-That asks which harnesses and projects get exo, then installs it. The script keeps its copy in `~/.exo`.
-
-It needs git, Node 22 or newer, and `bash` on `PATH` for the hooks. On Windows, Git Bash runs them; support is best effort.
-
-<details>
-<summary>Claude Code plugin</summary>
-
-Inside Claude Code, run these, then restart it:
+It needs git and `bash` on `PATH`. In Claude Code, run these, then restart:
 
 ```text
 /plugin marketplace add blauwtje/exo
 /plugin install exo@blauwtje
 ```
 
-To check, run `/exo:configure` in a new session. If it lists exo's settings, exo is loaded.
-
-</details>
-
-<details>
-<summary>Codex</summary>
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash -s -- --harness codex
-```
-
-To check, run `$configure` in a new session. Codex needs a ChatGPT plan that includes Sol: Plus, Pro, Business, Enterprise or Edu. [docs/codex.md](docs/codex.md) lists what differs from Claude Code.
-
-</details>
+Type `/exo:` in a new session to see the skills.
 
 <details>
 <summary>Update or uninstall</summary>
 
-These act on every install the script made.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash -s -- --update
-curl -fsSL https://raw.githubusercontent.com/blauwtje/exo/main/install.sh | bash -s -- --remove
-```
-
-Installed from inside Claude Code? Update with `claude plugin update exo@blauwtje` in a terminal, then restart. Uninstall with `/plugin uninstall exo@blauwtje`.
+Update: `claude plugin update exo@blauwtje`, then restart. Uninstall: `/plugin uninstall exo@blauwtje`.
 
 </details>
 
-Already have exo? Run the install command again; it updates the copy in `~/.exo`.
+## Skills
 
-## Use
+Say what you want and Claude starts the skill that fits. Type learn, search, ideas and interview yourself, as `/exo:learn`.
 
-Describe what you want and Claude starts the skill that fits. A feature goes through four stages, and each asks which runs next. A bug goes to `find-cause` first. If you do not know a skill's name, type `/exo:start <goal>`.
-
-| Stage | Skill | What it does |
+| You say | Skill | What it does |
 |---|---|---|
-| 1 | `spec` | Decides what to build. |
-| 2 | `build` | Builds a plan or a decided change with subagents. |
-| 3 | `gate` | Checks the branch before a pull request. |
-| 4 | `ship` | Pushes, opens or merges the pull request. |
+| "plan how we add CSV export" | [spec](skills/spec/SKILL.md) | Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs. |
+| "run the plan" | [build](skills/build/SKILL.md) | Builds a planned change task by task, each proof seen failing then passing, and reviews it once. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs. |
+| "the export writes duplicate rows, why" | [diagnose](skills/diagnose/SKILL.md) | Finds a bug's proven root cause, then fixes it with a test seen red first. Use when something fails, crashes or slows down ('why does X fail', 'this broke', 'debug this'). Not for missing features. |
+| "save this session", then "continue" | [save](skills/save/SKILL.md) | Writes a handoff for unfinished work and resumes it in a fresh session. Use when the user asks to save, pause or hand off, or says 'continue where I left off'. Not for finished work. |
+| "never leave `console.log` in `src/`" | [learn](skills/learn/SKILL.md) | Turns a correction into a design fix, a failing check or a note. Use when the user says remember this, or asks to mine past sessions or prune CLAUDE.md. Not for fixing a bug. |
+| "search what people say about X" | [search](skills/search/SKILL.md) | Writes a cited research report from pages read in the run. Use when the user says 'search for', 'research X' or 'find sources on' a question. Not for this repo's code or a video url. |
+| a video link and a question | [watch](skills/watch/SKILL.md) | Answers from a video's speech transcript, citing the moment of each fact. Use when the user gives a video url or YouTube id to summarise, question or mine. Not for web pages. |
+| "give me ideas for X" | [ideas](skills/ideas/SKILL.md) | Generates ideas on any question and judges them apart against what already exists. Use when the user says 'give me ideas' or asks for options on a problem. Not for design options on code. |
+| "interview me about X" | [interview](skills/interview/SKILL.md) | Asks the user every open choice, a few tabs at a time, and writes each answer to a notes file. Use when the user says 'interview me about X'. Not for writing a plan. |
 
-Other skills, written as you call them. Those with `/exo:` start only when you type them:
+The [builder](agents/builder.md) and [researcher](agents/researcher.md) agents take work from the skills. The [orchestrator](agents/orchestrator.md) does small tasks itself, routes the rest to them and has the [checker](agents/checker.md) judge it. The [adhd](output-styles/adhd.md) output style keeps replies short.
 
-- `find-cause`: finds why something broke before any code changes.
-- `refactor`: restructures code without changing what it does.
-- `design-ui`: builds the real page or component directly, asks only when it cannot build without the answer, and finishes motion, reduced motion and every state.
-- `improve`: changes code in a loop against one fixed score command, keeps a commit only when the score gets better, and logs every round.
-- `/exo:check-docs`: looks up how the installed version of a library behaves.
-- `/exo:write-docs`: writes READMEs, pull requests and commit messages.
-- `/exo:file-issues`: writes GitHub issues and files them.
-- `/exo:prompt`: rewrites a rough prompt and runs it after you say yes.
-- `/exo:save-session`: saves unfinished work for a fresh session.
-- `/exo:remember`: keeps a repository correction after two sessions have booked it.
-- `/exo:run-plan`: builds a plan through `build`; `/exo:run-plan setup` installs `exo run <plan>` for your terminal.
-- `/exo:configure`: shows or changes exo's settings.
-
-[docs/skills/](docs/skills/) has a page for every skill. [docs/settings.md](docs/settings.md) covers the settings, including shorter replies and the status line.
-
-## Before and after
-
-Each "before" is plain Claude Code. Nothing here compares exo with other plugins.
-
-| Before | After | Test |
-|---|---|---|
-| A task lands once Claude says the tests pass, even if the proof never failed. | A task lands only if its proof fails before the change and passes after; otherwise `no red proof`. | [tests/red-bound.test.mjs](tests/red-bound.test.mjs) |
-| A task lands even when the project's own check is red. | A failing Land gate is refused before anything commits. | [tests/land-task-land-gate.test.mjs](tests/land-task-land-gate.test.mjs) |
-
-On `value-test-pollution`, a suite that fails only in CI, plain Claude Code passed 0 of 5 runs and exo 2 of 5. Over all five benchmark tasks it was 18 of 25 against 20 of 25. That is 0.7 standard errors, so it does not separate them, and exo cost 1.38 times as much. See [the results](benchmarks/results/2026-10-21-h2h-baseline-exo.md).
+Start it with `claude --agent exo:orchestrator`. It runs on Opus at your session's effort.
 
 ## More
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): working on exo.
-- [ABOUT.md](ABOUT.md): the words exo uses for its own parts.
-- [benchmarks/README.md](benchmarks/README.md): paired runs of exo against a session without it.
-- [CHANGELOG.md](CHANGELOG.md): what changed in each release.
-
-[MIT](LICENSE) licensed.
+Each session starts with [BASE.md](BASE.md) and [CODE.md](CODE.md), agents read BASE.md first, and the builder also reads CODE.md. Work on exo: [CONTRIBUTING.md](CONTRIBUTING.md). Releases: [CHANGELOG.md](CHANGELOG.md). License: [MIT](LICENSE).

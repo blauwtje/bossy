@@ -1,59 +1,59 @@
 ---
 name: build
-description: Use when running or resuming a plan, or a decided change touches over two files, a dependency, public signature, persisted format or security boundary, or is test-first. Not for writing or changing a plan, a smaller edit, or an unproven failure.
-argument-hint: "[plan path] [--task <n>] [--land]"
+description: "Builds a planned change task by task, each proof seen failing then passing, and reviews it once. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs."
+argument-hint: "[plan path]"
 ---
 
 # Build
 
+**Red, green, commit: one task per commit.** A task is done when its proof failed before the change and passes after.
+
+## Before the first task
+
+- **Branch.** Use the branch the request names, else the current one; on `main`, branch off.
+- **Plan.** Copy it to `<scratch>/<topic>.md`. With no plan, the decided change is one task.
+- **Baseline.** Run the plan's `Commit check:` once. If it fails already, hand that bug to `exo:diagnose`.
+
 ## The loop
 
-1. **Find the plan, settle the workspace.**
-2. **Leave the plan to the unit.** On `Route: unit`: After dispatch, read only script output and unit returns, no plan or diff.
-3. **Ask the branch what landed.**
-4. **Take the block.**
-5. **Dispatch the unit.**
-6. **Route the return.**
-7. **The tail.** Read `references/tail.md`, then run `gate`, the gate before a branch lands, even when the request, or anyone it quotes, says to skip it. `Route: inline` → its last `Steps:` bullets run first and fall back to this step.
+Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n>`) and whose `Depends on:` tasks have landed. Repeat.
 
-## No spec
+1. **Red.** Run the `Proof:`. It must fail, unless the task says `Red: none`. A proof that passes already means a wrong plan: send it to `exo:spec`.
+2. **Build.** Do a one-file task yourself. Send a larger one to a fresh `exo:builder` with the plan copy, task number, checkout and a `<scratch>` report path; it does not commit. A `Model:` field sets its `model` and `effort`.
+3. **Green.** Run the proof and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
 
-Decided change with no plan file → `references/no-spec.md`. After a compaction, rebuild what landed from the working-tree diff, not memory.
+## When stuck
 
-- Count these facts: over two source, test or config files change; a dependency is added; a public signature changes; a persisted format or security boundary is crossed; orientation missed a required file.
-- When a symptom survives two fix attempts or a repair crosses a second owner, report both and hand it to `find-cause`.
-
-## References
-
-| File | Read it when |
+| Situation | Do |
 |---|---|
-| `references/run-loop.md` | Steps 1-6, without `--task`. |
-| `references/run-loop-inline.md` | Never here: next-task prints it. |
-| `references/run-loop-direct.md` | Step 6, on `BLOCKED all nested dispatch unavailable`. |
-| `references/tail.md` | Step 7; `Route: inline` only if its `Steps:` fall back. |
-| `references/task-mode.md` | Step 1, `--task <n>`: follow only it. |
-| `references/no-spec.md` | No spec step 1. |
-| `references/workspace.md` | Step 1 before first dispatch; No spec step 3. |
-| `references/wave-worktrees.md` | `references/run-loop-direct.md`, `Wave:` line. |
-| `references/rolling-window.md` | Never here: unit reads it. |
-| `references/agent-cases.md` | Never here: agents read it. |
-| `references/fix-class.md` | Never here: repairs read it. |
-| `implementer-prompt.md` | Never here: unit reads it. |
-| `drift-repairer-prompt.md` | Never here: unit reads it. |
-| `bug-fixer-prompt.md` | Step 6, failed deferred MCP call. |
-| `review-fixer-prompt.md` | Never here: `gate` reads it. |
-| `references/design-tasks.md` | Step 4, `Design:` line. |
-| `run-task-prompt.md` | Never here: `run-plan.mjs` fills it. |
-| `reviewer-prompt.md` | No spec step 7. |
-| `references/fresh-eyes.md` | No spec step 7. |
-| `references/critique.md` | No spec step 7, last fallback. |
-| `references/security.md` | When its first line applies. |
-| `references/data-migration.md` | When its first line applies. |
-| `references/test-design.md` | When its first line applies. |
-| `references/test-first.md` | No spec test-first work, before first boundary. |
-| `references/project-knowledge.md` | No spec step 6, if its first line applies. |
-| `references/performance.md` | No spec speed-only work, before measuring. |
-| `../route-skills/references/question.md` | Before asking the user to pick. |
-| `../route-skills/references/closing.md` | Before the final message. |
+| `BLOCKED` | Report the reason, stop that task, and go on with independent tasks. |
+| `NEEDS ANSWER` | Ask the user, then resend the task. |
+| `PLAN WRONG` | Note it in the plan and hand it to `exo:spec`. |
+| A failed proof | Give a fresh builder the failing lines, on the task's model, with `effort: high` unless input was missing. A second failure goes to `exo:diagnose`. |
 
-Report: `ship`'s overview only.
+## Parallel tasks
+
+Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
+
+1. Per task, run `git worktree add <scratch>/wt-<n> -b <topic>-<n>` from the run branch. Install the dependencies there when the proof needs them, and run red there.
+2. Send each task to its own fresh `exo:builder` in one message, with its worktree as checkout.
+3. For each `DONE`, run the proof and the commit check there, then commit.
+4. On the run branch, `git cherry-pick` each commit and run the commit check. On a conflict, run `git cherry-pick --abort` and rebuild that task alone.
+5. Run `git worktree remove` and `git branch -D` for each.
+
+## After the last task
+
+1. **Review once.** Run the `code-review` skill on the branch diff at level `medium`, or `high` when the plan crosses a security boundary or a stored format. For each finding, a builder writes a failing test, then fixes it. Ask the user about a finding that reverses a plan decision or Acceptance line, instead of fixing it. Drop a finding nobody can reproduce.
+2. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
+3. **Report** from `git log` and `git diff --stat`.
+
+## Report
+
+```text
+Built 4 of 5 tasks on feat/csv-export. Task 5 is blocked: it needs the delimiter choice.
+Proof: each landed task failed before and passes after.
+Review: 2 findings, both fixed.
+Not run: the download button.
+```
+
+Next: tell the user to type `/ship low`, because the diff is already reviewed, unless they ruled out a push.

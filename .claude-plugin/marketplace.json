@@ -2,13 +2,13 @@
   "name": "blauwtje",
   "description": "Plugins by blauwtje",
   "owner": {
-    "name": "Thomas Hoogteijling"
+    "name": "blauwtje"
   },
   "plugins": [
     {
       "name": "exo",
-      "description": "Claude Code plugin with four stages and hooks that refuse risky commands.",
-      "version": "0.137.0",
+      "description": "Claude Code plugin with skills for specs, proof-first builds and diagnosis.",
+      "version": "2.0.0",
       "license": "MIT",
       "source": "./"
     }
