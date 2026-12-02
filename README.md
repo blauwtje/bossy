@@ -8,7 +8,7 @@
 # exo
 
 <p align="center">
-  <strong>exo makes Claude Code show the failing test, the fix and the passing test before it says done.</strong>
+  <strong>exo makes Claude Code prove its work runs before it says done.</strong>
 </p>
 
 <p align="center">
