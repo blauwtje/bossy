@@ -8,10 +8,12 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- An eval case `orchestrator-band` that fails when the `orchestrator` investigates a band 2 log question itself instead of sending it to a worker; a helper plugin in the case starts the session as `exo:orchestrator` through its `settings.json` `agent` key.
 - A test that fails when `DOMAINS` in `scripts/route-memory.mjs` differs from the domain list under `## Route` in the `orchestrator`.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- A question to the user gives two or three options that span the trade-off, not only the likeliest, and recommends the winner after weighing them.
 - The `orchestrator` takes every routing choice from `scripts/route-memory.mjs`: an append-only outcome log with a model-fail, brief-fail or env-fail cause, and a `pick` that falls back from kind, domain and band to kind and band to kind, needs 2 passes before a pair is good, and tells it to split a task over 100k tokens; rows in the old `MEMORY.md` table are no longer read.
 - The README says that `"agent": "exo:orchestrator"` in your settings makes plain `claude` start the orchestrator.
 - `spec` asks one open decision per message, so the user answers one question at a time; the `spec-one-question` eval case now passes 3 of 3 runs.
@@ -22,6 +24,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Fixed
+- The `plugin validate` check drops findings in git-ignored files, so a local `CLAUDE.local.md` at the plugin root no longer fails `npm run check`; when only ignored files have findings it reports PASS.
 - The `orchestrator` no longer does a band 1 or higher task itself: it writes each task's band before the first tool call and counts an investigation as no chore.
 - `diagnose` lists 'fix this' as a trigger instead of 'debug this', so a fix request with a stuck report loads it (3 of 3 runs, was 1 of 3).
 - BASE has every session work in a worktree from `EnterWorktree` and commit each step that passes, so work no longer sits uncommitted in the main checkout or in a folder next to the repo; the `orchestrator` holds `EnterWorktree`.

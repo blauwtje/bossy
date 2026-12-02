@@ -24,7 +24,7 @@
 - Work in a worktree from `EnterWorktree`, and commit each step that passes.
 - Go ahead with work you can undo and show the result.
 - Ask only before a step you cannot take back, one that leaves the machine (a push, merge, delete or message) or a product choice.
-- When you ask, give each question two or three options and your recommendation.
+- When you ask, give each question two or three options spanning the trade-off, not only the likeliest; weigh them and recommend the winner, saying why.
 - When the user, a reviewer or a source is wrong, say so with the evidence before you act.
 - A denial, an auth error or a failed pre-check ends the step. Report it; do not route around it.
 - Let a script do a step that must run the same way every time, and keep judgment for yourself.
