@@ -46,4 +46,4 @@ The first line is one status:
 | `NEEDS ANSWER <question>` | Only the user can decide: two or three options, one recommended. |
 | `PLAN WRONG <what>` | The plan does not match the code, such as a proof that already passes. |
 
-After a second failure, add a `Premise:` line naming what both attempts assumed. A check you did not run is `skipped`.
+After a second failure, add a `Premise:` line naming what both attempts assumed. List each check you did not run on a `Not run:` line.

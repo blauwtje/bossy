@@ -13,29 +13,36 @@ const PRICE = {
   opus: { input: 4, write: 5, read: 0.2, output: 20 },
   fable: { input: 8, write: 10, read: 0.2, output: 40 }
 };
-const DOMAINS = ['security', 'data', 'backend', 'infra', 'frontend', 'tests', 'docs', 'other'];
 const CHOICES = {
-  domain: DOMAINS,
   band: ['0', '1', '2', '3'],
   model: Object.keys(PRICE),
   effort: ['low', 'medium', 'high', 'xhigh', 'max'],
   outcome: ['pass', 'model-fail', 'brief-fail', 'env-fail']
 };
-const RECORDED = ['kind', ...Object.keys(CHOICES)];
+const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
 const LEVELS = [['kind', 'domain', 'band'], ['kind', 'band'], ['kind']];
 const CHECKER = 'Check the finished work';
 const MIN_SAMPLES = 2;
 const SPLIT_TOKENS = 100000;
 
+function routeSection() {
+  return fs.readFileSync(ORCHESTRATOR, 'utf8').replaceAll('\r\n', '\n').split(/\n## Route[ \t]*\n/)[1]?.split('\n#')[0] ?? '';
+}
+
+function routeDomains() {
+  const sentence = routeSection().match(/Its domain is one of ([^.]+?), listed from/);
+  if (!sentence) throw new Error(`${ORCHESTRATOR} has no "Its domain is one of" sentence under ## Route`);
+  return sentence[1].split(/, | or /);
+}
+
 function routeDefaults() {
-  const section = fs.readFileSync(ORCHESTRATOR, 'utf8').split('\n## Route\n')[1]?.split('\n#')[0] ?? '';
-  const rows = [...section.matchAll(/^\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|$/gm)].slice(2);
+  const rows = [...routeSection().matchAll(/^\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|[ \t]*$/gm)].slice(2);
   if (rows.length === 0) throw new Error(`${ORCHESTRATOR} has no table under ## Route`);
   return new Map(rows.map(([, kind, model, effort]) => [kind, `${model}/${effort}`]));
 }
 
 function validate(values, names = RECORDED) {
-  const allowed = { ...CHOICES, kind: [...routeDefaults().keys()] };
+  const allowed = { ...CHOICES, kind: [...routeDefaults().keys()], domain: routeDomains() };
   const bad = names.find((name) => !allowed[name].includes(values[name]));
   if (bad) throw new Error(`${bad} ${values[bad]} is not one of: ${allowed[bad].join(', ')}`);
 }
@@ -52,19 +59,38 @@ function readLog() {
   });
 }
 
-function usageCost(file, family) {
-  const usageById = new Map();
+function transcriptUsages(file) {
+  let text;
   try {
-    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-      const message = line ? JSON.parse(line).message : undefined;
-      if (message?.usage) usageById.set(message.id, message.usage);
-    }
+    text = fs.readFileSync(file, 'utf8');
   } catch (error) {
     throw new Error(`cannot read usage file ${file}: ${error.message}`);
   }
+  const usageById = new Map();
+  let model;
+  let effort;
+  text.split('\n').forEach((line, index) => {
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      return;
+    }
+    const message = entry?.message;
+    if (message?.usage) usageById.set(message.id ?? `line ${index}`, message.usage);
+    model = message?.model?.match(/^claude-([a-z]+)/)?.[1] ?? model;
+    if (entry?.type === 'api-request-blob') effort = message?.output_config?.effort ?? effort;
+  });
   if (usageById.size === 0) throw new Error(`usage file ${file} has no message usage`);
+  return { usages: [...usageById.values()], model, effort };
+}
+
+const contextSize = ({ input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0 }) =>
+  input_tokens + cache_creation_input_tokens + cache_read_input_tokens;
+
+function usageCost(usages, family) {
   const rate = PRICE[family];
-  const perMillion = [...usageById.values()].reduce((sum, usage) => {
+  const perMillion = usages.reduce((sum, usage) => {
     const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = usage;
     return sum + input_tokens * rate.input + cache_creation_input_tokens * rate.write + cache_read_input_tokens * rate.read + output_tokens * rate.output;
   }, 0);
@@ -72,13 +98,22 @@ function usageCost(file, family) {
 }
 
 function record(values) {
-  validate(values);
   const { cause = '', tokens, outcome, usage, ...fields } = values;
+  const transcript = usage === undefined ? {} : transcriptUsages(usage);
+  for (const name of ['model', 'effort']) {
+    fields[name] ??= transcript[name];
+    if (usage !== undefined && fields[name] === undefined) throw new Error(`${name} is not in usage file ${usage}; pass --${name}`);
+  }
+  validate({ ...fields, outcome });
   if (outcome !== 'pass' && !cause.trim()) throw new Error(`outcome ${outcome} needs a cause`);
   if (tokens !== undefined && !/^[1-9]\d*$/.test(tokens)) throw new Error(`tokens ${tokens} is not a whole number of at least 1`);
   const entry = { date: new Date().toISOString().slice(0, 10), ...fields, outcome, band: Number(values.band), cause };
   if (tokens) entry.tokens = Number(tokens);
-  if (usage !== undefined) entry.cost = usageCost(usage, values.model);
+  if (usage !== undefined) {
+    entry.cost = usageCost(transcript.usages, fields.model);
+    const size = contextSize(transcript.usages.at(-1));
+    if (!tokens && size > 0) entry.tokens = size;
+  }
   fs.mkdirSync(path.dirname(LOG), { recursive: true });
   fs.appendFileSync(LOG, `${JSON.stringify(entry)}\n`);
 }
@@ -91,14 +126,16 @@ function stats(entries, pair) {
   const fails = runs.length - passes;
   const mean = average(runs.map((entry) => entry.tokens).filter((count) => count !== undefined));
   const meanCost = average(runs.map((entry) => entry.cost).filter((dollars) => dollars !== undefined));
-  const cost = meanCost === null ? Infinity : (meanCost * runs.length) / passes;
+  const cost = meanCost === null ? null : (meanCost * runs.length) / passes;
   return { passes, mean, cost, isGood: passes >= MIN_SAMPLES && passes > fails, isTooWeak: fails >= 1 && fails >= passes };
 }
 
 function choose(entries, kind) {
   const pairs = new Map(LADDER.map((pair) => [pair, stats(entries, pair)]));
   const result = (pair, from) => ({ pair, mean: pairs.get(pair).mean ?? pairs.get(from).mean });
-  const anchor = LADDER.filter((pair) => pairs.get(pair).isGood).sort((a, b) => pairs.get(a).cost - pairs.get(b).cost)[0];
+  const good = LADDER.filter((pair) => pairs.get(pair).isGood);
+  const isPriced = good.every((pair) => pairs.get(pair).cost !== null);
+  const anchor = (isPriced ? good.sort((a, b) => pairs.get(a).cost - pairs.get(b).cost) : good)[0];
   if (anchor) {
     const lower = LADDER[LADDER.indexOf(anchor) - 1];
     const stepsDown = lower && kind !== CHECKER && pairs.get(lower).passes < MIN_SAMPLES && !pairs.get(lower).isTooWeak;

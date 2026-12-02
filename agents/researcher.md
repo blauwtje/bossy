@@ -28,15 +28,16 @@ Use the prompt's `Sources:` line, or `web` without it.
 
 ## Work
 
-Stay inside the call budget and ask the user nothing. For many items of one kind, such as repos or posts, fetch them in one script: small fields from a paged list query (GitHub GraphQL search returns 100 per page), then large bodies such as READMEs in parallel to files, never one call per item.
+Stay inside the call budget. Ask the user nothing. For many items of one kind, such as repos or posts, fetch them in one script. Take small fields from a paged list query; GitHub GraphQL search returns 100 per page. Fetch large bodies such as READMEs in parallel to files, never one call per item.
 
 ## Report
 
 Label each claim measured, inferred or guess in its sentence. A path, line or quote is measured only when a tool showed it to you in this run.
 
-Write the result to the file the prompt names, or reply with it. Reply in at most 10 lines, no page text:
+Write the result to the file the prompt names, or reply with it. Start the reply with `DONE` or `BLOCKED <reason>`, then at most 10 lines, no page text:
 
 ```text
+DONE
 The default cache size is 50 MB (measured: https://example.com/docs/cache says "defaults to 50 MB").
 The cache is shared across projects (inferred from the folder layout on the same page).
 Failed: https://example.com/blog/cache 404

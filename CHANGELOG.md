@@ -12,12 +12,15 @@ release, and a body rewrite that keeps the trigger is a patch.
 - A social preview image, `assets/social-preview.png` with its SVG source, showing the rule and a test that goes from failing to passing.
 - A still image in the README of a real `/exo:diagnose` run rendered like the Claude Code CLI, where the test fails, the fix lands, the tests pass and the fix is committed.
 - An eval case `orchestrator-band` that fails when the `orchestrator` investigates a band 2 log question itself instead of sending it to a worker; a helper plugin in the case starts the session as `exo:orchestrator` through its `settings.json` `agent` key.
-- A test that fails when `DOMAINS` in `scripts/route-memory.mjs` differs from the domain list under `## Route` in the `orchestrator`.
+- A test that fails when the ladder in `scripts/route-memory.mjs` differs from the steps under `## Escalate` in the `orchestrator`.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
-- `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, and prints one line such as `sonnet high split`; `--tokens` still decides `split`.
-- The `orchestrator` gives the measured range for xhigh: 1.3 times high for 3.6 points more up to 2.5 times high for 1.4 points more.
+- `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, ranks by cost only when every good pair has one, else by ladder order, and prints one line such as `sonnet high split`; with `--usage` it reads the model, effort and tokens from the transcript, so `--model`, `--effort` and `--tokens` are needed only without one.
+- `route-memory` reads its domain list from the `orchestrator`'s `## Route` text, so the list lives in one place.
+- The `orchestrator` states each rule once, handles a builder's `NEEDS ANSWER` and `PLAN WRONG`, and gives a researcher its call budget.
+- `researcher` starts its reply with `DONE` or `BLOCKED`.
+- `builder` lists unrun checks on a `Not run:` line.
 - `route-memory record` accepts every family with every effort from low to max, so a run the user asked at `fable` or `max` is logged, and needs at least 1 token.
 - The `orchestrator` starts `Find a file or a fact` at haiku/medium, reaches opus/xhigh only from opus/high, runs tasks at once only when they share no open decision, and says why `max` and `fable` stay off the ladder.
 - The README tagline is one concrete promise.
