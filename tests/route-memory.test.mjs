@@ -24,7 +24,7 @@ function isoDay(daysAgo) {
 
 function seed(log, { kind = BUILD, domain = 'backend', band = 2, pair, outcome, tokens = 1000, count = 1, daysAgo = 0 }) {
   const [model, effort] = pair.split('/');
-  const entry = { date: isoDay(daysAgo), kind, domain, band, model, effort, outcome, cause: outcome === 'pass' ? '' : 'seeded', tokens };
+  const entry = { date: isoDay(daysAgo), kind, domain, band, model, effort, outcome, cause: outcome === 'pass' ? '' : 'seeded', tokens: tokens || undefined };
   fs.mkdirSync(path.dirname(log), { recursive: true });
   fs.appendFileSync(log, `${JSON.stringify(entry)}\n`.repeat(count));
 }
@@ -32,7 +32,7 @@ function seed(log, { kind = BUILD, domain = 'backend', band = 2, pair, outcome, 
 function pick(log, kind = BUILD, domain = 'backend', band = 2) {
   const result = run(log, 'pick', kind, domain, String(band));
   assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout);
+  return result.stdout.trim();
 }
 
 const recordArgs = (changes = {}) => Object.entries({
@@ -59,12 +59,13 @@ const REJECTED = {
   'a band above 3': [{ band: '4' }, /band 4/],
   'a band that is no number': [{ band: 'two' }, /band two/],
   'a fractional band': [{ band: '1.5' }, /band 1\.5/],
-  'a pair off the ladder': [{ model: 'sonnet', effort: 'xhigh' }, /sonnet\/xhigh/],
-  'haiku with high effort': [{ model: 'haiku', effort: 'high' }, /haiku\/high/],
+  'a model that is no family': [{ model: 'gpt', effort: 'high' }, /gpt/],
+  'an effort outside the list': [{ effort: 'ultra' }, /ultra/],
   'an outcome outside the list': [{ outcome: 'maybe' }, /maybe/],
   'a model-fail with no cause': [{ outcome: 'model-fail' }, /model-fail needs a cause/],
   'a brief-fail with a blank cause': [{ outcome: 'brief-fail', cause: '  ' }, /brief-fail needs a cause/],
-  'tokens that are no number': [{ tokens: '12k' }, /tokens 12k/]
+  'tokens that are no number': [{ tokens: '12k' }, /tokens 12k/],
+  'tokens of 0': [{ tokens: '0' }, /tokens 0/]
 };
 
 for (const [label, [changes, pattern]] of Object.entries(REJECTED)) {
@@ -76,6 +77,20 @@ for (const [label, [changes, pattern]] of Object.entries(REJECTED)) {
     assert.equal(fs.existsSync(log), false);
   });
 }
+test('record accepts a run the user asked at fable and max, though pick never ranks it', () => {
+  const log = newLog();
+  assert.equal(run(log, 'record', ...recordArgs({ model: 'fable', effort: 'max' })).status, 0);
+  assert.equal(JSON.parse(fs.readFileSync(log, 'utf8')).model, 'fable');
+});
+
+test('pick skips log lines whose pair is off the ladder', () => {
+  const log = newLog();
+  seed(log, { pair: 'opus/max', outcome: 'pass', count: 3 });
+  seed(log, { pair: 'fable/high', outcome: 'model-fail', count: 3 });
+  assert.equal(pick(log), 'sonnet high');
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2 });
+  assert.equal(pick(log), 'opus medium');
+});
 
 test('pick rejects a kind and a domain outside the lists, naming them', () => {
   const log = newLog();
@@ -84,193 +99,220 @@ test('pick rejects a kind and a domain outside the lists, naming them', () => {
   assert.match(run(log, 'pick', BUILD, 'backend', '7').stderr, /band 7/);
 });
 
-test('an empty or missing log gives the Route default of the kind', () => {
+test('an empty or missing log prints the Route default of the kind, as one line', () => {
   const log = newLog();
-  assert.deepEqual(pick(log), { model: 'sonnet', effort: 'high', basis: 'route default', samples: 0, avgTokens: null, split: false });
-  assert.deepEqual(pick(log, 'Find a file or a fact'), { model: 'haiku', effort: 'low', basis: 'route default', samples: 0, avgTokens: null, split: false });
+  assert.equal(pick(log), 'sonnet high');
+  assert.equal(pick(log, 'Find a file or a fact'), 'haiku medium');
 });
 
-test('2 passes make a pair good and the pick steps one lower', () => {
+test('2 passes make a pair good and the pick steps one lower to explore', () => {
   const log = newLog();
-  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, tokens: 30000 });
-  assert.deepEqual(pick(log), { model: 'sonnet', effort: 'high', basis: 'kind+domain+band', samples: 2, avgTokens: 30000, split: false });
+  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2 });
+  assert.equal(pick(log), 'sonnet high');
 });
 
 test('1 pass is not enough and the level falls through to the default', () => {
   const log = newLog();
   seed(log, { pair: 'opus/xhigh', outcome: 'pass' });
-  assert.deepEqual(pick(log), { model: 'sonnet', effort: 'high', basis: 'route default', samples: 0, avgTokens: null, split: false });
+  assert.equal(pick(log), 'sonnet high');
 });
 
 test('2 passes on two different pairs make no pair good', () => {
   const log = newLog();
   seed(log, { pair: 'opus/xhigh', outcome: 'pass' });
   seed(log, { pair: 'haiku/low', outcome: 'pass' });
-  assert.equal(pick(log).basis, 'route default');
+  assert.equal(pick(log), 'sonnet high');
 });
 
 test('a pair with 2 passes and 2 model-fails is not good', () => {
   const log = newLog();
   seed(log, { pair: 'opus/high', outcome: 'pass', count: 2 });
   seed(log, { pair: 'opus/high', outcome: 'model-fail', count: 2 });
-  const result = pick(log);
-  assert.equal(`${result.model}/${result.effort}`, 'opus/xhigh');
+  assert.equal(pick(log), 'opus xhigh');
 });
 
 test('the lower step is skipped when that pair is too-weak', () => {
   const log = newLog();
   seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2 });
-  seed(log, { pair: 'sonnet/high', outcome: 'model-fail', count: 1 });
-  const result = pick(log);
-  assert.equal(`${result.model}/${result.effort}`, 'opus/medium');
-  assert.equal(result.samples, 3);
+  seed(log, { pair: 'sonnet/high', outcome: 'model-fail' });
+  assert.equal(pick(log), 'opus medium');
 });
 
-test('the lowest good pair wins over a dearer good pair', () => {
+test('a lower pair with 1 pass is still explored', () => {
   const log = newLog();
-  seed(log, { pair: 'opus/high', outcome: 'pass', count: 3 });
-  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2 });
-  seed(log, { pair: 'sonnet/medium', outcome: 'model-fail', count: 1 });
-  const result = pick(log);
-  assert.equal(`${result.model}/${result.effort}`, 'sonnet/high');
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2 });
+  seed(log, { pair: 'opus/medium', outcome: 'pass' });
+  assert.equal(pick(log), 'opus medium');
 });
 
 test('the lowest rung has no step lower', () => {
   const log = newLog();
   seed(log, { pair: 'haiku/low', outcome: 'pass', count: 2 });
-  const result = pick(log);
-  assert.equal(`${result.model}/${result.effort}`, 'haiku/low');
+  assert.equal(pick(log), 'haiku low');
+});
+
+test('a dearer rung that is cheaper per pass beats a lower good pair', () => {
+  const log = newLog();
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 100000 });
+  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, tokens: 20000 });
+  assert.equal(pick(log), 'opus medium');
+});
+
+test('the same cost per pass keeps the lower rung', () => {
+  const log = newLog();
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 20000 });
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, tokens: 10000 });
+  seed(log, { pair: 'sonnet/medium', outcome: 'model-fail' });
+  assert.equal(pick(log), 'sonnet high');
+});
+
+test('model-fail tokens count in the cost per pass', () => {
+  const log = newLog();
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 3 });
+  seed(log, { pair: 'sonnet/high', outcome: 'model-fail', count: 2 });
+  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, tokens: 800 });
+  assert.equal(pick(log), 'opus medium');
+});
+
+test('an attempt without tokens takes the mean of the pair', () => {
+  const log = newLog();
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2 });
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', tokens: 0 });
+  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, tokens: 400 });
+  assert.equal(pick(log), 'opus medium');
+});
+
+test('a pair with no tokens at all ranks after a pair with a known cost', () => {
+  const log = newLog();
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 0 });
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2 });
+  seed(log, { pair: 'opus/medium', outcome: 'model-fail' });
+  assert.equal(pick(log), 'opus high');
+});
+
+test('unknown costs fall back to ladder order', () => {
+  const log = newLog();
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, tokens: 0 });
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 0 });
+  seed(log, { pair: 'sonnet/medium', outcome: 'model-fail' });
+  assert.equal(pick(log), 'sonnet high');
 });
 
 test('fallback: no data at kind+domain+band uses kind+band, and one pass there is skipped', () => {
   const log = newLog();
   seed(log, { domain: 'data', pair: 'opus/high', outcome: 'pass', count: 2 });
   seed(log, { domain: 'backend', pair: 'haiku/low', outcome: 'pass' });
-  const result = pick(log);
-  assert.equal(result.basis, 'kind+band');
-  assert.equal(`${result.model}/${result.effort}`, 'opus/medium');
-  assert.equal(result.samples, 3);
+  assert.equal(pick(log), 'opus medium');
 });
 
-test('the specific level wins when it holds 2 outcomes', () => {
+test('the specific level wins when it holds a good pair', () => {
   const log = newLog();
   seed(log, { domain: 'data', pair: 'haiku/low', outcome: 'pass', count: 5 });
   seed(log, { domain: 'backend', pair: 'opus/xhigh', outcome: 'pass', count: 2 });
-  const result = pick(log);
-  assert.equal(result.basis, 'kind+domain+band');
-  assert.equal(`${result.model}/${result.effort}`, 'opus/high');
+  assert.equal(pick(log), 'opus high');
 });
 
 test('fallback: a task of another band uses the kind level', () => {
   const log = newLog();
   seed(log, { domain: 'docs', band: 1, pair: 'sonnet/medium', outcome: 'pass', count: 2 });
   seed(log, { kind: 'Find a file or a fact', pair: 'opus/xhigh', outcome: 'pass', count: 4 });
-  const result = pick(log, BUILD, 'security', 3);
-  assert.equal(result.basis, 'kind');
-  assert.equal(`${result.model}/${result.effort}`, 'haiku/medium');
+  assert.equal(pick(log, BUILD, 'security', 3), 'haiku medium');
 });
 
-test('a second level is only used when the first is empty of counted outcomes', () => {
+test('a second level is only used when the first holds no good or too-weak pair', () => {
   const log = newLog();
   seed(log, { pair: 'sonnet/high', outcome: 'brief-fail', count: 4 });
   seed(log, { domain: 'data', pair: 'opus/high', outcome: 'pass', count: 2 });
-  assert.equal(pick(log).basis, 'kind+band');
+  assert.equal(pick(log), 'opus medium');
 });
 
 test('Check the finished work never steps below its pair', () => {
   const log = newLog();
   seed(log, { kind: CHECK, pair: 'opus/medium', outcome: 'pass', count: 3 });
-  const checker = pick(log, CHECK);
-  assert.equal(`${checker.model}/${checker.effort}`, 'opus/medium');
+  assert.equal(pick(log, CHECK), 'opus medium');
   seed(log, { kind: BUILD, pair: 'opus/medium', outcome: 'pass', count: 3 });
-  const build = pick(log);
-  assert.equal(`${build.model}/${build.effort}`, 'sonnet/high');
+  assert.equal(pick(log), 'sonnet high');
 });
 
 test('Check the finished work keeps a good pair above its default', () => {
   const log = newLog();
   seed(log, { kind: CHECK, pair: 'opus/high', outcome: 'pass', count: 2 });
-  const checker = pick(log, CHECK);
-  assert.equal(`${checker.model}/${checker.effort}`, 'opus/high');
+  assert.equal(pick(log, CHECK), 'opus high');
 });
 
 test('a too-weak pair sends the pick one step above its highest too-weak pair', () => {
   const log = newLog();
-  seed(log, { pair: 'haiku/medium', outcome: 'model-fail', count: 1 });
-  seed(log, { pair: 'sonnet/medium', outcome: 'model-fail', count: 1 });
-  seed(log, { pair: 'sonnet/medium', outcome: 'pass', count: 1 });
-  const result = pick(log);
-  assert.equal(`${result.model}/${result.effort}`, 'sonnet/high');
-  assert.equal(result.basis, 'kind+domain+band');
-  assert.equal(result.samples, 3);
+  seed(log, { pair: 'haiku/medium', outcome: 'model-fail' });
+  seed(log, { pair: 'sonnet/medium', outcome: 'model-fail' });
+  seed(log, { pair: 'sonnet/medium', outcome: 'pass' });
+  assert.equal(pick(log), 'sonnet high');
 });
 
 test('stepping up caps at opus/xhigh', () => {
   const log = newLog();
   seed(log, { pair: 'opus/xhigh', outcome: 'model-fail', count: 2 });
-  const result = pick(log);
-  assert.equal(`${result.model}/${result.effort}`, 'opus/xhigh');
+  assert.equal(pick(log), 'opus xhigh');
 });
 
 test('a too-weak pair above the default still sets the start', () => {
   const log = newLog();
   seed(log, { kind: 'Find a file or a fact', pair: 'sonnet/medium', outcome: 'model-fail', count: 2 });
-  const result = pick(log, 'Find a file or a fact');
-  assert.equal(`${result.model}/${result.effort}`, 'sonnet/high');
+  assert.equal(pick(log, 'Find a file or a fact'), 'sonnet high');
+});
+
+test('one model-fail at the default makes the next pick one step higher', () => {
+  const log = newLog();
+  seed(log, { domain: 'frontend', pair: 'sonnet/high', outcome: 'model-fail' });
+  assert.equal(pick(log, BUILD, 'frontend', 2), 'opus medium');
 });
 
 test('brief-fail and env-fail never count for or against a pair', () => {
   const log = newLog();
   seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2 });
-  seed(log, { pair: 'sonnet/high', outcome: 'brief-fail', count: 5 });
-  seed(log, { pair: 'sonnet/high', outcome: 'env-fail', count: 3 });
+  seed(log, { pair: 'sonnet/high', outcome: 'brief-fail', count: 5, tokens: 900000 });
+  seed(log, { pair: 'sonnet/high', outcome: 'env-fail', count: 3, tokens: 900000 });
   seed(log, { pair: 'sonnet/medium', outcome: 'brief-fail', count: 4 });
-  const result = pick(log);
-  assert.equal(`${result.model}/${result.effort}`, 'sonnet/medium');
-  assert.equal(result.samples, 2);
+  assert.equal(pick(log), 'sonnet medium');
 });
 
 test('only brief-fail and env-fail lines give the Route default', () => {
   const log = newLog();
   seed(log, { pair: 'haiku/low', outcome: 'brief-fail', count: 3 });
   seed(log, { pair: 'haiku/low', outcome: 'env-fail', count: 3 });
-  assert.deepEqual(pick(log), { model: 'sonnet', effort: 'high', basis: 'route default', samples: 0, avgTokens: null, split: false });
+  assert.equal(pick(log), 'sonnet high');
 });
 
 test('lines older than 90 days are ignored and lines of 89 days count', () => {
   const log = newLog();
   seed(log, { pair: 'opus/high', outcome: 'pass', count: 4, daysAgo: 91 });
-  assert.equal(pick(log).basis, 'route default');
-  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, daysAgo: 89 });
-  const result = pick(log);
-  assert.equal(result.basis, 'kind+domain+band');
-  assert.equal(`${result.model}/${result.effort}`, 'sonnet/high');
-  assert.equal(result.samples, 2);
+  assert.equal(pick(log), 'sonnet high');
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, daysAgo: 89 });
+  assert.equal(pick(log), 'opus medium');
 });
 
-test('avgTokens is the mean of the pair and split needs more than 100000', () => {
+test('split needs a mean of more than 100000 tokens per attempt', () => {
   const log = newLog();
   seed(log, { pair: 'sonnet/high', outcome: 'pass', tokens: 60000 });
   seed(log, { pair: 'sonnet/high', outcome: 'pass', tokens: 140000 });
-  seed(log, { pair: 'sonnet/medium', outcome: 'model-fail', tokens: 999999 });
-  const exact = pick(log);
-  assert.equal(`${exact.model}/${exact.effort}`, 'sonnet/high');
-  assert.equal(exact.avgTokens, 100000);
-  assert.equal(exact.split, false);
+  seed(log, { pair: 'sonnet/medium', outcome: 'model-fail' });
+  assert.equal(pick(log), 'sonnet high');
   seed(log, { pair: 'sonnet/high', outcome: 'pass', tokens: 160000 });
-  const over = pick(log);
-  assert.equal(over.avgTokens, 120000);
-  assert.equal(over.split, true);
+  assert.equal(pick(log), 'sonnet high split');
 });
 
-test('avgTokens ignores other pairs of the level', () => {
+test('model-fail tokens count in the mean that decides split', () => {
   const log = newLog();
-  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, tokens: 50000 });
-  seed(log, { pair: 'opus/medium', outcome: 'model-fail', count: 2, tokens: 400000 });
-  const result = pick(log);
-  assert.equal(`${result.model}/${result.effort}`, 'opus/high');
-  assert.equal(result.avgTokens, 50000);
-  assert.equal(result.split, false);
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 50000 });
+  seed(log, { pair: 'sonnet/high', outcome: 'model-fail', tokens: 900000 });
+  seed(log, { pair: 'sonnet/medium', outcome: 'model-fail' });
+  assert.equal(pick(log), 'sonnet high split');
+});
+
+test('a step down with no data of its own takes split from the anchor pair', () => {
+  const log = newLog();
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, tokens: 150000 });
+  seed(log, { pair: 'opus/medium', outcome: 'pass', tokens: 0 });
+  assert.equal(pick(log), 'opus medium split');
 });
 
 test('a level that names no good and no too-weak pair falls through to the coarser level', () => {
@@ -278,10 +320,7 @@ test('a level that names no good and no too-weak pair falls through to the coars
   seed(log, { domain: 'data', pair: 'haiku/low', outcome: 'pass', count: 5 });
   seed(log, { domain: 'frontend', pair: 'sonnet/high', outcome: 'pass' });
   seed(log, { domain: 'frontend', pair: 'opus/high', outcome: 'pass' });
-  const result = pick(log, BUILD, 'frontend', 2);
-  assert.equal(result.basis, 'kind+band');
-  assert.equal(`${result.model}/${result.effort}`, 'haiku/low');
-  assert.equal(result.samples, 7);
+  assert.equal(pick(log, BUILD, 'frontend', 2), 'haiku low');
 });
 
 test('a truncated log line is skipped with one warning naming its line', () => {
@@ -291,36 +330,16 @@ test('a truncated log line is skipped with one warning naming its line', () => {
   seed(log, { pair: 'opus/high', outcome: 'pass' });
   const result = run(log, 'pick', BUILD, 'backend', '2');
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).samples, 2);
+  assert.equal(result.stdout.trim(), 'opus medium');
   assert.equal(result.stderr.trim().split('\n').length, 1);
   assert.match(result.stderr, /line 2/);
 });
 
-test('avgTokens counts the passes of the pair and not its model-fails', () => {
-  const log = newLog();
-  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 50000 });
-  seed(log, { pair: 'sonnet/high', outcome: 'model-fail', tokens: 900000 });
-  const result = pick(log);
-  assert.equal(result.avgTokens, 50000);
-  assert.equal(result.split, false);
-});
-
-test('record without tokens omits the field and pick leaves that line out of avgTokens', () => {
+test('record without tokens omits the field', () => {
   const log = newLog();
   assert.equal(run(log, 'record', ...recordArgs({ tokens: null })).status, 0);
   const [line] = fs.readFileSync(log, 'utf8').trimEnd().split('\n').map((text) => JSON.parse(text));
   assert.equal('tokens' in line, false);
-  assert.equal(run(log, 'record', ...recordArgs({ tokens: null })).status, 0);
-  assert.deepEqual(pick(log, BUILD, 'frontend', 1).avgTokens, null);
-  assert.equal(run(log, 'record', ...recordArgs({ tokens: '40000' })).status, 0);
-  assert.equal(pick(log, BUILD, 'frontend', 1).avgTokens, 40000);
-});
-
-test('one model-fail at the default makes the next pick one step higher', () => {
-  const log = newLog();
-  seed(log, { domain: 'frontend', pair: 'sonnet/high', outcome: 'model-fail' });
-  const chosen = pick(log, BUILD, 'frontend', 2);
-  assert.deepEqual([chosen.model, chosen.effort, chosen.basis, chosen.samples], ['opus', 'medium', 'kind+domain+band', 1]);
 });
 
 test('a log line that is JSON but not an entry is skipped with a warning', () => {
@@ -330,5 +349,5 @@ test('a log line that is JSON but not an entry is skipped with a warning', () =>
   const result = run(log, 'pick', BUILD, 'backend', '2');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stderr, /line 3/);
-  assert.equal(JSON.parse(result.stdout).effort, 'low');
+  assert.equal(result.stdout.trim(), 'haiku low');
 });

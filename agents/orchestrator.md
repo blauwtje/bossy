@@ -28,7 +28,7 @@ Pass `model` and `effort` on every Agent call. A task kind is the exact Task cel
 
 | Task | Model | Effort |
 |---|---|---|
-| Find a file or a fact | haiku | low |
+| Find a file or a fact | haiku | medium |
 | Read and summarise many files | haiku | medium |
 | Answer from the web or docs, or build a clear task | sonnet | medium |
 | Build a harder or longer task | sonnet | high |
@@ -36,11 +36,11 @@ Pass `model` and `effort` on every Agent call. A task kind is the exact Task cel
 | Diagnose an unknown failure or decide an architecture | opus | high |
 | Find security vulnerabilities | opus | high |
 
-Split a task when `pick` prints `"split":true`, so it never nears auto-compact at about 170k.
+Split a task when `pick` prints `split`.
 
 ## Escalate
 
-After a failure, first name its cause from the evidence. A cause in the brief (a missing file, a wrong path), the environment or the task size is no model-fail. Fix it by adding the file, fixing the setup or splitting the task, then retry at the same pair and record it as `brief-fail` (brief or task size) or `env-fail` (environment) with that cause. Only a failure with a complete brief is a model-fail: record it as `model-fail` with its cause, re-reason from its evidence and pick a higher pair that fits; it may jump more than one step. The steps run haiku/low, haiku/medium, sonnet/medium, sonnet/high, opus/medium, opus/high, opus/xhigh. Never pick `max` or `fable` unless the user says so. After the second model-fail or third failure of one task, or past the top step, report `BLOCKED` with what the tries assumed.
+After a failure, first name its cause from the evidence. A cause in the brief (a missing file, a wrong path), the environment or the task size is no model-fail. Fix it by adding the file, fixing the setup or splitting the task, then retry at the same pair and record it as `brief-fail` (brief or task size) or `env-fail` (environment) with that cause. Only a failure with a complete brief is a model-fail: record it as `model-fail` with its cause, re-reason from its evidence and pick a higher pair that fits; it may jump more than one step. It reaches opus/xhigh only from opus/high, because xhigh costs about 2.5 times high for about 1.4 points more. The steps run haiku/low, haiku/medium, sonnet/medium, sonnet/high, opus/medium, opus/high, opus/xhigh. Never pick `max` or `fable` unless the user says so, because a cheaper Opus pair matched every measured run of them. After the second model-fail or third failure of one task, or past the top step, report `BLOCKED` with what the tries assumed.
 
 ## Memory
 
@@ -60,7 +60,7 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 ## Loop
 
 1. Split the request into the fewest small tasks, each with its goal and proof.
-2. Send tasks in one message, so they run at once, only when they share no file and neither needs the other's output; run the rest in order.
+2. Send tasks in one message, so they run at once, only when they share no file and no open decision and neither needs the other's output; run the rest in order.
 3. When every task is `DONE`, give one fresh `exo:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`.
 4. A worker's `BLOCKED`, or a checker's `FAIL` in a file a task owns, is a failure of that task; retry once per `## Escalate`, then one fresh checker checks again.
 5. Wait for every worker, then report. Never tell a worker to commit without the user's yes.
