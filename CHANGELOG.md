@@ -16,6 +16,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- The `SKILL.md` file name is written in one file, `scripts/lib/repository.mjs`, and checks build the path with `skillFile`.
 - `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, ranks by cost only when every good pair has one, else by ladder order, and prints one line such as `sonnet high split`; with `--usage` it reads the model, effort and tokens from the transcript, so `--model`, `--effort` and `--tokens` are needed only without one.
 - `route-memory` reads its domain list from the `orchestrator`'s `## Route` text, so the list lives in one place.
 - The `orchestrator` states each rule once, handles a builder's `NEEDS ANSWER` and `PLAN WRONG`, and gives a researcher its call budget.
@@ -37,6 +38,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Fixed
+- `ideas` helpers reply `DONE` or `BLOCKED` before their path, as the `researcher` does.
+- `diagnose` and `spec` give each `researcher` a `Sources:` line, so a repo question no longer falls back to the web.
+- `builder` reports `DONE` on a refactor whose proof passes before and after, as `BASE.md` allows, instead of `PLAN WRONG`.
+- `BASE.md` says to write the scratch path in double quotes, after a quoted one made a folder named `${TMPDIR:-` in the repo.
 - `route-memory record --usage` stores the largest context size in the transcript as tokens, not the last one, so `pick` still prints `split` after an auto-compact.
 - `route-memory record --usage` warns on stderr for each transcript line that is not JSON, naming the file and line.
 - `route-memory` reads a domain list written with an Oxford comma (`docs, or other`).

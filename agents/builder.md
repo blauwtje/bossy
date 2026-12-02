@@ -41,9 +41,9 @@ The first line is one status:
 
 | Status | When |
 |---|---|
-| `DONE` | The proof failed before your change and passes now. |
+| `DONE` | The proof failed before your change and passes now, or for a refactor passed before and after. |
 | `BLOCKED <reason>` | Name the command and its result, `git status --short`, and say what is done and what is not. |
 | `NEEDS ANSWER <question>` | Only the user can decide: two or three options, one recommended. |
-| `PLAN WRONG <what>` | The plan does not match the code, such as a proof that already passes. |
+| `PLAN WRONG <what>` | The plan does not match the code, such as a proof that already passes on a task that is not a refactor. |
 
 After a second failure, add a `Premise:` line naming what both attempts assumed. List each check you did not run on a `Not run:` line.

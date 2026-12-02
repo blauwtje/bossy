@@ -25,7 +25,7 @@ function titleProblem(name, body) {
 
 function skillProblems(repository, skill) {
   const folder = path.join(repository.skillsRoot, skill);
-  const file = path.join(folder, 'SKILL.md');
+  const file = repository.skillFile(skill);
   const name = repository.relative(file);
   if (!fs.existsSync(file)) return [`${name} is missing`];
   const body = bodyOf(repository.lines(file));
@@ -58,7 +58,7 @@ export function checkPluginShape(report, repository) {
     .map((file) => `${repository.relative(file)} is a script outside scripts/ and tests/`);
   const readme = fs.existsSync(repository.join(README_FILE)) ? repository.text(repository.join(README_FILE)) : '';
   const linkable = [
-    ...skills.map((skill) => `skills/${skill}/SKILL.md`),
+    ...skills.map((skill) => repository.relative(repository.skillFile(skill))),
     ...[...agents, ...repository.markdownIn('output-styles')].map((file) => repository.relative(file))
   ];
   const unlinkedFromReadme = linkable.filter((file) => !readme.includes(`](${file})`)).map((file) => `README.md does not link ${file}`);

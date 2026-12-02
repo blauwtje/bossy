@@ -7,7 +7,7 @@ const SCRIPT_NAME = /[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|py|sh|bash|rb|go|ps1)\b/g;
 
 function problemsOf(repository, skill) {
   const files = repository.walk(path.join(repository.skillsRoot, skill), () => true);
-  const skillFile = path.join(repository.skillsRoot, skill, 'SKILL.md');
+  const skillFile = repository.skillFile(skill);
   const problems = [];
   if (isFile(skillFile)) {
     const count = repository.lines(skillFile).length;

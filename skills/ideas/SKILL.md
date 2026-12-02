@@ -12,7 +12,7 @@ disable-model-invocation: true
 ## Run
 
 1. Take the question from `$ARGUMENTS` or the request, else ask once, and after the question ask nothing. When the argument is a `docs/notes/` path, the question is "<Goal line>: what does it still miss or could it do better, beyond the decisions in <path>?" Set `RUN=<scratch>/ideas-<short ascii slug of the question>`.
-2. In one message, start three fresh Sonnet helpers. Give each the question word for word, `RUN` and its file name; each replies with its path only.
+2. In one message, start three fresh Sonnet helpers. Give each the question word for word, `RUN` and its file name; each replies `DONE` or `BLOCKED <reason>`, then its path.
    - **Scout** (`exo:researcher`, medium effort, `Sources: web` first). It does not answer the question; it writes `existing` with Goal, Constraints, What makes an idea good here (3 to 5 criteria), What already exists (one line and a link each, from 3 or more searches) and Best existing answer.
    - **Generators A and B** (`general-purpose`, high effort). Each writes `ideas-a` or `ideas-b` with `## Scaffold` and `## Ideas`.
      - The scaffold lists 10 obvious ideas, 5 assumptions, 8 candidates per angle, the dropped ones with reasons, and the 3 kept, each with its strongest objection and one rewrite.

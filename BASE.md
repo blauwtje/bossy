@@ -43,4 +43,4 @@ Lead with the result, then the proof, then what you did not run. A silent gap re
 
 ## Scratch
 
-`<scratch>` is `${TMPDIR:-/tmp}/exo/<repo folder>-<first 8 characters of the sha1 of the checkout path>`. Make it with `mkdir -p -m 700`, so scratch files stay out of commits.
+`<scratch>` is `${TMPDIR:-/tmp}/exo/<repo folder>-<first 8 characters of the sha1 of the checkout path>`. Make it with `mkdir -p -m 700`, so scratch files stay out of commits. Write it in double quotes, such as `"${TMPDIR:-/tmp}/exo/<name>"`, so the shell expands it: never in single quotes or as a quoted value.

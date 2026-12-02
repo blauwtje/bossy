@@ -26,7 +26,7 @@ Keep two hypotheses and look once where they differ. Write each hypothesis you t
 
 A cause is proven when you name the line and a mechanism that predicts the symptom.
 
-When reading alone fails, send a fresh `exo:researcher` with `model: opus` and `effort: high`, with the symptom, repro, what you ruled out and a `<scratch>` result file.
+When reading alone fails, send a fresh `exo:researcher` (`Sources: repo`, plus `docs` when a dependency is suspect) with `model: opus` and `effort: high`, with the symptom, repro, what you ruled out and a `<scratch>` result file.
 
 ## 3. Fix it and prove it
 
