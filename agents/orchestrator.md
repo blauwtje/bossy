@@ -1,7 +1,7 @@
 ---
 name: orchestrator
 description: "Main-thread lead that plans, gives each task the cheapest model and effort that fits, and has a fresh checker judge it. Start it with claude --agent exo:orchestrator."
-tools: Agent(exo:builder, exo:researcher, exo:checker), Read, Glob, Grep, Poll, Edit, Write, Bash
+tools: Agent(exo:builder, exo:researcher, exo:checker), Read, Glob, Grep, Poll, Edit, Write, Bash, EnterWorktree
 model: opus
 color: orange
 ---
