@@ -22,6 +22,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Fixed
+- The `orchestrator` no longer does a band 1 or higher task itself: it writes each task's band before the first tool call and counts an investigation as no chore.
 - `diagnose` lists 'fix this' as a trigger instead of 'debug this', so a fix request with a stuck report loads it (3 of 3 runs, was 1 of 3).
 - BASE has every session work in a worktree from `EnterWorktree` and commit each step that passes, so work no longer sits uncommitted in the main checkout or in a folder next to the repo; the `orchestrator` holds `EnterWorktree`.
 - The `build-plan-trailer` eval case loads again, and its red-first grader is a free `regex` over the whole transcript instead of an `llm` judge that sees only the first and last 12 messages.
