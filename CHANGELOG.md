@@ -13,6 +13,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- `search` fetches many items of one kind in bulk: one list query for small fields, then large bodies in parallel to files, instead of one call per item.
 - A question to the user gives two or three options that span the trade-off, not only the likeliest, and recommends the winner after weighing them.
 - The `orchestrator` takes every routing choice from `scripts/route-memory.mjs`: an append-only outcome log with a model-fail, brief-fail or env-fail cause, and a `pick` that falls back from kind, domain and band to kind and band to kind, needs 2 passes before a pair is good, and tells it to split a task over 100k tokens; rows in the old `MEMORY.md` table are no longer read.
 - The README says that `"agent": "exo:orchestrator"` in your settings makes plain `claude` start the orchestrator.

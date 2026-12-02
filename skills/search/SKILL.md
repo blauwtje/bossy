@@ -25,7 +25,7 @@ The user's words override this table. Give each researcher one sub-question from
 
 ## Send the researchers
 
-Send one fresh `exo:researcher` per sub-question in one message, each with `Sources: web`, its sub-question, the sources the user named (only those, when the user said only), 15 tool calls and a result file `<scratch>/search-<topic>-q<n>.md`. It searches with WebSearch, `gh search` or a site's search API (Hacker News Algolia, Stack Exchange, Wikipedia, arXiv), and writes each finding as claim, link and word-for-word quote, and `Failed: <url> <reason>` per unreadable page.
+Send one fresh `exo:researcher` per sub-question in one message, each with `Sources: web`, its sub-question, the sources the user named (only those, when the user said only), 15 tool calls and a result file `<scratch>/search-<topic>-q<n>.md`. It searches with WebSearch, `gh search` or a site's search API (Hacker News Algolia, Stack Exchange, Wikipedia, arXiv), and writes each finding as claim, link and word-for-word quote, and `Failed: <url> <reason>` per unreadable page. For many items of one kind, such as repos or posts, it fetches them in one script: small fields from a paged list query (GitHub GraphQL search returns 100 per page), then large bodies such as READMEs in parallel to files, never one call per item.
 
 Read only the result files. For a sub-question with no usable finding, or the first when the question asks for a list, send one more researcher by a different route, such as the first-party docs.
 
