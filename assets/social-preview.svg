@@ -9,9 +9,15 @@
     <text x="80" y="326">Nothing counts as done</text>
     <text x="80" y="406">until you have <tspan fill="#FF5A1F">seen it run.</tspan></text>
   </g>
-  <rect x="80" y="456" width="776" height="124" rx="16" fill="#2A313B"/>
-  <g font-family="SF Mono, Menlo, Monaco, Courier New, monospace" font-size="32">
-    <text x="112" y="505" fill="#FF6B6B">✖ total applies a percentage discount</text>
-    <text x="112" y="553" fill="#4ADE80">✔ total applies a percentage discount</text>
+  <rect x="80" y="456" width="1120" height="124" rx="16" fill="#2A313B"/>
+  <g font-family="SF Pro Text, Helvetica Neue, Helvetica, Arial, sans-serif" font-size="20" fill="#7D8794">
+    <text x="112" y="505">before</text>
+    <text x="112" y="553">after</text>
+  </g>
+  <g font-family="SF Mono, Menlo, Monaco, Courier New, monospace" font-size="30">
+    <text x="232" y="505" fill="#FF6B6B">✖ total applies a percentage discount</text>
+    <text x="1168" y="505" text-anchor="end" fill="#FF6B6B">99.9 !== 90</text>
+    <text x="232" y="553" fill="#4ADE80">✔ total applies a percentage discount</text>
+    <text x="1168" y="553" text-anchor="end" fill="#4ADE80">90</text>
   </g>
 </svg>
