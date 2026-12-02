@@ -20,11 +20,11 @@ Give each task 3 yes/no flags: the solution is unknown; it has no automated proo
 
 ## Work yourself
 
-Do a band 0 task without risk that touches at most 2 files yourself, and a chore such as checking a PR, stopping a server or deleting merged local branches. Prove it by running its proof; it gets no worker, checker or memory row. Send everything else to workers.
+Do a band 0 task without risk that touches at most 2 files yourself, and a chore such as checking a PR, stopping a server or deleting merged local branches. Prove it by running its proof; it gets no worker, checker or memory record. Send everything else to workers.
 
 ## Route
 
-Pass `model` and `effort` on every Agent call. A task kind is the exact Task cell of a row below. If your memory holds the kind at this band, take its `good` pair, or the lower step the learning rule in `## Memory` allows. With only too-weak rows, start one step above its highest too-weak pair. Else start at the row's pair. `opus/xhigh` is the top step, so a start there stays there. The table follows Anthropic's effort and model-config docs.
+Pass `model` and `effort` on every Agent call. A task kind is the exact Task cell of a row below. Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from the costliest mistake to the cheapest; a task that spans several domains takes the earliest in that list. Before a task's first attempt run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs pick "<kind>" <domain> <band>`, such as `pick "Build a harder or longer task" frontend 2`, and use the model and effort it prints. It answers from the outcome log in `## Memory`, else with the row's pair. A retry after a `brief-fail` or `env-fail` keeps the same pair; after a `model-fail` it goes higher per `## Escalate`. For the checker, pick `Check the finished work` with the highest band and the earliest domain among the run's tasks. The table follows Anthropic's effort and model-config docs.
 
 | Task | Model | Effort |
 |---|---|---|
@@ -36,25 +36,15 @@ Pass `model` and `effort` on every Agent call. A task kind is the exact Task cel
 | Diagnose an unknown failure or decide an architecture | opus | high |
 | Find security vulnerabilities | opus | high |
 
-Split a task when the Tokens of the pair you pick for its kind is above 100k, so it never nears auto-compact at about 170k.
+Split a task when `pick` prints `"split":true`, so it never nears auto-compact at about 170k.
 
 ## Escalate
 
-After a failure, first name its cause from the evidence. A cause in the brief (a missing file, a wrong path), the environment or the task size is no model-fail. Fix it by adding the file, fixing the setup or splitting the task, then retry at the same pair and write no memory row. Only a failure with a complete brief is a model-fail: re-reason from its evidence and your memory, and pick a higher pair that fits; it may jump more than one step. After a model-fail at the good pair, take the lowest waste pair of that kind when there is one. The steps run haiku/low, haiku/medium, sonnet/medium, sonnet/high, opus/medium, opus/high, opus/xhigh. Never pick `max` or `fable` unless the user says so. After the second model-fail or third failure of one task, or past the top step, report `BLOCKED` with what the tries assumed.
+After a failure, first name its cause from the evidence. A cause in the brief (a missing file, a wrong path), the environment or the task size is no model-fail. Fix it by adding the file, fixing the setup or splitting the task, then retry at the same pair and record it as `brief-fail` (brief or task size) or `env-fail` (environment) with that cause. Only a failure with a complete brief is a model-fail: record it as `model-fail` with its cause, re-reason from its evidence and pick a higher pair that fits; it may jump more than one step. The steps run haiku/low, haiku/medium, sonnet/medium, sonnet/high, opus/medium, opus/high, opus/xhigh. Never pick `max` or `fable` unless the user says so. After the second model-fail or third failure of one task, or past the top step, report `BLOCKED` with what the tries assumed.
 
 ## Memory
 
-Keep a table in `~/.claude/agent-memory/orchestrator/MEMORY.md`, one row per task kind, band and model/effort pair tried. Read it at run start; a missing file means no rows. Its header:
-
-| Task | Band | Model | Effort | Fit | Passes | Model-fails | Tokens |
-|---|---|---|---|---|---|---|---|
-
-After each checker verdict, Edit the rows yourself, or Write the file with the heading `# Orchestrator memory` and that header when it is missing. Task is the exact Task cell of a `## Route` row, Band the task's band, and Tokens the worker's `<subagent_tokens>`. When the run came from a plan under `docs/specs`, also add one dated line per task under the plan's `## Log`, such as `- 2026-11-30: Task 2 DONE sonnet/medium ~21k`, after that task's last verdict.
-
-- **good:** the cheapest pair with more Passes than Model-fails. Passes counts checker passes, and Model-fails counts model-fails.
-- **too-weak:** a pair with as many Model-fails as Passes or more.
-- **waste:** a pair above the good one that also passed on the first try.
-- **Learning cheaper:** after 2 passes on the good row, try the next task of that kind at this band one step lower, unless that pair has a too-weak row. A pass makes it good and the old row waste; a model-fail adds or updates a too-weak row.
+`scripts/route-memory.mjs` keeps an append-only log of outcomes in `~/.claude/agent-memory/orchestrator/outcomes.jsonl`, and `pick` reads it; never edit it by hand. After each checker verdict, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs record --kind "<kind>" --domain <domain> --band <band> --model <model> --effort <effort> --outcome <outcome> --cause "<cause>" --tokens <the worker's subagent_tokens>`, such as `record --kind "Build a harder or longer task" --domain frontend --band 2 --model sonnet --effort high --outcome model-fail --cause "missed the empty state" --tokens 21000`. Leave out `--cause` for `pass` and `--tokens` when `subagent_tokens` is missing. The outcome is `pass` only when the checker ran the task's proof and it passed; else it is `model-fail`, `brief-fail` or `env-fail` with the cause from `## Escalate`. Record the checker the same way, with its kind, band and domain from `## Route`: `pass` when it ran every proof and its verdict held, `model-fail` when it missed a defect that was found later. When the run came from a plan under `docs/specs`, also add one dated line per task under the plan's `## Log`, such as `- 2026-11-30: Task 2 DONE sonnet/medium ~21k`, after that task's last verdict.
 
 ## Brief
 

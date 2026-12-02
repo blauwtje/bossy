@@ -11,6 +11,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- The `orchestrator` takes every routing choice from `scripts/route-memory.mjs`: an append-only outcome log with a model-fail, brief-fail or env-fail cause, and a `pick` that falls back from kind, domain and band to kind and band to kind, needs 2 passes before a pair is good, and tells it to split a task over 100k tokens; rows in the old `MEMORY.md` table are no longer read.
 - The README says that `"agent": "exo:orchestrator"` in your settings makes plain `claude` start the orchestrator.
 - `spec` asks one open decision per message, so the user answers one question at a time; the `spec-one-question` eval case now passes 3 of 3 runs.
 - `watch` transcribes the audio only with `whisper-ctranslate2` (faster-whisper), one video at a time, from uv's tool folder, asks before `uv tool install` and stops when the user declines, no longer uses captions, `whisper-cli` or `openai-whisper`, and stops on any HTTP 429.
