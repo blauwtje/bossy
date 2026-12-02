@@ -57,7 +57,7 @@ Say what you want and Claude starts the skill that fits. Type learn, search, ide
 
 The [builder](agents/builder.md) and [researcher](agents/researcher.md) agents take work from the skills. The [orchestrator](agents/orchestrator.md) does small tasks itself, routes the rest to them and has the [checker](agents/checker.md) judge it. The [adhd](output-styles/adhd.md) output style keeps replies short.
 
-Start it with `claude --agent exo:orchestrator`. It runs on Opus at your session's effort.
+Start it with `claude --agent exo:orchestrator`, or set `"agent": "exo:orchestrator"` in your settings so plain `claude` starts it. It runs on Opus at your session's effort.
 
 ## More
 
