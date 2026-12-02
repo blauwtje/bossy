@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
+import { gitResult } from '#git';
 import { isFile, posixRelative } from '../lib/repository.mjs';
 import { prefixErrors } from '../lib/report.mjs';
 import { PLUGIN_FILE } from '../lib/root.mjs';
@@ -20,9 +21,14 @@ function findings(result, root) {
     if (!entry) continue;
     const file = posixRelative(root, entry.file ?? root) || '.';
     const items = [...(entry.errors ?? []), ...(entry.warnings ?? [])];
-    found.push(...prefixErrors(file, items.map((item) => (typeof item === 'string' ? item : (item.message ?? JSON.stringify(item))))));
+    const messages = items.map((item) => (typeof item === 'string' ? item : (item.message ?? JSON.stringify(item))));
+    found.push(...prefixErrors(file, messages).map((detail) => ({ file, detail })));
   }
   return found;
+}
+
+function isGitIgnored(root, file) {
+  return gitResult(root, ['check-ignore', '-q', '--', file]).status === 0;
 }
 
 function spawnValidate(env, root) {
@@ -63,7 +69,13 @@ export function checkPluginValidate(report, repository, { env = process.env } = 
     return;
   }
   const found = findings(run.result, repository.root);
-  for (const detail of found.length > 0 ? found : ['claude plugin validate exits 1 without a listed finding']) {
+  const tracked = found.filter((finding) => !isGitIgnored(repository.root, finding.file));
+  if (found.length > 0 && tracked.length === 0) {
+    report.result('PASS', NAME, 'every finding is in a git-ignored file');
+    return;
+  }
+  const details = tracked.map((finding) => finding.detail);
+  for (const detail of details.length > 0 ? details : ['claude plugin validate exits 1 without a listed finding']) {
     report.result('FAIL', NAME, detail);
   }
 }

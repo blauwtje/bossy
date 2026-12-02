@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -80,6 +81,38 @@ test('each error and warning is one FAIL detail with its relative file', () => {
   assert.match(detail, /^\[FAIL\] plugin validate: agents\/builder\.md: tools: unknown tool$/m);
   assert.match(detail, /^\[FAIL\] plugin validate: CLAUDE\.md: root: not loaded as project context$/m);
   assert.doesNotMatch(detail, /ignored/);
+});
+
+const LOCAL_ONLY = JSON.stringify({
+  success: false,
+  manifest: entry('/ROOT/.claude-plugin/plugin.json'),
+  contents: [entry('/ROOT/CLAUDE.local.md', [], ['root: not loaded as project context'])]
+});
+
+const LOCAL_AND_TRACKED = JSON.stringify({
+  success: false,
+  manifest: entry('/ROOT/.claude-plugin/plugin.json'),
+  contents: [entry('/ROOT/CLAUDE.local.md', [], ['root: not loaded as project context']), entry('/ROOT/CLAUDE.md', [], ['root: not loaded as project context'])]
+});
+
+function gitIgnoring(box, pattern) {
+  execFileSync('git', ['-C', box.root, 'init', '-q']);
+  fs.writeFileSync(path.join(box.root, '.gitignore'), `${pattern}\n`, 'utf8');
+  return box;
+}
+
+test('a finding in a git-ignored file alone is PASS', () => {
+  const box = gitIgnoring(sandbox({ status: 1, output: LOCAL_ONLY }), 'CLAUDE.local.md');
+  const { counts, detail } = verdict(box);
+  assert.deepEqual(counts, { PASS: 1, FAIL: 0, WARN: 0, UNRUN: 0 }, detail);
+});
+
+test('only the findings in tracked files fail when others are git-ignored', () => {
+  const box = gitIgnoring(sandbox({ status: 1, output: LOCAL_AND_TRACKED }), 'CLAUDE.local.md');
+  const { counts, detail } = verdict(box);
+  assert.equal(counts.FAIL, 1, detail);
+  assert.match(detail, /^\[FAIL\] plugin validate: CLAUDE\.md: root: not loaded as project context$/m);
+  assert.doesNotMatch(detail, /CLAUDE\.local\.md/);
 });
 
 test('output that is not JSON is UNRUN', () => {
