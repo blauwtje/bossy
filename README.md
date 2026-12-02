@@ -15,6 +15,15 @@
   <a href="https://github.com/blauwtje/exo/actions/workflows/quality.yml"><img src="https://github.com/blauwtje/exo/actions/workflows/quality.yml/badge.svg" alt="quality"></a>
 </p>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
+    <img src="assets/demo-light.svg" alt="An exo session: the discount test fails, one line changes, both tests pass" width="700">
+  </picture>
+  <br>
+  <em>A real session: the test fails, one line changes, the test passes. Quoted from the log, shortened.</em>
+</p>
+
 Claude says it is done, but the test never ran. exo is built on one rule:
 
 > **Nothing counts as done until you have seen it run.**

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="473" viewBox="0 0 820 473" role="img" aria-label="An exo session: the discount test fails, one line changes, both tests pass">
+  <rect x="0.5" y="0.5" width="819" height="472" rx="10" fill="#0d1117" stroke="#30363d"/>
+  <path d="M0.5 36.5V10.5a10 10 0 0 1 10-10H809.5a10 10 0 0 1 10 10V36.5Z" fill="#161b22"/>
+  <circle cx="22" cy="19" r="6" fill="#ff5f56"/><circle cx="42" cy="19" r="6" fill="#ffbd2e"/><circle cx="62" cy="19" r="6" fill="#27c93f"/>
+  <text x="410" y="23" text-anchor="middle" fill="#8b949e" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12">exo session</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" xml:space="preserve">
+  <text x="24" y="52" fill="#8b949e" font-weight="600">~/code/app $ claude -p "The discount in total() in cart.js is wrong: ... Fix it."</text>
+
+  <text x="24" y="94" fill="#79c0ff" font-weight="600"><tspan fill="#56d364">●</tspan> Bash  ls &amp;&amp; cat cart.js &amp;&amp; ls *test* 2&gt;/dev/null; cat package.json 2&gt;/dev/null</text>
+  <text x="24" y="115" fill="#6e7681">...</text>
+  <text x="24" y="136" fill="#79c0ff" font-weight="600"><tspan fill="#56d364">●</tspan> Bash  cat cart.test.js &amp;&amp; npm test 2&gt;&amp;1 | tail -20</text>
+  <text x="24" y="157" fill="#ff7b72">✖ total applies a percentage discount (0.323334ms)</text>
+  <text x="24" y="178" fill="#ff7b72">  99.9 !== 90</text>
+  <text x="24" y="199" fill="#e6edf3">The existing test already fails for the right reason (99.9 instead of 90). Now the fix.</text>
+  <text x="24" y="220" fill="#79c0ff" font-weight="600"><tspan fill="#56d364">●</tspan> Edit  cart.js</text>
+  <text x="24" y="241" fill="#ff7b72">-   return sum - discountPercent / 100;</text>
+  <text x="24" y="262" fill="#56d364">+   return sum * (1 - discountPercent / 100);</text>
+  <text x="24" y="283" fill="#79c0ff" font-weight="600"><tspan fill="#56d364">●</tspan> Bash  npm test 2&gt;&amp;1 | grep -E "^ℹ (pass|fail)"</text>
+  <text x="24" y="304" fill="#56d364">ℹ pass 2</text>
+  <text x="24" y="325" fill="#56d364">ℹ fail 0</text>
+  <text x="24" y="346" fill="#e6edf3">I fixed `total()` in `cart.js`, and a 10 percent discount on 100 now gives 90.</text>
+  <text x="24" y="367" fill="#e6edf3">`npm test` passes both tests.</text>
+  <text x="24" y="388" fill="#6e7681">...</text>
+  <text x="24" y="409" fill="#e6edf3">It now returns `sum * (1 - discountPercent / 100)`.</text>
+  <text x="24" y="430" fill="#e6edf3">... I didn't add a test of my own, and I haven't committed anything.</text>
+  </g>
+</svg>
