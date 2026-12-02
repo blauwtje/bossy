@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- A `SECURITY.md` that asks for private reports through GitHub's "Report a vulnerability" form.
 - A social preview image, `assets/social-preview.png` with its SVG source, showing the rule and a test that goes from failing to passing.
 - A still image in the README of a real `/exo:diagnose` run rendered like the Claude Code CLI, where the test fails, the fix lands, the tests pass and the fix is committed.
 - An eval case `orchestrator-band` that fails when the `orchestrator` investigates a band 2 log question itself instead of sending it to a worker; a helper plugin in the case starts the session as `exo:orchestrator` through its `settings.json` `agent` key.
@@ -16,6 +17,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 - The README tagline is one concrete promise.
+- The README shows the demo image at its full 860 px width, so its text is no longer scaled down.
 - `researcher` fetches many items of one kind in bulk: one list query for small fields, then large bodies in parallel to files, instead of one call per item.
 - A question to the user gives two or three options that span the trade-off, not only the likeliest, and recommends the winner after weighing them.
 - The `orchestrator` takes every routing choice from `scripts/route-memory.mjs`: an append-only outcome log with a model-fail, brief-fail or env-fail cause, and a `pick` that falls back from kind, domain and band to kind and band to kind, needs 2 passes before a pair is good, and tells it to split a task over 100k tokens; rows in the old `MEMORY.md` table are no longer read.
