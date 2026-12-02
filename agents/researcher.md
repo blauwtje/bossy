@@ -28,7 +28,7 @@ Use the prompt's `Sources:` line, or `web` without it.
 
 ## Work
 
-Stay inside the call budget and ask the user nothing.
+Stay inside the call budget and ask the user nothing. For many items of one kind, such as repos or posts, fetch them in one script: small fields from a paged list query (GitHub GraphQL search returns 100 per page), then large bodies such as READMEs in parallel to files, never one call per item.
 
 ## Report
 
