@@ -8,7 +8,7 @@
 # exo
 
 <p align="center">
-  <strong>An exoskeleton for AI engineering. A plugin for Claude Code.</strong>
+  <strong>exo makes Claude Code show the failing test, the fix and the passing test before it says done.</strong>
 </p>
 
 <p align="center">
@@ -18,10 +18,10 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
-    <img src="assets/demo-light.svg" alt="An exo session: the discount test fails, one line changes, both tests pass" width="700">
+    <img src="assets/demo-light.svg" alt="An exo session: exo:diagnose shows the discount test fail, fixes one line, shows both tests pass and commits the fix" width="700">
   </picture>
   <br>
-  <em>A real session: the test fails, one line changes, the test passes. Quoted from the log, shortened.</em>
+  <em>A real run: <code>/exo:diagnose</code> shows the discount test fail, fixes one line, shows both tests pass and commits. Quoted from the log, shortened.</em>
 </p>
 
 Claude says it is done, but the test never ran. exo is built on one rule:
