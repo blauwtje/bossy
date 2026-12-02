@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: "Finds a bug's proven root cause, then fixes it with a test seen red first. Use when something fails, crashes or slows down ('why does X fail', 'this broke', 'debug this'). Not for missing features."
+description: "Finds a bug's proven root cause, then fixes it with a test seen red first. Use when something fails, crashes or slows down ('why does X fail', 'this broke', 'fix this'). Not for missing features."
 argument-hint: "symptom, failing command or error"
 model: opus
 effort: high

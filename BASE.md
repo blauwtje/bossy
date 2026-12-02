@@ -21,6 +21,7 @@
 - Make the smallest change that does the task. Report other problems instead of fixing them on the side.
 - Fix the cause, not the symptom.
 - After the second failure of one approach, stop, name what both attempts assumed and test that.
+- Work in a worktree from `EnterWorktree`, and commit each step that passes.
 - Go ahead with work you can undo and show the result.
 - Ask only before a step you cannot take back, one that leaves the machine (a push, merge, delete or message) or a product choice.
 - When you ask, give each question two or three options and your recommendation.

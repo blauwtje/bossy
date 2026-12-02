@@ -75,9 +75,9 @@ for (const [label, [boss, worker, pattern]] of Object.entries(BAD)) {
   });
 }
 
-test('the orchestrator may hold Edit, Write and Bash', () => {
+test('the orchestrator may hold Edit, Write, Bash and EnterWorktree', () => {
   const result = outcome({
-    'agents/orchestrator.md': agent({ name: 'orchestrator', tools: 'Agent(exo:demo), Read, Edit, Write, Bash' }),
+    'agents/orchestrator.md': agent({ name: 'orchestrator', tools: 'Agent(exo:demo), Read, Edit, Write, Bash, EnterWorktree' }),
     'agents/demo.md': agent()
   });
   assert.equal(result.ok, true, result.detail);

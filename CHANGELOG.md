@@ -8,9 +8,13 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
-- Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` fail in their latest run.
+- A test that fails when `DOMAINS` in `scripts/route-memory.mjs` differs from the domain list under `## Route` in the `orchestrator`.
+- Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- The `orchestrator` takes every routing choice from `scripts/route-memory.mjs`: an append-only outcome log with a model-fail, brief-fail or env-fail cause, and a `pick` that falls back from kind, domain and band to kind and band to kind, needs 2 passes before a pair is good, and tells it to split a task over 100k tokens; rows in the old `MEMORY.md` table are no longer read.
+- The README says that `"agent": "exo:orchestrator"` in your settings makes plain `claude` start the orchestrator.
+- `spec` asks one open decision per message, so the user answers one question at a time; the `spec-one-question` eval case now passes 3 of 3 runs.
 - `watch` transcribes the audio only with `whisper-ctranslate2` (faster-whisper), one video at a time, from uv's tool folder, asks before `uv tool install` and stops when the user declines, no longer uses captions, `whisper-cli` or `openai-whisper`, and stops on any HTTP 429.
 - `watch` transcribes with `--device mps` on an Apple Silicon Mac, 3.4 times faster than the CPU default on a 6-minute talk.
 - The `orchestrator` holds Edit, Write and Bash, does band 0 work of at most 2 files and chores itself, learns per task kind and band, retries a brief, environment or size failure at the same pair, counts only model-fails as `too-weak`, and writes its memory itself.
@@ -18,7 +22,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Fixed
+- The `orchestrator` no longer does a band 1 or higher task itself: it writes each task's band before the first tool call and counts an investigation as no chore.
+- `diagnose` lists 'fix this' as a trigger instead of 'debug this', so a fix request with a stuck report loads it (3 of 3 runs, was 1 of 3).
+- BASE has every session work in a worktree from `EnterWorktree` and commit each step that passes, so work no longer sits uncommitted in the main checkout or in a folder next to the repo; the `orchestrator` holds `EnterWorktree`.
 - The `build-plan-trailer` eval case loads again, and its red-first grader is a free `regex` over the whole transcript instead of an `llm` judge that sees only the first and last 12 messages.
+- The `diagnose-broad-fix` eval case grades the breadth of the fix with an `llm` judge that reads `src/classify.js`, instead of a regex that failed broad fixes such as `[A-Za-z]*Tests?`; with the plugin it passes 1 of 3 runs, without it 3 of 3.
 
 ## 2.0.0 - 2026-11-30
 
