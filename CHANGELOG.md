@@ -37,6 +37,14 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Fixed
+- `route-memory record --usage` stores the largest context size in the transcript as tokens, not the last one, so `pick` still prints `split` after an auto-compact.
+- `route-memory record --usage` warns on stderr for each transcript line that is not JSON, naming the file and line.
+- `route-memory` reads a domain list written with an Oxford comma (`docs, or other`).
+- The `orchestrator-band` eval grades that `route-memory pick` runs before the `Agent` call, not only that it runs.
+- The unused-exports check says an export outside `tests/` is imported by no file outside `tests/`, since a test import does not count there.
+- `CONTRIBUTING.md` names `route-memory.mjs` under `scripts/` and covers every static check.
+- `CONTRIBUTING.md` says only a skill's dispatch limits `model` and `effort`, since the `orchestrator` passes both on every call.
+- The README says the `orchestrator` needs `node` 22 or newer.
 - The `plugin validate` check drops findings in git-ignored files, so a local `CLAUDE.local.md` at the plugin root no longer fails `npm run check`; when only ignored files have findings it reports PASS.
 - The `orchestrator` no longer does a band 1 or higher task itself: it writes each task's band before the first tool call and counts an investigation as no chore.
 - `diagnose` lists 'fix this' as a trigger instead of 'debug this', so a fix request with a stuck report loads it (3 of 3 runs, was 1 of 3).

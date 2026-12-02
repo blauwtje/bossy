@@ -12,7 +12,7 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 - `hooks/`: the SessionStart hook that prints `BASE.md` and `CODE.md`.
 - `skills/`: one folder per skill, with `references/` for a long layout.
 - `agents/`: the agent prompts.
-- `scripts/`: `verify.mjs`, which runs `checks/`, the release scripts `bump.mjs`, `release-notes.mjs` and `release-pending.mjs`, and `lib/` helpers.
+- `scripts/`: `verify.mjs`, which runs `checks/`, `route-memory.mjs`, which keeps the orchestrator's outcome log, the release scripts `bump.mjs`, `release-notes.mjs` and `release-pending.mjs`, and `lib/` helpers.
 - `tests/` and `evals/`: the tests and the eval cases; eval runs write to the ignored `evals/results/`.
 - `docs/`: gitignored; `exo:spec` writes `docs/specs/`, `exo:search` `docs/research/`.
 
@@ -21,7 +21,7 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 | Command | What it runs |
 |---|---|
 | `npm run check` | The commit gate: `npm test`, then `node scripts/verify.mjs`, ending `SUMMARY PASS=n FAIL=n WARN=n UNRUN=n`. |
-| `npm run validate:static` | The static checks: `claude plugin validate --strict`, frontmatter, local Markdown links, skill size, JavaScript syntax, invisible Unicode, em-dashes, personal paths, unused exports and comment lines in scripts and tests, a test per script, and rule sentences of at most 25 words. |
+| `npm run validate:static` | Every check in `scripts/checks/` except the plugin version. |
 | `npm test` | The tests. |
 | `claude plugin eval . --scaffold --trust-plugin --no-publish --max-cost-usd 10 --allow-tools Bash Edit Write` | The eval cases, three runs each with and without exo, scored as `WITH`, `W/OUT` and `Δ`. It costs model usage. |
 
@@ -55,7 +55,7 @@ A skill whose work leaves the machine (a push, pull request or merge) runs only 
 ## How a skill dispatches work
 
 - `builder`, `researcher` and `checker` are plugin agents under `agents/`, because an agent file fixes tools, model, effort and turn limit. The lead sends one fresh agent per job with file paths in the prompt; parallel jobs share no file.
-- A subagent takes its model and effort from its agent file. A dispatch passes `model` or `effort` only where a skill says so, such as the second attempt in `build`.
+- A subagent takes its model and effort from its agent file. A skill's dispatch passes `model` or `effort` only where the skill says so, such as the second attempt in `build`.
 - The orchestrator passes `model` and `effort` on every call, from `route-memory.mjs pick`, or else the start table in `agents/orchestrator.md`.
 
 ## Releasing

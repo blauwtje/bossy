@@ -32,7 +32,7 @@ Each skill applies it at one point of the work, from a plan with a failing comma
 
 ## Install
 
-It needs git and `bash` on `PATH`. In Claude Code, run these, then restart:
+It needs git and `bash` on `PATH`, and `node` 22 or newer for the orchestrator. In Claude Code, run these, then restart:
 
 ```text
 /plugin marketplace add blauwtje/exo

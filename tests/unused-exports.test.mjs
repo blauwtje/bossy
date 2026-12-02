@@ -40,11 +40,18 @@ test('an import from a test file does not count for an export outside tests', ()
   const result = run({ ...PRODUCER, 'tests/a.test.mjs': "import { a } from '../scripts/a.mjs';\nconsole.log(a);\n" });
   assert.equal(result.ok, false);
   assert.match(result.detail, /scripts\/a\.mjs exports a,/);
+  assert.match(result.detail, /which no file outside tests\/ imports/);
 });
 
 test('an import from a test file counts for a test helper', () => {
   const result = run({ 'tests/helper.mjs': 'export const h = 1;\n', 'tests/a.test.mjs': "import { h } from './helper.mjs';\nconsole.log(h);\n" });
   assert.equal(result.ok, true, result.detail);
+});
+
+test('an unread export in a test helper is worded for tests', () => {
+  const result = run({ 'tests/helper.mjs': 'export const h = 1;\n' });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /tests\/helper\.mjs exports h, which no other file imports/);
 });
 
 test('an export in another form fails', () => {

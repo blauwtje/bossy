@@ -32,7 +32,7 @@ function routeSection() {
 function routeDomains() {
   const sentence = routeSection().match(/Its domain is one of ([^.]+?), listed from/);
   if (!sentence) throw new Error(`${ORCHESTRATOR} has no "Its domain is one of" sentence under ## Route`);
-  return sentence[1].split(/, | or /);
+  return sentence[1].split(/,? or |, /);
 }
 
 function routeDefaults() {
@@ -59,7 +59,7 @@ function readLog() {
   });
 }
 
-function transcriptUsages(file) {
+function readTranscript(file) {
   let text;
   try {
     text = fs.readFileSync(file, 'utf8');
@@ -70,10 +70,12 @@ function transcriptUsages(file) {
   let model;
   let effort;
   text.split('\n').forEach((line, index) => {
+    if (!line) return;
     let entry;
     try {
       entry = JSON.parse(line);
     } catch {
+      console.error(`${file} line ${index + 1} is not JSON and is skipped`);
       return;
     }
     const message = entry?.message;
@@ -99,7 +101,7 @@ function usageCost(usages, family) {
 
 function record(values) {
   const { cause = '', tokens, outcome, usage, ...fields } = values;
-  const transcript = usage === undefined ? {} : transcriptUsages(usage);
+  const transcript = usage === undefined ? {} : readTranscript(usage);
   for (const name of ['model', 'effort']) {
     fields[name] ??= transcript[name];
     if (usage !== undefined && fields[name] === undefined) throw new Error(`${name} is not in usage file ${usage}; pass --${name}`);
@@ -111,7 +113,7 @@ function record(values) {
   if (tokens) entry.tokens = Number(tokens);
   if (usage !== undefined) {
     entry.cost = usageCost(transcript.usages, fields.model);
-    const size = contextSize(transcript.usages.at(-1));
+    const size = Math.max(...transcript.usages.map(contextSize));
     if (!tokens && size > 0) entry.tokens = size;
   }
   fs.mkdirSync(path.dirname(LOG), { recursive: true });
