@@ -22,9 +22,9 @@ function isoDay(daysAgo) {
   return new Date(Date.now() - daysAgo * DAY).toISOString().slice(0, 10);
 }
 
-function seed(log, { kind = BUILD, domain = 'backend', band = 2, pair, outcome, tokens = 1000, count = 1, daysAgo = 0 }) {
+function seed(log, { kind = BUILD, domain = 'backend', band = 2, pair, outcome, tokens = 1000, cost, count = 1, daysAgo = 0 }) {
   const [model, effort] = pair.split('/');
-  const entry = { date: isoDay(daysAgo), kind, domain, band, model, effort, outcome, cause: outcome === 'pass' ? '' : 'seeded', tokens: tokens || undefined };
+  const entry = { date: isoDay(daysAgo), kind, domain, band, model, effort, outcome, cause: outcome === 'pass' ? '' : 'seeded', tokens: tokens || undefined, cost };
   fs.mkdirSync(path.dirname(log), { recursive: true });
   fs.appendFileSync(log, `${JSON.stringify(entry)}\n`.repeat(count));
 }
@@ -151,41 +151,82 @@ test('the lowest rung has no step lower', () => {
   assert.equal(pick(log), 'haiku low');
 });
 
+test('record --usage stores the cost of each message once, priced by the --model family', () => {
+  const log = newLog();
+  const usage = path.join(tempDir('route-memory-usage-'), 'worker.jsonl');
+  const turn = (id, counts) => JSON.stringify({ type: 'assistant', message: { id, model: 'claude-haiku-5-5', usage: counts } });
+  const first = { input_tokens: 10, cache_creation_input_tokens: 200, cache_read_input_tokens: 1000, output_tokens: 50 };
+  const second = { input_tokens: 4, cache_creation_input_tokens: 0, cache_read_input_tokens: 3000, output_tokens: 300 };
+  fs.writeFileSync(usage, [turn('msg_1', first), turn('msg_1', first), turn('msg_2', second), JSON.stringify({ type: 'user' })].join('\n'));
+  assert.equal(run(log, 'record', ...recordArgs({ model: 'haiku', effort: 'low', usage })).status, 0);
+  const [line] = fs.readFileSync(log, 'utf8').trimEnd().split('\n').map((text) => JSON.parse(text));
+  assert.ok(Math.abs(line.cost - 0.0002414) < 1e-12, `cost ${line.cost}`);
+});
+
+test('record --usage names the file when it is missing or holds no usage lines', () => {
+  const log = newLog();
+  const missing = path.join(tempDir('route-memory-usage-'), 'missing.jsonl');
+  const missingResult = run(log, 'record', ...recordArgs({ usage: missing }));
+  assert.notEqual(missingResult.status, 0);
+  assert.ok(missingResult.stderr.includes(missing), missingResult.stderr);
+  const empty = path.join(tempDir('route-memory-usage-'), 'empty.jsonl');
+  fs.writeFileSync(empty, `${JSON.stringify({ type: 'user' })}\n`);
+  const emptyResult = run(log, 'record', ...recordArgs({ usage: empty }));
+  assert.notEqual(emptyResult.status, 0);
+  assert.ok(emptyResult.stderr.includes(empty), emptyResult.stderr);
+  assert.equal(fs.existsSync(log), false);
+});
+
+test('pick ranks by cost per pass, so a pair with more tokens and a lower cost wins', () => {
+  const log = newLog();
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, tokens: 90000, cost: 0.1 });
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 20000, cost: 0.5 });
+  seed(log, { pair: 'opus/medium', outcome: 'model-fail' });
+  assert.equal(pick(log), 'opus high');
+});
+
+test('split still follows the mean tokens, whatever the cost', () => {
+  const log = newLog();
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, tokens: 150000, cost: 0.01 });
+  seed(log, { pair: 'opus/medium', outcome: 'model-fail' });
+  assert.equal(pick(log), 'opus high split');
+});
+
 test('a dearer rung that is cheaper per pass beats a lower good pair', () => {
   const log = newLog();
-  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 100000 });
-  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, tokens: 20000 });
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 100000, cost: 0.4 });
+  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, tokens: 20000, cost: 0.2 });
   assert.equal(pick(log), 'opus medium');
 });
 
 test('the same cost per pass keeps the lower rung', () => {
   const log = newLog();
-  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 20000 });
-  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, tokens: 10000 });
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 20000, cost: 0.2 });
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, tokens: 10000, cost: 0.2 });
   seed(log, { pair: 'sonnet/medium', outcome: 'model-fail' });
   assert.equal(pick(log), 'sonnet high');
 });
 
-test('model-fail tokens count in the cost per pass', () => {
+test('model-fail cost counts in the cost per pass', () => {
   const log = newLog();
-  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 3 });
-  seed(log, { pair: 'sonnet/high', outcome: 'model-fail', count: 2 });
-  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, tokens: 800 });
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 3, cost: 0.01 });
+  seed(log, { pair: 'sonnet/high', outcome: 'model-fail', count: 2, cost: 0.05 });
+  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, cost: 0.02 });
   assert.equal(pick(log), 'opus medium');
 });
 
-test('an attempt without tokens takes the mean of the pair', () => {
+test('an attempt without cost takes the mean of the pair', () => {
   const log = newLog();
-  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2 });
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, cost: 0.04 });
   seed(log, { pair: 'sonnet/high', outcome: 'pass', tokens: 0 });
-  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, tokens: 400 });
+  seed(log, { pair: 'opus/medium', outcome: 'pass', count: 2, cost: 0.03 });
   assert.equal(pick(log), 'opus medium');
 });
 
-test('a pair with no tokens at all ranks after a pair with a known cost', () => {
+test('a pair with no cost at all ranks after a pair with a known cost', () => {
   const log = newLog();
   seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2, tokens: 0 });
-  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2 });
+  seed(log, { pair: 'opus/high', outcome: 'pass', count: 2, cost: 0.1 });
   seed(log, { pair: 'opus/medium', outcome: 'model-fail' });
   assert.equal(pick(log), 'opus high');
 });

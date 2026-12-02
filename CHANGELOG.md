@@ -16,7 +16,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
-- `route-memory pick` ranks good pairs by measured cost per pass (tokens times each family's list price, haiku 0.1, sonnet 2, opus 4, fable 8 per million input tokens) instead of ladder order, steps down only to try an untested cheaper pair, prints one line such as `sonnet high split`, and is 105 lines instead of 132.
+- `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, and prints one line such as `sonnet high split`; `--tokens` still decides `split`.
+- The `orchestrator` gives the measured range for xhigh: 1.3 times high for 3.6 points more up to 2.5 times high for 1.4 points more.
 - `route-memory record` accepts every family with every effort from low to max, so a run the user asked at `fable` or `max` is logged, and needs at least 1 token.
 - The `orchestrator` starts `Find a file or a fact` at haiku/medium, reaches opus/xhigh only from opus/high, runs tasks at once only when they share no open decision, and says why `max` and `fable` stay off the ladder.
 - The README tagline is one concrete promise.

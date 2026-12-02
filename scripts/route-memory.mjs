@@ -7,7 +7,12 @@ import { ROOT } from './lib/root.mjs';
 const LOG = process.env.EXO_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
 const ORCHESTRATOR = path.join(ROOT, 'agents/orchestrator.md');
 const LADDER = ['haiku/low', 'haiku/medium', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
-const PRICE = { haiku: 0.1, sonnet: 2, opus: 4, fable: 8 };
+const PRICE = {
+  haiku: { input: 0.1, write: 0.125, read: 0.01, output: 0.5 },
+  sonnet: { input: 2, write: 2.5, read: 0.1, output: 10 },
+  opus: { input: 4, write: 5, read: 0.2, output: 20 },
+  fable: { input: 8, write: 10, read: 0.2, output: 40 }
+};
 const DOMAINS = ['security', 'data', 'backend', 'infra', 'frontend', 'tests', 'docs', 'other'];
 const CHOICES = {
   domain: DOMAINS,
@@ -47,24 +52,46 @@ function readLog() {
   });
 }
 
+function usageCost(file, family) {
+  const usageById = new Map();
+  try {
+    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+      const message = line ? JSON.parse(line).message : undefined;
+      if (message?.usage) usageById.set(message.id, message.usage);
+    }
+  } catch (error) {
+    throw new Error(`cannot read usage file ${file}: ${error.message}`);
+  }
+  if (usageById.size === 0) throw new Error(`usage file ${file} has no message usage`);
+  const rate = PRICE[family];
+  const perMillion = [...usageById.values()].reduce((sum, usage) => {
+    const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = usage;
+    return sum + input_tokens * rate.input + cache_creation_input_tokens * rate.write + cache_read_input_tokens * rate.read + output_tokens * rate.output;
+  }, 0);
+  return perMillion / 1e6;
+}
+
 function record(values) {
   validate(values);
-  const { cause = '', tokens, outcome } = values;
+  const { cause = '', tokens, outcome, usage, ...fields } = values;
   if (outcome !== 'pass' && !cause.trim()) throw new Error(`outcome ${outcome} needs a cause`);
   if (tokens !== undefined && !/^[1-9]\d*$/.test(tokens)) throw new Error(`tokens ${tokens} is not a whole number of at least 1`);
-  const entry = { date: new Date().toISOString().slice(0, 10), ...values, band: Number(values.band), cause };
+  const entry = { date: new Date().toISOString().slice(0, 10), ...fields, outcome, band: Number(values.band), cause };
   if (tokens) entry.tokens = Number(tokens);
+  if (usage !== undefined) entry.cost = usageCost(usage, values.model);
   fs.mkdirSync(path.dirname(LOG), { recursive: true });
   fs.appendFileSync(LOG, `${JSON.stringify(entry)}\n`);
 }
+
+const average = (numbers) => (numbers.length ? numbers.reduce((sum, number) => sum + number, 0) / numbers.length : null);
 
 function stats(entries, pair) {
   const runs = entries.filter((entry) => `${entry.model}/${entry.effort}` === pair);
   const passes = runs.filter((entry) => entry.outcome === 'pass').length;
   const fails = runs.length - passes;
-  const tokens = runs.map((entry) => entry.tokens).filter((count) => count !== undefined);
-  const mean = tokens.length ? tokens.reduce((sum, count) => sum + count, 0) / tokens.length : null;
-  const cost = mean === null ? Infinity : (mean * runs.length * PRICE[pair.split('/')[0]]) / passes;
+  const mean = average(runs.map((entry) => entry.tokens).filter((count) => count !== undefined));
+  const meanCost = average(runs.map((entry) => entry.cost).filter((dollars) => dollars !== undefined));
+  const cost = meanCost === null ? Infinity : (meanCost * runs.length) / passes;
   return { passes, mean, cost, isGood: passes >= MIN_SAMPLES && passes > fails, isTooWeak: fails >= 1 && fails >= passes };
 }
 
@@ -95,7 +122,7 @@ function pick(kind, domain, band) {
 
 try {
   const [command, ...args] = process.argv.slice(2);
-  const options = Object.fromEntries([...RECORDED, 'cause', 'tokens'].map((name) => [name, { type: 'string' }]));
+  const options = Object.fromEntries([...RECORDED, 'cause', 'tokens', 'usage'].map((name) => [name, { type: 'string' }]));
   if (command === 'record') record(parseArgs({ args, options }).values);
   else if (command === 'pick') console.log(pick(...args));
   else throw new Error(`command ${command} is not one of: record, pick`);
