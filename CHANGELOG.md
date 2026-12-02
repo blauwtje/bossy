@@ -19,6 +19,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Fixed
+- `diagnose` lists 'fix this' as a trigger instead of 'debug this', so a fix request with a stuck report loads it (3 of 3 runs, was 1 of 3).
 - BASE has every session work in a worktree from `EnterWorktree` and commit each step that passes, so work no longer sits uncommitted in the main checkout or in a folder next to the repo; the `orchestrator` holds `EnterWorktree`.
 - The `build-plan-trailer` eval case loads again, and its red-first grader is a free `regex` over the whole transcript instead of an `llm` judge that sees only the first and last 12 messages.
 - The `diagnose-broad-fix` eval case grades the breadth of the fix with an `llm` judge that reads `src/classify.js`, instead of a regex that failed broad fixes such as `[A-Za-z]*Tests?`; with the plugin it passes 1 of 3 runs, without it 3 of 3.
