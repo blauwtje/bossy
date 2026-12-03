@@ -8,7 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
-- A `PostToolUse` hook, `hooks/em-dash.sh`, shows Claude every em-dash line of a file after each Edit or Write, in every project where exo is enabled, so it fixes them at once; the REPL tool's `edit()` and `write()` fire it too (measured), and a file written through Bash is not checked.
+- A `PostToolUse` hook, `hooks/em-dash.sh`, shows Claude each em-dash line added since the last commit (every one in a file git does not track or cannot diff) after each Edit or Write, in every project where exo is enabled, so it fixes them at once; the REPL tool's `edit()` and `write()` fire it too (measured), and a file written through Bash is not checked.
 - The `checker` fails an added comment line outside the `CODE.md` exceptions and names a changed file over 300 lines on a `Noticed:` line.
 - A `SubagentStart` hook injects the full `BASE.md` and `CODE.md` into each `builder`, `checker` and `researcher` at its start, so the rules no longer depend on the agent reading them; it is POSIX shell and awk, with no `jq` or `node`.
 - A `SECURITY.md` that asks for private reports through GitHub's "Report a vulnerability" form.
@@ -19,6 +19,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- `CODE.md` names the em-dash hook instead of restating its rule.
 - Agents run the tests of the changed code and of the code that calls it, never the whole suite CI runs; a change that nothing running reads (docs, rule text, comments) gets no test run, checker or review, and a commit check takes seconds.
 - The `SKILL.md` file name is written in one file, `scripts/lib/repository.mjs`, and checks build the path with `skillFile`.
 - `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, ranks by cost only when every good pair has one, else by ladder order, and prints one line such as `sonnet high split`; with `--usage` it reads the model, effort and tokens from the transcript, so `--model`, `--effort` and `--tokens` are needed only without one.

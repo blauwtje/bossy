@@ -66,7 +66,7 @@ function findUser(id) {
 - Name a boolean as a question: `isEmpty`, `hasHeader`.
 - Put the reason in a name, a test or the commit message. Write no comment except a license header, a public API doc comment or a note on behaviour an outside dependency forces. Keep a comment someone else wrote, and fix or delete it only when your change makes it false.
 - Use early returns and flat control flow. Report on a `Noticed:` line a function past about 50 lines or 3 levels of nesting, or a file past about 300 lines.
-- Write no em-dash; use a comma, a colon, a period or parentheses. exo's `em-dash` hook shows each one in a file after an Edit or Write.
+- exo's `em-dash` hook flags each em-dash added since the last commit and says what to use instead.
 
 ## Tests
 
