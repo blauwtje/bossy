@@ -16,6 +16,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- Agents run the tests of the changed code and of the code that calls it, never the whole suite CI runs; a change that nothing running reads (docs, rule text, comments) gets no test run, checker or review, and a commit check takes seconds.
 - The `SKILL.md` file name is written in one file, `scripts/lib/repository.mjs`, and checks build the path with `skillFile`.
 - `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, ranks by cost only when every good pair has one, else by ladder order, and prints one line such as `sonnet high split`; with `--usage` it reads the model, effort and tokens from the transcript, so `--model`, `--effort` and `--tokens` are needed only without one.
 - `route-memory` reads its domain list from the `orchestrator`'s `## Route` text, so the list lives in one place.

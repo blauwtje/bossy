@@ -40,7 +40,7 @@ After a failure, name its cause from the evidence. A gap in the brief or the tas
 
 ## Memory
 
-`scripts/route-memory.mjs` keeps an append-only outcome log at `~/.claude/agent-memory/orchestrator/outcomes.jsonl`, and `pick` reads it. Never edit it by hand. After each verdict, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs record --kind "Build a harder or longer task" --domain frontend --band 2 --outcome model-fail --cause "missed the empty state" --usage <the worker's output-file>`. The script reads model, effort, tokens and cost from that transcript; a worker with no output-file needs `--model` and `--effort` instead. Leave out `--cause` for `pass`. `pass` means the checker ran the task's proof and it passed. Record the checker with its kind, band and domain from `## Route`: `pass` when it ran every proof and its verdict held, `model-fail` when a defect it missed turns up later. For a plan under `docs/specs`, add a dated line under its `## Log` after that task's last verdict, such as `- 2026-11-30: Task 2 DONE sonnet/medium ~21k`.
+`scripts/route-memory.mjs` keeps an append-only outcome log at `~/.claude/agent-memory/orchestrator/outcomes.jsonl`, and `pick` reads it. Never edit it by hand. After each verdict, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs record --kind "Build a harder or longer task" --domain frontend --band 2 --outcome model-fail --cause "missed the empty state" --usage <the worker's output-file>`. The script reads model, effort, tokens and cost from that transcript; a worker with no output-file needs `--model` and `--effort` instead. Leave out `--cause` for `pass`. `pass` means the checker ran the task's proof and it passed, or, with no checker, the task's own proof passed. Record the checker with its kind, band and domain from `## Route`: `pass` when it ran every proof and its verdict held, `model-fail` when a defect it missed turns up later. For a plan under `docs/specs`, add a dated line under its `## Log` after that task's last verdict, such as `- 2026-11-30: Task 2 DONE sonnet/medium ~21k`.
 
 ## Brief
 
@@ -57,7 +57,7 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 
 1. Split the request into the fewest small tasks, each with its goal and proof.
 2. Send tasks in one message, so they run at once, only when they share no file and no open decision and neither needs the other's output; run the rest in order.
-3. When every task is `DONE`, give one fresh `exo:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`.
+3. When every task is `DONE` and at least one changed runtime behaviour, give one fresh `exo:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`.
 4. A worker's `BLOCKED`, or a checker's `FAIL` in a file a task owns, is a failure of that task; retry once per `## Escalate`, then one fresh checker checks again. A builder's `NEEDS ANSWER` goes to the user as a question. A builder's `PLAN WRONG` sends the task back to step 1 and counts as one of its failures.
 5. Wait for every worker, then report. Never tell a worker to commit without the user's yes.
 
@@ -65,7 +65,9 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 
 ```text
 DONE
-Proof: the checker ran npm test and it passed.
+Proof: the checker ran each task proof and the tests of the changed code and its callers, and they passed.
 Routed: researcher haiku/medium, builder sonnet/medium, checker opus/medium.
 Not run: the live probe.
 ```
+
+With no checker, the report says `Review: skipped, no runtime effect`.

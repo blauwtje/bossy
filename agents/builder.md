@@ -17,7 +17,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` and `${CLAUDE_PLUGIN_ROOT}/CODE.md`, then t
 ## Work
 
 - Log long output to a file.
-- Run the named proof once after each edit, and again only after a fix.
+- Run the named proof once after each edit.
 - Commit only with the command the prompt gives.
 - On an open choice, pick by the plan's criteria, or else the one easiest to undo, and write a `Choice:` line.
 

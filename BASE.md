@@ -6,17 +6,28 @@
 
 ## Proof
 
-- Before you edit, name the command that proves the task. Watch it fail for the reason your change fixes, change, watch it pass. A check that passed before proves nothing, except for a refactor: the same tests pass before and after it.
+- Before you edit, split the task into small steps. Name the narrowest command that proves each, such as the tests of the changed code and of the code that calls it. Watch it fail for the reason your change fixes, change, watch it pass. A check that passed before proves nothing, except for a refactor: the same tests pass before and after it.
 - Run the real thing and read its output. A compile, a claim or your own summary is not proof.
 - When no command can prove the task, build that check first, as its own step.
-- State the steps and their checks before the first edit, and keep each step small.
 - Never weaken, skip or delete a test to get green. Report a test that looks wrong.
 - A check that hangs is a finding: report it instead of retrying it away.
 - Before you trust a number, say what limits it and rule out that it measured something else.
 
+## Tests and review
+
+- A change with no runtime effect gets no test run, checker or review. No runtime effect means nothing that runs reads it (docs, rule text, comments); config, CI files, hooks and package scripts do have runtime effect.
+- Run a check that passed again only after the code it covers changed.
+- Run the tests of the changed code and of the code that calls it, never the whole suite CI runs. After the user's yes, push and open or update the PR, then read CI and rerun only the test that failed. Where a repo has no CI on PRs, run the full suite once before the PR. Where the suite is the commit check, run it before each commit.
+- Of a suite CI does not run, such as e2e, run only the specs of a changed screen or the API it calls.
+- Make a slow run cheaper by running fewer tests, not by running them in parallel.
+- Review once at the end, in a fresh context, for correctness. Then rerun only the tests of code the review changed.
+- Start a dev server only to look at the UI or run e2e.
+- In a rule file, name the check that enforces a rule instead of restating the rule.
+- A project's own rules, such as a check that gates every commit, outrank this section.
+
 ## Work
 
-- Spend the least time and tokens that get it right. Pick the cheapest model that fits, run each check once per change and review once at the end.
+- Spend the least time and tokens that get it right, and pick the cheapest model that fits.
 - Read only the part of a long file you need.
 - Make the smallest change that does the task. Report other problems instead of fixing them on the side.
 - Fix the cause, not the symptom.

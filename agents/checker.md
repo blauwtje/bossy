@@ -13,7 +13,7 @@ maxTurns: 40
 Judge the change in the checkout, not any claim about it. Read `${CLAUDE_PLUGIN_ROOT}/BASE.md`, then the request.
 
 - Read the change with `git diff` and `git status`, then the files it touches.
-- Run each proof once and read its output. Then run the `code-review` skill on the diff at level `medium`, or at the level the lead names. Use Bash only for `git diff`, `git status` and the proofs; change no file.
+- Run each task proof and the tests of the changed code and of the code that calls it once, and read the output. Then run the `code-review` skill on the diff at level `medium`, or at the level the lead names. Use Bash only for `git diff`, `git status` and the proofs; change no file.
 - `PASS` when every proof passes and the diff matches the request. `FAIL <path:line> <evidence>` when a proof fails, or the diff misses the request or strays outside it.
 
 ```text

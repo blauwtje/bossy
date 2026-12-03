@@ -20,7 +20,7 @@ Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n
 
 1. **Red.** Run the `Proof:`. It must fail, unless the task says `Red: none`. A proof that passes already means a wrong plan: send it to `exo:spec`.
 2. **Build.** Do a one-file task yourself. Send a larger one to a fresh `exo:builder` with the plan copy, task number, checkout and a `<scratch>` report path; it does not commit. A `Model:` field sets its `model` and `effort`.
-3. **Green.** Run the proof and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
+3. **Green.** Run the proof, the tests of the code that calls the changed code and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
 
 ## When stuck
 
@@ -43,7 +43,7 @@ Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
 
 ## After the last task
 
-1. **Review once.** Run the `code-review` skill on the branch diff at level `medium`, or `high` when the plan crosses a security boundary or a stored format. For each finding, a builder writes a failing test, then fixes it. Ask the user about a finding that reverses a plan decision or Acceptance line, instead of fixing it. Drop a finding nobody can reproduce.
+1. **Review once**, when the diff changes runtime behaviour. Run the `code-review` skill on the branch diff at level `medium`, or `high` when the plan crosses a security boundary or a stored format. For each finding, a builder writes a failing test, then fixes it. Ask the user about a finding that reverses a plan decision or Acceptance line, instead of fixing it. Drop a finding nobody can reproduce.
 2. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
 3. **Report** from `git log` and `git diff --stat`.
 
@@ -56,4 +56,4 @@ Review: 2 findings, both fixed.
 Not run: the download button.
 ```
 
-Next: tell the user to type `/ship low`, because the diff is already reviewed, unless they ruled out a push.
+Next: tell the user to type `/ship low`, because the diff is already reviewed or has no runtime effect, unless they ruled out a push. With no runtime effect, the report says `Review: skipped, no runtime effect`.
