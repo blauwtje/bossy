@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- A `PostToolUse` hook, `hooks/em-dash.sh`, shows Claude every em-dash line of a file after each Edit or Write, in every project where exo is enabled, so it fixes them at once; the REPL tool's `edit()` and `write()` fire it too (measured), and a file written through Bash is not checked.
+- The `checker` fails an added comment line outside the `CODE.md` exceptions and names a changed file over 300 lines on a `Noticed:` line.
 - A `SubagentStart` hook injects the full `BASE.md` and `CODE.md` into each `builder`, `checker` and `researcher` at its start, so the rules no longer depend on the agent reading them; it is POSIX shell and awk, with no `jq` or `node`.
 - A `SECURITY.md` that asks for private reports through GitHub's "Report a vulnerability" form.
 - A social preview image, `assets/social-preview.png` with its SVG source, showing the rule and a test that goes from failing to passing.
