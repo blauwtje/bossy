@@ -10,6 +10,17 @@
           }
         ]
       }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "^exo:(builder|checker|researcher)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "printf '{\"hookSpecificOutput\":{\"hookEventName\":\"SubagentStart\",\"additionalContext\":\"'; awk 'function e(s,o,i,c){o=\"\";for(i=1;i<=length(s);i++){c=substr(s,i,1);if(c==Bk)o=o Bk Bk;else if(c==Dq)o=o Bk Dq;else if(c==Tb)o=o Bk \"t\";else if(c==Cr)o=o Bk \"r\";else o=o c}return o} BEGIN{Bk=sprintf(\"%c\",92);Dq=sprintf(\"%c\",34);Tb=sprintf(\"%c\",9);Cr=sprintf(\"%c\",13)} FNR==1{if(NR>1)printf \"%s\",Bk \"n\";printf \"%s\",(NR==1?\"exo rules\":\"exo code rules\") \", from \" e(FILENAME) \":\" Bk \"n\"} {printf \"%s\",e($0) Bk \"n\"}' \"${CLAUDE_PLUGIN_ROOT}/BASE.md\" \"${CLAUDE_PLUGIN_ROOT}/CODE.md\"; printf '\"}}'"
+          }
+        ]
+      }
     ]
   }
 }

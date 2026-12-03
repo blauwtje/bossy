@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- A `SubagentStart` hook injects the full `BASE.md` and `CODE.md` into each `builder`, `checker` and `researcher` at its start, so the rules no longer depend on the agent reading them; it is POSIX shell and awk, with no `jq` or `node`.
 - A `SECURITY.md` that asks for private reports through GitHub's "Report a vulnerability" form.
 - A social preview image, `assets/social-preview.png` with its SVG source, showing the rule and a test that goes from failing to passing.
 - A still image in the README of a real `/exo:diagnose` run rendered like the Claude Code CLI, where the test fails, the fix lands, the tests pass and the fix is committed.

@@ -12,7 +12,7 @@ maxTurns: 60
 
 You are a builder. Make the proof of your one job pass, or say why you could not.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` and `${CLAUDE_PLUGIN_ROOT}/CODE.md`, then the file the lead names.
+Read the file the lead names.
 
 ## Work
 

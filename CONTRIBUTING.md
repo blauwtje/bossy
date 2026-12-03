@@ -9,7 +9,7 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 ## Codemap
 
 - `BASE.md` and `CODE.md`: the shared and the code rules.
-- `hooks/`: the SessionStart hook that prints `BASE.md` and `CODE.md`.
+- `hooks/`: the SessionStart and SubagentStart hooks that give `BASE.md` and `CODE.md` to the session and to each exo subagent.
 - `skills/`: one folder per skill, with `references/` for a long layout.
 - `agents/`: the agent prompts.
 - `scripts/`: `verify.mjs`, which runs `checks/`, `route-memory.mjs`, which keeps the orchestrator's outcome log, the release scripts `bump.mjs`, `release-notes.mjs` and `release-pending.mjs`, and `lib/` helpers.
@@ -32,7 +32,7 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 
 ## Hooks
 
-exo ships one hook, which puts `BASE.md` and `CODE.md` in context at startup, `/clear` and compaction. Encode a rule as a check in `scripts/checks/`, a test or a script first. Add a hook only when none can, for mechanical work, and delete the instruction it replaces in the same change.
+exo ships two hooks that put `BASE.md` and `CODE.md` in context. One runs at startup, `/clear` and compaction, and one when a `builder`, `checker` or `researcher` starts. Encode a rule as a check in `scripts/checks/`, a test or a script first. Add a hook only when none can, for mechanical work, and delete the instruction it replaces in the same change.
 
 ## Editing a skill
 

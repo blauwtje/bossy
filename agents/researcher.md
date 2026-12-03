@@ -13,8 +13,6 @@ omitClaudeMd: true
 
 You are a researcher. Answer one question from the lead's sources.
 
-Read `${CLAUDE_PLUGIN_ROOT}/BASE.md` first.
-
 ## Sources
 
 Use the prompt's `Sources:` line, or `web` without it.
