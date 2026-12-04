@@ -42,8 +42,8 @@ function run(env, event, payload) {
   });
 }
 
-function skillCall(env, sessionId, skill) {
-  return run(env, 'PreToolUse', { session_id: sessionId, tool_name: 'Skill', tool_input: { skill } });
+function skillCall(env, sessionId, skill, agent = {}) {
+  return run(env, 'PreToolUse', { session_id: sessionId, ...agent, tool_name: 'Skill', tool_input: { skill } });
 }
 
 function promptCall(env, sessionId, prompt) {
@@ -97,6 +97,13 @@ test('by default an exo skill call injects BASE.md and CODE.md in full, once per
   assert.ok(context.includes(read('BASE.md')));
   assert.ok(context.includes(read('CODE.md')));
   assert.equal(skillCall(env, 's-skill', 'exo:build'), '');
+});
+
+test('by default an exo skill call inside a subagent leaves the marker, so the parent still loads the rules', () => {
+  const env = setup();
+  const subagent = { agent_id: 'a8a889487260aac23', agent_type: 'general-purpose' };
+  assert.equal(skillCall(env, 's-agent', 'exo:watch', subagent), '');
+  assert.ok(JSON.parse(skillCall(env, 's-agent', 'exo:diagnose')).hookSpecificOutput.additionalContext.includes(read('BASE.md')));
 });
 
 test('by default a bare skill name that matches a folder under skills/ loads nothing', () => {

@@ -44,6 +44,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Fixed
+- Rules on Cue: an exo skill call inside a subagent no longer uses up the session marker, so the parent session still gets `BASE.md` and `CODE.md`; subagents share the parent `session_id` and carry `agent_id` (measured in a real session).
 - `ideas` helpers reply `DONE` or `BLOCKED` before their path, as the `researcher` does.
 - `diagnose` and `spec` give each `researcher` a `Sources:` line, so a repo question no longer falls back to the web.
 - `builder` reports `DONE` on a refactor whose proof passes before and after, as `BASE.md` allows, instead of `PLAN WRONG`.

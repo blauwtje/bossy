@@ -62,4 +62,4 @@ const mode = process.argv[2];
 const input = readInput();
 if (mode === 'session-start') sessionStart(input);
 else if (rulesOnCue && mode === 'prompt' && String(input.prompt ?? '').startsWith('/exo:')) loadRules(input, 'UserPromptSubmit');
-else if (rulesOnCue && mode === 'skill' && isExoSkill(input.tool_input?.skill)) loadRules(input, 'PreToolUse');
+else if (rulesOnCue && mode === 'skill' && !input.agent_id && isExoSkill(input.tool_input?.skill)) loadRules(input, 'PreToolUse');
