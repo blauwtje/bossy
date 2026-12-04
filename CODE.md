@@ -77,4 +77,4 @@ function findUser(id) {
 
 ## Before you report
 
-Read your diff once and delete what the task does not need: impossible guards, compatibility paths, unrelated edits and scratch files. When the diff is much longer than the problem, rewrite it shorter.
+Before the last check, read your diff once and delete what the task does not need: impossible guards, compatibility paths, unrelated edits and scratch files. When the diff is much longer than the problem, rewrite it shorter.

@@ -19,6 +19,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- `exo:build` skips the forked `code-review` run when the diff holds at most 3 files and 40 insertions plus deletions and crosses no security boundary or stored format, reports `Review: skipped, small diff` and points to `/ship` so the push still gets a review; on `build-dependent-tests` the review took about 44% of exo's cost.
 - Rules on Cue is on by default: the SessionStart hook prints only a six-line core of rules from `rules/core.md`, including a stop rule, and the full `BASE.md` and `CODE.md` reach the model once per session when an exo skill or an `/exo:` prompt starts, and again after a compaction or `/clear`; and only an `exo:` skill name counts; `EXO_RULES_ON_CUE=0` turns it off: the hooks start no `node` and SessionStart prints the full `BASE.md` and `CODE.md` as before.
 - `CODE.md` names the em-dash hook instead of restating its rule.
 - Agents run the tests of the changed code and of the code that calls it, never the whole suite CI runs; a change that nothing running reads (docs, rule text, comments) gets no test run, checker or review, and a commit check takes seconds.
@@ -63,6 +64,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - BASE has every session work in a worktree from `EnterWorktree` and commit each step that passes, so work no longer sits uncommitted in the main checkout or in a folder next to the repo; the `orchestrator` holds `EnterWorktree`.
 - The `build-plan-trailer` eval case loads again, and its red-first grader is a free `regex` over the whole transcript instead of an `llm` judge that sees only the first and last 12 messages.
 - The `diagnose-broad-fix` eval case grades the breadth of the fix with an `llm` judge that reads `src/classify.js`, instead of a regex that failed broad fixes such as `[A-Za-z]*Tests?`; with the plugin it passes 1 of 3 runs, without it 3 of 3.
+- Instruction files no longer conflict: `CODE.md` reads the diff before the last check, the orchestrator retries per `## Escalate`, `BASE.md` lets a skill skip the review for a small diff, `exo:diagnose` reviews at the same size as `exo:build`, and the adhd style and orchestrator descriptions say when to use them.
 
 ## 2.0.0 - 2026-11-30
 

@@ -20,7 +20,7 @@
 - Run the tests of the changed code and of the code that calls it, never the whole suite CI runs. After the user's yes, push and open or update the PR, then read CI and rerun only the test that failed. Where a repo has no CI on PRs, run the full suite once before the PR. Where the suite is the commit check, run it before each commit.
 - Of a suite CI does not run, such as e2e, run only the specs of a changed screen or the API it calls.
 - Make a slow run cheaper by running fewer tests, not by running them in parallel.
-- Review once at the end, in a fresh context, for correctness. Then rerun only the tests of code the review changed.
+- Review once at the end, in a fresh context, for correctness; a skill may skip it for a small diff. Then rerun only the tests of code the review changed.
 - Start a dev server only to look at the UI or run e2e.
 - In a rule file, name the check that enforces a rule instead of restating the rule.
 - A project's own rules, such as a check that gates every commit, outrank this section.
