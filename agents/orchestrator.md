@@ -57,7 +57,7 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 
 1. Split the request into the fewest small tasks, each with its goal and proof.
 2. Send tasks in one message, so they run at once, only when they share no file and no open decision and neither needs the other's output; run the rest in order.
-3. When every task is `DONE` and at least one changed runtime behaviour, give one fresh `exo:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`.
+3. When every task is `DONE` and at least one changed runtime behaviour, give one fresh `exo:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`. Skip the checker when `git add -N . && git diff --shortstat <start>`, `<start>` being the commit the run began on, shows at most 3 files and 40 insertions plus deletions, and no task crosses a security boundary or stored format; then run every task proof and the tests of the changed code and its callers yourself.
 4. A worker's `BLOCKED`, or a checker's `FAIL` in a file a task owns, is a failure of that task; retry per `## Escalate`, then one fresh checker checks again. A builder's `NEEDS ANSWER` goes to the user as a question. A builder's `PLAN WRONG` sends the task back to step 1 and counts as one of its failures.
 5. Wait for every worker, then report. Never tell a worker to commit without the user's yes.
 
@@ -70,4 +70,4 @@ Routed: researcher haiku/medium, builder sonnet/medium, checker opus/medium.
 Not run: the live probe.
 ```
 
-With no checker, the report says `Review: skipped, no runtime effect`.
+With no checker, the report says `Review: skipped, no runtime effect` or `Review: skipped, small diff`.

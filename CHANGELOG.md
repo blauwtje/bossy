@@ -19,9 +19,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- The `orchestrator` skips the checker when the change since the run's start is at most 3 files and 40 insertions plus deletions and crosses no security boundary or stored format, and then runs every task proof and the callers' tests itself; on `build-dependent-tests` the cost fell from $0.591 to $0.224 (mean of 2 runs).
+- `BASE.md` and `CODE.md` are shorter (8575 -> 7084 bytes) with the same rules.
 - `exo:build` skips the forked `code-review` run when the diff holds at most 3 files and 40 insertions plus deletions and crosses no security boundary or stored format, reports `Review: skipped, small diff` and points to `/ship` so the push still gets a review; on `build-dependent-tests` the review took about 44% of exo's cost.
 - Rules on Cue is on by default: the SessionStart hook prints only a six-line core of rules from `rules/core.md`, including a stop rule, and the full `BASE.md` and `CODE.md` reach the model once per session when an exo skill or an `/exo:` prompt starts, and again after a compaction or `/clear`; and only an `exo:` skill name counts; `EXO_RULES_ON_CUE=0` turns it off: the hooks start no `node` and SessionStart prints the full `BASE.md` and `CODE.md` as before.
-- `CODE.md` names the em-dash hook instead of restating its rule.
 - Agents run the tests of the changed code and of the code that calls it, never the whole suite CI runs; a change that nothing running reads (docs, rule text, comments) gets no test run, checker or review, and a commit check takes seconds.
 - The `SKILL.md` file name is written in one file, `scripts/lib/repository.mjs`, and checks build the path with `skillFile`.
 - `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, ranks by cost only when every good pair has one, else by ladder order, and prints one line such as `sonnet high split`; with `--usage` it reads the model, effort and tokens from the transcript, so `--model`, `--effort` and `--tokens` are needed only without one.
@@ -45,6 +46,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Fixed
+- `diagnose` fixes the cause for the whole class of input a report names, not only its example; `diagnose-broad-fix` went from 1 of 2 to 2 of 2.
 - Rules on Cue: an exo skill call inside a subagent no longer uses up the session marker, so the parent session still gets `BASE.md` and `CODE.md`; subagents share the parent `session_id` and carry `agent_id` (measured in a real session).
 - `ideas` helpers reply `DONE` or `BLOCKED` before their path, as the `researcher` does.
 - `diagnose` and `spec` give each `researcher` a `Sources:` line, so a repo question no longer falls back to the web.
