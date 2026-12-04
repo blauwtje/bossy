@@ -21,9 +21,9 @@ function fixture(name, content) {
   return file;
 }
 
-test('the hook is a PostToolUse entry on Edit|Write and there is no PreToolUse entry', () => {
+test('the hook is a PostToolUse entry on Edit|Write and no PreToolUse entry runs it', () => {
   assert.equal(entry.matcher, 'Edit|Write');
-  assert.equal(config.hooks.PreToolUse, undefined);
+  assert.ok(!JSON.stringify(config.hooks.PreToolUse ?? []).includes('em-dash'));
   assert.doesNotMatch(entry.hooks[0].command, /jq|node|python/);
 });
 

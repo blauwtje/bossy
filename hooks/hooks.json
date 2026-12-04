@@ -6,7 +6,28 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo \"exo rules, from ${CLAUDE_PLUGIN_ROOT}/BASE.md:\"; cat \"${CLAUDE_PLUGIN_ROOT}/BASE.md\"; echo \"exo code rules, from ${CLAUDE_PLUGIN_ROOT}/CODE.md:\"; cat \"${CLAUDE_PLUGIN_ROOT}/CODE.md\""
+            "command": "if [ \"$EXO_RULES_ON_CUE\" != 0 ]; then node \"${CLAUDE_PLUGIN_ROOT}/scripts/rules-cue.mjs\" session-start; else echo \"exo rules, from ${CLAUDE_PLUGIN_ROOT}/BASE.md:\"; cat \"${CLAUDE_PLUGIN_ROOT}/BASE.md\"; echo \"exo code rules, from ${CLAUDE_PLUGIN_ROOT}/CODE.md:\"; cat \"${CLAUDE_PLUGIN_ROOT}/CODE.md\"; fi"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ \"$EXO_RULES_ON_CUE\" != 0 ]; then node \"${CLAUDE_PLUGIN_ROOT}/scripts/rules-cue.mjs\" prompt; fi"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ \"$EXO_RULES_ON_CUE\" != 0 ]; then node \"${CLAUDE_PLUGIN_ROOT}/scripts/rules-cue.mjs\" skill; fi"
           }
         ]
       }

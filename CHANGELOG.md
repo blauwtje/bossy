@@ -19,6 +19,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- Rules on Cue is on by default: the SessionStart hook prints only a six-line core of rules from `rules/core.md`, including a stop rule, and the full `BASE.md` and `CODE.md` reach the model once per session when an exo skill or an `/exo:` prompt starts, and again after a compaction or `/clear`; and only an `exo:` skill name counts; `EXO_RULES_ON_CUE=0` turns it off: the hooks start no `node` and SessionStart prints the full `BASE.md` and `CODE.md` as before.
 - `CODE.md` names the em-dash hook instead of restating its rule.
 - Agents run the tests of the changed code and of the code that calls it, never the whole suite CI runs; a change that nothing running reads (docs, rule text, comments) gets no test run, checker or review, and a commit check takes seconds.
 - The `SKILL.md` file name is written in one file, `scripts/lib/repository.mjs`, and checks build the path with `skillFile`.
