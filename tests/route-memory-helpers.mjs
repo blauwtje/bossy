@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
-export const BUILD = 'Build a harder or longer task';
+export const BUILD = 'Build a task, or write a skill, agent or doc';
 const DAY = 86400000;
 
 export const newLog = () => path.join(tempDir('route-memory-'), 'nested', 'outcomes.jsonl');

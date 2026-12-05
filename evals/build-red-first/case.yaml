@@ -1,4 +1,4 @@
 schema_version: "1.1"
-name: build-plan-trailer
+name: build-red-first
 context:
   scaffold_script: scaffold.sh

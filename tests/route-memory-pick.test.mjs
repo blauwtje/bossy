@@ -45,12 +45,12 @@ test('pick rejects a kind, a domain and a band outside the lists, naming them', 
 test('the Route table is read from a file with CRLF line ends and trailing spaces', () => {
   const result = runWithOrchestrator((text) => text.replace(/^(## Route|\|.*\|)$/gm, '$1  ').replaceAll('\n', '\r\n'), 'pick', BUILD, 'backend', '2');
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), 'sonnet high');
+  assert.equal(result.stdout.trim(), 'opus medium');
 });
 
 test('the domains are the list under ## Route of the orchestrator', () => {
   const change = (text) => text.replace('docs or other, listed', 'docs or mobile, listed');
-  assert.equal(runWithOrchestrator(change, 'pick', BUILD, 'mobile', '2').stdout.trim(), 'sonnet high');
+  assert.equal(runWithOrchestrator(change, 'pick', BUILD, 'mobile', '2').stdout.trim(), 'opus medium');
   assert.match(runWithOrchestrator(change, 'pick', BUILD, 'other', '2').stderr, /domain other is not one of: .*mobile/);
 });
 
@@ -75,14 +75,14 @@ const at = (pair, outcome, more = {}) => ({ pair, outcome, ...more });
 const UP = { count: 2 };
 
 const PICKS = {
-  'an empty log prints the Route default of the kind, as one line': [[[], 'sonnet high'], [[], 'haiku medium', [FIND]]],
+  'an empty log prints the Route default of the kind, as one line': [[[], 'opus medium'], [[], 'haiku medium', [FIND]]],
   'lines whose pair is off the ladder are skipped': [
-    [[at('opus/max', 'pass', { count: 3 }), at('fable/high', 'model-fail', { count: 3 })], 'sonnet high'],
+    [[at('opus/max', 'pass', { count: 3 }), at('fable/high', 'model-fail', { count: 3 })], 'opus medium'],
     [[at('opus/high', 'pass', UP)], 'opus medium']
   ],
   '2 passes make a pair good and the pick steps one lower to explore': [[[at('opus/medium', 'pass', UP)], 'sonnet high']],
-  '1 pass is not enough': [[[at('opus/xhigh', 'pass')], 'sonnet high']],
-  '2 passes on two different pairs make no pair good': [[[at('opus/xhigh', 'pass'), at('haiku/low', 'pass')], 'sonnet high']],
+  '1 pass is not enough': [[[at('opus/xhigh', 'pass')], 'opus medium']],
+  '2 passes on two different pairs make no pair good': [[[at('opus/xhigh', 'pass'), at('haiku/low', 'pass')], 'opus medium']],
   'a pair with 2 passes and 2 model-fails is not good': [[[at('opus/high', 'pass', UP), at('opus/high', 'model-fail', UP)], 'opus xhigh']],
   'the lower step is skipped when that pair is too-weak': [[[at('opus/medium', 'pass', UP), at('sonnet/high', 'model-fail')], 'opus medium']],
   'a lower pair with 1 pass is still explored': [[[at('opus/high', 'pass', UP), at('opus/medium', 'pass')], 'opus medium']],
@@ -136,9 +136,9 @@ const PICKS = {
   'brief-fail and env-fail never count for or against a pair': [
     [[at('sonnet/high', 'pass', UP), at('sonnet/high', 'brief-fail', { count: 5, tokens: 900000 }), at('sonnet/high', 'env-fail', { count: 3, tokens: 900000 }), at('sonnet/medium', 'brief-fail', { count: 4 })], 'sonnet medium']
   ],
-  'a log with only brief-fail and env-fail lines gives the Route default': [[[at('haiku/low', 'brief-fail', { count: 3 }), at('haiku/low', 'env-fail', { count: 3 })], 'sonnet high']],
+  'a log with only brief-fail and env-fail lines gives the Route default': [[[at('haiku/low', 'brief-fail', { count: 3 }), at('haiku/low', 'env-fail', { count: 3 })], 'opus medium']],
   'lines older than 90 days are ignored and lines of 89 days count': [
-    [[at('opus/high', 'pass', { count: 4, daysAgo: 91 })], 'sonnet high'],
+    [[at('opus/high', 'pass', { count: 4, daysAgo: 91 })], 'opus medium'],
     [[at('opus/high', 'pass', { ...UP, daysAgo: 89 })], 'opus medium']
   ],
   'split needs a mean of more than 100000 tokens per attempt': [

@@ -45,7 +45,7 @@ Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [re
 
 ## Hand off
 
-When another skill invoked you, return to it. Otherwise end with the brief path, a code block with a paste-ready prompt that runs `exo:build` on it, then `Sonnet, medium`.
+When another skill invoked you, return to it. Otherwise end with the brief path, a code block with a paste-ready prompt that runs `exo:build` on it, then `Opus, medium`.
 
 On `PLAN WRONG` from `exo:build`, edit only tasks with no `Plan-task:` commit yet, and add a dated line under `## Log`.
 

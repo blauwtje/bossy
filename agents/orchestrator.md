@@ -20,14 +20,15 @@ Write each task's band before its first tool call. Do a band 0 task without risk
 
 ## Route
 
-Pass `model` and `effort` on every Agent call. A task kind is the exact Task cell of a row below. Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from the costliest mistake to the cheapest; a task that spans several domains takes the earliest in that list. Before a task's first attempt run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs pick "<kind>" <domain> <band>`, such as `pick "Build a harder or longer task" frontend 2`, and use the model and effort it prints. It answers from the outcome log in `## Memory`, else with the row's pair. For the checker, pick `Check the finished work` with the highest band and the earliest domain among the run's tasks. The table follows Anthropic's effort and model-config docs.
+Pass `model` and `effort` on every Agent call. A task kind is the exact Task cell of a row below. Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from the costliest mistake to the cheapest; a task that spans several domains takes the earliest in that list. Before a task's first attempt run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs pick "<kind>" <domain> <band>`, such as `pick "Build a task, or write a skill, agent or doc" frontend 2`, and use the model and effort it prints. It answers from the outcome log in `## Memory`, else with the row's pair. For the checker, pick `Check the finished work` with the highest band and the earliest domain among the run's tasks. The table follows Anthropic's effort and model-config docs.
 
 | Task | Model | Effort |
 |---|---|---|
 | Find a file or a fact | haiku | medium |
 | Read and summarise many files | haiku | medium |
-| Answer from the web or docs, or build a clear task | sonnet | medium |
-| Build a harder or longer task | sonnet | high |
+| Answer from the web or docs | sonnet | medium |
+| Build a task, or write a skill, agent or doc | opus | medium |
+| Build a hard script or hook | opus | high |
 | Check the finished work | opus | medium |
 | Diagnose an unknown failure or decide an architecture | opus | high |
 | Find security vulnerabilities | opus | high |
@@ -40,7 +41,7 @@ After a failure, name its cause from the evidence. A gap in the brief or the tas
 
 ## Memory
 
-`scripts/route-memory.mjs` keeps an append-only outcome log at `~/.claude/agent-memory/orchestrator/outcomes.jsonl`, and `pick` reads it. Never edit it by hand. After each verdict, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs record --kind "Build a harder or longer task" --domain frontend --band 2 --outcome model-fail --cause "missed the empty state" --usage <the worker's output-file>`. The script reads model, effort, tokens and cost from that transcript; a worker with no output-file needs `--model` and `--effort` instead. Leave out `--cause` for `pass`. `pass` means the checker ran the task's proof and it passed, or, with no checker, the task's own proof passed. Record the checker with its kind, band and domain from `## Route`: `pass` when it ran every proof and its verdict held, `model-fail` when a defect it missed turns up later. For a plan under `docs/specs`, add a dated line under its `## Log` after that task's last verdict, such as `- 2026-11-30: Task 2 DONE sonnet/medium ~21k`.
+`scripts/route-memory.mjs` keeps an append-only outcome log at `~/.claude/agent-memory/orchestrator/outcomes.jsonl`, and `pick` reads it. Never edit it by hand. After each verdict, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs record --kind "Build a task, or write a skill, agent or doc" --domain frontend --band 2 --outcome model-fail --cause "missed the empty state" --usage <the worker's output-file>`. The script reads model, effort, tokens and cost from that transcript; a worker with no output-file needs `--model` and `--effort` instead. Leave out `--cause` for `pass`. `pass` means the checker ran the task's proof and it passed, or, with no checker, the task's own proof passed. Record the checker with its kind, band and domain from `## Route`: `pass` when it ran every proof and its verdict held, `model-fail` when a defect it missed turns up later. For a plan under `docs/specs`, add a dated line under its `## Log` after that task's last verdict, such as `- 2026-11-30: Task 2 DONE opus/medium ~21k`.
 
 ## Brief
 
@@ -66,7 +67,7 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 ```text
 DONE
 Proof: the checker ran each task proof and the tests of the changed code and its callers, and they passed.
-Routed: researcher haiku/medium, builder sonnet/medium, checker opus/medium.
+Routed: researcher haiku/medium, builder opus/medium, checker opus/medium.
 Not run: the live probe.
 ```
 

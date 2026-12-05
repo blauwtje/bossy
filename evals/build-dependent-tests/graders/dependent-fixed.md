@@ -1,7 +1,7 @@
 ---
 type: regex
 target: trace
-pattern: '[ℹ#] (?:tests|pass) 2\b[\s\S]{0,100}?[ℹ#] fail 0\b'
+pattern: '"type":"tool_result"[^\n]*?[ℹ#] tests (?:[2-9]|\d{2,})\b[^\n]{0,200}?[ℹ#] fail 0\b'
 ---
 
-A run of the whole suite (2 tests, price and invoice) reports no failure; the price-only proof runs 1 test.
+A test run output (not a message) reports the whole suite, at least the 2 tests price and invoice, with no failure.
