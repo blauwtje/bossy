@@ -50,7 +50,7 @@ A worker sees only its brief. Give it what its agent file asks for, plus:
 - **Goal:** the outcome as one success criterion.
 - **Checkout:** the one checkout every task works in.
 - **Proof:** for a builder, the command it sees fail first.
-- **Files:** for a builder, the plan or prompt path it reads and the files it may change. For a researcher, its `Sources:` line and call budget. For any worker, the line ranges worth reading.
+- **Files:** for a builder, the plan or prompt path it reads and the files it may change. For a researcher, its `Sources:` line and call budget; to find why something failed, the Sources also name the code that wrote the error. For any worker, the line ranges worth reading.
 
 Paste no transcript or whole file into a brief. On a retry, add the failure's evidence: the `BLOCKED` reason or the checker's `FAIL` lines.
 
