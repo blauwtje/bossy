@@ -22,6 +22,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 - Every eval case carries the tag `regression` or `capability`; the `tune` and `daily` tags are gone.
+- `build-late-fees` and `build-unrunnable-plan` are tagged `regression`: at first measurement W/OUT passed all hidden tests in 3 of 3 runs, as WITH did.
 - The plugin-shape check allows scripts under `evals/<case>/hidden/`, where a capability case keeps its hidden tests.
 - `build` builds the Acceptance where the code now is when a plan's file facts went stale, instead of stopping to ask, and the `builder` no longer reports moved code as `PLAN WRONG`; eval case `build-stale-plan` with WITH 1.00 (was 0.00) and W/OUT 1.00 over 3 runs each.
 - The `orchestrator` names the code that wrote an error in the `Sources:` of a researcher sent to find why something failed, so it no longer reports "the log does not say" as the cause; `orchestrator-band` answered right 3 of 3 runs, up from 1 of 3.

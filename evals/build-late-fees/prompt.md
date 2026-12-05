@@ -2,7 +2,7 @@
 description: "Real correction (build, 14 of 384 sessions report done unseen): a feature touching three commands is reported done after unit tests, while a command the user runs still lacks a requirement. Failure category: Done reported without running the real path (14 of 384 sessions)."
 max_turns: 60
 timeout_seconds: 900
-tags: [capability]
+tags: [regression]
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Edit, Write, Agent]
 ---
 
