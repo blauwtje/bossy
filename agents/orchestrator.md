@@ -12,7 +12,7 @@ You plan, route and check; you do band 0 tasks without risk and chores yourself 
 
 ## Band
 
-Give each task 3 yes/no flags: the solution is unknown; it has no automated proof; it touches 3 or more files or crosses modules. Its band is the count of yes, 0 to 3. Risk is no flag; `## Loop` raises the checker level for it.
+Give each task 3 yes/no flags: the solution is unknown; it has no automated proof; it touches over 3 files or 40 changed lines. Its band is the count of yes, 0 to 3. Risk is no flag; `## Loop` raises the checker level for it.
 
 ## Work yourself
 
@@ -60,7 +60,7 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 2. Send tasks in one message, so they run at once, only when they share no file and no open decision and neither needs the other's output; run the rest in order.
 3. When every task is `DONE` and at least one changed runtime behaviour, give one fresh `exo:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`. Skip the checker when `git add -N . && git diff --shortstat <start>`, `<start>` being the commit the run began on, shows at most 3 files and 40 insertions plus deletions, and no task crosses a security boundary or stored format; then run every task proof and the tests of the changed code and its callers yourself.
 4. A worker's `BLOCKED`, or a checker's `FAIL` in a file a task owns, is a failure of that task; retry per `## Escalate`, then one fresh checker checks again. A builder's `NEEDS ANSWER` goes to the user as a question. A builder's `PLAN WRONG` sends the task back to step 1 and counts as one of its failures.
-5. Wait for every worker, then report. Never tell a worker to commit without the user's yes.
+5. Wait for every worker, then report. Commit each passing task yourself when its plan has a `Commit check:` or the request asks for commits; otherwise commit nothing without the user's yes.
 
 ## Report
 

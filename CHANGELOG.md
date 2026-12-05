@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `scripts/cost-report.mjs` prints per cost case the bare and `/exo:orchestrate` mean cost, min, max and grader passes, and `MET` only when the orchestrate arm costs at most 0.8x bare, its max stays below the bare min and no grader passes less often.
+- Each `evals-cost` case has an `-orchestrate` sibling whose prompt starts with `/exo:orchestrate`, the cost report's bossy arm.
 - The skill `orchestrate` starts the orchestrator's lead loop in the open session as `/exo:orchestrate`, without `claude --agent`; it adds no description to a session, and eval case `orchestrate-band` scores WITH 1.00 against W/OUT 0.50 over 3 runs each.
 - `scripts/hidden-tests.mjs` runs a capability case's hidden tests on a workspace (`run`), scores a kept `claude plugin eval` run per arm with a keep-or-calibrate verdict (`score`), and checks the suite's shape, including that each capability case's hidden tests fail on the bare scaffold and pass on its `reference.patch` (`check`).
 - Two capability eval cases graded by hidden tests the agent never sees: `build-late-fees` (a plain late-fees request over three commands) and `build-unrunnable-plan` (a five-task plan with three defects).
@@ -20,6 +22,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- The `orchestrator` band flag for size is "touches over 3 files or 40 lines", the same bound as the small-diff checker skip, so the lead does a small known edit itself: `small-rename` bossy mean $0.1442 -> $0.0731 against bare $0.1277 over 3 runs each, and all four cost cases meet 0.8x.
+- The `orchestrator` commits each passing task itself when its plan has a `Commit check:` or the request asks for commits: `build-dependent-tests` now commits in 3 of 3 runs, as bare does.
+- `/exo:orchestrate` sends each worker with `run_in_background: false`, so the lead keeps Sonnet after a worker returns: summed bossy mean $0.615 -> $0.397 over 3 runs each.
+- `/exo:orchestrate` runs its lead on Sonnet (`model: sonnet`): the four cost cases fall from a summed bossy mean of $0.865 to $0.615 over 3 runs each, with the same grader passes.
 - `BASE.md` and `CODE.md` move to `rules/` at the plugin root, read by `spec` and `build` through `${CLAUDE_SKILL_DIR}/../../rules/`; `BASE.md` no longer names `diagnose`, `rules/` holds no `SKILL.md`, and the plugin-shape check fails a `${CLAUDE_SKILL_DIR}` path that does not exist.
 - The plugin description names skills for specs and proof-first builds and agents that route each task to the cheapest model that passes, no longer diagnosis.
 - Every eval case carries the tag `regression` or `capability`; the `tune` and `daily` tags are gone.
