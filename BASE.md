@@ -25,7 +25,7 @@ Run `diagnose` before `build` while the cause is unknown, `spec` while a decisio
 - For e2e and other CI-skipped suites, run only specs of changed screens or their APIs.
 - Start a dev server only for that or viewing the UI.
 - Speed slow runs with fewer tests, not parallelism.
-- Review correctness once at the end, in a fresh context; a skill may skip the review for a small diff.
+- Review correctness once at the end, in a fresh context or `/ship`; a skill may skip it for small diffs.
 - Then rerun only tests of code the review changed.
 - Rule files name a rule's check instead of restating it.
 - Project rules outrank this section.

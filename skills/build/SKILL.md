@@ -1,6 +1,6 @@
 ---
 name: build
-description: "Builds a planned change task by task, each proof seen failing then passing, and reviews it once. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs."
+description: "Builds a planned change task by task, each proof seen failing then passing. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs."
 argument-hint: "[plan path]"
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
@@ -44,19 +44,17 @@ Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
 
 ## After the last task
 
-1. **Review once**, when the diff changes runtime behaviour. Skip it when `git diff --shortstat <start>..HEAD`, `<start>` being the commit the first task started on, shows at most 3 files and 40 insertions plus deletions, and the change crosses no security boundary or stored format; the report then says `Review: skipped, small diff`. Else run the `code-review` skill on the branch diff at level `medium`, or `high` when the plan crosses a security boundary or a stored format. For each finding, a builder writes a failing test, then fixes it. Ask the user about a finding that reverses a plan decision or Acceptance line, instead of fixing it. Drop a finding nobody can reproduce.
-2. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
-3. **Report** from `git log` and `git diff --stat`.
+1. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
+2. **Report** from `git log` and `git diff --stat`.
 
 ## Report
 
 ```text
 Built 4 of 5 tasks on feat/csv-export. Task 5 is blocked: it needs the delimiter choice.
 Proof: each landed task failed before and passes after.
-Review: 2 findings, both fixed.
 Not run: the download button.
 ```
 
-Next: tell the user to type `/ship low`, because the diff is already reviewed or has no runtime effect, or `/ship` after `Review: skipped, small diff`, unless they ruled out a push. With no runtime effect, the report says `Review: skipped, no runtime effect`.
+Next: tell the user to type `/ship`, which reviews the diff, unless they ruled out a push.
 
 !`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`
