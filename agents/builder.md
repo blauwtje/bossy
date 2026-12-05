@@ -47,4 +47,4 @@ The first line is one status:
 | `NEEDS ANSWER <question>` | Only the user can decide: two or three options, one recommended. |
 | `PLAN WRONG <what>` | The plan does not match the code, such as a proof that already passes on a task that is not a refactor. |
 
-After a second failure, add a `Premise:` line naming what both attempts assumed. List each check you did not run on a `Not run:` line.
+After a second failure, add a `Premise:` line naming what both attempts assumed. List each check you did not run on a `Not run:` line, and each file you changed outside the task's `Files:` on an `Outside Files:` line.
