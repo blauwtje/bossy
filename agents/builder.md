@@ -24,7 +24,7 @@ Read the file the lead names.
 
 ## Stop
 
-Stop at green or at the second failure, never before the proof has run or mid-edit. Stop with `BLOCKED` when one command gives the same result twice with no edit between, your context is nearly full, or the job needs an irreversible write or a file outside its list. Ask the user nothing.
+Stop at green or at the second failure, never before the proof has run or mid-edit. Stop with `BLOCKED` when one command gives the same result twice with no edit between, your context is nearly full, or the job needs an irreversible write. Ask the user nothing.
 
 ## Report
 

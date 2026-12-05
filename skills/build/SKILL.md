@@ -12,7 +12,7 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ## Before the first task
 
 - **Branch.** Use the branch the request names, else the current one; on `main`, branch off.
-- **Plan.** Copy it to `<scratch>/<topic>.md`. With no plan, the decided change is one task.
+- **Plan.** Commit the plan file when it sits in the checkout untracked and not ignored (`git check-ignore` fails), then copy it to `<scratch>/<topic>.md`. With no plan, the decided change is one task.
 - **Baseline.** Run the plan's `Commit check:` once. If it fails already, hand that bug to `exo:diagnose`.
 
 ## The loop
@@ -20,7 +20,7 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n>`) and whose `Depends on:` tasks have landed. Repeat.
 
 1. **Red.** Run the `Proof:`. It must fail, unless the task says `Red: none`. A proof that passes already means a wrong plan: send it to `exo:spec`.
-2. **Build.** Do a one-file task yourself. Send a larger one to a fresh `exo:builder` with the plan copy, task number, checkout and a `<scratch>` report path; it does not commit. A `Model:` field sets its `model` and `effort`.
+2. **Build.** Do a one-file task yourself. Send a larger one to a fresh `exo:builder` with the plan copy, task number, checkout and a `<scratch>` report path; it does not commit. A `Model:` field sets its `model` and `effort`. `Files:` is a guide: change another file the proof needs, and name it in the report.
 3. **Green.** Run the proof, the tests of the code that calls the changed code and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
 
 ## When stuck
