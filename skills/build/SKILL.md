@@ -20,7 +20,7 @@ allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n>`) and whose `Depends on:` tasks have landed. Repeat.
 
 1. **Red.** Run the `Proof:`. It must fail, unless the task says `Red: none`. A proof that passes already means a wrong plan: send it to `exo:spec`.
-2. **Build.** Do a one-file task yourself. Send a larger one to a fresh `exo:builder` with the plan copy, task number, checkout and a `<scratch>` report path; it does not commit. A `Model:` field sets its `model` and `effort`. `Files:` is a guide: change another file the proof needs, and name it in the report.
+2. **Build.** Do a one-file task yourself. Send a larger one to a fresh `exo:builder` with the plan copy, task number, checkout and a `<scratch>` report path; it does not commit. A `Model:` field sets its `model` and `effort`. `Files:` and the plan's facts about the code are a guide. When only the code moved, build the Acceptance where the code now is, red then green, and name the change in the report.
 3. **Green.** Run the proof and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
 
 ## When stuck

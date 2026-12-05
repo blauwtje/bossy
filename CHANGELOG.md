@@ -19,6 +19,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- `build` builds the Acceptance where the code now is when a plan's file facts went stale, instead of stopping to ask, and the `builder` no longer reports moved code as `PLAN WRONG`; eval case `build-stale-plan` with WITH 1.00 (was 0.00) and W/OUT 1.00 over 3 runs each.
 - The `orchestrator` names the code that wrote an error in the `Sources:` of a researcher sent to find why something failed, so it no longer reports "the log does not say" as the cause; `orchestrator-band` answered right 3 of 3 runs, up from 1 of 3.
 - Cut the duplicate "tests of the calling code" line from the build and diagnose Green steps; add the eval case build-unwired-command (WITH 1.00, W/OUT 0.78; build-dependent-tests stays 1.00 over 3 runs after the cut).
 - Eval graders check the outcome (the file changed, the bug fixed, the test or command output, a commit in `.git/logs/HEAD`) instead of the `Skill` call, the `Plan-task` trailer, the tool order or an llm read of the report; `build-plan-trailer` is now `build-red-first`.
