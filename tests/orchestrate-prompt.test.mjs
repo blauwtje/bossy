@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
 const SCRIPT = 'scripts/orchestrate-prompt.mjs';
-const DELEGATE = 'You are the lead from here on: route work only to exo:builder, exo:researcher and exo:checker, and send each Agent call with run_in_background: false, so this session keeps its model.';
+const DELEGATE = 'You are the lead from here on: route work only to bossy:builder, bossy:researcher and bossy:checker, and send each Agent call with run_in_background: false, so this session keeps its model.';
 const ROUTE_MEMORY = /node (\S+\/scripts\/route-memory\.mjs)\s+(?:pick|record)/g;
 
 function prompt(root = REPOSITORY_ROOT) {

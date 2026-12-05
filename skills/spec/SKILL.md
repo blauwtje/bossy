@@ -21,7 +21,7 @@ Give a verdict, `go`, `clarify` or `stop`, and the likeliest failure. `clarify` 
 
 ## Find the open decisions
 
-Read the code with `rg`. For over three tasks, send one `exo:researcher` (`Sources: repo`) per code area and one (`Sources: docs` or `web`) for outside facts, in parallel; keep only claims labelled measured. Keep notes in `<scratch>/<topic>-notes.md`.
+Read the code with `rg`. For over three tasks, send one `bossy:researcher` (`Sources: repo`) per code area and one (`Sources: docs` or `web`) for outside facts, in parallel; keep only claims labelled measured. Keep notes in `<scratch>/<topic>-notes.md`.
 
 The rest is for the user: what done looks like, data touched, architecture, trade-offs. For design options, set criteria first, score two or three sketches, and let the user pick.
 
@@ -41,7 +41,7 @@ A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 
 ## Write the brief
 
-Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). See each proof fail once. For over three tasks, a fresh `exo:researcher` (`Sources: brief`, the plan path) reads it as a builder who cannot ask; put its questions to the user the same way.
+Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). See each proof fail once. For over three tasks, a fresh `bossy:researcher` (`Sources: brief`, the plan path) reads it as a builder who cannot ask; put its questions to the user the same way.
 
 ## Hand off
 

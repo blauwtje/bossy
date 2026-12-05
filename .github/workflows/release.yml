@@ -57,7 +57,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -am "chore(release): ${VERSION}"
-          git tag -a "v${VERSION}" -m "exo ${VERSION}"
+          git tag -a "v${VERSION}" -m "bossy ${VERSION}"
           git push origin HEAD:main
           git push origin "v${VERSION}"
       - if: steps.pending.outputs.release == 'yes'

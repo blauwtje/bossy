@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest a skill, a setting or a change to how exo works.
+description: Suggest a skill, a setting or a change to how bossy works.
 labels: ["enhancement"]
 body:
   - type: textarea

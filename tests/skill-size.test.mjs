@@ -57,7 +57,7 @@ test('a skill folder without SKILL.md fails', () => {
 });
 
 function gitRepositoryWith(files) {
-  const root = writeFiles(tempDir('exo-skill-size-git-'), { '.gitignore': '.DS_Store\n', ...files });
+  const root = writeFiles(tempDir('bossy-skill-size-git-'), { '.gitignore': '.DS_Store\n', ...files });
   execFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   return createRepository(root);
 }

@@ -1,7 +1,7 @@
 # Changelog
 
 Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A
-skill's trigger, a skill or agent name, and the `exo:` namespace are the public
+skill's trigger, a skill or agent name, and the `bossy:` namespace are the public
 surface: renaming or removing one is a breaking change, adding one is a minor
 release, and a body rewrite that keeps the trigger is a patch.
 
@@ -22,6 +22,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- The plugin is renamed from `exo` to `bossy`: plugin id `bossy@blauwtje`, agent prefix `bossy:`, `BOSSY_ROUTE_MEMORY`, scratch path `${TMPDIR:-/tmp}/bossy/` and the repository URL, with no alias for the old name.
 - The `orchestrator` band flag for size is "touches over 3 files or 40 lines", the same bound as the small-diff checker skip, so the lead does a small known edit itself: `small-rename` bossy mean $0.1442 -> $0.0731 against bare $0.1277 over 3 runs each, and all four cost cases meet 0.8x.
 - The `orchestrator` commits each passing task itself when its plan has a `Commit check:` or the request asks for commits: `build-dependent-tests` now commits in 3 of 3 runs, as bare does.
 - `/exo:orchestrate` sends each worker with `run_in_background: false`, so the lead keeps Sonnet after a worker returns: summed bossy mean $0.615 -> $0.397 over 3 runs each.

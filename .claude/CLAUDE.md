@@ -1,6 +1,6 @@
-# exo
+# bossy
 
-Source of the plugin `exo`; see `CONTRIBUTING.md`.
+Source of the plugin `bossy`; see `CONTRIBUTING.md`.
 
 ## Commands
 
@@ -16,7 +16,7 @@ npm run validate:static  # commit check
 
 ## Workflow
 
-- Keep the main checkout on `main`, because exo loads in place from here.
+- Keep the main checkout on `main`, because bossy loads in place from here.
 - Run every edit in a worktree under `.claude/worktrees/`.
 - The lead (main session) plans, reads a named file and makes a one-file, one-concern edit.
 - Send parallel parts, fresh-context work and every review to a fresh subagent, one concern each.
@@ -25,7 +25,7 @@ npm run validate:static  # commit check
 - Never ask where to commit or about a pull request.
 - `.claude/landing.md` says where work lands.
 - Outside a run, only the lead writes `CHANGELOG.md`.
-- After a report changed exo, tell the user a new session runs it and `/reload-plugins` updates only the open one.
+- After a report changed bossy, tell the user a new session runs it and `/reload-plugins` updates only the open one.
 
 ## Editing
 

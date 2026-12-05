@@ -46,8 +46,8 @@ function spawnErrors({ tools, spawns, listed }, agentNames) {
   const errors = [];
   if (spawns.some(([, list]) => list === undefined)) errors.push('list Agent only as Agent(<names>)');
   for (const name of listed) {
-    if (!name.startsWith('exo:')) errors.push(`Agent(${name}) must name exo:<agent>`);
-    else if (!agentNames.includes(name.slice('exo:'.length))) errors.push(`Agent(${name}) names no agent in agents/`);
+    if (!name.startsWith('bossy:')) errors.push(`Agent(${name}) must name bossy:<agent>`);
+    else if (!agentNames.includes(name.slice('bossy:'.length))) errors.push(`Agent(${name}) names no agent in agents/`);
   }
   for (const tool of tools) {
     if (!SPAWN_TOOL.test(tool) && !HOLDER_TOOLS.includes(tool)) errors.push(`an Agent holder must not have ${tool}`);
@@ -59,7 +59,7 @@ function agentErrors(repository, { file, name, values, errors }, context) {
   const prefix = repository.relative(file);
   if (errors.length > 0) return prefixErrors(prefix, errors);
   const held = parseTools(values);
-  const listedErrors = held.spawns.length > 0 && context.listed.has(`exo:${name}`) ? [`${name} is listed in an Agent(...) list and must not hold Agent`] : [];
+  const listedErrors = held.spawns.length > 0 && context.listed.has(`bossy:${name}`) ? [`${name} is listed in an Agent(...) list and must not hold Agent`] : [];
   return prefixErrors(prefix, [
     ...missingFieldErrors(values), ...nameErrors(values), ...valueErrors(values),
     ...spawnErrors(held, context.names), ...listedErrors

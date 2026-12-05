@@ -9,7 +9,7 @@ export const REPOSITORY_ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 const temporaryDirectories = [];
 
-export function tempDir(prefix = 'exo-test-') {
+export function tempDir(prefix = 'bossy-test-') {
   const directory = mkdtempSync(path.join(os.tmpdir(), prefix));
   temporaryDirectories.push(directory);
   return directory;

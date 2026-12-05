@@ -38,7 +38,7 @@ const REFUSED = JSON.stringify({
 const PASSED = JSON.stringify({ success: true, manifest: entry('/ROOT/.claude-plugin/plugin.json'), contents: [entry('/ROOT/agents/builder.md')] });
 
 function sandbox({ cli = true, manifest = true, status = 0, output = PASSED } = {}) {
-  const base = fs.realpathSync(tempDir('exo-plugin-validate-'));
+  const base = fs.realpathSync(tempDir('bossy-plugin-validate-'));
   const bin = path.join(base, 'bin');
   const root = path.join(base, 'plugin');
   fs.mkdirSync(bin);

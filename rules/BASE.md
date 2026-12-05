@@ -1,4 +1,4 @@
-# exo
+# bossy
 
 Find the cause before `build` while it is unknown; run `spec` while a decision is open.
 
@@ -48,4 +48,4 @@ Find the cause before `build` while it is unknown; run `spec` while a decision i
 
 ## Scratch
 
-`<scratch>` is `${TMPDIR:-/tmp}/exo/<repo folder>-<sha1(checkout path)[:8]>`. Make it with `mkdir -p -m 700`. Write it double-quoted, never single-quoted or as a quoted value.
+`<scratch>` is `${TMPDIR:-/tmp}/bossy/<repo folder>-<sha1(checkout path)[:8]>`. Make it with `mkdir -p -m 700`. Write it double-quoted, never single-quoted or as a quoted value.

@@ -1,5 +1,5 @@
 {
   "name": "as-orchestrator",
   "version": "0.0.0",
-  "description": "Eval helper: starts the session as the exo:orchestrator agent."
+  "description": "Eval helper: starts the session as the bossy:orchestrator agent."
 }

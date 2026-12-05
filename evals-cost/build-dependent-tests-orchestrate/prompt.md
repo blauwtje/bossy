@@ -5,4 +5,4 @@ tags: [regression]
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Edit, Write, Agent]
 ---
 
-/exo:orchestrate Run the plan in docs/specs/price-format.md.
+/bossy:orchestrate Run the plan in docs/specs/price-format.md.

@@ -10,11 +10,11 @@ function checkout(lockVersion, version = '1.2.3', entries = '### Fixed\n- a fix\
   for (const file of ['scripts/bump.mjs', 'scripts/lib/changelog.mjs', 'scripts/lib/root.mjs']) {
     writeFiles(root, { [file]: fs.readFileSync(path.join(REPO, file), 'utf8') });
   }
-  const json = `{\n  "name": "exo",\n  "version": "${version}"\n}\n`;
+  const json = `{\n  "name": "bossy",\n  "version": "${version}"\n}\n`;
   writeFiles(root, { 'package.json': json, '.claude-plugin/plugin.json': json, '.claude-plugin/marketplace.json': json });
   writeFiles(root, { 'package-lock.json': [
-    '{', '  "name": "exo",', `  "version": "${lockVersion}",`, '  "lockfileVersion": 3,', '  "packages": {',
-    '    "": {', '      "name": "exo",', `      "version": "${lockVersion}",`, '      "engines": { "node": ">=22" }', '    },',
+    '{', '  "name": "bossy",', `  "version": "${lockVersion}",`, '  "lockfileVersion": 3,', '  "packages": {',
+    '    "": {', '      "name": "bossy",', `      "version": "${lockVersion}",`, '      "engines": { "node": ">=22" }', '    },',
     '    "node_modules/dep": {', '      "version": "1.2.3"', '    }', '  }', '}', ''
   ].join('\n') });
   writeFiles(root, { 'CHANGELOG.md': `# Changelog\n\n## Unreleased\n\n${entries}\n## 1.2.3 - 2026-01-01\n\n### Added\n- shipped\n` });

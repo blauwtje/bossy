@@ -21,7 +21,7 @@ function agent(changes = {}) {
 
 const outcome = (files) => checkOutcome(checkAgentFrontmatter, files);
 
-const BOSS = { name: 'boss', tools: 'Agent(exo:demo, exo:other), Read, Glob, Grep' };
+const BOSS = { name: 'boss', tools: 'Agent(bossy:demo, bossy:other), Read, Glob, Grep' };
 
 function team(boss = {}, worker = {}) {
   return outcome({
@@ -60,11 +60,11 @@ const BAD = {
   'a name over 256 characters': [{}, { name: 'a'.repeat(257) }, /name is over 256 characters/],
   'a bare Agent tool': [{ tools: 'Agent, Read' }, {}, /Agent only as Agent\(<names>\)/],
   'a bare Task tool': [{ tools: 'Task, Read' }, {}, /Agent only as Agent\(<names>\)/],
-  'an Agent name without the exo: prefix': [{ tools: 'Agent(demo), Read' }, {}, /Agent\(demo\) must name exo:<agent>/],
-  'an Agent name of no agent': [{ tools: 'Agent(exo:ghost), Read' }, {}, /Agent\(exo:ghost\) names no agent in agents\//],
-  'a Task name of no agent': [{ tools: 'Task(exo:ghost), Read' }, {}, /names no agent in agents\//],
-  'an Agent holder with WebFetch': [{ tools: 'Agent(exo:demo), Read, WebFetch' }, {}, /Agent holder must not have WebFetch/],
-  'a listed agent that holds Agent': [{}, { tools: 'Agent(exo:boss), Read' }, /demo is listed in an Agent\(\.\.\.\) list and must not hold Agent/]
+  'an Agent name without the bossy: prefix': [{ tools: 'Agent(demo), Read' }, {}, /Agent\(demo\) must name bossy:<agent>/],
+  'an Agent name of no agent': [{ tools: 'Agent(bossy:ghost), Read' }, {}, /Agent\(bossy:ghost\) names no agent in agents\//],
+  'a Task name of no agent': [{ tools: 'Task(bossy:ghost), Read' }, {}, /names no agent in agents\//],
+  'an Agent holder with WebFetch': [{ tools: 'Agent(bossy:demo), Read, WebFetch' }, {}, /Agent holder must not have WebFetch/],
+  'a listed agent that holds Agent': [{}, { tools: 'Agent(bossy:boss), Read' }, /demo is listed in an Agent\(\.\.\.\) list and must not hold Agent/]
 };
 
 for (const [label, [boss, worker, pattern]] of Object.entries(BAD)) {
@@ -77,7 +77,7 @@ for (const [label, [boss, worker, pattern]] of Object.entries(BAD)) {
 
 test('the orchestrator may hold Edit, Write, Bash and EnterWorktree', () => {
   const result = outcome({
-    'agents/orchestrator.md': agent({ name: 'orchestrator', tools: 'Agent(exo:demo), Read, Edit, Write, Bash, EnterWorktree' }),
+    'agents/orchestrator.md': agent({ name: 'orchestrator', tools: 'Agent(bossy:demo), Read, Edit, Write, Bash, EnterWorktree' }),
     'agents/demo.md': agent()
   });
   assert.equal(result.ok, true, result.detail);

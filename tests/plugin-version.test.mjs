@@ -9,7 +9,7 @@ import { tempDir, writeFiles } from './harness.mjs';
 const CHANGELOG = '# Changelog\n\n## Unreleased\n\n### Fixed\n- a fix\n';
 
 function manifests(version, description = 'a plugin') {
-  const json = JSON.stringify({ name: 'exo', version, description, plugins: [{ name: 'exo', version, description }] });
+  const json = JSON.stringify({ name: 'bossy', version, description, plugins: [{ name: 'bossy', version, description }] });
   return { 'package.json': json, '.claude-plugin/plugin.json': json, '.claude-plugin/marketplace.json': json };
 }
 

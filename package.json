@@ -1,5 +1,5 @@
 {
-  "name": "exo",
+  "name": "bossy",
   "version": "2.0.0",
   "description": "Claude Code plugin with skills for specs and proof-first builds, and agents that route each task to the cheapest model that passes.",
   "license": "MIT",
@@ -9,7 +9,7 @@
     "#git": "./scripts/lib/git.mjs",
     "#shared-values": "./scripts/lib/shared-values.mjs"
   },
-  "repository": "https://github.com/blauwtje/exo",
+  "repository": "https://github.com/blauwtje/bossy",
   "engines": {
     "node": ">=22"
   },

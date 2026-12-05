@@ -11,7 +11,7 @@ allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/orchestrate-prompt.m
 **Lead this session as the orchestrator below until the user's request is done.** The user starts it as:
 
 ```text
-/exo:orchestrate add a dark mode toggle to the settings page
+/bossy:orchestrate add a dark mode toggle to the settings page
 ```
 
 The request is: $ARGUMENTS

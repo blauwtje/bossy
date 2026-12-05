@@ -1,12 +1,12 @@
 {
-  "name": "exo",
+  "name": "bossy",
   "version": "2.0.0",
   "description": "Claude Code plugin with skills for specs and proof-first builds, and agents that route each task to the cheapest model that passes.",
   "author": {
     "name": "blauwtje"
   },
-  "homepage": "https://github.com/blauwtje/exo",
-  "repository": "https://github.com/blauwtje/exo",
+  "homepage": "https://github.com/blauwtje/bossy",
+  "repository": "https://github.com/blauwtje/bossy",
   "license": "MIT",
   "keywords": ["skills", "agents", "delegates", "workflow", "planning", "debugging"]
 }

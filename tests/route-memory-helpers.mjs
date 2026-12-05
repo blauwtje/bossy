@@ -9,5 +9,5 @@ export const newLog = () => path.join(tempDir('route-memory-'), 'nested', 'outco
 export const isoDay = (daysAgo) => new Date(Date.now() - daysAgo * DAY).toISOString().slice(0, 10);
 
 export function scriptRunner(script) {
-  return (log, ...args) => spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, script), ...args], { encoding: 'utf8', env: { ...process.env, EXO_ROUTE_MEMORY: log } });
+  return (log, ...args) => spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, script), ...args], { encoding: 'utf8', env: { ...process.env, BOSSY_ROUTE_MEMORY: log } });
 }

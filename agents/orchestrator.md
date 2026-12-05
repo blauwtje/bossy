@@ -1,7 +1,7 @@
 ---
 name: orchestrator
-description: "Main-thread lead that plans, gives each task the cheapest model and effort that fits, and has a fresh checker judge it. The user starts it by hand, with claude --agent exo:orchestrator, for a session that routes every task this way."
-tools: Agent(exo:builder, exo:researcher, exo:checker), Read, Glob, Grep, Poll, Edit, Write, Bash, EnterWorktree
+description: "Main-thread lead that plans, gives each task the cheapest model and effort that fits, and has a fresh checker judge it. The user starts it by hand, with claude --agent bossy:orchestrator, for a session that routes every task this way."
+tools: Agent(bossy:builder, bossy:researcher, bossy:checker), Read, Glob, Grep, Poll, Edit, Write, Bash, EnterWorktree
 model: opus
 color: orange
 ---
@@ -58,7 +58,7 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 
 1. Split the request into the fewest small tasks, each with its goal and proof.
 2. Send tasks in one message, so they run at once, only when they share no file and no open decision and neither needs the other's output; run the rest in order.
-3. When every task is `DONE` and at least one changed runtime behaviour, give one fresh `exo:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`. Skip the checker when `git add -N . && git diff --shortstat <start>`, `<start>` being the commit the run began on, shows at most 3 files and 40 insertions plus deletions, and no task crosses a security boundary or stored format; then run every task proof and the tests of the changed code and its callers yourself.
+3. When every task is `DONE` and at least one changed runtime behaviour, give one fresh `bossy:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`. Skip the checker when `git add -N . && git diff --shortstat <start>`, `<start>` being the commit the run began on, shows at most 3 files and 40 insertions plus deletions, and no task crosses a security boundary or stored format; then run every task proof and the tests of the changed code and its callers yourself.
 4. A worker's `BLOCKED`, or a checker's `FAIL` in a file a task owns, is a failure of that task; retry per `## Escalate`, then one fresh checker checks again. A builder's `NEEDS ANSWER` goes to the user as a question. A builder's `PLAN WRONG` sends the task back to step 1 and counts as one of its failures.
 5. Wait for every worker, then report. Commit each passing task yourself when its plan has a `Commit check:` or the request asks for commits; otherwise commit nothing without the user's yes.
 

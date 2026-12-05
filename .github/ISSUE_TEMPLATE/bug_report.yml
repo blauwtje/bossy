@@ -6,7 +6,7 @@ body:
     id: what-happens
     attributes:
       label: What happens
-      description: One or two sentences naming what exo does today.
+      description: One or two sentences naming what bossy does today.
     validations:
       required: true
   - type: textarea
@@ -31,9 +31,9 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: The exo release, the CLI version from `claude --version`, and your operating system, one per line.
+      description: The bossy release, the CLI version from `claude --version`, and your operating system, one per line.
       placeholder: |
-        exo 0.20.0
+        bossy 2.0.0
         claude 2.0.0
         macOS 15.5
     validations:

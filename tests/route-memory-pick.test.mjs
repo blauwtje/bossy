@@ -17,7 +17,7 @@ function runWithOrchestrator(change, ...args) {
   fs.mkdirSync(path.join(root, 'agents'));
   for (const file of ['scripts/route-memory.mjs', 'scripts/lib/root.mjs']) fs.copyFileSync(path.join(REPOSITORY_ROOT, file), path.join(root, file));
   fs.writeFileSync(path.join(root, 'agents/orchestrator.md'), change(fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents/orchestrator.md'), 'utf8')));
-  return spawnSync(process.execPath, [path.join(root, 'scripts/route-memory.mjs'), ...args], { encoding: 'utf8', env: { ...process.env, EXO_ROUTE_MEMORY: newLog() } });
+  return spawnSync(process.execPath, [path.join(root, 'scripts/route-memory.mjs'), ...args], { encoding: 'utf8', env: { ...process.env, BOSSY_ROUTE_MEMORY: newLog() } });
 }
 
 function seed(log, { kind = BUILD, domain = 'backend', band = 2, pair, outcome, tokens = 1000, cost, count = 1, daysAgo = 0 }) {
