@@ -34,7 +34,7 @@ When reading alone fails, send a fresh `exo:researcher` (`Sources: repo`, plus `
 1. **Predict.** Write down the cause and the output the fix changes.
 2. **Red.** Write a test that fails for that cause and quote the failure.
 3. **Fix.** Fix the cause for the whole class of input the report names, not only its example: list the other forms that class takes, such as each naming convention or locale, and cover them in the test. Search the pattern with `rg` and fix every instance of that cause in the same change. A fix that needs another module means the cause is not found: go to step 2.
-4. **Green.** Quote the test passing, then rerun the repro and the tests of the changed code and of the code that calls it. A flaky bug is fixed when the loop passes five runs in a row; a speed fix when the new median beats the old spread.
+4. **Green.** Quote the test passing, then rerun the repro. A flaky bug is fixed when the loop passes five runs in a row; a speed fix when the new median beats the old spread.
 5. **Review.** When the fix touches over 3 files or over 40 insertions plus deletions, adds a dependency, changes a public signature or crosses a stored format or security boundary, run the `code-review` skill at level `low` and fix its findings.
 
 Never revert or stash the user's work to show red.
