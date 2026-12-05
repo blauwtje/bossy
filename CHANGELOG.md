@@ -8,11 +8,38 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- A `PostToolUse` hook, `hooks/em-dash.sh`, shows Claude each em-dash line added since the last commit (every one in a file git does not track or cannot diff) after each Edit or Write, in every project where exo is enabled, so it fixes them at once; the REPL tool's `edit()` and `write()` fire it too (measured), and a file written through Bash is not checked.
+- The `checker` fails an added comment line outside the `CODE.md` exceptions and names a changed file over 300 lines on a `Noticed:` line.
+- The skills `rules` and `setup`: `setup` copies `rules/core.md` to `exo-core.md` in the user rules folder (always a copy, since a link to a worktree or plugin cache is left empty when that folder goes), and `rules` is preloaded by the `builder`, `checker` and `researcher` so they start with `BASE.md` and `CODE.md`.
+- A `SECURITY.md` that asks for private reports through GitHub's "Report a vulnerability" form.
+- A social preview image, `assets/social-preview.png` with its SVG source, showing the rule and a test that goes from failing to passing.
+- A still image in the README of a real `/exo:diagnose` run rendered like the Claude Code CLI, where the test fails, the fix lands, the tests pass and the fix is committed.
 - An eval case `orchestrator-band` that fails when the `orchestrator` investigates a band 2 log question itself instead of sending it to a worker; a helper plugin in the case starts the session as `exo:orchestrator` through its `settings.json` `agent` key.
-- A test that fails when `DOMAINS` in `scripts/route-memory.mjs` differs from the domain list under `## Route` in the `orchestrator`.
+- A test that fails when the ladder in `scripts/route-memory.mjs` differs from the steps under `## Escalate` in the `orchestrator`.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- Eval graders check the outcome (the file changed, the bug fixed, the test or command output, a commit in `.git/logs/HEAD`) instead of the `Skill` call, the `Plan-task` trailer, the tool order or an llm read of the report; `build-plan-trailer` is now `build-red-first`.
+- The `builder` and the `orchestrator` build row run on Sonnet high, set by hand since Claude Code starts Sonnet at medium; `build` resends a task whose proof failed once on Opus medium; a hard script or hook stays on Opus high; `spec` hands the build off with `Sonnet, effort high`.
+- A session holds the exo core rules only after `/exo:setup`, once and again after an update.
+- Only the em-dash hook stays: the SessionStart, UserPromptSubmit, PreToolUse and SubagentStart hooks and `EXO_RULES_ON_CUE` are gone; each skill except `setup` and the `builder`, `checker` and `researcher` load `BASE.md` and `CODE.md` through `scripts/rules.mjs`.
+- The sentence-length check is now `rule-format`, which also caps the bullet median at 12 words and the file at 485 words (190 for `rules/core.md`) for the listed rule files; `rules/core.md`, `BASE.md`, `CODE.md` and `.claude/CLAUDE.md` are rewritten as short bullets with the same rules.
+- `## The standard` in `CONTRIBUTING.md` holds ten points every change to exo is reviewed against.
+- Four text checks became one table-driven `text-rules` check, and `scripts/lib/markdown.mjs` is inlined, so `scripts/` holds 27 files.
+- The `orchestrator` skips the checker when the change since the run's start is at most 3 files and 40 insertions plus deletions and crosses no security boundary or stored format, and then runs every task proof and the callers' tests itself; on `build-dependent-tests` the cost fell from $0.591 to $0.224 (mean of 2 runs).
+- `exo:build` skips the forked `code-review` run when the diff holds at most 3 files and 40 insertions plus deletions and crosses no security boundary or stored format, reports `Review: skipped, small diff` and points to `/ship` so the push still gets a review; on `build-dependent-tests` the review took about 44% of exo's cost.
+- Agents run the tests of the changed code and of the code that calls it, never the whole suite CI runs; a change that nothing running reads (docs, rule text, comments) gets no test run, checker or review, and a commit check takes seconds.
+- The `SKILL.md` file name is written in one file, `scripts/lib/repository.mjs`, and checks build the path with `skillFile`.
+- `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, ranks by cost only when every good pair has one, else by ladder order, and prints one line such as `sonnet high split`; with `--usage` it reads the model, effort and tokens from the transcript, so `--model`, `--effort` and `--tokens` are needed only without one.
+- `route-memory` reads its domain list from the `orchestrator`'s `## Route` text, so the list lives in one place.
+- The `orchestrator` states each rule once, handles a builder's `NEEDS ANSWER` and `PLAN WRONG`, and gives a researcher its call budget.
+- `researcher` starts its reply with `DONE` or `BLOCKED`.
+- `builder` lists unrun checks on a `Not run:` line.
+- `route-memory record` accepts every family with every effort from low to max, so a run the user asked at `fable` or `max` is logged, and needs at least 1 token.
+- The `orchestrator` starts `Find a file or a fact` at haiku/medium, reaches opus/xhigh only from opus/high, runs tasks at once only when they share no open decision, and says why `max` and `fable` stay off the ladder.
+- The README tagline is one concrete promise.
+- The README shows the demo image at its full 860 px width, so its text is no longer scaled down.
+- `researcher` fetches many items of one kind in bulk: one list query for small fields, then large bodies in parallel to files, instead of one call per item.
 - A question to the user gives two or three options that span the trade-off, not only the likeliest, and recommends the winner after weighing them.
 - The `orchestrator` takes every routing choice from `scripts/route-memory.mjs`: an append-only outcome log with a model-fail, brief-fail or env-fail cause, and a `pick` that falls back from kind, domain and band to kind and band to kind, needs 2 passes before a pair is good, and tells it to split a task over 100k tokens; rows in the old `MEMORY.md` table are no longer read.
 - The README says that `"agent": "exo:orchestrator"` in your settings makes plain `claude` start the orchestrator.
@@ -24,12 +51,27 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Fixed
+- `build` commits a plan file that is untracked and not ignored before the first task, and `build` and the `builder` treat a task's `Files:` as a guide, so a fix the proof needs outside it lands; the `builder` names each such file on an `Outside Files:` line.
+- `diagnose` fixes the cause for the whole class of input a report names, not only its example; `diagnose-broad-fix` went from 1 of 2 to 2 of 2.
+- `ideas` helpers reply `DONE` or `BLOCKED` before their path, as the `researcher` does.
+- `diagnose` and `spec` give each `researcher` a `Sources:` line, so a repo question no longer falls back to the web.
+- `builder` reports `DONE` on a refactor whose proof passes before and after, as `BASE.md` allows, instead of `PLAN WRONG`.
+- `BASE.md` says to write the scratch path in double quotes, after a quoted one made a folder named `${TMPDIR:-` in the repo.
+- `route-memory record --usage` stores the largest context size in the transcript as tokens, not the last one, so `pick` still prints `split` after an auto-compact.
+- `route-memory record --usage` warns on stderr for each transcript line that is not JSON, naming the file and line.
+- `route-memory` reads a domain list written with an Oxford comma (`docs, or other`).
+- The `orchestrator-band` eval grades that `route-memory pick` runs before the `Agent` call, not only that it runs.
+- The unused-exports check says an export outside `tests/` is imported by no file outside `tests/`, since a test import does not count there.
+- `CONTRIBUTING.md` names `route-memory.mjs` under `scripts/` and covers every static check.
+- `CONTRIBUTING.md` says only a skill's dispatch limits `model` and `effort`, since the `orchestrator` passes both on every call.
+- The README says the `orchestrator` needs `node` 22 or newer.
 - The `plugin validate` check drops findings in git-ignored files, so a local `CLAUDE.local.md` at the plugin root no longer fails `npm run check`; when only ignored files have findings it reports PASS.
 - The `orchestrator` no longer does a band 1 or higher task itself: it writes each task's band before the first tool call and counts an investigation as no chore.
 - `diagnose` lists 'fix this' as a trigger instead of 'debug this', so a fix request with a stuck report loads it (3 of 3 runs, was 1 of 3).
 - BASE has every session work in a worktree from `EnterWorktree` and commit each step that passes, so work no longer sits uncommitted in the main checkout or in a folder next to the repo; the `orchestrator` holds `EnterWorktree`.
 - The `build-plan-trailer` eval case loads again, and its red-first grader is a free `regex` over the whole transcript instead of an `llm` judge that sees only the first and last 12 messages.
 - The `diagnose-broad-fix` eval case grades the breadth of the fix with an `llm` judge that reads `src/classify.js`, instead of a regex that failed broad fixes such as `[A-Za-z]*Tests?`; with the plugin it passes 1 of 3 runs, without it 3 of 3.
+- Instruction files no longer conflict: `CODE.md` reads the diff before the last check, the orchestrator retries per `## Escalate`, `BASE.md` lets a skill skip the review for a small diff, `exo:diagnose` reviews at the same size as `exo:build`, and the adhd style and orchestrator descriptions say when to use them.
 
 ## 2.0.0 - 2026-11-30
 

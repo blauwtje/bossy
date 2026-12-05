@@ -59,7 +59,7 @@ export function checkUnusedExports(report, repository) {
     const unread = names.filter((name) => !isRead(uses, file, name));
     return [
       ...unreadable.map((line) => `${file}:${line} uses an export form other than export function, export async function, export const and export class`),
-      ...(unread.length > 0 ? [`${file} exports ${unread.join(', ')}, which no other file imports`] : [])
+      ...(unread.length > 0 ? [`${file} exports ${unread.join(', ')}, which no ${isTest(file) ? 'other file' : 'file outside tests/'} imports`] : [])
     ];
   });
   assertNoProblems(report, problems, files.length, 'unused exports', 'every export has a reader');

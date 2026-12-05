@@ -3,6 +3,7 @@ name: learn
 description: "Turns a correction into a design fix, a failing check or a note. Use when the user says remember this, or asks to mine past sessions or prune CLAUDE.md. Not for fixing a bug."
 argument-hint: "[capture | mine | prune]"
 disable-model-invocation: true
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Learn
@@ -38,3 +39,5 @@ paths: ["test/fixtures/**"]
 ---
 Ask before you delete or rewrite a fixture file: fixtures are recorded from production and cannot be made again.
 ```
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`

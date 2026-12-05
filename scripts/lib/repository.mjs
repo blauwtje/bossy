@@ -72,6 +72,7 @@ export function createRepository(root) {
     markdownIn,
     listedFiles,
     skillNames,
+    skillFile: (name) => path.join(skillsRoot, name, 'SKILL.md'),
     everySkillFile: () => walk(skillsRoot, (full) => path.basename(full) === 'SKILL.md'
       && path.dirname(path.dirname(full)) === skillsRoot),
     pluginMarkdownFiles: () => PLUGIN_MARKDOWN_FOLDERS.flatMap(markdownIn),

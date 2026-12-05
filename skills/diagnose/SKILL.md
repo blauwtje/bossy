@@ -4,6 +4,7 @@ description: "Finds a bug's proven root cause, then fixes it with a test seen re
 argument-hint: "symptom, failing command or error"
 model: opus
 effort: high
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Diagnose
@@ -26,15 +27,15 @@ Keep two hypotheses and look once where they differ. Write each hypothesis you t
 
 A cause is proven when you name the line and a mechanism that predicts the symptom.
 
-When reading alone fails, send a fresh `exo:researcher` with `model: opus` and `effort: high`, with the symptom, repro, what you ruled out and a `<scratch>` result file.
+When reading alone fails, send a fresh `exo:researcher` (`Sources: repo`, plus `docs` when a dependency is suspect) with `model: opus` and `effort: high`, with the symptom, repro, what you ruled out and a `<scratch>` result file.
 
 ## 3. Fix it and prove it
 
 1. **Predict.** Write down the cause and the output the fix changes.
 2. **Red.** Write a test that fails for that cause and quote the failure.
-3. **Fix.** Search the pattern with `rg` and fix every instance of that cause in the same change. A fix that needs another module means the cause is not found: go to step 2.
-4. **Green.** Quote the test passing, then rerun the repro and suite. A flaky bug is fixed when the loop passes five runs in a row; a speed fix when the new median beats the old spread.
-5. **Review.** When the fix touches over two files, adds a dependency, changes a public signature or crosses a stored format or security boundary, run the `code-review` skill at level `low` and fix its findings.
+3. **Fix.** Fix the cause for the whole class of input the report names, not only its example: list the other forms that class takes, such as each naming convention or locale, and cover them in the test. Search the pattern with `rg` and fix every instance of that cause in the same change. A fix that needs another module means the cause is not found: go to step 2.
+4. **Green.** Quote the test passing, then rerun the repro and the tests of the changed code and of the code that calls it. A flaky bug is fixed when the loop passes five runs in a row; a speed fix when the new median beats the old spread.
+5. **Review.** When the fix touches over 3 files or over 40 insertions plus deletions, adds a dependency, changes a public signature or crosses a stored format or security boundary, run the `code-review` skill at level `low` and fix its findings.
 
 Never revert or stash the user's work to show red.
 
@@ -48,3 +49,5 @@ Good: move the header write out of the page loop at src/export.rs:88. The cause 
 Give the cause with file and line. Label each claim measured, inferred or guess. With no proven cause, report the repro, expected and actual results and hypotheses, and change no code.
 
 Next: tell the user to type `/ship` when they want the fix pushed.
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`

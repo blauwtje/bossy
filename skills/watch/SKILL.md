@@ -4,6 +4,7 @@ description: "Answers from a video's speech transcript, citing the moment of eac
 argument-hint: "video, profile, channel or playlist url [more urls] [question]"
 model: sonnet
 effort: medium
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Watch
@@ -37,3 +38,5 @@ Say what the transcript cannot hold: it mishears names and numbers, misses slide
 | HTTP 429 | Fetch nothing more, answer from what you have and name the videos left open. |
 | The question needs what is on screen | Say the transcript cannot show it. |
 | yt-dlp warns `n challenge solving failed`, yet the audio downloads | Go on, because the audio is complete; tell the user to update yt-dlp. |
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`

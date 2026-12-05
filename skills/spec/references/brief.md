@@ -9,7 +9,7 @@
 - **Facts:** each with `path:line` or URL.
 - **Acceptance:** what the user sees.
 - **Manual checks:** what only a person can check.
-- **Plan basis:** `Repository:`, `Branch:` and `Commit check:` (passes before each commit).
+- **Plan basis:** `Repository:`, `Branch:` and `Commit check:` (passes before each commit, and takes seconds: lint, typecheck, compile or the task's test file, never a suite CI runs).
 - **Success criterion:** one command proving the whole change.
 - **Tasks:** in build order.
 - **Open points** and **Log**, when any.

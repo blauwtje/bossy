@@ -2,6 +2,7 @@
 name: spec
 description: "Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs."
 argument-hint: "outcome to shape"
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Spec
@@ -20,7 +21,7 @@ Give a verdict, `go`, `clarify` or `stop`, and the likeliest failure. `clarify` 
 
 ## Find the open decisions
 
-Read the code with `rg`. For over three tasks, send one `exo:researcher` per code area and one for outside facts, in parallel; keep only claims labelled measured. Keep notes in `<scratch>/<topic>-notes.md`.
+Read the code with `rg`. For over three tasks, send one `exo:researcher` (`Sources: repo`) per code area and one (`Sources: docs` or `web`) for outside facts, in parallel; keep only claims labelled measured. Keep notes in `<scratch>/<topic>-notes.md`.
 
 The rest is for the user: what done looks like, data touched, architecture, trade-offs. For design options, set criteria first, score two or three sketches, and let the user pick.
 
@@ -40,12 +41,14 @@ A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 
 ## Write the brief
 
-Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). See each proof fail once. For over three tasks, a fresh `exo:researcher` reads it as a builder who cannot ask; put its questions to the user the same way.
+Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). See each proof fail once. For over three tasks, a fresh `exo:researcher` (`Sources: brief`, the plan path) reads it as a builder who cannot ask; put its questions to the user the same way.
 
 ## Hand off
 
-When another skill invoked you, return to it. Otherwise end with the brief path, a code block with a paste-ready prompt that runs `exo:build` on it, then `Sonnet, medium`.
+When another skill invoked you, return to it. Otherwise end with the brief path, a code block with a paste-ready prompt that runs `exo:build` on it, then `Sonnet, effort high` (set it: Sonnet starts at medium).
 
 On `PLAN WRONG` from `exo:build`, edit only tasks with no `Plan-task:` commit yet, and add a dated line under `## Log`.
 
 Next: `exo:build`.
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`
