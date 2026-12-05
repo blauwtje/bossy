@@ -2,9 +2,9 @@
 name: builder
 description: "Builds and proves one job: a plan task, a repair, a fix or a read-only diagnosis. The lead sends one fresh builder per job, with the plan or prompt path and checkout."
 tools: Read, Edit, Write, Bash
-model: opus
+model: sonnet
 color: purple
-effort: medium
+effort: high
 maxTurns: 60
 skills: exo:rules
 ---

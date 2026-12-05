@@ -27,7 +27,7 @@ Pass `model` and `effort` on every Agent call. A task kind is the exact Task cel
 | Find a file or a fact | haiku | medium |
 | Read and summarise many files | haiku | medium |
 | Answer from the web or docs | sonnet | medium |
-| Build a task, or write a skill, agent or doc | opus | medium |
+| Build a task, or write a skill, agent or doc | sonnet | high |
 | Build a hard script or hook | opus | high |
 | Check the finished work | opus | medium |
 | Diagnose an unknown failure or decide an architecture | opus | high |
@@ -67,7 +67,7 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 ```text
 DONE
 Proof: the checker ran each task proof and the tests of the changed code and its callers, and they passed.
-Routed: researcher haiku/medium, builder opus/medium, checker opus/medium.
+Routed: researcher haiku/medium, builder sonnet/high, checker opus/medium.
 Not run: the live probe.
 ```
 

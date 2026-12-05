@@ -20,7 +20,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 - Eval graders check the outcome (the file changed, the bug fixed, the test or command output, a commit in `.git/logs/HEAD`) instead of the `Skill` call, the `Plan-task` trailer, the tool order or an llm read of the report; `build-plan-trailer` is now `build-red-first`.
-- The `builder` and the `orchestrator` build rows run on Opus: a build or a skill, agent or doc on medium, a hard script or hook on high; an answer from the web or docs stays on Sonnet medium; `spec` hands the build off with `Opus, medium`.
+- The `builder` and the `orchestrator` build row run on Sonnet high, set by hand since Claude Code starts Sonnet at medium; `build` resends a task whose proof failed once on Opus medium; a hard script or hook stays on Opus high; `spec` hands the build off with `Sonnet, effort high`.
 - A session holds the exo core rules only after `/exo:setup`, once and again after an update.
 - Only the em-dash hook stays: the SessionStart, UserPromptSubmit, PreToolUse and SubagentStart hooks and `EXO_RULES_ON_CUE` are gone; each skill except `setup` and the `builder`, `checker` and `researcher` load `BASE.md` and `CODE.md` through `scripts/rules.mjs`.
 - The sentence-length check is now `rule-format`, which also caps the bullet median at 12 words and the file at 485 words (190 for `rules/core.md`) for the listed rule files; `rules/core.md`, `BASE.md`, `CODE.md` and `.claude/CLAUDE.md` are rewritten as short bullets with the same rules.
