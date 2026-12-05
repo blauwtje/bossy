@@ -9,6 +9,7 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 ## Codemap
 
 - `agents/`: the four routing agents, `orchestrator`, `builder`, `checker` and `researcher`.
+- `skills/`: `spec` and `build`. `rules/`: `rules/BASE.md` and `rules/CODE.md`, which both skills load.
 - `scripts/`: `verify.mjs`, which runs `checks/`, and `lib/` helpers.
 - `route-memory.mjs` keeps the orchestrator's outcome log. `hidden-tests.mjs` runs an eval case's hidden tests. `bump.mjs`, `release-notes.mjs` and `release-pending.mjs` are the release scripts.
 - `tests/`, `evals/` and `evals-cost/`: the tests and the eval cases; eval runs write to the ignored `evals/results/`.
@@ -41,7 +42,7 @@ A GitHub marketplace from `blauwtje/exo` installs a cache copy, live only after 
 - `builder`, `researcher` and `checker` are plugin agents under `agents/`, because an agent file fixes tools, model, effort and turn limit. The lead sends one fresh agent per job with file paths in the prompt; parallel jobs share no file.
 - A subagent takes its model and effort from its agent file.
 - The orchestrator passes `model` and `effort` on every call, from `route-memory.mjs pick`, or else the start table in `agents/orchestrator.md`.
-- exo ships no skills, rules or hooks; they live in the user's own `~/.claude`, and the agents carry the proof rules they act on.
+- exo ships the skills `spec` and `build`, the rules they read in `rules/` (`rules/BASE.md`, `rules/CODE.md`) and no hooks; the other skills stay in the user's own `~/.claude`, and the agents carry the proof rules they act on.
 
 ## Releasing
 

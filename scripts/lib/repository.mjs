@@ -8,7 +8,7 @@ export function isFile(target) {
 
 export const isModule = (file) => file.endsWith('.mjs');
 
-const PLUGIN_MARKDOWN_FOLDERS = ['agents'];
+const PLUGIN_MARKDOWN_FOLDERS = ['skills', 'agents'];
 
 export const posixRelative = (from, to) => path.relative(from, path.resolve(to)).split(path.sep).join('/');
 
@@ -22,6 +22,7 @@ function readLines(file) {
 
 export function createRepository(root) {
   const absoluteRoot = path.resolve(root);
+  const skillsRoot = path.join(absoluteRoot, 'skills');
 
   function filesOnDisk(directory) {
     return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -56,13 +57,24 @@ export function createRepository(root) {
     .filter((file) => keep(relative(file)) && isVisible(relative(file)))
     .sort();
 
+  function skillNames() {
+    const names = walk(skillsRoot, () => true).map((file) => path.relative(skillsRoot, file).split(path.sep))
+      .filter((parts) => parts.length > 1).map(([name]) => name);
+    return [...new Set(names)].sort();
+  }
+
   return {
     root: absoluteRoot,
+    skillsRoot,
     walk,
     relative,
     join,
     markdownIn,
     listedFiles,
+    skillNames,
+    skillFile: (name) => path.join(skillsRoot, name, 'SKILL.md'),
+    everySkillFile: () => walk(skillsRoot, (full) => path.basename(full) === 'SKILL.md'
+      && path.dirname(path.dirname(full)) === skillsRoot),
     pluginMarkdownFiles: () => PLUGIN_MARKDOWN_FOLDERS.flatMap(markdownIn),
     lines: readLines,
     text: (file) => fs.readFileSync(file, 'utf8')

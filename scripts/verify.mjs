@@ -3,16 +3,19 @@ import { parseArgs } from 'node:util';
 import { ROOT } from './lib/root.mjs';
 import { createReport } from './lib/report.mjs';
 import { createRepository } from './lib/repository.mjs';
+import { checkSkillFrontmatter } from './checks/skill-frontmatter.mjs';
 import { checkAgentFrontmatter } from './checks/agent-frontmatter.mjs';
 import { checkMarkdownReferences } from './checks/markdown-references.mjs';
 import { checkPluginValidate } from './checks/plugin-validate.mjs';
 import { checkScriptSyntax } from './checks/script-syntax.mjs';
 import { checkScriptTests } from './checks/script-tests.mjs';
 import { checkPluginVersion } from './checks/plugin-version.mjs';
+import { checkSkillSize } from './checks/skill-size.mjs';
 import { checkReviewLevel } from './checks/review-level.mjs';
 import { checkPluginShape } from './checks/plugin-shape.mjs';
 import { checkUnusedExports } from './checks/unused-exports.mjs';
 import { checkRoutingTable } from './checks/routing-table.mjs';
+import { checkRuleFormat } from './checks/rule-format.mjs';
 
 const MINIMUM_NODE_MAJOR = 22;
 
@@ -27,6 +30,7 @@ if (major < MINIMUM_NODE_MAJOR) {
 const report = createReport();
 const repository = createRepository(ROOT);
 
+checkSkillFrontmatter(report, repository);
 checkAgentFrontmatter(report, repository);
 checkMarkdownReferences(report, repository);
 checkPluginValidate(report, repository);
@@ -35,6 +39,8 @@ checkReviewLevel(report, repository);
 checkPluginShape(report, repository);
 checkUnusedExports(report, repository);
 checkRoutingTable(report, repository);
+checkRuleFormat(report, repository);
+checkSkillSize(report, repository);
 checkScriptTests(report, repository);
 if (!values.static) checkPluginVersion(report, repository);
 

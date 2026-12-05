@@ -46,11 +46,19 @@ Update: `claude plugin update exo@blauwtje`, restart. Uninstall: `/plugin uninst
 
 </details>
 
+## Skills
+
+exo ships only what beat plain Claude Code in evals: these two skills, the four agents below and the rules the skills read.
+
+- [spec](skills/spec/SKILL.md): turns a request into a brief of decisions and tasks that each carry a proof command.
+- [build](skills/build/SKILL.md): builds a planned change task by task, each proof seen failing then passing.
+- [orchestrate](skills/orchestrate/SKILL.md): starts the orchestrator's lead loop in the open session, as `/exo:orchestrate`.
+
 ## Agents
 
 The [builder](agents/builder.md) and [researcher](agents/researcher.md) agents take work from the [orchestrator](agents/orchestrator.md), which does small tasks itself, routes the rest to them and has the [checker](agents/checker.md) judge it.
 
-Start it with `claude --agent exo:orchestrator`, or set `"agent": "exo:orchestrator"` in your settings so plain `claude` starts it. It runs on Opus at your session's effort.
+Start it in the open session with `/exo:orchestrate <request>`, or start a session with `claude --agent exo:orchestrator`, or set `"agent": "exo:orchestrator"` in your settings so plain `claude` starts it. It runs on Opus at your session's effort.
 
 ## More
 

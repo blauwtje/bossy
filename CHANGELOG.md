@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- The skill `orchestrate` starts the orchestrator's lead loop in the open session as `/exo:orchestrate`, without `claude --agent`; it adds no description to a session, and eval case `orchestrate-band` scores WITH 1.00 against W/OUT 0.50 over 3 runs each.
 - `scripts/hidden-tests.mjs` runs a capability case's hidden tests on a workspace (`run`), scores a kept `claude plugin eval` run per arm with a keep-or-calibrate verdict (`score`), and checks the suite's shape, including that each capability case's hidden tests fail on the bare scaffold and pass on its `reference.patch` (`check`).
 - Two capability eval cases graded by hidden tests the agent never sees: `build-late-fees` (a plain late-fees request over three commands) and `build-unrunnable-plan` (a five-task plan with three defects).
 - The `checker` fails an added comment line outside the `CODE.md` exceptions and names a changed file over 300 lines on a `Noticed:` line.
@@ -19,6 +20,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- `BASE.md` and `CODE.md` move to `rules/` at the plugin root, read by `spec` and `build` through `${CLAUDE_SKILL_DIR}/../../rules/`; `BASE.md` no longer names `diagnose`, `rules/` holds no `SKILL.md`, and the plugin-shape check fails a `${CLAUDE_SKILL_DIR}` path that does not exist.
+- The plugin description names skills for specs and proof-first builds and agents that route each task to the cheapest model that passes, no longer diagnosis.
 - Every eval case carries the tag `regression` or `capability`; the `tune` and `daily` tags are gone.
 - `build-late-fees` and `build-unrunnable-plan` are tagged `regression`: at first measurement W/OUT passed all hidden tests in 3 of 3 runs, as WITH did.
 - The plugin-shape check allows scripts under `evals/<case>/hidden/`, where a capability case keeps its hidden tests.
@@ -55,11 +58,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Removed
-- The skills `build`, `diagnose`, `spec`, `save`, `watch`, `rules` and `setup`; the plugin ships only the agents `orchestrator`, `builder`, `checker` and `researcher`, and the skills live in the user's own `~/.claude`.
-- The rules `BASE.md`, `CODE.md` and `rules/core.md`, the `rules` and `setup` skills that loaded and installed them, and `scripts/rules.mjs`; the agents carry the proof rules they act on.
+- The skills `diagnose`, `save`, `watch`, `rules` and `setup`; the plugin ships the skills `spec` and `build` and the agents `orchestrator`, `builder`, `checker` and `researcher`, and the other skills live in the user's own `~/.claude`.
+- The rule file `rules/core.md`, the `rules` and `setup` skills that loaded and installed the rules, and `scripts/rules.mjs`.
 - The em-dash hook `hooks/em-dash.sh`, so the plugin ships no hooks.
 - The adhd output style.
-- The `build`, `diagnose` and `spec` eval cases; `build-dependent-tests` stays as `evals-cost/build-dependent-tests`.
+- The `diagnose` eval cases; `build-dependent-tests` moves to `evals-cost/build-dependent-tests`.
 
 ### Fixed
 - `build` commits a plan file that is untracked and not ignored before the first task, and `build` and the `builder` treat a task's `Files:` as a guide, so a fix the proof needs outside it lands; the `builder` names each such file on an `Outside Files:` line.
