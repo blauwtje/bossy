@@ -10,9 +10,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ### Added
 - `scripts/hidden-tests.mjs` runs a capability case's hidden tests on a workspace (`run`), scores a kept `claude plugin eval` run per arm with a keep-or-calibrate verdict (`score`), and checks the suite's shape, including that each capability case's hidden tests fail on the bare scaffold and pass on its `reference.patch` (`check`).
 - Two capability eval cases graded by hidden tests the agent never sees: `build-late-fees` (a plain late-fees request over three commands) and `build-unrunnable-plan` (a five-task plan with three defects).
-- A `PostToolUse` hook, `hooks/em-dash.sh`, shows Claude each em-dash line added since the last commit (every one in a file git does not track or cannot diff) after each Edit or Write, in every project where exo is enabled, so it fixes them at once; the REPL tool's `edit()` and `write()` fire it too (measured), and a file written through Bash is not checked.
 - The `checker` fails an added comment line outside the `CODE.md` exceptions and names a changed file over 300 lines on a `Noticed:` line.
-- The skills `rules` and `setup`: `setup` copies `rules/core.md` to `exo-core.md` in the user rules folder (always a copy, since a link to a worktree or plugin cache is left empty when that folder goes), and `rules` is preloaded by the `builder`, `checker` and `researcher` so they start with `BASE.md` and `CODE.md`.
 - A `SECURITY.md` that asks for private reports through GitHub's "Report a vulnerability" form.
 - A social preview image, `assets/social-preview.png` with its SVG source, showing the rule and a test that goes from failing to passing.
 - A still image in the README of a real `/exo:diagnose` run rendered like the Claude Code CLI, where the test fails, the fix lands, the tests pass and the fix is committed.
@@ -29,8 +27,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Cut the duplicate "tests of the calling code" line from the build and diagnose Green steps; add the eval case build-unwired-command (WITH 1.00, W/OUT 0.78; build-dependent-tests stays 1.00 over 3 runs after the cut).
 - Eval graders check the outcome (the file changed, the bug fixed, the test or command output, a commit in `.git/logs/HEAD`) instead of the `Skill` call, the `Plan-task` trailer, the tool order or an llm read of the report; `build-plan-trailer` is now `build-red-first`.
 - The `builder` and the `orchestrator` build row run on Sonnet high, set by hand since Claude Code starts Sonnet at medium; `build` resends a task whose proof failed once on Opus medium; a hard script or hook stays on Opus high; `spec` hands the build off with `Sonnet, effort high`.
-- A session holds the exo core rules only after `/exo:setup`, once and again after an update.
-- Only the em-dash hook stays: the SessionStart, UserPromptSubmit, PreToolUse and SubagentStart hooks and `EXO_RULES_ON_CUE` are gone; each skill except `setup` and the `builder`, `checker` and `researcher` load `BASE.md` and `CODE.md` through `scripts/rules.mjs`.
 - The sentence-length check is now `rule-format`, which also caps the bullet median at 12 words and the file at 485 words (190 for `rules/core.md`) for the listed rule files; `rules/core.md`, `BASE.md`, `CODE.md` and `.claude/CLAUDE.md` are rewritten as short bullets with the same rules.
 - `## The standard` in `CONTRIBUTING.md` holds ten points every change to exo is reviewed against.
 - Four text checks became one table-driven `text-rules` check, and `scripts/lib/markdown.mjs` is inlined, so `scripts/` holds 27 files.
@@ -57,6 +53,13 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `orchestrator` holds Edit, Write and Bash, does band 0 work of at most 2 files and chores itself, learns per task kind and band, retries a brief, environment or size failure at the same pair, counts only model-fails as `too-weak`, and writes its memory itself.
 - `watch` goes on when yt-dlp warns `n challenge solving failed` but the audio downloads, and tells the user to update yt-dlp.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
+
+### Removed
+- The skills `build`, `diagnose`, `spec`, `save`, `watch`, `rules` and `setup`; the plugin ships only the agents `orchestrator`, `builder`, `checker` and `researcher`, and the skills live in the user's own `~/.claude`.
+- The rules `BASE.md`, `CODE.md` and `rules/core.md`, the `rules` and `setup` skills that loaded and installed them, and `scripts/rules.mjs`; the agents carry the proof rules they act on.
+- The em-dash hook `hooks/em-dash.sh`, so the plugin ships no hooks.
+- The adhd output style.
+- The `build`, `diagnose` and `spec` eval cases; `build-dependent-tests` stays as `evals-cost/build-dependent-tests`.
 
 ### Fixed
 - `build` commits a plan file that is untracked and not ignored before the first task, and `build` and the `builder` treat a task's `Files:` as a guide, so a fix the proof needs outside it lands; the `builder` names each such file on an `Outside Files:` line.

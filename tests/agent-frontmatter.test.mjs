@@ -88,16 +88,3 @@ test('a repeated key fails, naming it', () => {
   assert.equal(result.ok, false);
   assert.match(result.detail, /duplicate frontmatter key: color/);
 });
-
-test('an output style with a misspelled key fails', () => {
-  const style = '---\nname: x\ndescription: y\nkeep-coding-instruction: true\n---\nBody\n';
-  const result = outcome({ 'output-styles/x.md': style });
-  assert.equal(result.ok, false);
-  assert.match(result.detail, /unknown field keep-coding-instruction/);
-});
-
-test('an output style with the documented keys passes', () => {
-  const style = '---\nname: x\ndescription: y\nkeep-coding-instructions: true\nforce-for-plugin: false\n---\nBody\n';
-  const result = outcome({ 'output-styles/x.md': style });
-  assert.equal(result.ok, true, result.detail);
-});

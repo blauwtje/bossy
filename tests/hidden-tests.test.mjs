@@ -252,19 +252,7 @@ test('check fails when the evals directory holds no case', () => {
   assert.match(result.stderr, /no case with a prompt\.md/);
 });
 
-const REGRESSION_CASES = [
-  'build-dependent-tests',
-  'build-file-outside-plan',
-  'build-plan-committed',
-  'build-red-first',
-  'build-stale-plan',
-  'build-unwired-command',
-  'diagnose-broad-fix',
-  'diagnose-stale-rate',
-  'orchestrator-band',
-  'spec-late-fees',
-  'spec-one-question'
-];
+const REGRESSION_CASES = ['orchestrator-band'];
 
 test('the real suite passes check', () => {
   const result = hiddenTests('check', path.join(REPOSITORY_ROOT, 'evals'));

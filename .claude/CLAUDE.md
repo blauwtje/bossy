@@ -29,13 +29,9 @@ npm run validate:static  # commit check
 
 ## Editing
 
-- A subagent reads `BASE.md` before it changes or reviews a skill, agent or check.
-- Before a change to a skill, agent, `BASE.md`, `CODE.md` or the README lands, a fresh reviewer checks it against `## The standard` in `CONTRIBUTING.md`.
+- Before a change to an agent or the README lands, a fresh reviewer checks it against `## The standard` in `CONTRIBUTING.md`.
 - Fix proven gaps from that review in one pass.
-- A bare skill name in a skill or prompt means `exo:<name>`.
-- Change a skill only after a real session went wrong, and remove rather than add.
-- Make a skill user-only when the user starts it by hand more often than the model loads it right.
-- Make a skill user-only when it leaves the machine.
+- Change an agent only after a real session went wrong, and remove rather than add.
 
 ## Release
 

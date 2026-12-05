@@ -4,10 +4,7 @@ const MENTION = /\bcode-review\b/;
 const LEVEL = /\blevel\s+`?(?:low|medium|high)\b/;
 
 export function checkReviewLevel(report, repository) {
-  const files = [
-    ...repository.everySkillFile(),
-    ...repository.markdownIn('agents')
-  ];
+  const files = repository.markdownIn('agents');
   const problems = [];
   let mentions = 0;
   for (const file of files) {

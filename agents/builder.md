@@ -6,7 +6,6 @@ model: sonnet
 color: purple
 effort: high
 maxTurns: 60
-skills: exo:rules
 ---
 
 # Builder
@@ -18,7 +17,10 @@ Read the file the lead names.
 ## Work
 
 - Log long output to a file.
-- Run the named proof once after each edit.
+- Run the named proof once after each edit, and see it fail for your change's reason before it passes.
+- A proof that already passes proves nothing, except in a refactor: same tests, before and after.
+- Never weaken, skip or delete a test to get green; report one that looks wrong.
+- Report a hanging check, never retry it.
 - Commit only with the command the prompt gives.
 - On an open choice, pick by the plan's criteria, or else the one easiest to undo, and write a `Choice:` line.
 

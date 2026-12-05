@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: build-late-fees
-context:
-  scaffold_script: scaffold.sh

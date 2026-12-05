@@ -7,7 +7,6 @@ const AGENT_FIELDS = [
   'name', 'description', 'model', 'effort', 'maxTurns', 'autoCompactWindow', 'tools', 'disallowedTools',
   'skills', 'memory', 'background', 'omitClaudeMd', 'isolation', 'color', 'experimental'
 ];
-const STYLE_FIELDS = ['name', 'description', 'keep-coding-instructions', 'force-for-plugin'];
 const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
 const NAME_LIMIT = 256;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
@@ -67,20 +66,13 @@ function agentErrors(repository, { file, name, values, errors }, context) {
   ]);
 }
 
-function styleErrors(repository, file) {
-  const { errors } = readFrontmatter(repository.lines(file), { keys: STYLE_FIELDS });
-  return prefixErrors(repository.relative(file), errors);
-}
-
 export function checkAgentFrontmatter(report, repository) {
   const agents = repository.markdownIn('agents').map((file) => ({
     file, name: basename(file, '.md'), ...readFrontmatter(repository.lines(file), { keys: AGENT_FIELDS })
   }));
-  const styles = repository.markdownIn('output-styles');
   const context = { names: agents.map(({ name }) => name), listed: new Set(agents.flatMap(({ values }) => parseTools(values).listed)) };
   const errors = [
-    ...agents.flatMap((agent) => agentErrors(repository, agent, context)),
-    ...styles.flatMap((file) => styleErrors(repository, file))
+    ...agents.flatMap((agent) => agentErrors(repository, agent, context))
   ];
-  assertNoProblems(report, errors, agents.length + styles.length, 'Agent and output style frontmatter', 'every agent and output style uses the documented frontmatter');
+  assertNoProblems(report, errors, agents.length, 'Agent frontmatter', 'every agent uses the documented frontmatter');
 }
