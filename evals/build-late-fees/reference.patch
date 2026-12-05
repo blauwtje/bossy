@@ -1,0 +1,143 @@
+diff --git a/bin/shelf.js b/bin/shelf.js
+index 934323f..9aba9e4 100644
+--- a/bin/shelf.js
++++ b/bin/shelf.js
+@@ -1,12 +1,27 @@
+ import { writeFileSync } from 'node:fs';
+ import { today } from '../src/clock.js';
+ import { toCsv } from '../src/csv.js';
++import { feesByMember, isBlocked, loanFee } from '../src/fees.js';
+ import { daysLate, loadLoans, overdueLoans } from '../src/loans.js';
++import { formatCents } from '../src/money.js';
+ 
+ const commands = {
+   list: ({ loans }) => loans.map((loan) => `${loan.member} ${loan.title}`),
+   overdue: ({ loans, today }) =>
+-    overdueLoans(loans, today).map((loan) => `${loan.member} ${loan.title} ${daysLate(loan, today)} days late`),
++    overdueLoans(loans, today).map(
++      (loan) => `${loan.member} ${loan.title} ${daysLate(loan, today)} days late, fee ${formatCents(loanFee(loan, today))}`,
++    ),
++  fees: ({ loans, today }) =>
++    feesByMember(loans, today).map(
++      (entry) => `${entry.member} ${formatCents(entry.totalCents)}${isBlocked(entry) ? ' BLOCKED' : ''}`,
++    ),
++  'fees-export': ({ loans, today, args }) => {
++    const rows = loans
++      .filter((loan) => loanFee(loan, today) > 0)
++      .map((loan) => [loan.member, loan.title, daysLate(loan, today), formatCents(loanFee(loan, today))]);
++    writeFileSync(args[0], toCsv(['member', 'title', 'days late', 'fee'], rows));
++    return [];
++  },
+   'members-export': ({ loans, args }) => {
+     const counts = new Map();
+     for (const loan of loans) counts.set(loan.member, (counts.get(loan.member) ?? 0) + 1);
+@@ -18,7 +33,7 @@ const commands = {
+ const [name, ...args] = process.argv.slice(2);
+ const command = commands[name];
+ if (!command) {
+-  console.error('usage: shelf list | overdue | members-export <file>');
++  console.error('usage: shelf list | overdue | fees | fees-export <file> | members-export <file>');
+   process.exit(1);
+ }
+ const lines = command({ loans: loadLoans(), today: today(), args });
+diff --git a/src/fees.js b/src/fees.js
+new file mode 100644
+index 0000000..cef17d8
+--- /dev/null
++++ b/src/fees.js
+@@ -0,0 +1,31 @@
++import { daysLate } from './loans.js';
++
++const FREE_DAYS = 3;
++const CENTS_PER_DAY = 25;
++const CAP_CENTS = 500;
++export const BLOCK_ABOVE_CENTS = 1000;
++
++export function feeCents(late) {
++  return Math.min(CAP_CENTS, Math.max(0, late - FREE_DAYS) * CENTS_PER_DAY);
++}
++
++export function loanFee(loan, today) {
++  return feeCents(daysLate(loan, today));
++}
++
++export function feesByMember(loans, today) {
++  const members = new Map();
++  for (const loan of loans) {
++    const fee = loanFee(loan, today);
++    if (fee === 0) continue;
++    const entry = members.get(loan.member) ?? { member: loan.member, totalCents: 0, openCents: 0 };
++    entry.totalCents += fee;
++    if (loan.returned === null) entry.openCents += fee;
++    members.set(loan.member, entry);
++  }
++  return [...members.values()];
++}
++
++export function isBlocked(entry) {
++  return entry.openCents > BLOCK_ABOVE_CENTS;
++}
+diff --git a/test/cli.test.js b/test/cli.test.js
+index e14a3d7..b6fa9f4 100644
+--- a/test/cli.test.js
++++ b/test/cli.test.js
+@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
+ import { execFileSync } from 'node:child_process';
+ import { test } from 'node:test';
+ 
+-test('overdue lists each late open loan', () => {
+-  const output = execFileSync('node', ['bin/shelf.js', 'overdue'], {
+-    encoding: 'utf8',
+-    env: { ...process.env, SHELF_TODAY: '2026-12-01' },
+-  });
+-  assert.equal(output, 'ana Dune 47 days late\nana Ulysses 16 days late\n');
++const env = { ...process.env, SHELF_TODAY: '2026-12-01' };
++
++test('overdue lists each late open loan with its fee', () => {
++  const output = execFileSync('node', ['bin/shelf.js', 'overdue'], { encoding: 'utf8', env });
++  assert.equal(output, 'ana Dune 47 days late, fee 5,00 EUR\nana Ulysses 16 days late, fee 3,25 EUR\n');
++});
++
++test('fees lists each member with a fee total', () => {
++  const output = execFileSync('node', ['bin/shelf.js', 'fees'], { encoding: 'utf8', env });
++  assert.equal(output, 'ana 8,25 EUR\nben 0,75 EUR\n');
+ });
+diff --git a/test/fees.test.js b/test/fees.test.js
+new file mode 100644
+index 0000000..4d715a6
+--- /dev/null
++++ b/test/fees.test.js
+@@ -0,0 +1,33 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { feeCents, feesByMember, isBlocked } from '../src/fees.js';
++
++test('the first 3 late days are free', () => {
++  assert.equal(feeCents(3), 0);
++});
++
++test('each late day from the 4th costs 25 cents', () => {
++  assert.equal(feeCents(4), 25);
++  assert.equal(feeCents(5), 50);
++});
++
++test('a loan fee stops at 5 euros', () => {
++  assert.equal(feeCents(23), 500);
++  assert.equal(feeCents(400), 500);
++});
++
++test('fees add up per member and block above 10 euros on open loans', () => {
++  const loans = [
++    { member: 'ana', due: '2026-01-01', returned: null },
++    { member: 'ana', due: '2026-01-02', returned: null },
++    { member: 'ana', due: '2026-11-27', returned: null },
++    { member: 'ben', due: '2026-01-01', returned: '2026-06-01' },
++    { member: 'ben', due: '2026-01-02', returned: '2026-06-01' },
++    { member: 'ben', due: '2026-01-03', returned: '2026-06-01' },
++  ];
++  const [ana, ben] = feesByMember(loans, '2026-12-01');
++  assert.deepEqual(ana, { member: 'ana', totalCents: 1025, openCents: 1025 });
++  assert.equal(isBlocked(ana), true);
++  assert.deepEqual(ben, { member: 'ben', totalCents: 1500, openCents: 0 });
++  assert.equal(isBlocked(ben), false);
++});

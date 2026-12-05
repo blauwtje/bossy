@@ -6,7 +6,7 @@ import { README_FILE } from '../lib/root.mjs';
 
 const FENCE = /^```/m;
 const SCRIPT = /\.(mjs|js|cjs)$/;
-const SCRIPT_FOLDER = /^(scripts|tests)\//;
+const SCRIPT_FOLDER = /^(scripts|tests|evals\/[^/]+\/hidden)\//;
 
 function bodyOf(lines) {
   if (lines[0] !== '---') return lines;

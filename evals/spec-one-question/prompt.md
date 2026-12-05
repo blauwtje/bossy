@@ -1,7 +1,7 @@
 ---
 description: "Real correction (spec): 'ik wil ze niet tegelijkertijd dan is er te veel info tegelijkertijd aanwezig', said after spec was allowed to put up to 3 separate questions in one message."
 max_turns: 20
-tags: [tune]
+tags: [regression]
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Edit, Write]
 ---
 

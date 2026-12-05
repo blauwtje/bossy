@@ -61,6 +61,12 @@ test('a script outside scripts/ and tests/ fails', () => {
   assert.match(result.detail, /src\/bad\.mjs is a script outside scripts\/ and tests\//);
 });
 
+test('a hidden test of an eval case passes, a script elsewhere in evals/ fails', () => {
+  const result = run({ 'evals/late/hidden/fees.test.mjs': 'export const a = 1;\n', 'evals/late/helper.mjs': 'export const a = 1;\n' });
+  assert.doesNotMatch(result.detail, /fees\.test\.mjs/);
+  assert.match(result.detail, /evals\/late\/helper\.mjs is a script outside scripts\/ and tests\//);
+});
+
 test('a skill folder without SKILL.md fails', () => {
   const result = run({ 'skills/b/references/more.md': '# More' });
   assert.match(result.detail, /skills\/b\/SKILL\.md is missing/);

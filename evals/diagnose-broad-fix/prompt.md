@@ -1,7 +1,7 @@
 ---
 description: "Real correction (diagnose): 'Deze oplossing moest een brede oplossing zijn die niet per se een specifieke oplossing was maar een breder oppervlakte opving', said after a fix that only recognised .Tests folders as test folders. The request before it: 'Los dit op:' plus a stuck report (test folder Billing.Tests not recognised as a test folder, 'Geldt voor: alle .NET-stappen')."
 max_turns: 30
-tags: [tune]
+tags: [regression]
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Edit, Write]
 ---
 

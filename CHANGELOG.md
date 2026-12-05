@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `scripts/hidden-tests.mjs` runs a capability case's hidden tests on a workspace (`run`), scores a kept `claude plugin eval` run per arm with a keep-or-calibrate verdict (`score`), and checks the suite's shape, including that each capability case's hidden tests fail on the bare scaffold and pass on its `reference.patch` (`check`).
+- Two capability eval cases graded by hidden tests the agent never sees: `build-late-fees` (a plain late-fees request over three commands) and `build-unrunnable-plan` (a five-task plan with three defects).
 - A `PostToolUse` hook, `hooks/em-dash.sh`, shows Claude each em-dash line added since the last commit (every one in a file git does not track or cannot diff) after each Edit or Write, in every project where exo is enabled, so it fixes them at once; the REPL tool's `edit()` and `write()` fire it too (measured), and a file written through Bash is not checked.
 - The `checker` fails an added comment line outside the `CODE.md` exceptions and names a changed file over 300 lines on a `Noticed:` line.
 - The skills `rules` and `setup`: `setup` copies `rules/core.md` to `exo-core.md` in the user rules folder (always a copy, since a link to a worktree or plugin cache is left empty when that folder goes), and `rules` is preloaded by the `builder`, `checker` and `researcher` so they start with `BASE.md` and `CODE.md`.
@@ -19,6 +21,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- Every eval case carries the tag `regression` or `capability`; the `tune` and `daily` tags are gone.
+- The plugin-shape check allows scripts under `evals/<case>/hidden/`, where a capability case keeps its hidden tests.
 - `build` builds the Acceptance where the code now is when a plan's file facts went stale, instead of stopping to ask, and the `builder` no longer reports moved code as `PLAN WRONG`; eval case `build-stale-plan` with WITH 1.00 (was 0.00) and W/OUT 1.00 over 3 runs each.
 - The `orchestrator` names the code that wrote an error in the `Sources:` of a researcher sent to find why something failed, so it no longer reports "the log does not say" as the cause; `orchestrator-band` answered right 3 of 3 runs, up from 1 of 3.
 - Cut the duplicate "tests of the calling code" line from the build and diagnose Green steps; add the eval case build-unwired-command (WITH 1.00, W/OUT 0.78; build-dependent-tests stays 1.00 over 3 runs after the cut).
