@@ -2,6 +2,7 @@
 name: spec
 description: "Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs."
 argument-hint: "outcome to shape"
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Spec
@@ -49,3 +50,5 @@ When another skill invoked you, return to it. Otherwise end with the brief path,
 On `PLAN WRONG` from `exo:build`, edit only tasks with no `Plan-task:` commit yet, and add a dated line under `## Log`.
 
 Next: `exo:build`.
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`

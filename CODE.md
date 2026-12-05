@@ -1,57 +1,61 @@
 # Code
 
-**Write the least code the next reader understands in one pass.** A deleted line is a gain. Lint and formatter decide style; these rules decide the rest.
+**Write the least code the next reader understands in one pass.** Lint and formatter decide style.
 
 ## Think first
 
-- Before coding, state your assumptions, trade-off, simpler approach and each unclear reading, and say which you take.
-- Shape the data first: name its types and the one module that owns them.
-- Keep each fact (constant, path, format) in one place and import it. Search before adding a helper or name; a copy drifts.
+- Before coding, state assumptions, trade-off, simpler approach, unclear readings and your pick.
+- Shape the data first: types and one owning module.
+- Define each fact (constant, path, format) once and import it.
+- Search before adding a helper or name.
 
 ## Simple
 
-- Add no feature, option, abstraction or error path nobody asked for.
-- Give a function one job: it answers or changes state, not both.
-- Inline a wrapper, adapter or pass-through with one caller.
-- Give a caller that needs a flag its own function.
-- Extract on the third copy, or sooner when the copies encode one rule.
-- Write the plain version that is surely correct; optimise only what you measured.
-
-## Surgical
-
-- Trace every changed line to the request and match the style there; remove only what your change left unused. Report other dead code on a `Noticed:` line.
+- Add no unrequested feature, option, abstraction or error path.
+- Give a function one job: answer or change state, not both.
+- Inline a one-caller wrapper, adapter or pass-through.
+- Give a caller needing a flag its own function.
+- Extract on the third copy, or sooner when copies encode one rule.
+- Write the plain, surely correct version; optimise only what you measured.
+- Trace every changed line to the request; match local style.
+- Remove only what your change left unused; report other dead code on a `Noticed:` line.
+- Before the last check, cut what the task does not need: impossible guards, compatibility paths, unrelated edits, scratch files.
+- Shorten a diff much longer than the problem.
 
 ## Design
 
-- Give a module a small interface that hides its inside, so callers know the least.
-- Hold each rule in one type, table or state machine, not branches over callers, so an invalid state cannot be written.
-- Check input once where it crosses a boundary (arguments, files, config, network) and trust it inside.
-- Compute in pure functions, with input and output in a thin shell.
+- Give a module a small interface hiding its inside.
+- Hold each rule in one type, table or state machine, not per-caller branches.
+- Check input once at a boundary; trust it inside.
+- Compute in pure functions inside a thin input-output shell.
 - Keep state small: return over mutate, local over module, derived over synced.
 - Make an operation safe to run twice.
-- Give each worker its own copy of shared state (a worktree or a file) before you add locks.
-- Replace an API by moving every caller and deleting the old one in one change.
-- Fit a new requirement in as if it had always been there.
+- Give each worker its own copy of shared state before adding locks.
+- Replace an API in one change: move every caller, delete the old one.
+- Fit a new requirement in as if it was always there.
 
 ## Errors
 
-- Catch only where you can recover or add context. Otherwise throw with the operation and the bad value; never return `null` or `false` to mean failure, since a caller must then check it.
-- Guard only a state that can happen, and fix an impossible one where it is produced.
-- Word an error as the state you found: "session not found".
+- Catch only to recover or add context; otherwise throw naming operation and bad value.
+- Never return `null` or `false` to mean failure.
+- Guard only reachable states; fix an impossible one at its source.
+- Word an error as the state found.
 
 ## Readability
 
-- Name a thing by what it means, with one name everywhere and no made-up abbreviation or empty word (`data`, `info`, `tmp`, `handle`). Name a boolean as a question: `isEmpty`.
-- Put the reason in a name, test or commit message. Write no comment except a license header, a public API doc or a note on behaviour an outside dependency forces. Keep a comment someone else wrote; fix or delete it only when your change makes it false.
-- Use early returns and flat control flow. Report on a `Noticed:` line a function past about 50 lines or 3 levels of nesting, or a file past about 300 lines.
+- Name a thing by its meaning, one name everywhere.
+- No made-up abbreviation or empty word (`data`, `info`).
+- Name a boolean as a question: `isEmpty`.
+- Put reasons in names, tests or commit messages.
+- Comment only for a license header, public API doc or behaviour an outside dependency forces.
+- Keep others' comments; fix or delete one only when your change makes it false.
+- Use early returns and flat control flow.
+- Report on a `Noticed:` line a function over ~50 lines or 3 nesting levels, or a file over ~300.
 
 ## Tests
 
-- Take the expected value from the requirement, never from running the code.
-- Assert what a caller can see, so a broken behaviour fails and a rewritten inside does not.
-- Pick fixture values a wrong implementation cannot match by accident.
-- A check that finds nothing to inspect fails; every script has a test that fails when it breaks.
-
-## Before you report
-
-Before the last check, delete from your diff what the task does not need: impossible guards, compatibility paths, unrelated edits, scratch files. If it is much longer than the problem, rewrite it shorter.
+- Take expected values from requirements, never from running code.
+- Assert what a caller sees, not internals.
+- Pick fixture values no wrong implementation matches by accident.
+- A check that finds nothing to inspect fails.
+- Every script has a test that fails when it breaks.

@@ -32,19 +32,19 @@ Each skill applies it at one point of the work, from a plan with a failing comma
 
 ## Install
 
-It needs git and `bash` on `PATH`, and `node` 22 or newer for the orchestrator. In Claude Code, run these, then restart:
+It needs git and `bash` on `PATH`, and `node` 22 or newer. In Claude Code, run these, then restart:
 
 ```text
 /plugin marketplace add blauwtje/exo
 /plugin install exo@blauwtje
 ```
 
-Type `/exo:` in a new session to see the skills.
+Then run [/exo:setup](skills/setup/SKILL.md) once, and again after an update. Type `/exo:` in a new session to see the skills.
 
 <details>
 <summary>Update or uninstall</summary>
 
-Update: `claude plugin update exo@blauwtje`, then restart. Uninstall: `/plugin uninstall exo@blauwtje`.
+Update: `claude plugin update exo@blauwtje`, restart, then run `/exo:setup` again. Uninstall: `/plugin uninstall exo@blauwtje`, then delete `~/.claude/rules/exo-core.md` (or the one under `$CLAUDE_CONFIG_DIR`).
 
 </details>
 
@@ -70,4 +70,4 @@ Start it with `claude --agent exo:orchestrator`, or set `"agent": "exo:orchestra
 
 ## More
 
-Each session and each exo subagent starts with [BASE.md](BASE.md) and [CODE.md](CODE.md). Work on exo: [CONTRIBUTING.md](CONTRIBUTING.md). Releases: [CHANGELOG.md](CHANGELOG.md). License: [MIT](LICENSE).
+A session holds the core rules after [/exo:setup](skills/setup/SKILL.md), and each exo skill and the builder, checker and researcher load [BASE.md](BASE.md) and [CODE.md](CODE.md), the agents through the skill [rules](skills/rules/SKILL.md). Work on exo: [CONTRIBUTING.md](CONTRIBUTING.md). Releases: [CHANGELOG.md](CHANGELOG.md). License: [MIT](LICENSE).

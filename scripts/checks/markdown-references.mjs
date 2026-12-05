@@ -1,7 +1,41 @@
+import path from 'node:path';
 import { assertNoProblems, prefixErrors } from '../lib/report.mjs';
-import { markdownTargets, resolveMarkdownTarget } from '../lib/markdown.mjs';
 import { isFile } from '../lib/repository.mjs';
 import { README_FILE } from '../lib/root.mjs';
+
+const TARGET_PATTERNS = [
+  /\[[^\]]*\]\((?<target>[^)]+\.md(?:#[^)]*)?)\)/g,
+  /`(?<target>[^`\r\n]+\.md)`/g,
+  /^\[[^\]]+\]:\s*(?<target>\S+\.md(?:#\S+)?)\s*$/gm
+];
+
+const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+const HARNESS_ROOT_FILES = ['AGENTS.md', 'CLAUDE.md'];
+
+function markdownTargets(text) {
+  const seen = new Map();
+  const targets = TARGET_PATTERNS.flatMap((pattern) => {
+    return [...text.matchAll(pattern)].map((match) => match.groups.target.trim());
+  });
+  for (const target of targets) {
+    const key = target.toLowerCase();
+    if (!seen.has(key)) seen.set(key, target);
+  }
+  return [...seen.values()];
+}
+
+function resolveMarkdownTarget(file, target) {
+  const withoutFragment = target.split('#')[0];
+  if (withoutFragment.trim() === ''
+    || SCHEME.test(withoutFragment)
+    || /[<>]/.test(withoutFragment)
+    || /[*?]/.test(withoutFragment)
+    || withoutFragment.includes('$')
+    || HARNESS_ROOT_FILES.some((name) => name.toLowerCase() === withoutFragment.toLowerCase())) {
+    return null;
+  }
+  return path.resolve(path.dirname(file), withoutFragment);
+}
 
 const DOC_FILES = [README_FILE, 'CONTRIBUTING.md', 'BASE.md'];
 

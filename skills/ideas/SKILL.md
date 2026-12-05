@@ -3,6 +3,7 @@ name: ideas
 description: "Generates ideas on any question and judges them apart against what already exists. Use when the user says 'give me ideas' or asks for options on a problem. Not for design options on code."
 argument-hint: "question"
 disable-model-invocation: true
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Ideas
@@ -28,3 +29,5 @@ disable-model-invocation: true
 ```
 
 Next: `exo:spec`, when an idea becomes a change.
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`

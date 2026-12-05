@@ -3,6 +3,7 @@ import { assertNoProblems } from '../lib/report.mjs';
 import { isFile } from '../lib/repository.mjs';
 
 const MAXIMUM_LINES = 500;
+const ALLOWED_SCRIPT = 'rules.mjs';
 const SCRIPT_NAME = /[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|py|sh|bash|rb|go|ps1)\b/g;
 
 function problemsOf(repository, skill) {
@@ -19,7 +20,7 @@ function problemsOf(repository, skill) {
     problems.push(`${repository.relative(file)} is not a .md file`);
   }
   for (const file of files.filter((entry) => entry.endsWith('.md'))) {
-    const names = new Set(repository.text(file).match(SCRIPT_NAME) ?? []);
+    const names = new Set((repository.text(file).match(SCRIPT_NAME) ?? []).filter((name) => name !== ALLOWED_SCRIPT));
     for (const name of names) problems.push(`${repository.relative(file)} names the script ${name}`);
   }
   return problems;

@@ -6,6 +6,7 @@ model: opus
 color: yellow
 effort: medium
 maxTurns: 40
+skills: exo:rules
 ---
 
 # Checker

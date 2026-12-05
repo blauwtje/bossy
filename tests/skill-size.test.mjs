@@ -31,6 +31,15 @@ test('a skill naming x.mjs fails, in a reference file too', () => {
   assert.match(result.detail, /skills\/a\/references\/more\.md names the script x\.mjs/);
 });
 
+test('a skill may name rules.mjs and no other script', () => {
+  const allowed = run({ 'skills/a/SKILL.md': 'run rules.mjs now' });
+  assert.equal(allowed.ok, true, allowed.detail);
+  const other = run({ 'skills/a/SKILL.md': 'run rules.mjs and x.mjs' });
+  assert.equal(other.ok, false);
+  assert.match(other.detail, /names the script x\.mjs/);
+  assert.doesNotMatch(other.detail, /rules\.mjs/);
+});
+
 test('a non-markdown file in a skill folder fails', () => {
   const result = run({ 'skills/a/SKILL.md': 'text', 'skills/a/run.txt': 'text' });
   assert.match(result.detail, /skills\/a\/run\.txt is not a \.md file/);

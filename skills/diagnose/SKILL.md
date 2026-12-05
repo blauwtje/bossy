@@ -4,6 +4,7 @@ description: "Finds a bug's proven root cause, then fixes it with a test seen re
 argument-hint: "symptom, failing command or error"
 model: opus
 effort: high
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Diagnose
@@ -48,3 +49,5 @@ Good: move the header write out of the page loop at src/export.rs:88. The cause 
 Give the cause with file and line. Label each claim measured, inferred or guess. With no proven cause, report the repro, expected and actual results and hypotheses, and change no code.
 
 Next: tell the user to type `/ship` when they want the fix pushed.
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`

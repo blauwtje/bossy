@@ -3,6 +3,7 @@ name: interview
 description: "Asks the user every open choice, a few tabs at a time, and writes each answer to a notes file. Use when the user says 'interview me about X'. Not for writing a plan."
 argument-hint: "topic"
 disable-model-invocation: true
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Interview
@@ -57,3 +58,5 @@ Goal: <why, one line>. Updated: <date>, after question <n>.
 Ask each open point once more, then stop when you can name no open assumption, or earlier when the user says stop. Put what is left under `## Open points`. End with a status line, at most 3 bullets (choices by the user, choices by Claude, open points) and the relative path of the notes.
 
 Next: `exo:spec` or `exo:ideas` with the notes path.
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`

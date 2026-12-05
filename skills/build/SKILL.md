@@ -2,6 +2,7 @@
 name: build
 description: "Builds a planned change task by task, each proof seen failing then passing, and reviews it once. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs."
 argument-hint: "[plan path]"
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Build
@@ -57,3 +58,5 @@ Not run: the download button.
 ```
 
 Next: tell the user to type `/ship low`, because the diff is already reviewed or has no runtime effect, or `/ship` after `Review: skipped, small diff`, unless they ruled out a push. With no runtime effect, the report says `Review: skipped, no runtime effect`.
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`

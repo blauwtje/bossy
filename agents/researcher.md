@@ -7,6 +7,7 @@ color: cyan
 effort: medium
 maxTurns: 30
 omitClaudeMd: true
+skills: exo:rules
 ---
 
 # Researcher

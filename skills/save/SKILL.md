@@ -2,6 +2,7 @@
 name: save
 description: "Writes a handoff for unfinished work and resumes it in a fresh session. Use when the user asks to save, pause or hand off, or says 'continue where I left off'. Not for finished work."
 argument-hint: "[what the next session must not lose]"
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Save
@@ -50,3 +51,5 @@ Writing the header after the loop: rows stream out before the loop ends.
 1. Read `<scratch>/handoff-<topic>.md`, or the newest `handoff-*.md` there. With no file, say so and write nothing.
 2. Run `git log --oneline <written commit>..HEAD` and `git status --short`, and name what changed since.
 3. Start from its next step and repeat no proven step. Check an inherited claim on the real artifact first.
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`

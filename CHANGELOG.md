@@ -10,7 +10,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ### Added
 - A `PostToolUse` hook, `hooks/em-dash.sh`, shows Claude each em-dash line added since the last commit (every one in a file git does not track or cannot diff) after each Edit or Write, in every project where exo is enabled, so it fixes them at once; the REPL tool's `edit()` and `write()` fire it too (measured), and a file written through Bash is not checked.
 - The `checker` fails an added comment line outside the `CODE.md` exceptions and names a changed file over 300 lines on a `Noticed:` line.
-- A `SubagentStart` hook injects the full `BASE.md` and `CODE.md` into each `builder`, `checker` and `researcher` at its start, so the rules no longer depend on the agent reading them; it is POSIX shell and awk, with no `jq` or `node`.
+- The skills `rules` and `setup`: `setup` copies `rules/core.md` to `exo-core.md` in the user rules folder (always a copy, since a link to a worktree or plugin cache is left empty when that folder goes), and `rules` is preloaded by the `builder`, `checker` and `researcher` so they start with `BASE.md` and `CODE.md`.
 - A `SECURITY.md` that asks for private reports through GitHub's "Report a vulnerability" form.
 - A social preview image, `assets/social-preview.png` with its SVG source, showing the rule and a test that goes from failing to passing.
 - A still image in the README of a real `/exo:diagnose` run rendered like the Claude Code CLI, where the test fails, the fix lands, the tests pass and the fix is committed.
@@ -19,10 +19,13 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- A session holds the exo core rules only after `/exo:setup`, once and again after an update.
+- Only the em-dash hook stays: the SessionStart, UserPromptSubmit, PreToolUse and SubagentStart hooks and `EXO_RULES_ON_CUE` are gone; each skill except `setup` and the `builder`, `checker` and `researcher` load `BASE.md` and `CODE.md` through `scripts/rules.mjs`.
+- The sentence-length check is now `rule-format`, which also caps the bullet median at 12 words and the file at 485 words (190 for `rules/core.md`) for the listed rule files; `rules/core.md`, `BASE.md`, `CODE.md` and `.claude/CLAUDE.md` are rewritten as short bullets with the same rules.
+- `## The standard` in `CONTRIBUTING.md` holds ten points every change to exo is reviewed against.
+- Four text checks became one table-driven `text-rules` check, and `scripts/lib/markdown.mjs` is inlined, so `scripts/` holds 27 files.
 - The `orchestrator` skips the checker when the change since the run's start is at most 3 files and 40 insertions plus deletions and crosses no security boundary or stored format, and then runs every task proof and the callers' tests itself; on `build-dependent-tests` the cost fell from $0.591 to $0.224 (mean of 2 runs).
-- `BASE.md` and `CODE.md` are shorter (8575 -> 7084 bytes) with the same rules.
 - `exo:build` skips the forked `code-review` run when the diff holds at most 3 files and 40 insertions plus deletions and crosses no security boundary or stored format, reports `Review: skipped, small diff` and points to `/ship` so the push still gets a review; on `build-dependent-tests` the review took about 44% of exo's cost.
-- Rules on Cue is on by default: the SessionStart hook prints only a six-line core of rules from `rules/core.md`, including a stop rule, and the full `BASE.md` and `CODE.md` reach the model once per session when an exo skill or an `/exo:` prompt starts, and again after a compaction or `/clear`; and only an `exo:` skill name counts; `EXO_RULES_ON_CUE=0` turns it off: the hooks start no `node` and SessionStart prints the full `BASE.md` and `CODE.md` as before.
 - Agents run the tests of the changed code and of the code that calls it, never the whole suite CI runs; a change that nothing running reads (docs, rule text, comments) gets no test run, checker or review, and a commit check takes seconds.
 - The `SKILL.md` file name is written in one file, `scripts/lib/repository.mjs`, and checks build the path with `skillFile`.
 - `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, ranks by cost only when every good pair has one, else by ladder order, and prints one line such as `sonnet high split`; with `--usage` it reads the model, effort and tokens from the transcript, so `--model`, `--effort` and `--tokens` are needed only without one.
@@ -47,7 +50,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Fixed
 - `diagnose` fixes the cause for the whole class of input a report names, not only its example; `diagnose-broad-fix` went from 1 of 2 to 2 of 2.
-- Rules on Cue: an exo skill call inside a subagent no longer uses up the session marker, so the parent session still gets `BASE.md` and `CODE.md`; subagents share the parent `session_id` and carry `agent_id` (measured in a real session).
 - `ideas` helpers reply `DONE` or `BLOCKED` before their path, as the `researcher` does.
 - `diagnose` and `spec` give each `researcher` a `Sources:` line, so a repo question no longer falls back to the web.
 - `builder` reports `DONE` on a refactor whose proof passes before and after, as `BASE.md` allows, instead of `PLAN WRONG`.

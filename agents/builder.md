@@ -6,6 +6,7 @@ model: sonnet
 color: purple
 effort: medium
 maxTurns: 60
+skills: exo:rules
 ---
 
 # Builder

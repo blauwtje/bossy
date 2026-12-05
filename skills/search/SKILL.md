@@ -3,6 +3,7 @@ name: search
 description: "Writes a cited research report from pages read in the run. Use when the user says 'search for', 'research X' or 'find sources on' a question. Not for this repo's code or a video url."
 argument-hint: "question"
 disable-model-invocation: true
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")
 ---
 
 # Search
@@ -45,3 +46,5 @@ Report: docs/research/build-cache.md
 ```
 
 Next: `exo:spec`, when the answer feeds a change.
+
+!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`
