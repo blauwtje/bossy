@@ -26,11 +26,13 @@ const made = [];
 for (const entry of aggregate.cases) {
   for (const runs of Object.values(entry.arms)) {
     for (const run of runs) {
+      if (!run.tracePath) continue;
       const [prefix, trace] = run.tracePath.split('/');
       const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
       fs.mkdirSync(path.join(root, 'out'));
       fs.mkdirSync(path.join(root, 'home'), { mode: 0o000 });
-      fs.copyFileSync(path.join(process.env.FAKE_FIXTURES, trace), path.join(root, 'out', 'trace.jsonl'));
+      const source = path.join(process.env.FAKE_FIXTURES, trace);
+      if (fs.existsSync(source)) fs.copyFileSync(source, path.join(root, 'out', 'trace.jsonl'));
       run.tracePath = path.join(root, 'out', 'trace.jsonl');
       made.push(root);
     }
@@ -39,6 +41,7 @@ for (const entry of aggregate.cases) {
 fs.mkdirSync(output, { recursive: true });
 fs.writeFileSync(path.join(output, 'aggregate-result.json'), JSON.stringify(aggregate));
 fs.writeFileSync(process.env.FAKE_MADE, JSON.stringify(made));
+process.exit(Number(process.env.FAKE_STATUS ?? 0));
 `;
 
 function project() {
@@ -50,11 +53,11 @@ function project() {
   return { root, bin, log: path.join(root, 'claude-call.json'), made: path.join(root, 'made.json') };
 }
 
-function bench({ root, bin, log, made }, args, aggregate = path.join(FIXTURES, 'aggregate-result.json')) {
+function bench({ root, bin, log, made }, args, aggregate = path.join(FIXTURES, 'aggregate-result.json'), status = 0) {
   return spawnSync(process.execPath, [SCRIPT, ...args], {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_LOG: log, FAKE_MADE: made, FAKE_FIXTURES: FIXTURES, FAKE_AGGREGATE: aggregate }
+    env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_LOG: log, FAKE_MADE: made, FAKE_FIXTURES: FIXTURES, FAKE_AGGREGATE: aggregate, FAKE_STATUS: String(status) }
   });
 }
 
@@ -93,6 +96,94 @@ test('an unknown option fails with the usage line', () => {
   assert.match(result.stderr, /usage: node scripts\/bench\.mjs/);
 });
 
+test('options that are unknown, inherited, valueless or dash-led fail with exit 2', () => {
+  for (const args of [['--toString'], ['--constructor', 'x'], ['--model', '--yes'], ['--model'], ['--runs', '0'], ['--max-cost-usd', '0'], ['--max-cost-usd', 'abc'], ['--max-cost-usd', '-3']]) {
+    const result = bench(project(), args);
+    assert.equal(result.status, 2, `${args.join(' ')}: ${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /usage: node scripts\/bench\.mjs/);
+  }
+});
+
+function variantRun(mutate, status = 0) {
+  const setup = project();
+  const aggregate = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'aggregate-result.json'), 'utf8'));
+  mutate(aggregate);
+  const variant = path.join(setup.root, 'variant.json');
+  fs.writeFileSync(variant, JSON.stringify(aggregate));
+  const result = bench(setup, ['--yes', '--case', 'small-rename*', '--runs', '1'], variant, status);
+  const output = fs.readdirSync(path.join(setup.root, 'evals-cost/results'));
+  const usagePath = path.join(setup.root, 'evals-cost/results', output[0], 'usage.json');
+  const made = fs.existsSync(setup.made) ? JSON.parse(fs.readFileSync(setup.made, 'utf8')) : [];
+  return { result, made, usage: fs.existsSync(usagePath) ? JSON.parse(fs.readFileSync(usagePath, 'utf8')) : null };
+}
+
+function cleanMade(made) {
+  for (const dir of made.filter((entry) => fs.existsSync(entry))) {
+    fs.chmodSync(path.join(dir, 'home'), 0o700);
+    fs.rmSync(dir, { recursive: true });
+  }
+}
+
+for (const [label, trace] of [['a missing trace file', 'gone.jsonl'], ['a trace with no result line', 'no-result.jsonl'], ['a cut-off last line', 'cut-off.jsonl']]) {
+  test(`${label} marks the run no trace, still writes usage.json and keeps its temp dir`, () => {
+    const { result, made, usage } = variantRun((aggregate) => {
+      aggregate.cases[0].arms.without[0].tracePath = `keep-/${trace}`;
+    });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(usage, 'usage.json written');
+    const bad = usage.runs.find((entry) => entry.case === 'small-rename' && entry.arm === 'bare');
+    assert.equal(bad.tokens, null);
+    assert.equal(bad.note, 'no trace');
+    assert.equal(usage.runs.length, 2);
+    assert.match(result.stdout, /small-rename\s+no data/);
+    assert.match(result.stdout, /^NOT MET$/m);
+    assert.deepEqual(made.map((dir) => fs.existsSync(dir)), [false, true, false, false]);
+    cleanMade(made);
+  });
+}
+
+test('a missing trace path marks the run no trace', () => {
+  const { usage, made, result } = variantRun((aggregate) => {
+    delete aggregate.cases[0].arms.without[0].tracePath;
+  });
+  assert.equal(usage.runs.find((entry) => entry.arm === 'bare').note, 'no trace');
+  assert.match(result.stdout, /^NOT MET$/m);
+  cleanMade(made);
+});
+
+test('a run with no costUsd prints no data and is NOT MET, never NaN', () => {
+  const { result, made } = variantRun((aggregate) => {
+    delete aggregate.cases[0].arms.without[0].costUsd;
+  });
+  assert.doesNotMatch(result.stdout, /NaN/);
+  assert.match(result.stdout, /^NOT MET$/m);
+  assert.match(result.stdout, /pooled cost saved: no data/);
+  assert.match(result.stdout, /small-rename\s+\S+ saved\s+\S+ saved\s+\S+ saved\s+no data/);
+  cleanMade(made);
+});
+
+test('a run with no seconds prints no data and is NOT MET', () => {
+  const { result, made } = variantRun((aggregate) => {
+    delete aggregate.cases[1].arms.with[0].durationSeconds;
+  });
+  assert.doesNotMatch(result.stdout, /NaN/);
+  assert.match(result.stdout, /pooled time saved: no data/);
+  assert.match(result.stdout, /^NOT MET$/m);
+  cleanMade(made);
+});
+
+test('a case with no runs after the cost cap stopped the eval shows no runs and NOT MET with the reason', () => {
+  const { result, made, usage } = variantRun((aggregate) => {
+    aggregate.cases = [];
+  }, 2);
+  assert.equal(usage.meta.evalStatus, 2);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /small-rename\s+no runs/);
+  assert.match(result.stdout, /small-rename: no bare runs \(case small-rename\): cost cap stopped the run/);
+  assert.match(result.stdout, /^NOT MET$/m);
+  cleanMade(made);
+});
+
 test('--yes runs the eval with the pinned model and effort and writes usage.json per used run', () => {
   const setup = project();
   const result = bench(setup, ['--yes', '--case', 'small-rename*', '--runs', '1', '--max-cost-usd', '2']);
@@ -128,7 +219,7 @@ test('--yes removes the kept e- temp dirs directly under the tmp dir and nothing
   aggregate.cases[0].arms.with[0].tracePath = 'keep-/bossy.jsonl';
   const variant = path.join(setup.root, 'variant.json');
   fs.writeFileSync(variant, JSON.stringify(aggregate));
-  const result = bench(setup, ['--yes'], variant);
+  const result = bench(setup, ['--yes', '--case', 'small-rename*'], variant);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const made = JSON.parse(fs.readFileSync(setup.made, 'utf8'));
   const kept = made.filter((dir) => fs.existsSync(dir)).map((dir) => path.basename(dir).slice(0, 5));

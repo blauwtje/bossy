@@ -27,7 +27,7 @@ vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each, list pr
 
 ## Limits
 
-- Only small tasks are measured. Larger refactors and other models than Opus 5.5 are not measured yet.
+- Only tasks up to a few files are measured, with no large refactors. Other models than Opus 5.5 are not measured yet.
 - These are the project's own runs, on list prices, not your bill.
 - Claude Code only. It does not work with Codex, Cursor or other agents.
 

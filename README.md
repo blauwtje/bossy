@@ -150,9 +150,9 @@ Rerun it on your own account with one command:
 npm run bench
 ```
 
-The method and every raw result are in [evals-cost/RESULTS.md](evals-cost/RESULTS.md), and the setup is in [evals-cost/README.md](evals-cost/README.md).
+The method is in [evals-cost/README.md](evals-cost/README.md), and the latest table is in [evals-cost/RESULTS.md](evals-cost/RESULTS.md).
 
-What the numbers do not show: they cover small tasks only, they are our own runs on list prices (not your bill), and a case set this size can hide a loss on a task type we did not try. A cheaper run is not a better run, which is why the pass count sits next to it.
+What the numbers do not show: they cover tasks up to a few files and no large refactors, they are our own runs on list prices (not your bill), and a case set this size can hide a loss on a task type we did not try. A cheaper run is not a better run, which is why the pass count sits next to it.
 
 ## Example
 

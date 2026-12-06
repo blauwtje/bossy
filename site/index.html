@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bossy: Sit down, Senior. That's an Intern job.</title>
-<meta name="description" content="bossy is a Claude Code plugin that hands each job to the cheapest model that fits. It was {{cost_saved}} cheaper than bare Claude Code on {{cases}} eval cases. Only small tasks are measured.">
+<meta name="description" content="bossy is a Claude Code plugin that hands each job to the cheapest model that fits. It was {{cost_saved}} cheaper than bare Claude Code on {{cases}} eval cases. Only tasks up to a few files are measured.">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://blauwtje.github.io/bossy/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -76,7 +76,7 @@ footer { margin-top: 3rem; text-align: center; color: var(--muted); font-size: 0
     <div class="stat"><strong>{{pass_bossy}} vs {{pass_bare}}</strong>runs passing every check<small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
   </div>
   <img class="demo" src="demo.svg" alt="Terminal demo: bossy does a small rename itself, {{demo_saved}} cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
-  <p class="note">Our own eval runs, list prices, {{date}}. Small tasks only: larger tasks are not measured.</p>
+  <p class="note">Our own eval runs, list prices, {{date}}. Tasks up to a few files, no large refactors.</p>
   <a class="button" href="https://github.com/blauwtje/bossy">View bossy on GitHub</a>
 </header>
 
@@ -117,7 +117,7 @@ claude plugin update bossy@blauwtje</code></pre>
   </tbody>
 </table>
 </div>
-<p class="note">Per-case table and rerun command (<code>npm run bench</code>): <a href="https://github.com/blauwtje/bossy#numbers">README</a>. The numbers cover small tasks only and are our own runs on list prices.</p>
+<p class="note">Per-case table and rerun command (<code>npm run bench</code>): <a href="https://github.com/blauwtje/bossy#numbers">README</a>. The numbers cover tasks up to a few files, no large refactors, and are our own runs on list prices.</p>
 
 <footer>
   <p><a href="https://github.com/blauwtje/bossy">github.com/blauwtje/bossy</a> · MIT license · Claude Code only</p>

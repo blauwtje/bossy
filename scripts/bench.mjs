@@ -21,13 +21,20 @@ function fail(message) {
 function parseArgs(argv) {
   const options = { ...DEFAULTS, dryRun: false, yes: false };
   for (let index = 0; index < argv.length; index += 1) {
-    const name = argv[index].replace(/^--/, '');
+    const flag = argv[index];
+    const name = flag.startsWith('--') ? flag.slice(2) : null;
     if (name === 'dry-run') options.dryRun = true;
     else if (name === 'yes') options.yes = true;
-    else if (argv[index].startsWith('--') && name in DEFAULTS && argv[index + 1] !== undefined) options[name] = argv[++index];
-    else fail(USAGE);
+    else if (name !== null && Object.hasOwn(DEFAULTS, name)) {
+      const value = argv[index + 1];
+      if (value === undefined || value.startsWith('-')) fail(`${flag} needs a value that does not start with a dash\n${USAGE}`);
+      options[name] = value;
+      index += 1;
+    } else fail(`unknown option ${flag}\n${USAGE}`);
   }
   if (!/^[1-9]\d*$/.test(options.runs)) fail(`--runs must be a whole number above 0\n${USAGE}`);
+  const cap = Number(options['max-cost-usd']);
+  if (!/^\d+(\.\d+)?$/.test(options['max-cost-usd']) || !(cap > 0)) fail(`--max-cost-usd must be a number above 0\n${USAGE}`);
   return options;
 }
 
@@ -103,21 +110,15 @@ function maxReplyTokens(events) {
 }
 
 function usageOf(name, arm, run) {
-  const trace = readTrace(run.tracePath);
+  const base = { case: name, arm, passed: run.passed, score: run.score, seconds: run.durationSeconds, costUsd: run.costUsd };
+  let trace;
+  try {
+    trace = readTrace(run.tracePath);
+  } catch {
+    return { ...base, tokens: null, seniorTokens: null, leadModel: null, maxReplyTokens: null, turns: run.turns, note: 'no trace' };
+  }
   const { tokens, senior } = tokenCounts(trace.models);
-  return {
-    case: name,
-    arm,
-    passed: run.passed,
-    score: run.score,
-    seconds: run.durationSeconds,
-    costUsd: run.costUsd,
-    tokens,
-    seniorTokens: senior,
-    leadModel: trace.leadModel,
-    maxReplyTokens: maxReplyTokens(trace.events),
-    turns: run.turns
-  };
+  return { ...base, tokens, seniorTokens: senior, leadModel: trace.leadModel, maxReplyTokens: maxReplyTokens(trace.events), turns: run.turns };
 }
 
 function tmpRoots() {
@@ -157,26 +158,34 @@ function runBench(options) {
   if (!fs.existsSync(aggregatePath)) fail(`the eval exited ${evalRun.status} and wrote no ${aggregatePath}`);
   const aggregate = JSON.parse(fs.readFileSync(aggregatePath, 'utf8'));
   const runs = [];
-  try {
-    for (const entry of aggregate.cases ?? []) {
-      const bossy = entry.name.endsWith(SUFFIX);
-      for (const run of entry.arms?.[bossy ? 'with' : 'without'] ?? []) runs.push(usageOf(entry.name, bossy ? 'bossy' : 'bare', run));
+  const badTraces = new Set();
+  for (const entry of aggregate.cases ?? []) {
+    const bossy = entry.name.endsWith(SUFFIX);
+    for (const run of entry.arms?.[bossy ? 'with' : 'without'] ?? []) {
+      const usage = usageOf(entry.name, bossy ? 'bossy' : 'bare', run);
+      runs.push(usage);
+      if (run.tracePath && usage.note === 'no trace') badTraces.add(run.tracePath);
     }
-  } finally {
-    removeKeptDirs((aggregate.cases ?? []).flatMap((entry) => Object.values(entry.arms ?? {}).flat().map((run) => run.tracePath).filter(Boolean)));
   }
-  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion() };
+  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases: findCases(options['eval-dir'], options.case), evalStatus: evalRun.status };
   const usagePath = path.join(outputDir, 'usage.json');
   fs.writeFileSync(usagePath, `${JSON.stringify({ meta, runs }, null, 2)}\n`);
   console.log(`wrote ${usagePath}`);
+  const allTraces = (aggregate.cases ?? []).flatMap((entry) => Object.values(entry.arms ?? {}).flat().map((run) => run.tracePath).filter(Boolean));
+  removeKeptDirs(allTraces.filter((tracePath) => !badTraces.has(tracePath)));
   printReport([usagePath]);
 }
 
-const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
-const sum = (values) => values.reduce((total, value) => total + value, 0);
+const present = (value) => typeof value === 'number' && Number.isFinite(value);
+const mean = (values) => (values.length === 0 || !values.every(present) ? null : values.reduce((total, value) => total + value, 0) / values.length);
+const sum = (values) => (values.every(present) ? values.reduce((total, value) => total + value, 0) : null);
 const unique = (values) => [...new Set(values)].join(', ');
-const savedPercent = (bare, bossy) => (bare === 0 ? null : Math.round((1 - bossy / bare) * 100));
+const savedPercent = (bare, bossy) => {
+  if (!present(bare) || !present(bossy)) return undefined;
+  return bare === 0 ? null : Math.round((1 - bossy / bare) * 100);
+};
 const saved = (percent) => {
+  if (percent === undefined) return 'no data';
   if (percent === null) return 'n/a';
   return percent < 0 ? `${-percent}% more` : `${percent}% saved`;
 };
@@ -207,15 +216,16 @@ function readUsage(files) {
     } catch (error) {
       fail(`cannot read ${file}: ${error.message}`);
     }
-    if (!Array.isArray(usage.runs) || usage.runs.length === 0) fail(`${file} has no runs`);
+    if (!Array.isArray(usage.runs) || (usage.runs.length === 0 && !usage.meta?.cases?.length)) fail(`${file} has no runs`);
     runs.push(...usage.runs);
     metas.push(usage.meta ?? {});
   }
   return { runs, metas };
 }
 
-function sides(runs) {
-  const bases = [...new Set(runs.map((run) => (run.case.endsWith(SUFFIX) ? run.case.slice(0, -SUFFIX.length) : run.case)))].sort();
+function sides(runs, listed) {
+  const baseOf = (name) => (name.endsWith(SUFFIX) ? name.slice(0, -SUFFIX.length) : name);
+  const bases = [...new Set([...runs.map((run) => baseOf(run.case)), ...listed.map(baseOf)])].sort();
   return bases.map((base) => ({
     base,
     bare: runs.filter((run) => run.case === base && run.arm === 'bare'),
@@ -225,7 +235,7 @@ function sides(runs) {
 
 function means(runs) {
   return {
-    tokens: mean(runs.map((run) => run.tokens.total)),
+    tokens: mean(runs.map((run) => run.tokens?.total)),
     senior: mean(runs.map((run) => run.seniorTokens)),
     seconds: mean(runs.map((run) => run.seconds)),
     cost: mean(runs.map((run) => run.costUsd))
@@ -267,15 +277,20 @@ function markdownTable(rows) {
 function printReport(argv) {
   const { files, markdown } = parseReportArgs(argv);
   const { runs, metas } = readUsage(files);
-  const pairs = sides(runs);
+  const pairs = sides(runs, metas.flatMap((meta) => (Array.isArray(meta.cases) ? meta.cases : [])));
+  const capStopped = metas.some((meta) => meta.evalStatus === 2);
+  const stopped = capStopped ? ': cost cap stopped the run' : '';
   const failures = [];
   const rows = [];
   const complete = [];
 
   for (const { base, bare, bossy } of pairs) {
-    if (bare.length === 0) failures.push(`${base}: no bare runs (case ${base})`);
-    if (bossy.length === 0) failures.push(`${base}: no bossy runs (case ${base}${SUFFIX})`);
-    if (bare.length === 0 || bossy.length === 0) continue;
+    if (bare.length === 0) failures.push(`${base}: no bare runs (case ${base})${stopped}`);
+    if (bossy.length === 0) failures.push(`${base}: no bossy runs (case ${base}${SUFFIX})${stopped}`);
+    if (bare.length === 0 || bossy.length === 0) {
+      rows.push([base, ...COLUMNS.slice(1).map(() => 'no runs')]);
+      continue;
+    }
     const passes = passCounts(bare, bossy);
     const reply = Math.max(0, ...bossy.map((run) => run.maxReplyTokens));
     rows.push(row(base, means(bare), means(bossy), passes, reply));
@@ -299,7 +314,11 @@ function printReport(argv) {
     const reply = Math.max(...complete.map((entry) => entry.reply));
     rows.push(row('pooled', bare, bossy, passes, reply));
     const costSaved = savedPercent(bare.cost, bossy.cost);
-    if (costSaved === null || costSaved < MIN_COST_SAVED) failures.push(`pooled cost saved is ${costSaved ?? 'n/a'}%, below ${MIN_COST_SAVED}%`);
+    if (costSaved === undefined) failures.push('pooled cost saved: no data');
+    else if (costSaved === null || costSaved < MIN_COST_SAVED) failures.push(`pooled cost saved is ${costSaved ?? 'n/a'}%, below ${MIN_COST_SAVED}%`);
+    for (const [key, label] of [['tokens', 'tokens'], ['senior', 'senior tokens'], ['seconds', 'time']]) {
+      if (savedPercent(bare[key], bossy[key]) === undefined) failures.push(`pooled ${label} saved: no data`);
+    }
     if (reply > MAX_REPLY_TOKENS) failures.push(`largest worker reply is ${reply} tokens, above ${MAX_REPLY_TOKENS}`);
   }
 
