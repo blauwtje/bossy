@@ -11,7 +11,7 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 - `agents/`: the four routing agents, `orchestrator`, `builder`, `checker` and `researcher`.
 - `skills/`: `spec` and `build`. `rules/`: `rules/BASE.md` and `rules/CODE.md`, which both skills load.
 - `scripts/`: `verify.mjs`, which runs `checks/`, and `lib/` helpers.
-- `route-memory.mjs` keeps the orchestrator's outcome log. `hidden-tests.mjs` runs an eval case's hidden tests. `bump.mjs`, `release-notes.mjs` and `release-pending.mjs` are the release scripts.
+- `route-memory.mjs` keeps the orchestrator's outcome log. `hidden-tests.mjs` runs an eval case's hidden tests. `release.mjs` holds the release steps `bump`, `notes`, `pending`, `start`, `tag` and `title`.
 - `tests/`, `evals/` and `evals-cost/`: the tests and the eval cases; eval runs write to the ignored `evals/results/`.
 - `docs/`: gitignored; plans and research notes.
 
@@ -46,9 +46,9 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 
 ## Releasing
 
-Monday 06:00 UTC a scheduled run cuts a release when `## Unreleased` holds an entry. `gh workflow run release.yml` (optionally with `-f level=patch|minor|major`) cuts one sooner. A scheduled run uses level `auto`, read off `## Unreleased`. `.github/workflows/release.yml` runs on `main`. With an entry (`npm run release-pending`) it runs `npm run check` and `npm run bump`. Then it commits `chore(release): <version>`, tags `v<version>` and pushes both. It publishes the GitHub Release from `npm run release-notes`.
+A release is cut when the maintainer decides, with `gh workflow run release.yml`. Inputs: `-f level=auto|patch|minor|major` (default `auto`, read off `## Unreleased`) and `-f summary="<one line>"` (optional, at most 60 characters). The run is on `main`. It refuses an empty `## Unreleased` and a tag that exists (`npm run release -- start` and `tag`). Then it runs `npm run check` and `npm run release -- bump`, commits `chore(release): <version>`, tags `v<version>` and pushes both. It publishes the GitHub Release `v<version>` (plus `: <summary>`) from `npm run release -- notes`. The quality run shows how many entries `## Unreleased` holds in its job summary.
 
-A change the user should read first gets at most three bold sentences under `### Highlights` in `## Unreleased`. Write Highlights in the commit that records the change, not in a release commit. The release push uses `GITHUB_TOKEN` and starts no workflow. After a release, `claude plugin marketplace update blauwtje` and `claude plugin update bossy@blauwtje` install it locally.
+A change the user should read first gets at most three bold sentences under `### Highlights` in `## Unreleased`. Write Highlights in the commit that records the change, not in a release commit. The release push uses `GITHUB_TOKEN` and starts no workflow.
 
 ## Conduct
 

@@ -81,7 +81,7 @@ function baseVerdict(repository, declared) {
     if (findReleaseHeading(changelog, declared) !== undefined) {
       return ['PASS', `every manifest carries ${declared}, above ${BASE_REF} at ${baseVersion}`];
     }
-    return ['FAIL', `the version rose to ${declared} but ${CHANGELOG_FILE} has no "${releaseHeadingText(declared, '<date>')}" section: raise it with npm run bump`];
+    return ['FAIL', `the version rose to ${declared} but ${CHANGELOG_FILE} has no "${releaseHeadingText(declared, '<date>')}" section: raise it with npm run release -- bump`];
   }
   return unreleasedVerdict(repository, changelog, declared);
 }

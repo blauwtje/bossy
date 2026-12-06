@@ -1,9 +1,6 @@
 name: release
 
 on:
-  # The weekly run releases only when ## Unreleased holds an entry.
-  schedule:
-    - cron: '0 6 * * 1'
   workflow_dispatch:
     inputs:
       level:
@@ -11,47 +8,46 @@ on:
         type: choice
         options: [auto, patch, minor, major]
         default: auto
+      summary:
+        description: 'Optional one-line summary for the release title (at most 60 characters)'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: write
 
-# One release at a time: two runs together would otherwise bump
-# the same version twice and race on the push to main.
 concurrency:
   group: release
 
 jobs:
   release:
-    # The job pushes HEAD:main, so it runs only on main.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # scripts/release-notes.mjs reads the commits and the previous tag.
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
       - run: npm ci
-      - id: pending
-        run: |
-          release=$(node scripts/release-pending.mjs)
-          echo "release=$release" >> "$GITHUB_OUTPUT"
-      - if: steps.pending.outputs.release == 'yes'
-        run: npm install -g @anthropic-ai/claude-code
-      - if: steps.pending.outputs.release == 'yes'
-        run: npm run check
-      - if: steps.pending.outputs.release == 'yes'
+      - name: Refuse a bad summary or an empty Unreleased
         env:
+          SUMMARY: ${{ inputs.summary }}
+        run: node scripts/release.mjs start "$SUMMARY"
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: npm run check
+      - env:
           LEVEL: ${{ inputs.level || 'auto' }}
-        run: npm run --silent bump -- "$LEVEL"
-      - if: steps.pending.outputs.release == 'yes'
-        id: version
+        run: npm run --silent release -- bump "$LEVEL"
+      - id: version
         run: echo "version=$(node -p 'require("./.claude-plugin/plugin.json").version')" >> "$GITHUB_OUTPUT"
-      # The bot push carries GITHUB_TOKEN, which starts no further workflow run.
-      - if: steps.pending.outputs.release == 'yes'
+      - name: Refuse an existing tag
         env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/release.mjs tag "$VERSION"
+      - env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           git config user.name 'github-actions[bot]'
@@ -60,12 +56,11 @@ jobs:
           git tag -a "v${VERSION}" -m "bossy ${VERSION}"
           git push origin HEAD:main
           git push origin "v${VERSION}"
-      - if: steps.pending.outputs.release == 'yes'
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
+          SUMMARY: ${{ inputs.summary }}
         run: |
-          npm run --silent release-notes > "${RUNNER_TEMP}/release-notes.md"
-          gh release create "v${VERSION}" --title "v${VERSION}" --notes-file "${RUNNER_TEMP}/release-notes.md"
-      - if: steps.pending.outputs.release == 'no'
-        run: echo 'CHANGELOG.md records nothing under ## Unreleased, so this run cuts no release.'
+          TITLE=$(node scripts/release.mjs title "$VERSION" "$SUMMARY")
+          npm run --silent release -- notes > "${RUNNER_TEMP}/release-notes.md"
+          gh release create "v${VERSION}" --title "$TITLE" --notes-file "${RUNNER_TEMP}/release-notes.md"

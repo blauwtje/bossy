@@ -9,8 +9,6 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request supersedes its older run; a run on main is
-# never cancelled, so every main commit keeps its own result.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -31,3 +29,7 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm install -g @anthropic-ai/claude-code
       - run: npm run check
+      - name: Note the pending release
+        run: |
+          count=$(awk '/^## Unreleased/{f=1;next} /^## /{f=0} f&&/^- /{n++} END{print n+0}' CHANGELOG.md)
+          echo "## Unreleased holds ${count} entries. Release with: gh workflow run release.yml" >> "$GITHUB_STEP_SUMMARY"
