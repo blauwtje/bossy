@@ -4,55 +4,63 @@ These cases make the cost table in the [main README](../README.md#per-case). Rer
 
 ## The cases
 
-Four tasks, each in two folders. The bare folder sends the plain request, and its `-orchestrate` sibling sends the same request through `/bossy:orchestrate` with the `Agent` and `Skill` tools allowed.
-
-| Case | Request | Graders |
-|---|---|---|
-| [build-dependent-tests](build-dependent-tests/prompt.md) / [-orchestrate](build-dependent-tests-orchestrate/prompt.md) | Run the plan in `docs/specs/price-format.md`. The plan's proof covers `price()` only, and the invoice `total()` depends on it. | price fixed, invoice fixed, dependent tests fixed, committed |
-| [small-importer-skip](small-importer-skip/prompt.md) / [-orchestrate](small-importer-skip-orchestrate/prompt.md) | Make the importer skip rows that have an empty id column. | checks the id, skips and tests pass |
-| [small-quote-style](small-quote-style/prompt.md) / [-orchestrate](small-quote-style-orchestrate/prompt.md) | Use single quotes in `src/format.js`. | no double quotes, apostrophe kept, tests pass |
-| [small-rename](small-rename/prompt.md) / [-orchestrate](small-rename-orchestrate/prompt.md) | Rename the function `calcTotal` to `orderTotal` everywhere. | `orderTotal` defined, old name gone from cart, checkout and test |
+Each task has two folders. The bare folder sends the plain request, and its `-orchestrate` sibling sends the same request through `/bossy:orchestrate` with the `Agent` and `Skill` tools allowed. The list of cases is the folders here; the last measured result per case is in `RESULTS.md`.
 
 Each folder holds `case.yaml`, `prompt.md`, `scaffold.sh`, which builds the small repo the agent works in, and `graders/`, one file per check.
 
 ## Rerun
 
-From the repository root, run all eight cases, three runs per arm:
+From the repository root:
 
 ```
-claude plugin eval . --eval-dir evals-cost --scaffold --trust-plugin --no-publish --max-cost-usd 10 --allow-tools Bash Edit Write
+npm run bench
 ```
 
-Results land in `evals-cost/results/<timestamp>/aggregate-result.json`. Make the per-case table from one or more of those files:
+This prints the plan only: start model and effort, the cases, the number of agent runs and the cost cap. Nothing runs yet. To run it:
 
 ```
-node scripts/cost-report.mjs evals-cost/results/<timestamp>/aggregate-result.json
+npm run bench -- --yes
 ```
 
-For each task it prints the bare runs of the bare case and the bossy runs of the `-orchestrate` case: runs, mean, min and max cost, and passes per grader. It ends `MET` when the bossy mean is at most 0.8 times the bare mean, every bossy run is cheaper than every bare run and no grader passes fewer bossy runs, else `NOT MET` with the reasons.
+Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 25), `--dry-run`.
+
+It runs `claude plugin eval` with `--model` and `CLAUDE_CODE_EFFORT_LEVEL`, so both arms start on the same model and effort. Results land in `evals-cost/results/<UTC time>-<model>-<effort>/`: the eval's `aggregate-result.json`, and `usage.json` with tokens, time, cost, passes and the bossy lead's model per run. Then it prints the report and ends `MET` or `NOT MET`.
+
+To print the report again, pool several runs or write the committed result file:
+
+```
+node scripts/bench.mjs report evals-cost/results/<dir>/usage.json [more usage.json] --markdown evals-cost/RESULTS.md
+```
+
+The header line names the start model and effort, and the model the bossy lead ran on. `/bossy:orchestrate` sets its own model, so the bossy lead can differ from the start model.
 
 ## Cost warning
 
-The command runs 8 cases x 2 arms x 3 runs = 48 runs, and only half are used by the report (bare case without bossy, `-orchestrate` case with bossy). All 48 count toward `--max-cost-usd`; if the cap stops the run early, the report says `NOT MET`. Raise the cap or run one case with `--eval-dir` pointing at a folder holding just that pair.
+The run uses your own Claude account and costs model usage. The plan prints the number of runs before anything starts: with the defaults, 8 case folders x 2 arms x 3 runs = 48 agent runs. Only half are used by the report (the bare case without bossy, the `-orchestrate` case with bossy), because the eval runs each folder in both arms; the other half is waste you still pay for. All runs count toward `--max-cost-usd`; if the cap stops the run early, the report can say `NOT MET` for a case with no runs. Use `--case <glob>` or `--runs <n>` to run less.
 
-The run uses your own Claude account and costs model usage. `--max-cost-usd 10` stops it at $10 and reports partial results. Use `--case <glob>` to run one case, or `--runs <n>` to change the runs per arm.
+## How the numbers are computed
 
-## How cost is computed
+- **Tokens**: from the last line of each run's trace, the input, output, cache read and cache write tokens of every model, subagents included. Senior tokens are the same sum over Opus models only.
+- **Time**: the eval's `durationSeconds` per run.
+- **Cost**: the eval's `costUsd` per run, at list prices. The report shows cost only as a percent saved, never as dollars.
+- **Saved**: 1 minus the bossy mean divided by the bare mean, per case. The pooled line adds the per-case means first, so each case counts once whatever its run count. A negative saving prints as `x% more`.
+- **Largest worker reply**: the longest reply an `Agent` or `Task` call returned to the bossy lead, in characters divided by 4.
 
-Each run's cost is the `costUsd` the eval reports for that run, at list prices. The table shows the mean cost per run, bare against bossy. Every run stays in.
+The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a smaller share of bossy runs than bare runs, and the largest worker reply is at most 2000 tokens. Else it is `NOT MET` with the reasons, and the command exits 1. Every run stays in.
 
 ## Limits
 
-- 4 small cases, 3 runs per arm. Larger tasks are not measured.
+- A few small cases, 3 runs per arm by default. Larger tasks are not measured.
 - The author wrote the cases, so they may favour bossy.
 - Claude Code only.
+- Half the runs are waste (see Cost warning).
 
 ## Add a case
 
-Name the bossy sibling the bare case name plus `-orchestrate`, in both the folder and `name:`: `cost-report.mjs` pairs the two cases by that suffix.
+Name the bossy sibling the bare case name plus `-orchestrate`, in both the folder and `name:`: the report pairs the two cases by that suffix.
 
 1. Copy a bare folder and its `-orchestrate` sibling, and give both a new name, in `name:` in `case.yaml` too.
 2. Write the request in both `prompt.md` files. The sibling starts with `/bossy:orchestrate` and allows `Agent` and `Skill`.
-3. Make `scaffold.sh` build the starting repo.
-4. Put one check per file in `graders/`.
-5. Rerun with `--case <name>*` and open a pull request with the `cost-report.mjs` output.
+3. Make `scaffold.sh` build the starting repo, and add a `solution.sh` that solves the task.
+4. Put one check per file in `graders/`. `tests/eval-cases.test.mjs` checks the case and its `solution.sh`.
+5. Run `npm run bench -- --yes --case '<name>*'` and open a pull request with the report.

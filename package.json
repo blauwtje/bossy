@@ -17,6 +17,7 @@
     "validate:static": "node scripts/verify.mjs --static",
     "test": "node --import ./tests/clean-run-env.mjs --test --test-concurrency=2 \"tests/*.test.mjs\"",
     "check": "npm test && node scripts/verify.mjs",
+    "bench": "node scripts/bench.mjs",
     "release": "node scripts/release.mjs"
   }
 }

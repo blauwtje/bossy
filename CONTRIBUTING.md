@@ -22,7 +22,7 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 | `npm run check` | The commit gate: `npm test`, then `node scripts/verify.mjs`, ending `SUMMARY PASS=n FAIL=n WARN=n UNRUN=n`. |
 | `npm run validate:static` | Every check in `scripts/checks/` except the plugin version. |
 | `npm test` | The tests. |
-| `claude plugin eval . --scaffold --trust-plugin --no-publish --max-cost-usd 10 --allow-tools Bash Edit Write` | The eval cases, three runs each with and without bossy, scored as `WITH`, `W/OUT` and `Δ`. It costs model usage. |
+| `npm run bench` | Prints the plan to measure bossy against bare Claude Code on the cost cases; with `--yes` it runs them and prints tokens, time and cost saved and passes. It costs model usage. |
 
 ## The standard
 

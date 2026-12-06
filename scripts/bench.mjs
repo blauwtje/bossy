@@ -1,0 +1,336 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import process from 'node:process';
+
+const SUFFIX = '-orchestrate';
+const AGENT_TOOLS = new Set(['Agent', 'Task']);
+const MIN_COST_SAVED = 20;
+const MAX_REPLY_TOKENS = 2000;
+const COLUMNS = ['Case', 'Tokens saved', 'Senior tokens saved', 'Time saved', 'Cost saved', 'Passes bare', 'Passes bossy', 'Largest worker reply'];
+const REPORT_USAGE = 'usage: node scripts/bench.mjs report <usage.json>... [--markdown <file>]';
+const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--dry-run] [--yes]';
+const DEFAULTS = { model: 'claude-opus-5-5', effort: 'high', runs: '3', case: null, 'eval-dir': 'evals-cost', 'max-cost-usd': '25' };
+
+function fail(message) {
+  console.error(message);
+  process.exit(2);
+}
+
+function parseArgs(argv) {
+  const options = { ...DEFAULTS, dryRun: false, yes: false };
+  for (let index = 0; index < argv.length; index += 1) {
+    const name = argv[index].replace(/^--/, '');
+    if (name === 'dry-run') options.dryRun = true;
+    else if (name === 'yes') options.yes = true;
+    else if (argv[index].startsWith('--') && name in DEFAULTS && argv[index + 1] !== undefined) options[name] = argv[++index];
+    else fail(USAGE);
+  }
+  if (!/^[1-9]\d*$/.test(options.runs)) fail(`--runs must be a whole number above 0\n${USAGE}`);
+  return options;
+}
+
+function globPattern(glob) {
+  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+  return new RegExp(`^${escaped}$`);
+}
+
+function findCases(evalDir, glob) {
+  const root = path.resolve(evalDir);
+  if (!fs.existsSync(root)) fail(`no eval dir ${evalDir}`);
+  const pattern = glob === null ? null : globPattern(glob);
+  const cases = fs.readdirSync(root).filter((name) => fs.existsSync(path.join(root, name, 'case.yaml'))).filter((name) => pattern === null || pattern.test(name)).sort();
+  if (cases.length === 0) fail(`no case in ${evalDir} matches ${glob ?? '*'}`);
+  return cases;
+}
+
+function evalArgs(options, outputDir) {
+  return [
+    'plugin', 'eval', '.', '--eval-dir', options['eval-dir'], '--scaffold', '--trust-plugin', '--no-publish', '--keep-temp',
+    '--model', options.model, '--allow-tools', 'Bash', 'Edit', 'Write', 'Agent', 'Skill',
+    '--output-dir', outputDir, '--runs', options.runs, '--max-cost-usd', options['max-cost-usd'],
+    ...(options.case === null ? [] : ['--case', options.case])
+  ];
+}
+
+function printPlan(options, cases) {
+  const runs = Number(options.runs);
+  const total = cases.length * 2 * runs;
+  console.log(`Start: ${options.model} ${options.effort} in both arms`);
+  const pairs = [...new Set(cases.map((name) => (name.endsWith(SUFFIX) ? name.slice(0, -SUFFIX.length) : name)))];
+  console.log(`Pairs in ${options['eval-dir']}: ${pairs.join(', ')} (${cases.length} case folders)`);
+  console.log(`${cases.length} cases x 2 arms x ${runs} runs = ${total} agent runs, ${total / 2} used by the report`);
+  console.log(`Cost cap: --max-cost-usd ${options['max-cost-usd']} (the eval stops there and reports partial results)`);
+  console.log(`Command: CLAUDE_CODE_EFFORT_LEVEL=${options.effort} claude ${evalArgs(options, `${options['eval-dir']}/results/<UTC time>-${options.model}-${options.effort}`).join(' ')}`);
+  console.log('Add --yes to run it: it costs model usage on your account.');
+}
+
+function readTrace(tracePath) {
+  const events = fs.readFileSync(tracePath, 'utf8').split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line));
+  const init = events.find((event) => event.type === 'system' && event.subtype === 'init');
+  const result = events.findLast((event) => event.type === 'result');
+  if (!result) throw new Error(`${tracePath} has no result line`);
+  return { events, leadModel: init?.model ?? null, models: result.modelUsage ?? {} };
+}
+
+function tokenCounts(models) {
+  const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
+  let senior = 0;
+  for (const [id, entry] of Object.entries(models)) {
+    const counts = { input: entry.inputTokens ?? 0, output: entry.outputTokens ?? 0, cacheRead: entry.cacheReadInputTokens ?? 0, cacheWrite: entry.cacheCreationInputTokens ?? 0 };
+    const all = counts.input + counts.output + counts.cacheRead + counts.cacheWrite;
+    for (const key of Object.keys(counts)) tokens[key] += counts[key];
+    tokens.total += all;
+    if (id.includes('opus')) senior += all;
+  }
+  return { tokens, senior };
+}
+
+const textLength = (content) => (typeof content === 'string' ? content.length : (content ?? []).reduce((total, part) => total + (part.text?.length ?? 0), 0));
+
+function maxReplyTokens(events) {
+  const agentCalls = new Set();
+  let longest = 0;
+  for (const event of events) {
+    for (const part of Array.isArray(event.message?.content) ? event.message.content : []) {
+      if (part.type === 'tool_use' && AGENT_TOOLS.has(part.name)) agentCalls.add(part.id);
+      if (part.type === 'tool_result' && agentCalls.has(part.tool_use_id)) longest = Math.max(longest, textLength(part.content));
+    }
+    if (event.type === 'system' && event.subtype === 'task_notification' && agentCalls.has(event.tool_use_id)) longest = Math.max(longest, textLength(event.summary));
+  }
+  return Math.ceil(longest / 4);
+}
+
+function usageOf(name, arm, run) {
+  const trace = readTrace(run.tracePath);
+  const { tokens, senior } = tokenCounts(trace.models);
+  return {
+    case: name,
+    arm,
+    passed: run.passed,
+    score: run.score,
+    seconds: run.durationSeconds,
+    costUsd: run.costUsd,
+    tokens,
+    seniorTokens: senior,
+    leadModel: trace.leadModel,
+    maxReplyTokens: maxReplyTokens(trace.events),
+    turns: run.turns
+  };
+}
+
+function tmpRoots() {
+  return new Set([os.tmpdir(), '/tmp'].filter((dir) => fs.existsSync(dir)).map((dir) => fs.realpathSync(dir)));
+}
+
+function openAll(dir) {
+  fs.chmodSync(dir, 0o700);
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory() && !entry.isSymbolicLink()) openAll(path.join(dir, entry.name));
+  }
+}
+
+function removeKeptDirs(tracePaths) {
+  const roots = tmpRoots();
+  for (const tracePath of tracePaths) {
+    const dir = path.dirname(path.dirname(tracePath));
+    if (!path.basename(dir).startsWith('e-') || !fs.existsSync(dir)) continue;
+    const real = fs.realpathSync(dir);
+    if (!fs.lstatSync(real).isDirectory() || !roots.has(path.dirname(real))) continue;
+    openAll(real);
+    fs.rmSync(real, { recursive: true, force: true });
+  }
+}
+
+function claudeVersion() {
+  const result = spawnSync('claude', ['--version'], { encoding: 'utf8' });
+  return result.status === 0 ? result.stdout.trim().split(/\s+/)[0] : 'unknown';
+}
+
+function runBench(options) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const outputDir = path.resolve(options['eval-dir'], 'results', `${stamp}-${options.model}-${options.effort}`);
+  const evalRun = spawnSync('claude', evalArgs(options, outputDir), { stdio: 'inherit', env: { ...process.env, CLAUDE_CODE_EFFORT_LEVEL: options.effort } });
+  if (evalRun.error) fail(`cannot start claude: ${evalRun.error.message}`);
+  const aggregatePath = path.join(outputDir, 'aggregate-result.json');
+  if (!fs.existsSync(aggregatePath)) fail(`the eval exited ${evalRun.status} and wrote no ${aggregatePath}`);
+  const aggregate = JSON.parse(fs.readFileSync(aggregatePath, 'utf8'));
+  const runs = [];
+  try {
+    for (const entry of aggregate.cases ?? []) {
+      const bossy = entry.name.endsWith(SUFFIX);
+      for (const run of entry.arms?.[bossy ? 'with' : 'without'] ?? []) runs.push(usageOf(entry.name, bossy ? 'bossy' : 'bare', run));
+    }
+  } finally {
+    removeKeptDirs((aggregate.cases ?? []).flatMap((entry) => Object.values(entry.arms ?? {}).flat().map((run) => run.tracePath).filter(Boolean)));
+  }
+  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion() };
+  const usagePath = path.join(outputDir, 'usage.json');
+  fs.writeFileSync(usagePath, `${JSON.stringify({ meta, runs }, null, 2)}\n`);
+  console.log(`wrote ${usagePath}`);
+  printReport([usagePath]);
+}
+
+const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const sum = (values) => values.reduce((total, value) => total + value, 0);
+const unique = (values) => [...new Set(values)].join(', ');
+const savedPercent = (bare, bossy) => (bare === 0 ? null : Math.round((1 - bossy / bare) * 100));
+const saved = (percent) => {
+  if (percent === null) return 'n/a';
+  return percent < 0 ? `${-percent}% more` : `${percent}% saved`;
+};
+
+function parseReportArgs(argv) {
+  const files = [];
+  let markdown = null;
+  for (let index = 0; index < argv.length; index += 1) {
+    if (argv[index] === '--markdown') {
+      markdown = argv[index + 1];
+      index += 1;
+      if (!markdown) fail(REPORT_USAGE);
+    } else {
+      files.push(argv[index]);
+    }
+  }
+  if (files.length === 0) fail(REPORT_USAGE);
+  return { files, markdown };
+}
+
+function readUsage(files) {
+  const runs = [];
+  const metas = [];
+  for (const file of files) {
+    let usage;
+    try {
+      usage = JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch (error) {
+      fail(`cannot read ${file}: ${error.message}`);
+    }
+    if (!Array.isArray(usage.runs) || usage.runs.length === 0) fail(`${file} has no runs`);
+    runs.push(...usage.runs);
+    metas.push(usage.meta ?? {});
+  }
+  return { runs, metas };
+}
+
+function sides(runs) {
+  const bases = [...new Set(runs.map((run) => (run.case.endsWith(SUFFIX) ? run.case.slice(0, -SUFFIX.length) : run.case)))].sort();
+  return bases.map((base) => ({
+    base,
+    bare: runs.filter((run) => run.case === base && run.arm === 'bare'),
+    bossy: runs.filter((run) => run.case === base + SUFFIX && run.arm === 'bossy')
+  }));
+}
+
+function means(runs) {
+  return {
+    tokens: mean(runs.map((run) => run.tokens.total)),
+    senior: mean(runs.map((run) => run.seniorTokens)),
+    seconds: mean(runs.map((run) => run.seconds)),
+    cost: mean(runs.map((run) => run.costUsd))
+  };
+}
+
+function row(name, bare, bossy, passes, reply) {
+  return [
+    name,
+    saved(savedPercent(bare.tokens, bossy.tokens)),
+    saved(savedPercent(bare.senior, bossy.senior)),
+    saved(savedPercent(bare.seconds, bossy.seconds)),
+    saved(savedPercent(bare.cost, bossy.cost)),
+    `${passes.bare} of ${passes.bareRuns}`,
+    `${passes.bossy} of ${passes.bossyRuns}`,
+    String(reply)
+  ];
+}
+
+function passCounts(bare, bossy) {
+  return {
+    bare: bare.filter((run) => run.passed).length,
+    bareRuns: bare.length,
+    bossy: bossy.filter((run) => run.passed).length,
+    bossyRuns: bossy.length
+  };
+}
+
+function plainTable(rows) {
+  const widths = COLUMNS.map((column, index) => Math.max(column.length, ...rows.map((cells) => cells[index].length)));
+  return [COLUMNS, ...rows].map((cells) => cells.map((cell, index) => cell.padEnd(widths[index])).join('  ').trimEnd()).join('\n');
+}
+
+function markdownTable(rows) {
+  const line = (cells) => `| ${cells.join(' | ')} |`;
+  return [line(COLUMNS), line(COLUMNS.map(() => '---')), ...rows.map(line)].join('\n');
+}
+
+function printReport(argv) {
+  const { files, markdown } = parseReportArgs(argv);
+  const { runs, metas } = readUsage(files);
+  const pairs = sides(runs);
+  const failures = [];
+  const rows = [];
+  const complete = [];
+
+  for (const { base, bare, bossy } of pairs) {
+    if (bare.length === 0) failures.push(`${base}: no bare runs (case ${base})`);
+    if (bossy.length === 0) failures.push(`${base}: no bossy runs (case ${base}${SUFFIX})`);
+    if (bare.length === 0 || bossy.length === 0) continue;
+    const passes = passCounts(bare, bossy);
+    const reply = Math.max(0, ...bossy.map((run) => run.maxReplyTokens));
+    rows.push(row(base, means(bare), means(bossy), passes, reply));
+    complete.push({ base, bare, bossy, passes, reply });
+    if (passes.bossy * passes.bareRuns < passes.bare * passes.bossyRuns) {
+      failures.push(`${base}: bossy passes ${passes.bossy} of ${passes.bossyRuns} against ${passes.bare} of ${passes.bareRuns} bare`);
+    }
+  }
+
+  if (complete.length > 0) {
+    const pooled = (key, side) => sum(complete.map((entry) => means(entry[side])[key]));
+    const pooledMeans = (side) => ({ tokens: pooled('tokens', side), senior: pooled('senior', side), seconds: pooled('seconds', side), cost: pooled('cost', side) });
+    const bare = pooledMeans('bare');
+    const bossy = pooledMeans('bossy');
+    const passes = {
+      bare: sum(complete.map((entry) => entry.passes.bare)),
+      bareRuns: sum(complete.map((entry) => entry.passes.bareRuns)),
+      bossy: sum(complete.map((entry) => entry.passes.bossy)),
+      bossyRuns: sum(complete.map((entry) => entry.passes.bossyRuns))
+    };
+    const reply = Math.max(...complete.map((entry) => entry.reply));
+    rows.push(row('pooled', bare, bossy, passes, reply));
+    const costSaved = savedPercent(bare.cost, bossy.cost);
+    if (costSaved === null || costSaved < MIN_COST_SAVED) failures.push(`pooled cost saved is ${costSaved ?? 'n/a'}%, below ${MIN_COST_SAVED}%`);
+    if (reply > MAX_REPLY_TOKENS) failures.push(`largest worker reply is ${reply} tokens, above ${MAX_REPLY_TOKENS}`);
+  }
+
+  const runsPerArm = [...new Set(complete.flatMap((entry) => [entry.bare.length, entry.bossy.length]))].sort((a, b) => a - b).join(', ');
+  const header = [
+    `Start: ${unique(metas.map((meta) => meta.startModel))} ${unique(metas.map((meta) => meta.effort))} in both arms.`,
+    `bossy lead: ${unique(complete.flatMap((entry) => entry.bossy.map((run) => run.leadModel)))}.`,
+    `${complete.length} cases, ${runsPerArm} runs per arm, ${unique(metas.map((meta) => meta.date))}, claude ${unique(metas.map((meta) => meta.claudeVersion))}`
+  ].join(' ');
+  const verdict = failures.length === 0 ? ['MET'] : ['NOT MET', ...failures];
+
+  console.log(header);
+  console.log(plainTable(rows));
+  for (const line of verdict) console.log(line);
+
+  if (markdown) {
+    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(rows)}\n\n${[verdict[0], ...failures.map((line) => `- ${line}`)].join('\n\n')}\n`);
+    console.log(`wrote ${markdown}`);
+  }
+
+  if (failures.length > 0) process.exitCode = 1;
+}
+
+const [command, ...rest] = process.argv.slice(2);
+if (command === 'report') {
+  printReport(rest);
+} else {
+  const sub = command === 'run' ? rest : process.argv.slice(2);
+  const options = parseArgs(sub);
+  if (command === 'run') options.yes = true;
+  const cases = findCases(options['eval-dir'], options.case);
+  if (options.yes && !options.dryRun) runBench(options);
+  else printPlan(options, cases);
+}

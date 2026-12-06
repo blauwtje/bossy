@@ -1,0 +1,260 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { REPOSITORY_ROOT, tempDir, writeFiles } from './harness.mjs';
+
+const SCRIPT = path.join(REPOSITORY_ROOT, 'scripts/bench.mjs');
+const FIXTURES = path.join(REPOSITORY_ROOT, 'tests/fixtures/bench');
+const CASES = ['small-rename', 'small-rename-orchestrate', 'small-quote-style', 'small-quote-style-orchestrate'];
+
+const FAKE_CLAUDE = `
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+const args = process.argv.slice(2);
+if (args[0] === '--version') {
+  console.log('9.9.9 (Claude Code)');
+  process.exit(0);
+}
+fs.writeFileSync(process.env.FAKE_LOG, JSON.stringify({ args, effort: process.env.CLAUDE_CODE_EFFORT_LEVEL, cwd: process.cwd() }));
+const output = args[args.indexOf('--output-dir') + 1];
+const aggregate = JSON.parse(fs.readFileSync(process.env.FAKE_AGGREGATE, 'utf8'));
+const made = [];
+for (const entry of aggregate.cases) {
+  for (const runs of Object.values(entry.arms)) {
+    for (const run of runs) {
+      const [prefix, trace] = run.tracePath.split('/');
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+      fs.mkdirSync(path.join(root, 'out'));
+      fs.mkdirSync(path.join(root, 'home'), { mode: 0o000 });
+      fs.copyFileSync(path.join(process.env.FAKE_FIXTURES, trace), path.join(root, 'out', 'trace.jsonl'));
+      run.tracePath = path.join(root, 'out', 'trace.jsonl');
+      made.push(root);
+    }
+  }
+}
+fs.mkdirSync(output, { recursive: true });
+fs.writeFileSync(path.join(output, 'aggregate-result.json'), JSON.stringify(aggregate));
+fs.writeFileSync(process.env.FAKE_MADE, JSON.stringify(made));
+`;
+
+function project() {
+  const root = tempDir('bench-');
+  writeFiles(root, Object.fromEntries(CASES.map((name) => [`evals-cost/${name}/case.yaml`, `schema_version: "1.1"\nname: ${name}\n`])));
+  const bin = path.join(root, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'claude'), `#!${process.execPath}\n${FAKE_CLAUDE}`, { mode: 0o755 });
+  return { root, bin, log: path.join(root, 'claude-call.json'), made: path.join(root, 'made.json') };
+}
+
+function bench({ root, bin, log, made }, args, aggregate = path.join(FIXTURES, 'aggregate-result.json')) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_LOG: log, FAKE_MADE: made, FAKE_FIXTURES: FIXTURES, FAKE_AGGREGATE: aggregate }
+  });
+}
+
+test('--dry-run prints the plan with model, effort, cases, run count and cap, and starts no run', () => {
+  const setup = project();
+  const result = bench(setup, ['--dry-run']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Start: claude-opus-5-5 high in both arms/);
+  assert.match(result.stdout, /small-quote-style, small-rename/);
+  assert.match(result.stdout, /4 cases x 2 arms x 3 runs = 24 agent runs, 12 used by the report/);
+  assert.match(result.stdout, /--max-cost-usd 25/);
+  assert.match(result.stdout, /Add --yes to run it: it costs model usage/);
+  assert.equal(fs.existsSync(setup.log), false);
+});
+
+test('without --yes it prints the plan only, and options change the plan', () => {
+  const setup = project();
+  const result = bench(setup, ['--case', 'small-rename*', '--runs', '2', '--model', 'claude-sonnet-5-5', '--effort', 'low', '--max-cost-usd', '4']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Start: claude-sonnet-5-5 low in both arms/);
+  assert.match(result.stdout, /2 cases x 2 arms x 2 runs = 8 agent runs, 4 used by the report/);
+  assert.match(result.stdout, /--max-cost-usd 4/);
+  assert.doesNotMatch(result.stdout, /small-quote-style/);
+  assert.equal(fs.existsSync(setup.log), false);
+});
+
+test('a glob that matches no case fails with a message', () => {
+  const result = bench(project(), ['--case', 'nothing*']);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /no case/);
+});
+
+test('an unknown option fails with the usage line', () => {
+  const result = bench(project(), ['--fast']);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /usage: node scripts\/bench\.mjs/);
+});
+
+test('--yes runs the eval with the pinned model and effort and writes usage.json per used run', () => {
+  const setup = project();
+  const result = bench(setup, ['--yes', '--case', 'small-rename*', '--runs', '1', '--max-cost-usd', '2']);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  assert.equal(call.effort, 'high');
+  assert.equal(fs.realpathSync(call.cwd), fs.realpathSync(setup.root));
+  const flags = call.args.join(' ');
+  assert.match(flags, /^plugin eval \. --eval-dir evals-cost --scaffold --trust-plugin --no-publish --keep-temp --model claude-opus-5-5 --allow-tools Bash Edit Write Agent Skill /);
+  assert.match(flags, /--runs 1/);
+  assert.match(flags, /--max-cost-usd 2/);
+  assert.match(flags, /--case small-rename\*/);
+  const output = call.args[call.args.indexOf('--output-dir') + 1];
+  assert.match(path.relative(fs.realpathSync(setup.root), fs.realpathSync(output)), /^evals-cost\/results\/\d{8}T\d{6}Z-claude-opus-5-5-high$/);
+
+  const usage = JSON.parse(fs.readFileSync(path.join(output, 'usage.json'), 'utf8'));
+  assert.equal(usage.meta.startModel, 'claude-opus-5-5');
+  assert.equal(usage.meta.effort, 'high');
+  assert.equal(usage.meta.runs, 1);
+  assert.equal(usage.meta.claudeVersion, '9.9.9');
+  assert.match(usage.meta.date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(usage.runs, [
+    { case: 'small-rename', arm: 'bare', passed: true, score: 1, seconds: 40, costUsd: 0.5, tokens: { input: 100, output: 900, cacheRead: 8000, cacheWrite: 1000, total: 10000 }, seniorTokens: 10000, leadModel: 'claude-opus-5-5', maxReplyTokens: 0, turns: 5 },
+    { case: 'small-rename-orchestrate', arm: 'bossy', passed: true, score: 1, seconds: 30, costUsd: 0.3, tokens: { input: 60, output: 790, cacheRead: 4500, cacheWrite: 750, total: 6100 }, seniorTokens: 1950, leadModel: 'claude-sonnet-5-5', maxReplyTokens: 1001, turns: 7 }
+  ]);
+  assert.match(result.stdout, /bossy lead: claude-sonnet-5-5/);
+  assert.match(result.stdout, /^MET$/m);
+});
+
+test('--yes removes the kept e- temp dirs directly under the tmp dir and nothing else', () => {
+  const setup = project();
+  const aggregate = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'aggregate-result.json'), 'utf8'));
+  aggregate.cases[0].arms.with[0].tracePath = 'keep-/bossy.jsonl';
+  const variant = path.join(setup.root, 'variant.json');
+  fs.writeFileSync(variant, JSON.stringify(aggregate));
+  const result = bench(setup, ['--yes'], variant);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const made = JSON.parse(fs.readFileSync(setup.made, 'utf8'));
+  const kept = made.filter((dir) => fs.existsSync(dir)).map((dir) => path.basename(dir).slice(0, 5));
+  assert.deepEqual(kept, ['keep-']);
+  assert.equal(path.dirname(made[0]), os.tmpdir());
+  for (const dir of made.filter((entry) => fs.existsSync(entry))) {
+    fs.chmodSync(path.join(dir, 'home'), 0o700);
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
+const META = { startModel: 'claude-opus-5-5', effort: 'high', runs: 3, date: '2026-12-06', claudeVersion: '9.9.9' };
+
+const run = (name, arm, { cost = 1, seconds = 100, total = 1000, senior = total, passed = true, reply = 0, lead } = {}) => ({
+  case: name,
+  arm,
+  passed,
+  score: passed ? 1 : 0,
+  seconds,
+  costUsd: cost,
+  tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total },
+  seniorTokens: senior,
+  leadModel: lead ?? (arm === 'bossy' ? 'claude-sonnet-5-5' : 'claude-opus-5-5'),
+  maxReplyTokens: reply,
+  turns: 5
+});
+
+const usage = (runs, meta = META) => JSON.stringify({ meta, runs });
+
+const pair = (base, bare, bossy) => [
+  ...bare.map((options) => run(base, 'bare', options)),
+  ...bossy.map((options) => run(`${base}-orchestrate`, 'bossy', options))
+];
+
+function report(files, extra = []) {
+  const root = tempDir('report-');
+  const names = files.map((text, index) => `usage-${index}.json`);
+  writeFiles(root, Object.fromEntries(files.map((text, index) => [names[index], text])));
+  return spawnSync(process.execPath, [SCRIPT, 'report', ...names.map((name) => path.join(root, name)), ...extra], { encoding: 'utf8' });
+}
+
+test('the header names start model, effort, bossy lead, cases, runs, date and claude version', () => {
+  const result = report([usage(pair('small-rename', [{}, {}, {}], [{ cost: 0.5 }, { cost: 0.5 }, { cost: 0.5 }]))]);
+  assert.match(result.stdout, /^Start: claude-opus-5-5 high in both arms\. bossy lead: claude-sonnet-5-5\. 1 cases, 3 runs per arm, 2026-12-06, claude 9\.9\.9$/m);
+});
+
+test('each case row shows tokens, senior tokens, time and cost saved in percent, passes and the largest reply', () => {
+  const result = report([usage(pair('small-rename',
+    [{ cost: 1, seconds: 100, total: 1000, senior: 1000 }, { cost: 1, seconds: 100, total: 1000, senior: 1000 }],
+    [{ cost: 0.6, seconds: 75, total: 500, senior: 100, reply: 300 }, { cost: 0.6, seconds: 75, total: 500, senior: 100, reply: 900, passed: false }]))]);
+  assert.match(result.stdout, /small-rename\s+50% saved\s+90% saved\s+25% saved\s+40% saved\s+2 of 2\s+1 of 2\s+900/);
+  assert.doesNotMatch(result.stdout, /\$/);
+});
+
+test('negative savings print as more, never hidden', () => {
+  const result = report([usage(pair('small-rename', [{ cost: 1, seconds: 100, total: 1000 }], [{ cost: 1.5, seconds: 120, total: 1100, senior: 0 }]))]);
+  assert.match(result.stdout, /small-rename\s+10% more\s+100% saved\s+20% more\s+50% more/);
+});
+
+test('cost saved of at least 20 percent, equal passes and small replies are MET and exit 0', () => {
+  const result = report([usage(pair('small-rename', [{ cost: 1 }], [{ cost: 0.8, reply: 2000 }]))]);
+  assert.equal(result.status, 0, result.stdout);
+  assert.match(result.stdout, /^MET$/m);
+});
+
+test('cost saved under 20 percent is NOT MET and exits 1 with the reason', () => {
+  const result = report([usage(pair('small-rename', [{ cost: 1 }], [{ cost: 0.9 }]))]);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /^NOT MET$/m);
+  assert.match(result.stdout, /pooled cost saved is 10%, below 20%/);
+});
+
+test('fewer bossy passes than bare passes is NOT MET and names the case', () => {
+  const result = report([usage(pair('small-rename', [{}, {}], [{ cost: 0.1 }, { cost: 0.1, passed: false }]))]);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /small-rename: bossy passes 1 of 2 against 2 of 2 bare/);
+});
+
+test('a worker reply above 2000 tokens is NOT MET', () => {
+  const result = report([usage(pair('small-rename', [{}], [{ cost: 0.1, reply: 2001 }]))]);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /largest worker reply is 2001 tokens, above 2000/);
+});
+
+test('the pooled line weighs each case by its mean, across cases and files', () => {
+  const result = report([
+    usage(pair('a', [{ cost: 1 }], [{ cost: 0.5 }])),
+    usage([...pair('b', [{ cost: 3 }], [{ cost: 2.5 }]), run('a', 'bare', { cost: 1 })])
+  ]);
+  assert.match(result.stdout, /^Start: .* 2 cases, 1, 2 runs per arm/m);
+  assert.match(result.stdout, /pooled\s+0% saved\s+0% saved\s+0% saved\s+25% saved/);
+  assert.match(result.stdout, /^MET$/m);
+});
+
+test('a case with no bossy sibling or no bare case is NOT MET and names the missing side', () => {
+  const result = report([usage([run('small-rename', 'bare'), run('other-orchestrate', 'bossy')])]);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /small-rename: no bossy runs \(case small-rename-orchestrate\)/);
+  assert.match(result.stdout, /other: no bare runs \(case other\)/);
+});
+
+test('--markdown writes the header above a GitHub table', () => {
+  const target = path.join(tempDir('report-'), 'RESULTS.md');
+  const result = report([usage(pair('small-rename', [{ cost: 1 }], [{ cost: 0.5 }]))], ['--markdown', target]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /RESULTS\.md/);
+  const text = fs.readFileSync(target, 'utf8');
+  const lines = text.split('\n');
+  assert.match(lines[0], /^Start: claude-opus-5-5 high in both arms\./);
+  assert.match(text, /^\| Case \| Tokens saved \| Senior tokens saved \| Time saved \| Cost saved \| Passes bare \| Passes bossy \| Largest worker reply \|$/m);
+  assert.match(text, /^\|( ?-+ ?\|){8}$/m);
+  assert.match(text, /^\| small-rename \| 0% saved \| 0% saved \| 0% saved \| 50% saved \| 1 of 1 \| 1 of 1 \| 0 \|$/m);
+  assert.match(text, /^\| pooled \|/m);
+});
+
+test('no argument and an unreadable file fail with a message', () => {
+  const none = spawnSync(process.execPath, [SCRIPT, 'report'], { encoding: 'utf8' });
+  assert.notEqual(none.status, 0);
+  assert.match(none.stderr, /usage: node scripts\/bench\.mjs report/);
+  const missing = spawnSync(process.execPath, [SCRIPT, 'report', path.join(tempDir('report-'), 'nope.json')], { encoding: 'utf8' });
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /nope\.json/);
+});
+
+test('a usage file with no runs fails instead of printing MET', () => {
+  const result = report(['{}']);
+  assert.notEqual(result.status, 0);
+  assert.doesNotMatch(result.stdout, /^MET$/m);
+});
