@@ -49,3 +49,7 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 Monday 06:00 UTC a scheduled run cuts a release when `## Unreleased` holds an entry. `gh workflow run release.yml` (optionally with `-f level=patch|minor|major`) cuts one sooner. A scheduled run uses level `auto`, read off `## Unreleased`. `.github/workflows/release.yml` runs on `main`. With an entry (`npm run release-pending`) it runs `npm run check` and `npm run bump`. Then it commits `chore(release): <version>`, tags `v<version>` and pushes both. It publishes the GitHub Release from `npm run release-notes`.
 
 A change the user should read first gets at most three bold sentences under `### Highlights` in `## Unreleased`. Write Highlights in the commit that records the change, not in a release commit. The release push uses `GITHUB_TOKEN` and starts no workflow. After a release, `claude plugin marketplace update blauwtje` and `claude plugin update bossy@blauwtje` install it locally.
+
+## Conduct
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).

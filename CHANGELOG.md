@@ -7,6 +7,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Added
+- A `CODE_OF_CONDUCT.md` (Contributor Covenant 2.0), Discussions links in the issue chooser and a docs-problem issue template.
+
 ### Changed
 - The README tagline and boss quotes call the workers by role, Intern (Haiku), Engineer (Sonnet) and Senior (Opus), as the terminal demo does.
 - The logo is a cow boss in a suit and tie with light and dark lockups, an app icon and a 16 px favicon, applied in the README and the site with a WCAG AA palette (gold #F5B700, ink #17181C, accent #C2410C).
