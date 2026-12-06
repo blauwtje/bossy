@@ -15,7 +15,7 @@
 [![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-C2410C?style=flat-square)](#install)
 
-<img src="site/bench-savings.svg" alt="Benchmark against Claude Code alone on Opus 5.5 high, 18 tasks, 3 runs each: cost 69% (31% less), Opus 5.5 high tokens 3% (97% less), time 102% (2% more), all tokens 131% (31% more)" width="720">
+<img src="site/bench-savings.svg" alt="bossy against Claude Code alone on Opus 5.5 high, 18 coding tasks, 3 runs each: cost 69% of Claude Code alone, Opus 5.5 high use 3%, failed runs 0 against 6" width="720">
 
 <sub><a href="evals-cost/">The benchmark: every task, the method and the limits</a></sub>
 
@@ -83,9 +83,7 @@ After every verdict the boss writes one line to a log on your machine: the task 
 
 ## Numbers
 
-bossy against Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices, 2026-12-06. bossy cost 31% less and used 97% fewer Opus 5.5 high tokens; the chart at the top shows the rest.
-
-<img src="site/bench-runs.svg" alt="Runs that passed every check: with bossy 54 of 54 (100%), Claude Code alone 48 of 54 (89%), over 18 tasks with 3 runs each" width="720">
+bossy against Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices, 2026-12-06. The chart at the top shows cost, Opus 5.5 high use and failed runs.
 
 Bigger tasks are mixed: a question over about 120 modules cost 53% less, a rename across 12 files cost 68% more. Large refactors and models other than Opus 5.5 are not measured yet.
 
