@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>bossy: Sit down, Senior. That's an Intern job.</title>
-<meta name="description" content="bossy is a Claude Code plugin that hands each job to the cheapest model that fits. On 4 small eval cases it was 37% cheaper than bare Claude Code. Only small tasks are measured.">
+<meta name="description" content="bossy is a Claude Code plugin that hands each job to the cheapest model that fits. It was {{cost_saved}} cheaper than bare Claude Code on {{cases}} eval cases. Only small tasks are measured.">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://blauwtje.github.io/bossy/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="bossy: Sit down, Senior. That's an Intern job.">
-<meta property="og:description" content="A Claude Code plugin that hands each job to the cheapest model that fits. 37% cheaper than bare Claude Code on 4 small eval cases.">
+<meta property="og:description" content="A Claude Code plugin that hands each job to the cheapest model that fits. {{cost_saved}} cheaper than bare Claude Code on {{cases}} eval cases.">
 <meta property="og:url" content="https://blauwtje.github.io/bossy/">
 <meta property="og:image" content="https://blauwtje.github.io/bossy/social-preview.png">
 <meta property="og:image:width" content="1280">
@@ -68,56 +68,56 @@ footer { margin-top: 3rem; text-align: center; color: var(--muted); font-size: 0
     <img class="logo" src="logo.svg" alt="bossy logo: a cow boss in a suit and tie next to the word bossy" width="420" height="121">
   </picture>
   <h1>"Sit down, Senior. That's an Intern job."</h1>
-  <p class="lead">bossy puts a boss in charge of Claude Code. It splits your request into small jobs and points at the cheapest worker for each one: the Intern on Haiku, the Engineer on Sonnet, the Senior on Opus.</p>
+  <p class="lead">bossy puts a boss in charge of Claude Code. It splits your request into small jobs and points at the cheapest worker for each one: the Intern on Haiku, the Junior on Sonnet, the Senior on Opus.</p>
   <div class="stats">
-    <div class="stat"><strong>37% cheaper</strong>than bare Claude Code<small>4 small eval cases, 3 runs each</small></div>
-    <div class="stat"><strong>43% cheaper</strong>on a small rename<small>bossy does it itself, no worker</small></div>
-    <div class="stat"><strong>92% vs 75%</strong>of runs pass every check<small>bossy 11 of 12, bare 9 of 12</small></div>
+    <div class="stat"><strong>{{cost_saved}} cheaper</strong><small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
+    <div class="stat"><strong>{{tokens_saved}} fewer tokens</strong><small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
+    <div class="stat"><strong>{{time_saved}} faster</strong><small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
+    <div class="stat"><strong>{{pass_bossy}} vs {{pass_bare}}</strong>runs passing every check<small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
   </div>
-  <img class="demo" src="demo.svg" alt="Terminal demo: bossy does a small rename itself, 43% cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Engineer (Sonnet) and the Senior (Opus), who passes it" width="640">
-  <p class="note">Our own eval runs, list prices, 2026-12-06. Small tasks only: larger tasks are not measured.</p>
+  <img class="demo" src="demo.svg" alt="Terminal demo: bossy does a small rename itself, {{demo_saved}} cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
+  <p class="note">Our own eval runs, list prices, {{date}}. Small tasks only: larger tasks are not measured.</p>
   <a class="button" href="https://github.com/blauwtje/bossy">View bossy on GitHub</a>
 </header>
 
 <h2 id="install">Install</h2>
-<p>Two commands. No excuses.</p>
 <pre><code>/plugin marketplace add blauwtje/bossy
 /plugin install bossy@blauwtje</code></pre>
-<p>Restart Claude Code. Then put the request on the desk:</p>
-<pre><code>/bossy:orchestrate &lt;request&gt;</code></pre>
+<p>Restart Claude Code. Then put the request on the desk: <code>/bossy:orchestrate &lt;request&gt;</code>.</p>
+<p>Update:</p>
+<pre><code>claude plugin marketplace update blauwtje
+claude plugin update bossy@blauwtje</code></pre>
 <p>Claude Code only. Needs git, <code>bash</code> on <code>PATH</code> and <code>node</code> 22 or newer.</p>
 
-<h2 id="who-gets-the-job">Who gets the job</h2>
+<h2 id="tiers">Tiers</h2>
 <p>Nobody gets a job they are overqualified for.</p>
 <div class="table-wrap">
 <table>
-  <thead><tr><th>The job</th><th>bossy says</th><th>Goes to</th></tr></thead>
+  <thead><tr><th>Tier</th><th>Model</th><th>Takes</th><th>The boss says</th></tr></thead>
   <tbody>
-    <tr><td>Small task, known fix, no risk, automated proof</td><td><em>"I'll do it myself."</em></td><td>bossy</td></tr>
-    <tr><td>Find a file or a fact</td><td><em>"Intern, go find it."</em></td><td>researcher on Haiku</td></tr>
-    <tr><td>Answer from the web or docs</td><td><em>"Engineer, look it up."</em></td><td>researcher on Sonnet</td></tr>
-    <tr><td>Build a task, or write a skill, agent or doc</td><td><em>"Engineer, build it. Prove it."</em></td><td>builder on Sonnet</td></tr>
-    <tr><td>Build a hard script or hook</td><td><em>"Fine. Call the Senior."</em></td><td>builder on Opus</td></tr>
-    <tr><td>Check the finished work on a big change</td><td><em>"Fresh eyes. Senior, check every proof."</em></td><td>checker on Opus</td></tr>
+    <tr><td>Intern</td><td>Haiku</td><td>Finding a file or a fact, reading many files</td><td><em>"Intern, go find it."</em></td></tr>
+    <tr><td>Junior</td><td>Sonnet</td><td>Building a task, writing a skill, agent or doc, answering from the web or docs</td><td><em>"Junior, build it. Prove it."</em></td></tr>
+    <tr><td>Senior</td><td>Opus</td><td>Hard scripts and hooks, unknown failures, security, the check of a big change</td><td><em>"Fine. Call the Senior."</em></td></tr>
   </tbody>
 </table>
 </div>
+<p>Small task, known fix, no risk, automated proof: the boss does it itself, with no worker and no checker.</p>
 
-<h2 id="per-case">Per case</h2>
-<p>Numbers on the table. Every run stays in.</p>
+<h2 id="numbers">Numbers</h2>
+<p>Our own runs, and every run stays in the table.</p>
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Case</th><th class="num">Cheaper than bare</th><th>Runs passing every check, bare / bossy</th></tr></thead>
+  <thead><tr><th>Who</th><th>Setup</th><th>Result</th></tr></thead>
   <tbody>
-    <tr><td>build-dependent-tests</td><td class="num">40%</td><td>3/3 / 3/3</td></tr>
-    <tr><td>small-importer-skip</td><td class="num">38%</td><td>3/3 / 3/3</td></tr>
-    <tr><td>small-quote-style</td><td class="num">26%</td><td>0/3 / 2/3</td></tr>
-    <tr><td>small-rename</td><td class="num">43%</td><td>3/3 / 3/3</td></tr>
-    <tr class="total"><td>All 4</td><td class="num">37%</td><td>9/12 / 11/12</td></tr>
+    <tr><td>bossy, our own run</td><td>Opus 5.5 high as the bare arm, {{cases}} cases, {{runs}} runs each, list prices, {{date}}</td><td>{{cost_saved}} cheaper, {{tokens_saved}} fewer tokens, {{time_saved}} faster</td></tr>
+    <tr><td>bossy, our own run</td><td>Same runs, runs passing every check</td><td>bossy {{pass_bossy}}, bare {{pass_bare}}</td></tr>
+    <tr><td>bossy, our own run</td><td>Tokens on the Senior tier only</td><td>{{senior_tokens_saved}} fewer Senior tokens</td></tr>
+    <tr><td>Larger refactors</td><td>Not run</td><td>Not measured yet</td></tr>
+    <tr><td>Other models than Opus 5.5</td><td>Not run</td><td>Not measured yet</td></tr>
   </tbody>
 </table>
 </div>
-<p class="note">Mean cost per run, 3 runs per arm, list prices, 2026-12-06. Only small tasks are measured; larger tasks are not.</p>
+<p class="note">Per-case table and rerun command (<code>npm run bench</code>): <a href="https://github.com/blauwtje/bossy#numbers">README</a>. The numbers cover small tasks only and are our own runs on list prices.</p>
 
 <footer>
   <p><a href="https://github.com/blauwtje/bossy">github.com/blauwtje/bossy</a> · MIT license · Claude Code only</p>

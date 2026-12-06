@@ -1,6 +1,6 @@
 # bossy
 
-> A Claude Code plugin that puts a boss in charge of the session. It splits a request into small jobs and hands each one to the cheapest worker that fits: the Intern on Haiku, the Engineer on Sonnet, the Senior on Opus. Small tasks with a known fix and an automated proof it does itself, with no worker and no checker.
+> A Claude Code plugin that puts a boss in charge of the session. It splits a request into small jobs and hands each one to the cheapest worker that fits: the Intern on Haiku, the Junior on Sonnet, the Senior on Opus. Small tasks with a known fix and an automated proof it does itself, with no worker and no checker.
 
 ## Install
 
@@ -9,18 +9,26 @@
 
 Restart Claude Code, then run: /bossy:orchestrate <request>
 
+Update:
+claude plugin marketplace update blauwtje
+claude plugin update bossy@blauwtje
+
 Needs git, bash on PATH and node 22 or newer.
 
 ## Results
 
-- 37% cheaper than bare Claude Code on 4 small eval cases, 3 runs per arm, list prices, 2026-12-06.
-- Runs passing every check: bossy 11 of 12, bare 9 of 12.
-- Per-case table: https://github.com/blauwtje/bossy#per-case
+vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each, list prices, {{date}}:
+
+- {{cost_saved}} cheaper.
+- {{tokens_saved}} fewer tokens ({{senior_tokens_saved}} fewer on the Senior tier).
+- {{time_saved}} faster.
+- Runs passing every check: bossy {{pass_bossy}}, bare {{pass_bare}}.
+- Per-case table and rerun command (npm run bench): https://github.com/blauwtje/bossy#numbers
 
 ## Limits
 
-- Only small tasks are measured. Larger tasks and big refactors are not measured.
-- The eval set is 4 small cases; these are the project's own runs.
+- Only small tasks are measured. Larger refactors and other models than Opus 5.5 are not measured yet.
+- These are the project's own runs, on list prices, not your bill.
 - Claude Code only. It does not work with Codex, Cursor or other agents.
 
 ## Links
