@@ -48,7 +48,7 @@
   </text>
 
   <text x="24" y="120" class="t">
-    <tspan class="done">done:</tspan><tspan class="done-m" dx="8">29% cheaper than bare Claude Code</tspan>
+    <tspan class="done">done:</tspan><tspan class="done-m" dx="8">29% cheaper than Claude on this task</tspan>
     <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.18;0.20;0.97;1" dur="14s" repeatCount="indefinite"/>
   </text>
 
