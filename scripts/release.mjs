@@ -142,7 +142,7 @@ function checkSummary(summary) {
 }
 
 function start(summary = '') {
-  checkSummary(summary);
+  checkSummary(summary.trim());
   if (!sectionBody(readChangelog(ROOT), UNRELEASED_HEADING)) refuse('CHANGELOG.md records nothing under ## Unreleased, so there is nothing to release');
 }
 

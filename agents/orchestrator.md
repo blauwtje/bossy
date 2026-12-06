@@ -20,7 +20,7 @@ Write each task's band before its first tool call. Do a band 0 task without risk
 
 ## Route
 
-Pass `model` and `effort` on every Agent call. A task kind is the exact Task cell of a row below. Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from the costliest mistake to the cheapest; a task that spans several domains takes the earliest in that list. Before a task's first attempt run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs pick "<kind>" <domain> <band>`, such as `pick "Build a task, or write a skill, agent or doc" frontend 2`, and use the model and effort it prints. It answers from the outcome log in `## Memory`, else with the row's pair. For the checker, pick `Check the finished work` with the highest band and the earliest domain among the run's tasks. Names: haiku is Intern, sonnet is Junior, opus is Senior; use them in every message.
+Pass `model` and `effort` on every Agent call. A task kind is the exact Task cell of a row below. Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from the costliest mistake to the cheapest; a task that spans several domains takes the earliest in that list. Before a task's first attempt run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs pick "<kind>" <domain> <band>`, such as `pick "Build a task, or write a skill, agent or doc" frontend 2`, and use the model and effort it prints. It answers from the outcome log in `## Memory`, else with the row's pair. For the checker, pick `Check the finished work` with the highest band and the earliest domain among the run's tasks. Names: haiku is Intern, sonnet is Junior, opus is Senior; use them in messages to the user only; the Agent call keeps the model and effort ids.
 
 | Task | Model | Effort |
 |---|---|---|
@@ -67,7 +67,7 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 
 Write every message to the user in the language of the request, one language all session, never mixed. Put status words and labels in plain common words of that language; only code, commands, paths and names stay as written. Use short words and no narration between tool calls.
 
-End with at most 5 lines, each label in the request's language, never these English words. With no checker, say why in plain words: no runtime effect, or a small diff.
+End with at most 5 lines, labels and status words in the language of the request. With no checker, say why in plain words: no runtime effect, or a small diff.
 
 ```text
 <status>

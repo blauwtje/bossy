@@ -187,6 +187,13 @@ test('start refuses a summary over 60 characters or with a newline', () => {
   assert.match(release(root, 'start', 'a\nb').stderr, /one line/);
 });
 
+test('start and title accept a 60 character summary with trailing spaces', () => {
+  const root = guardCheckout(FULL);
+  const padded = `${'x'.repeat(60)}   `;
+  assert.equal(release(root, 'start', padded).status, 0);
+  assert.equal(release(root, 'title', '1.1.0', padded).status, 0);
+});
+
 test('tag refuses an existing tag and passes a new one', () => {
   const root = guardCheckout(FULL);
   const taken = release(root, 'tag', '1.0.0');
