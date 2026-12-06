@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="assets/logo.svg" alt="bossy logo: a boss with a tie next to the word bossy" width="360">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo.svg" alt="bossy logo: a cow boss in a suit and tie next to the word bossy" width="420">
+</picture>
 
 # bossy
 

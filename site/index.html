@@ -7,21 +7,27 @@
 <meta name="description" content="bossy is a Claude Code plugin that hands each job to the cheapest model that fits. On 4 small eval cases it was 37% cheaper than bare Claude Code. Only small tasks are measured.">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://blauwtje.github.io/bossy/">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="bossy: Sit down, Senior. That's an Intern job.">
 <meta property="og:description" content="A Claude Code plugin that hands each job to the cheapest model that fits. 37% cheaper than bare Claude Code on 4 small eval cases.">
 <meta property="og:url" content="https://blauwtje.github.io/bossy/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://blauwtje.github.io/bossy/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="bossy: a cow boss in a suit and tie next to the word bossy and the line Sit down, Senior. That's an Intern job.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blauwtje.github.io/bossy/social-preview.png">
 <style>
 :root {
-  --bg: #ffffff; --fg: #111111; --muted: #555555; --card: #f4f4f2;
-  --line: #dddddd; --accent: #7a5a00;
+  --bg: #ffffff; --fg: #17181C; --muted: #4A4D57; --card: #F4F4F2;
+  --line: #D9D9DD; --accent: #C2410C;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111111; --fg: #f2f2f2; --muted: #a8a8a8; --card: #1c1c1c;
-    --line: #333333; --accent: #f5b700;
+    --bg: #17181C; --fg: #FFFFFF; --muted: #B4B6BF; --card: #22242A;
+    --line: #3A3D45; --accent: #F5B700;
   }
 }
 * { box-sizing: border-box; }
@@ -31,7 +37,7 @@ body {
 }
 main { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
 header { text-align: center; }
-header img.logo { width: 100%; max-width: 360px; height: auto; }
+header img.logo { width: 100%; max-width: 420px; height: auto; }
 h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.2; margin: 1.25rem 0 0.5rem; }
 h2 { margin-top: 3rem; border-bottom: 1px solid var(--line); padding-bottom: 0.3rem; }
 a { color: var(--accent); }
@@ -57,7 +63,10 @@ footer { margin-top: 3rem; text-align: center; color: var(--muted); font-size: 0
 <body>
 <main>
 <header>
-  <img class="logo" src="logo.svg" alt="bossy logo: a boss with a tie next to the word bossy" width="360" height="120">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg">
+    <img class="logo" src="logo.svg" alt="bossy logo: a cow boss in a suit and tie next to the word bossy" width="420" height="121">
+  </picture>
   <h1>"Sit down, Senior. That's an Intern job."</h1>
   <p class="lead">bossy puts a boss in charge of Claude Code. It splits your request into small jobs and points at the cheapest worker for each one: the Intern on Haiku, the Engineer on Sonnet, the Senior on Opus.</p>
   <div class="stats">

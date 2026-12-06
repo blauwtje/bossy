@@ -9,6 +9,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 - The README tagline and boss quotes call the workers by role, Intern (Haiku), Engineer (Sonnet) and Senior (Opus), as the terminal demo does.
+- The logo is a cow boss in a suit and tie with light and dark lockups, an app icon and a 16 px favicon, applied in the README and the site with a WCAG AA palette (gold #F5B700, ink #17181C, accent #C2410C).
 
 ### Added
 - A one-page site under `site/` with `llms.txt` and a `pages.yml` workflow that deploys it to GitHub Pages; it needs Settings > Pages set to "GitHub Actions" once.
@@ -22,7 +23,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Two capability eval cases graded by hidden tests the agent never sees: `build-late-fees` (a plain late-fees request over three commands) and `build-unrunnable-plan` (a five-task plan with three defects).
 - The `checker` fails an added comment line outside the `CODE.md` exceptions and names a changed file over 300 lines on a `Noticed:` line.
 - A `SECURITY.md` that asks for private reports through GitHub's "Report a vulnerability" form.
-- A social preview image, `assets/social-preview.png` with its SVG source, showing the rule and a test that goes from failing to passing.
+- A social preview image, `assets/social-preview.png` with its SVG source, showing the cow boss, the wordmark and the tagline.
 - A still image in the README of a real `/exo:diagnose` run rendered like the Claude Code CLI, where the test fails, the fix lands, the tests pass and the fix is committed.
 - An eval case `orchestrator-band` that fails when the `orchestrator` investigates a band 2 log question itself instead of sending it to a worker; a helper plugin in the case starts the session as `exo:orchestrator` through its `settings.json` `agent` key.
 - A test that fails when the ladder in `scripts/route-memory.mjs` differs from the steps under `## Escalate` in the `orchestrator`.
