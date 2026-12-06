@@ -8,6 +8,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `npm run bench` measures bossy against bare Claude Code on tokens, time, cost saved in percent and passes, names the start model and effort, and writes a dated `evals-cost/RESULTS.md`.
+- 12 more cost cases, 16 in all, each with a `solution.sh`, and `tests/eval-cases.test.mjs` that checks every case without model cost.
+- The agents cap each reply to the lead at 2,000 tokens and write longer output to a file; the `agent-frontmatter` check enforces it.
+- The orchestrator writes to the user in the user's language only, in plain words, with its status words translated.
+- `npm run release` runs the release steps: `bump`, `notes`, `pending`, `start`, `tag` and `title`.
 - A `CODE_OF_CONDUCT.md` (Contributor Covenant 2.0), Discussions links in the issue chooser and a docs-problem issue template.
 - A one-page site under `site/` with `llms.txt` and a `pages.yml` workflow that deploys it to GitHub Pages; it needs Settings > Pages set to "GitHub Actions" once.
 - `evals-cost/README.md` explains the 8 cost cases, how to rerun them with `claude plugin eval --eval-dir evals-cost` and `scripts/cost-report.mjs`, and the limits; the README links it under `## Reproduce`.
@@ -27,6 +32,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- The tiers are Intern (Haiku), Junior (Sonnet) and Senior (Opus); the name Engineer is gone from agents, README and site.
+- The README is rewritten in the pattern of caveman and ponytail: claim and numbers first, install within 40 lines, a Numbers section with the setup named, and the boss voice kept in the headline, tier quotes and FAQ.
+- A release is cut on demand with `gh workflow run release.yml`, which takes `level` and an optional `summary` for the release title; the Monday schedule is gone.
+- `quality.yml` writes the number of Unreleased entries and the release command to the job summary.
 - The README tagline and boss quotes call the workers by role, Intern (Haiku), Engineer (Sonnet) and Senior (Opus), as the terminal demo does.
 - The logo is a cow boss in a suit and tie with light and dark lockups, an app icon and a 16 px favicon, applied in the README and the site with a WCAG AA palette (gold #F5B700, ink #17181C, accent #C2410C).
 - README opens in the voice of a bossy manager, with the savings in percent (37% cheaper than bare on 4 eval cases), who gets which job, house rules, per-case results and the skills and agents.
@@ -73,6 +82,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Removed
+- `scripts/bump.mjs`, `release-notes.mjs`, `release-pending.mjs` and `cost-report.mjs`: merged into `scripts/release.mjs` and `scripts/bench.mjs`.
 - The skills `diagnose`, `save`, `watch`, `rules` and `setup`; the plugin ships the skills `spec` and `build` and the agents `orchestrator`, `builder`, `checker` and `researcher`, and the other skills live in the user's own `~/.claude`.
 - The rule file `rules/core.md`, the `rules` and `setup` skills that loaded and installed the rules, and `scripts/rules.mjs`.
 - The em-dash hook `hooks/em-dash.sh`, so the plugin ships no hooks.

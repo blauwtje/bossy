@@ -36,7 +36,7 @@ The header line names the start model and effort, and the model the bossy lead r
 
 ## Cost warning
 
-The run uses your own Claude account and costs model usage. The plan prints the number of runs before anything starts: with the defaults, 8 case folders x 2 arms x 3 runs = 48 agent runs. Only half are used by the report (the bare case without bossy, the `-orchestrate` case with bossy), because the eval runs each folder in both arms; the other half is waste you still pay for. All runs count toward `--max-cost-usd`; if the cap stops the run early, the report can say `NOT MET` for a case with no runs. Use `--case <glob>` or `--runs <n>` to run less.
+The run uses your own Claude account and costs model usage. The plan prints the number of runs before anything starts: with the defaults, 32 case folders x 2 arms x 3 runs = 192 agent runs. Only half are used by the report (the bare case without bossy, the `-orchestrate` case with bossy), because the eval runs each folder in both arms; the other half is waste you still pay for. All runs count toward `--max-cost-usd`; if the cap stops the run early, the report can say `NOT MET` for a case with no runs. Use `--case <glob>` or `--runs <n>` to run less.
 
 ## How the numbers are computed
 

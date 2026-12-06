@@ -39,4 +39,4 @@ npm run validate:static  # commit check
 - Put it in `### Added`, `### Changed`, `### Fixed` or `### Removed`.
 - Raise no version.
 - For a release, run `gh workflow run release.yml`.
-- Never run `npm run bump`, `git tag v<version>` or `gh release create`, which collide with the workflow's version.
+- Never run `npm run release -- bump`, `git tag v<version>` or `gh release create`, which collide with the workflow's version.
