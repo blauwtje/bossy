@@ -5,3 +5,4 @@ pattern: 'export function discountCents\s*\('
 ---
 
 
+src/pricing.js exports discountCents.

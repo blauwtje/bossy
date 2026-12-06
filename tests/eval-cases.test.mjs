@@ -38,7 +38,7 @@ function fileGraders(dir) {
   return fs.readdirSync(folder).sort().map((name) => {
     const { fields } = frontmatter(read(path.join(folder, name)));
     const target = /path:\s*([^\s,}]+)/.exec(fields.target ?? '');
-    return { name, type: fields.type, trace: fields.target === 'trace', file: target?.[1], pattern: new RegExp(unquote(fields.pattern)), absent: fields.match === 'not_contains' };
+    return { name, type: fields.type, trace: fields.target === 'trace', file: target?.[1], raw: unquote(fields.pattern), pattern: new RegExp(unquote(fields.pattern)), absent: fields.match === 'not_contains' };
   });
 }
 
@@ -91,6 +91,10 @@ for (const name of bare) {
       shell(path.join(dir, 'scaffold.sh'), repo);
       assert.ok(files.some((grader) => !passes(grader, repo)), 'every file grader already passes on the untouched repo, so the case proves nothing');
       shell(path.join(dir, 'solution.sh'), repo);
+      for (const grader of graders.filter((item) => item.trace)) {
+        const named = (grader.raw.replaceAll('\\.', '.').match(/[\w./-]+\.(?:js|mjs|md)/g) ?? []).filter((token) => token.includes('/'));
+        for (const token of named) assert.ok(fs.existsSync(path.join(repo, token)), 'trace grader ' + grader.name + ' names ' + token + ', which the solved repo does not have');
+      }
       for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
       const tests = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
       assert.equal(tests.status, 0, 'npm test fails after solution.sh: ' + tests.stdout + tests.stderr);

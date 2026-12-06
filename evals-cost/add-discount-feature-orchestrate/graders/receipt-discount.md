@@ -5,3 +5,4 @@ pattern: 'Discount'
 ---
 
 
+src/receipt.js shows a Discount line.

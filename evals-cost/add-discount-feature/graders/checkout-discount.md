@@ -5,3 +5,4 @@ pattern: 'discountCents'
 ---
 
 
+src/checkout.js uses discountCents.
