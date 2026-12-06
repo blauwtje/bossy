@@ -22,7 +22,7 @@ This prints the plan only: start model and effort, the cases, the number of agen
 npm run bench -- --yes
 ```
 
-Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--jobs` (1 to 8 runs at once, default 1), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 25), `--dry-run`.
+Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--jobs` (1 to 8 runs at once, default 1), `--arm both|bossy` (default `both`; `bossy` runs only the `-orchestrate` folders with `--ablation none`), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 25), `--dry-run`.
 
 It runs `claude plugin eval` with `--model` and `CLAUDE_CODE_EFFORT_LEVEL`, so both arms start on the same model and effort. Results land in `evals-cost/results/<UTC time>-<model>-<effort>/`: the eval's `aggregate-result.json`, and `usage.json` with tokens, time, cost, passes and the bossy lead's model per run. Then it prints the report and ends `MET` or `NOT MET`.
 
@@ -36,7 +36,7 @@ The header line names the start model and effort, and the model the bossy lead r
 
 ## Cost warning
 
-The run uses your own Claude account and costs model usage. The plan prints the number of runs before anything starts: with the defaults, 32 case folders x 2 arms x 3 runs = 192 agent runs. Half of them are waste you still pay for, because the eval runs each folder in both arms and the report uses only the bare case without bossy and the `-orchestrate` case with it. All runs count toward `--max-cost-usd`; if the cap stops the eval early (exit status 2), the report lists every case that matched `--case`, shows `no runs` for a case the cap left without runs, and says `NOT MET` with the reason `cost cap stopped the run`. A missing cost, time or trace shows `no data` and also gives `NOT MET`. Use `--case <glob>` or `--runs <n>` to run less.
+The run uses your own Claude account and costs model usage. The plan prints the number of runs before anything starts: with the defaults, 32 case folders x 2 arms x 3 runs = 192 agent runs. Half of them are waste you still pay for, because the eval runs each folder in both arms and the report uses only the bare case without bossy and the `-orchestrate` case with it. All runs count toward `--max-cost-usd`; if the cap stops the eval early (exit status 2), the report lists every case that matched `--case`, shows `no runs` for a case the cap left without runs, and says `NOT MET` with the reason `cost cap stopped the run`. A missing cost, time or trace shows `no data` and also gives `NOT MET`. Use `--arm bossy` (a rerun after only bossy's rules changed: a quarter of the cost, and the report then shows `no bare runs`), `--case <glob>` or `--runs <n>` to run less.
 
 ## How the numbers are computed
 

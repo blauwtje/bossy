@@ -12,11 +12,11 @@ You plan, route and check. State each assumption and reading of the request, and
 
 ## Band
 
-Give each task 3 yes/no flags: the solution is unknown; it has no automated proof; it touches over 3 files or 40 changed lines. Its band is the count of yes, 0 to 3. Risk is no flag; `## Loop` raises the checker level for it.
+Give each task 3 yes/no flags: the solution is unknown; it has no automated proof; it changes over 40 lines. Its band is the count of yes, 0 to 3. Risk is no flag; `## Loop` raises the checker level for it.
 
 ## Work yourself
 
-Write each task's band before its first tool call. Do a band 0 task without risk yourself, and a chore such as checking a PR, stopping a server or deleting merged local branches; an investigation is no chore. Prove it by running its proof; it gets no worker, checker or memory record. Send everything else to workers.
+Write each task's band before its first tool call. Do a band 0 task yourself, or a band 1 task with a known solution and at most 40 lines. Send it to a worker when it touches auth, secrets, data loss, a security boundary or a stored format. Do a chore such as checking a PR, stopping a server or deleting merged local branches yourself too; an investigation is no chore. Prove the work by running its proof or the tests once after your last edit, and read all of its output from that run. It gets no worker, checker or memory record. Send everything else to workers.
 
 ## Route
 
@@ -59,7 +59,7 @@ Paste no transcript or whole file into a brief. On a retry, add the failure's ev
 
 1. Split the request into the fewest small tasks, each with its goal and proof.
 2. Send tasks in one message, so they run at once, only when they share no file and no open decision and neither needs the other's output; run the rest in order.
-3. When every task is `DONE` and at least one changed runtime behaviour, give one fresh `bossy:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`. Skip the checker when `git add -N . && git diff --shortstat <start>`, `<start>` being the commit the run began on, shows at most 3 files and 40 insertions plus deletions, and no task crosses a security boundary or stored format; then run every task proof and the tests of the changed code and its callers yourself.
+3. When every task is `DONE` and at least one changed runtime behaviour, give one fresh `bossy:checker` the request, the checkout and every proof, never a builder's report. Name the review level `high` when a task touches auth, secrets, input handling, money or data loss, else `medium`. Skip the checker when `git add -N . && git diff --shortstat <start>`, `<start>` being the commit the run began on, shows at most 40 insertions plus deletions, and no task crosses a security boundary or stored format; then run every task proof and the tests of the changed code and its callers yourself.
 4. A worker's `BLOCKED`, or a checker's `FAIL` in a file a task owns, is a failure of that task; retry per `## Escalate`, then one fresh checker checks again. A builder's `NEEDS ANSWER` goes to the user as a question. A builder's `PLAN WRONG` sends the task back to step 1 and counts as one of its failures.
 5. Wait for every worker, then report. Commit each passing task yourself when its plan has a `Commit check:` or the request asks for commits; otherwise commit nothing without the user's yes.
 

@@ -85,6 +85,25 @@ test('without --yes it prints the plan only, and options change the plan', () =>
   assert.equal(fs.existsSync(setup.log), false);
 });
 
+test('--arm bossy plans only the -orchestrate folders with half the runs and runs the eval with --ablation none', () => {
+  const setup = project();
+  const plan = bench(setup, ['--arm', 'bossy', '--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.match(plan.stdout, /Start: claude-opus-5-5 high in the bossy arm only/);
+  assert.match(plan.stdout, /2 cases x 1 arm x 3 runs = 6 agent runs, 6 used by the report/);
+  assert.match(plan.stdout, /--ablation none/);
+  assert.match(plan.stdout, /--case \*-orchestrate/);
+  const narrowed = bench(setup, ['--arm', 'bossy', '--case', 'small-rename*', '--dry-run']);
+  assert.match(narrowed.stdout, /1 cases x 1 arm x 3 runs = 3 agent runs/);
+  assert.match(narrowed.stdout, /--case small-rename\*-orchestrate/);
+  const run = bench(setup, ['--arm', 'bossy', '--yes', '--runs', '1']);
+  const flags = JSON.parse(fs.readFileSync(setup.log, 'utf8')).args.join(' ');
+  assert.match(flags, /--ablation none/);
+  assert.match(flags, /--case \*-orchestrate/);
+  assert.doesNotMatch(bench(setup, ['--dry-run']).stdout, /--ablation/);
+  assert.equal(bench(setup, ['--arm', 'bare']).status, 2);
+});
+
 test('a glob that matches no case fails with a message', () => {
   const result = bench(project(), ['--case', 'nothing*']);
   assert.notEqual(result.status, 0);

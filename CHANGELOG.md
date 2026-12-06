@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `npm run bench -- --arm bossy` runs only the `-orchestrate` cases with the plugin arm, a quarter of the runs of a full bench.
 - `npm run bench -- --jobs <n>` runs 1 to 8 eval runs at once (default 1); the cost README notes that the time column is less exact above 1.
 - `npm run bench` measures bossy against bare Claude Code on tokens, time, cost saved in percent and passes, names the start model and effort, and writes a dated `evals-cost/RESULTS.md`.
 - 12 more cost cases, 16 in all, each with a `solution.sh`, and `tests/eval-cases.test.mjs` that checks every case without model cost.
@@ -33,6 +34,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- The `orchestrator` counts only changed lines (over 40) in the size flag, and does a band 0 task, or a band 1 task with a known solution and at most 40 lines, itself unless it touches auth, secrets, data loss, a security boundary or a stored format: bossy costs 30% less than bare Opus 5.5 high over 16 cases (was 32% more) and passes 46 of 48 runs against 39 of 48; against bare Sonnet it is about 5% to 40% dearer on 4 cases.
+- README, site and `llms.txt` claim only the cost saving, the passes and the Senior tokens; all tokens and time are shown as measured (36% more tokens, 15% more time), because each worker is a new session.
 - `CODE.md` again holds the reuse, one-job, flat-nesting, naming, no-comment and error rules in short bullets.
 - `BASE.md` again says to use the cheapest model and tokens that work.
 - The tiers are Intern (Haiku), Junior (Sonnet) and Senior (Opus); the name Engineer is gone from agents, README and site.
@@ -94,6 +97,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `diagnose` eval cases; `build-dependent-tests` moves to `evals-cost/build-dependent-tests`.
 
 ### Fixed
+- The graders `invoice-imports-helper`, `receipt-imports-helper`, `report-imports-helper` and `page-uses-range` had unescaped single quotes in their YAML header, so `extract-helper` and `fix-pagination-bug` never loaded; `tests/eval-cases.test.mjs` now checks the quoting of every header.
 - `build` commits a plan file that is untracked and not ignored before the first task, and `build` and the `builder` treat a task's `Files:` as a guide, so a fix the proof needs outside it lands; the `builder` names each such file on an `Outside Files:` line.
 - `diagnose` fixes the cause for the whole class of input a report names, not only its example; `diagnose-broad-fix` went from 1 of 2 to 2 of 2.
 - `ideas` helpers reply `DONE` or `BLOCKED` before their path, as the `researcher` does.

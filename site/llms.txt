@@ -20,8 +20,7 @@ Needs git, bash on PATH and node 22 or newer.
 vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each, list prices, {{date}}:
 
 - {{cost_saved}} cheaper.
-- {{tokens_saved}} fewer tokens ({{senior_tokens_saved}} fewer on the Senior tier).
-- {{time_saved}} faster.
+- {{senior_tokens_saved}} fewer tokens on the Senior tier; all tokens {{tokens_change}} and time {{time_change}}.
 - Runs passing every check: bossy {{pass_bossy}}, bare {{pass_bare}}.
 - Per-case table and rerun command (npm run bench): https://github.com/blauwtje/bossy#numbers
 

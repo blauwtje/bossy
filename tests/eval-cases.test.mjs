@@ -31,6 +31,17 @@ function frontmatter(text) {
   return { fields, body: match[2].trim() };
 }
 
+const SINGLE_QUOTED = /^'(?:[^']|'')*'\s*(?:#.*)?$/;
+const DOUBLE_QUOTED = /^"(?:[^"\\]|\\.)*"\s*(?:#.*)?$/;
+
+function badQuotedScalars(yaml) {
+  return yaml.split('\n').filter((line) => {
+    const value = /^\s*(?:- )?(?:[\w-]+:\s+)?(['"].*)$/.exec(line)?.[1];
+    if (!value) return false;
+    return !(value.startsWith("'") ? SINGLE_QUOTED : DOUBLE_QUOTED).test(value.trimEnd());
+  });
+}
+
 function fileGraders(dir) {
   const folder = path.join(dir, 'graders');
   return fs.readdirSync(folder).sort().map((name) => {
@@ -53,6 +64,22 @@ function shell(script, cwd) {
 
 test('at least 16 cases are measured, so the table is not 4 small tasks', () => {
   assert.ok(bare.length >= 16, 'evals-cost holds ' + bare.length + ' cases; add cases until it holds 16 (see evals-cost/README.md)');
+});
+
+test('every case.yaml and grader header in evals-cost quotes its scalars as YAML requires', () => {
+  const bad = [];
+  for (const name of folders) {
+    const dir = path.join(CASES, name);
+    const files = [path.join(dir, 'case.yaml')];
+    const graders = path.join(dir, 'graders');
+    if (fs.existsSync(graders)) files.push(...fs.readdirSync(graders).sort().map((file) => path.join(graders, file)));
+    for (const file of files.filter((item) => fs.existsSync(item))) {
+      const text = read(file);
+      const header = file.endsWith('.yaml') ? text : (/^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '');
+      for (const line of badQuotedScalars(header)) bad.push(path.relative(CASES, file) + ': ' + line);
+    }
+  }
+  assert.deepEqual(bad, [], "these scalars break YAML (in single quotes write a literal ' as ''; claude plugin eval refuses the file):\n" + bad.join('\n'));
 });
 
 for (const name of bare) {

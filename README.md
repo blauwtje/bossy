@@ -17,10 +17,9 @@
 
 <table>
 <tr>
-<td align="center" width="25%"><h3>{{cost_saved}} cheaper</h3><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
-<td align="center" width="25%"><h3>{{tokens_saved}} fewer tokens</h3><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
-<td align="center" width="25%"><h3>{{time_saved}} faster</h3><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
-<td align="center" width="25%"><h3>{{pass_bossy}} vs {{pass_bare}}</h3>runs passing every check<br><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
+<td align="center" width="33%"><h3>{{cost_saved}} cheaper</h3><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
+<td align="center" width="33%"><h3>{{senior_tokens_saved}} fewer Senior tokens</h3><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
+<td align="center" width="33%"><h3>{{pass_bossy}} vs {{pass_bare}}</h3>runs passing every check<br><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
 </tr>
 </table>
 
@@ -72,7 +71,7 @@ Nobody gets a job they are overqualified for. Three tiers, three models.
 | Junior | Sonnet | Building a task, writing a skill, agent or doc, answering from the web or docs | *"Junior, build it. Prove it."* |
 | Senior | Opus | Hard scripts and hooks, unknown failures, architecture, security, and the check of a big change | *"Fine. Call the Senior."* |
 
-Small task, known fix, no risk, automated proof, at most 3 files and 40 lines? No tier at all, and no checker. The full start table is in [agents/orchestrator.md](agents/orchestrator.md).
+Small task, known fix, at most 40 lines? No tier at all, and no checker, unless it touches auth, secrets, data loss, a security boundary or a stored format. The full start table is in [agents/orchestrator.md](agents/orchestrator.md).
 
 > *"Easy work stays on my desk. I'll do it myself."*
 
@@ -92,7 +91,7 @@ Every number below comes from our own runs, and every run stays in the table.
 
 | Who | Setup | Result |
 |---|---|---|
-| bossy, our own run | Opus 5.5 high as the bare arm, {{cases}} cases, {{runs}} runs each, list prices, {{date}} | {{cost_saved}} cheaper, {{tokens_saved}} fewer tokens, {{time_saved}} faster |
+| bossy, our own run | Opus 5.5 high as the bare arm, {{cases}} cases, {{runs}} runs each, list prices, {{date}} | {{cost_saved}} cheaper; all tokens {{tokens_change}}, time {{time_change}} |
 | bossy, our own run | Same runs, runs passing every check | bossy {{pass_bossy}}, bare {{pass_bare}} |
 | bossy, our own run | Tokens on the Senior tier only | {{senior_tokens_saved}} fewer Senior tokens |
 | Larger refactors | Not run | Not measured yet |
@@ -112,7 +111,7 @@ npm run bench
 
 The method is in [evals-cost/README.md](evals-cost/README.md), and the latest table is in [evals-cost/RESULTS.md](evals-cost/RESULTS.md).
 
-What the numbers do not show: they cover tasks up to a few files and no large refactors, they are our own runs on list prices (not your bill), and a case set this size can hide a loss on a task type we did not try. A cheaper run is not a better run, which is why the pass count sits next to it.
+What the numbers do not show: they cover tasks up to a few files and no large refactors, they are our own runs on list prices (not your bill), and a case set this size can hide a loss on a task type we did not try. A cheaper run is not a better run, which is why the pass count sits next to it. Against bare Sonnet the saving is small: on 4 cases bossy cost about 5% to 40% more than bare Sonnet at the same passes (2 runs each), so most of the saving is Sonnet doing the work instead of Opus.
 
 ## Example
 
@@ -134,7 +133,7 @@ Junior (Sonnet)  builds the toggle, test fails first, then passes
 Senior (Opus)    fresh eyes, runs every proof, PASS
 ```
 
-Same task, same checks, {{demo_saved}} cheaper in the demo above, with {{tokens_saved}} fewer tokens over the whole eval set and {{senior_tokens_saved}} fewer on the Senior tier.
+Same task, same checks, {{demo_saved}} cheaper in the demo above, with {{senior_tokens_saved}} fewer tokens on the Senior tier.
 
 ## Commands and agents
 
@@ -158,7 +157,7 @@ To put bossy in charge of every session, start one with `claude --agent bossy:or
 - **Send your whole session to a worker.** Each worker gets a short brief and an empty context.
 - **Route a task it cannot check.** No automated proof, no cheap tier: the task goes up, or it comes back to you.
 - **Talk like a cow boss in your code.** The persona stays in the chat, never in code, commits, error messages or tool output.
-- **Claim savings it has not measured.** Only the cases in the table above are measured.
+- **Claim savings it has not measured.** Only the cases in the table above are measured. bossy spends more tokens and time in total than bare Claude Code, because each worker is a new session; the saving is the price per token.
 
 ## FAQ
 

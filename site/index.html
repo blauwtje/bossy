@@ -71,12 +71,11 @@ footer { margin-top: 3rem; text-align: center; color: var(--muted); font-size: 0
   <p class="lead">bossy puts a boss in charge of Claude Code. It splits your request into small jobs and points at the cheapest worker for each one: the Intern on Haiku, the Junior on Sonnet, the Senior on Opus.</p>
   <div class="stats">
     <div class="stat"><strong>{{cost_saved}} cheaper</strong><small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
-    <div class="stat"><strong>{{tokens_saved}} fewer tokens</strong><small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
-    <div class="stat"><strong>{{time_saved}} faster</strong><small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
+    <div class="stat"><strong>{{senior_tokens_saved}} fewer Senior tokens</strong><small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
     <div class="stat"><strong>{{pass_bossy}} vs {{pass_bare}}</strong>runs passing every check<small>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</small></div>
   </div>
   <img class="demo" src="demo.svg" alt="Terminal demo: bossy does a small rename itself, {{demo_saved}} cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
-  <p class="note">Our own eval runs, list prices, {{date}}. Tasks up to a few files, no large refactors. {{senior_tokens_saved}} fewer Senior tokens. Per-case table and rerun command: <a href="https://github.com/blauwtje/bossy#numbers">README</a>.</p>
+  <p class="note">Our own eval runs, list prices, {{date}}. Tasks up to a few files, no large refactors. All tokens {{tokens_change}} and time {{time_change}} against bare. Per-case table and rerun command: <a href="https://github.com/blauwtje/bossy#numbers">README</a>.</p>
   <a class="button" href="https://github.com/blauwtje/bossy">View bossy on GitHub</a>
 </header>
 
