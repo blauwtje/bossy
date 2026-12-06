@@ -34,6 +34,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- README, site, `llms.txt` and the demo show the measured numbers of 2026-12-06 instead of placeholders: 30% cheaper, 95% fewer Senior tokens, 46 of 48 against 39 of 48 passes.
 - The `orchestrator` counts only changed lines (over 40) in the size flag, and does a band 0 task, or a band 1 task with a known solution and at most 40 lines, itself unless it touches auth, secrets, data loss, a security boundary or a stored format: bossy costs 30% less than bare Opus 5.5 high over 16 cases (was 32% more) and passes 46 of 48 runs against 39 of 48; against bare Sonnet it is about 5% to 40% dearer on 4 cases.
 - README, site and `llms.txt` claim only the cost saving, the passes and the Senior tokens; all tokens and time are shown as measured (36% more tokens, 15% more time), because each worker is a new session.
 - `CODE.md` again holds the reuse, one-job, flat-nesting, naming, no-comment and error rules in short bullets.

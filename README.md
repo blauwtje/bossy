@@ -17,13 +17,13 @@
 
 <table>
 <tr>
-<td align="center" width="33%"><h3>{{cost_saved}} cheaper</h3><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
-<td align="center" width="33%"><h3>{{senior_tokens_saved}} fewer Senior tokens</h3><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
-<td align="center" width="33%"><h3>{{pass_bossy}} vs {{pass_bare}}</h3>runs passing every check<br><sub>vs bare Claude Code, Opus 5.5 high, {{cases}} cases, {{runs}} runs each</sub></td>
+<td align="center" width="33%"><h3>30% cheaper</h3><sub>vs bare Claude Code, Opus 5.5 high, 16 cases, 3 runs each</sub></td>
+<td align="center" width="33%"><h3>95% fewer Senior tokens</h3><sub>vs bare Claude Code, Opus 5.5 high, 16 cases, 3 runs each</sub></td>
+<td align="center" width="33%"><h3>46 of 48 vs 39 of 48</h3>runs passing every check<br><sub>vs bare Claude Code, Opus 5.5 high, 16 cases, 3 runs each</sub></td>
 </tr>
 </table>
 
-<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, {{demo_saved}} cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
+<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 28% cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
 
 **[Install](#install) · [Tiers](#tiers) · [How the boss decides](#how-the-boss-decides) · [Numbers](#numbers) · [Example](#example) · [Commands](#commands-and-agents) · [FAQ](#faq)**
 
@@ -91,16 +91,34 @@ Every number below comes from our own runs, and every run stays in the table.
 
 | Who | Setup | Result |
 |---|---|---|
-| bossy, our own run | Opus 5.5 high as the bare arm, {{cases}} cases, {{runs}} runs each, list prices, {{date}} | {{cost_saved}} cheaper; all tokens {{tokens_change}}, time {{time_change}} |
-| bossy, our own run | Same runs, runs passing every check | bossy {{pass_bossy}}, bare {{pass_bare}} |
-| bossy, our own run | Tokens on the Senior tier only | {{senior_tokens_saved}} fewer Senior tokens |
+| bossy, our own run | Opus 5.5 high as the bare arm, 16 cases, 3 runs each, list prices, 2026-12-06 | 30% cheaper; all tokens 36% more, time 15% more |
+| bossy, our own run | Same runs, runs passing every check | bossy 46 of 48, bare 39 of 48 |
+| bossy, our own run | Tokens on the Senior tier only | 95% fewer Senior tokens |
 | Larger refactors | Not run | Not measured yet |
 | Other models than Opus 5.5 | Not run | Not measured yet |
 
 Per case:
 
 <!-- results:start -->
-{{results_table}}
+| Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes bossy | Largest worker reply |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| add-discount-feature | 5% saved | 100% saved | 3% more | 41% saved | 3 of 3 | 3 of 3 | 0 |
+| add-email-validation | 4% saved | 100% saved | 25% saved | 47% saved | 3 of 3 | 3 of 3 | 0 |
+| add-json-flag | 29% more | 100% saved | 14% saved | 40% saved | 1 of 3 | 3 of 3 | 0 |
+| build-dependent-tests | 54% more | 100% saved | 3% more | 36% saved | 3 of 3 | 3 of 3 | 0 |
+| change-config-default | 10% more | 100% saved | 14% saved | 40% saved | 3 of 3 | 3 of 3 | 0 |
+| extract-helper | 72% more | 100% saved | 53% more | 22% saved | 3 of 3 | 3 of 3 | 0 |
+| find-and-answer | 141% more | 100% saved | 123% more | 18% saved | 0 of 3 | 1 of 3 | 640 |
+| fix-pagination-bug | 97% more | 44% saved | 164% more | 31% more | 3 of 3 | 3 of 3 | 682 |
+| fix-sort-diagnosis | 48% more | 73% saved | 5% more | 16% saved | 2 of 3 | 3 of 3 | 698 |
+| small-dead-export | 34% more | 100% saved | 11% more | 33% saved | 3 of 3 | 3 of 3 | 0 |
+| small-default-param | 70% more | 100% saved | 39% more | 23% saved | 3 of 3 | 3 of 3 | 0 |
+| small-docs-update | 19% more | 100% saved | 2% saved | 38% saved | 3 of 3 | 3 of 3 | 0 |
+| small-importer-skip | 23% more | 100% saved | 19% saved | 41% saved | 3 of 3 | 3 of 3 | 0 |
+| small-quote-style | 37% more | 100% saved | 16% more | 33% saved | 0 of 3 | 3 of 3 | 0 |
+| small-rename | 22% more | 100% saved | 55% more | 28% saved | 3 of 3 | 3 of 3 | 0 |
+| small-typo-message | 4% saved | 100% saved | 20% saved | 38% saved | 3 of 3 | 3 of 3 | 0 |
+| pooled | 36% more | 95% saved | 15% more | 30% saved | 39 of 48 | 46 of 48 | 698 |
 <!-- results:end -->
 
 Rerun it on your own account with one command:
@@ -133,7 +151,7 @@ Junior (Sonnet)  builds the toggle, test fails first, then passes
 Senior (Opus)    fresh eyes, runs every proof, PASS
 ```
 
-Same task, same checks, {{demo_saved}} cheaper in the demo above, with {{senior_tokens_saved}} fewer tokens on the Senior tier.
+Same task, same checks, 28% cheaper in the demo above. Over all 16 eval cases, bossy used 95% fewer tokens on the Senior tier.
 
 ## Commands and agents
 
@@ -162,7 +180,7 @@ To put bossy in charge of every session, start one with `claude --agent bossy:or
 ## FAQ
 
 **Why not just run Opus on everything?**
-Because most tasks do not need it. On the eval set above, bossy was {{cost_saved}} cheaper and passed every check {{pass_bossy}} times, against {{pass_bare}} for bare Claude Code. *"You don't send the Senior to find a file."*
+Because most tasks do not need it. On the eval set above, bossy was 30% cheaper and passed every check 46 of 48 times, against 39 of 48 for bare Claude Code. *"You don't send the Senior to find a file."*
 
 **Does it make tiny edits pricey?**
 No. A small task with a known fix and an automated proof gets no worker and no checker. *"Not on my watch."*
