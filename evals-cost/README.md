@@ -36,7 +36,7 @@ The header line names the start model and effort, and the model the bossy lead r
 
 ## Cost warning
 
-The run uses your own Claude account and costs model usage. The plan prints the number of runs before anything starts: with the defaults, 32 case folders x 2 arms x 3 runs = 192 agent runs. Half of them are waste you still pay for, because the eval runs each folder in both arms and the report uses only the bare case without bossy and the `-orchestrate` case with it. All runs count toward `--max-cost-usd`; if the cap stops the eval early (exit status 2), the report lists every case that matched `--case`, shows `no runs` for a case the cap left without runs, and says `NOT MET` with the reason `cost cap stopped the run`. A missing cost, time or trace shows `no data` and also gives `NOT MET`. Use `--arm bossy` (a rerun after only bossy's rules changed: a quarter of the cost, and the report then shows `no bare runs`), `--case <glob>` or `--runs <n>` to run less.
+The run uses your own Claude account and costs model usage. The plan prints the number of runs before anything starts: with the defaults, 36 case folders x 2 arms x 3 runs = 216 agent runs. Half of them are waste you still pay for, because the eval runs each folder in both arms and the report uses only the bare case without bossy and the `-orchestrate` case with it. All runs count toward `--max-cost-usd`; if the cap stops the eval early (exit status 2), the report lists every case that matched `--case`, shows `no runs` for a case the cap left without runs, and says `NOT MET` with the reason `cost cap stopped the run`. A missing cost, time or trace shows `no data` and also gives `NOT MET`. Use `--arm bossy` (a rerun after only bossy's rules changed: a quarter of the cost, and the report then shows `no bare runs`), `--case <glob>` or `--runs <n>` to run less.
 
 ## How the numbers are computed
 
@@ -46,12 +46,15 @@ The run uses your own Claude account and costs model usage. The plan prints the 
 - **Saved**: 1 minus the bossy mean divided by the bare mean, per case. The pooled line adds the per-case means first, so each case counts once whatever its run count. A negative saving prints as `x% more`.
 - **Largest worker reply**: the longest reply an `Agent` or `Task` call returned to the bossy lead, in characters divided by 4.
 
+The report also prints one extra block, as ponytail's benchmark does: per case the median of its runs in each arm, the bossy/bare ratio, and over all cases the geometric mean of the ratios with a 95% bootstrap interval (seeded, so the output is stable), for cost, total tokens, output tokens, turns and time. It does not change the table or the verdict. A ratio below 1 means bossy used less.
+
 The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a smaller share of bossy runs than bare runs, and the largest worker reply is at most 2000 tokens. Else it is `NOT MET` with the reasons, and the command exits 1. Every run stays in.
 
 ## Limits
 
 - With `--jobs` above 1 the runs share one rate limit and one machine, so the time column is less exact and the cost cap can be passed by the runs in flight; use the default for a time claim.
-- 16 cases, 3 runs per arm by default, tasks up to a few files, no large refactors.
+- 18 cases, 3 runs per arm by default, most tasks up to a few files.
+- `large-find-callers` asks a question over about 120 modules, and `large-rename-option` renames an option across 12 source files and the tests: the two cases where reading volume dominates.
 - The author wrote the cases, so they may favour bossy.
 
 ## Add a case

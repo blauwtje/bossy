@@ -9,6 +9,9 @@ const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const MIN_COST_SAVED = 20;
 const MAX_REPLY_TOKENS = 2000;
 const COLUMNS = ['Case', 'Tokens saved', 'Senior tokens saved', 'Time saved', 'Cost saved', 'Passes bare', 'Passes bossy', 'Largest worker reply'];
+const RATIO_COLUMNS = ['Case', 'Cost', 'Total tokens', 'Output tokens', 'Turns', 'Time'];
+const RATIO_TITLE = 'Median of runs per case, bare / bossy = bossy-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)';
+const BOOTSTRAPS = 10000;
 const REPORT_USAGE = 'usage: node scripts/bench.mjs report <usage.json>... [--markdown <file>]';
 const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--arm both|bossy] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--dry-run] [--yes]';
 const DEFAULTS = { model: 'claude-opus-5-5', effort: 'high', runs: '3', jobs: '1', arm: 'both', case: null, 'eval-dir': 'evals-cost', 'max-cost-usd': '25' };
@@ -271,14 +274,76 @@ function passCounts(bare, bossy) {
   };
 }
 
-function plainTable(rows) {
-  const widths = COLUMNS.map((column, index) => Math.max(column.length, ...rows.map((cells) => cells[index].length)));
-  return [COLUMNS, ...rows].map((cells) => cells.map((cell, index) => cell.padEnd(widths[index])).join('  ').trimEnd()).join('\n');
+function plainTable(rows, columns = COLUMNS) {
+  const widths = columns.map((column, index) => Math.max(column.length, ...rows.map((cells) => cells[index].length)));
+  return [columns, ...rows].map((cells) => cells.map((cell, index) => cell.padEnd(widths[index])).join('  ').trimEnd()).join('\n');
 }
 
-function markdownTable(rows) {
+function markdownTable(rows, columns = COLUMNS) {
   const line = (cells) => `| ${cells.join(' | ')} |`;
-  return [line(COLUMNS), line(COLUMNS.map(() => '---')), ...rows.map(line)].join('\n');
+  return [line(columns), line(columns.map(() => '---')), ...rows.map(line)].join('\n');
+}
+
+const RATIO_METRICS = [
+  (run) => run.costUsd,
+  (run) => run.tokens?.total,
+  (run) => run.tokens?.output,
+  (run) => run.turns,
+  (run) => run.seconds
+];
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function seededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const geometricMean = (ratios) => Math.exp(ratios.reduce((total, ratio) => total + Math.log(ratio), 0) / ratios.length);
+
+function bootstrapInterval(ratios) {
+  const random = seededRandom(1);
+  const means = [];
+  for (let round = 0; round < BOOTSTRAPS; round += 1) {
+    means.push(geometricMean(ratios.map(() => ratios[Math.floor(random() * ratios.length)])));
+  }
+  means.sort((a, b) => a - b);
+  return [means[Math.floor(0.025 * (BOOTSTRAPS - 1))], means[Math.ceil(0.975 * (BOOTSTRAPS - 1))]];
+}
+
+const shown = (value) => String(Number(value.toPrecision(3)));
+
+function ratioRows(complete) {
+  const cells = complete.map(() => []);
+  const summary = [];
+  for (const read of RATIO_METRICS) {
+    const ratios = [];
+    complete.forEach((entry, index) => {
+      const bare = entry.bare.map(read);
+      const bossy = entry.bossy.map(read);
+      if (!bare.every(present) || !bossy.every(present)) return cells[index].push('no data');
+      const [bareMedian, bossyMedian] = [median(bare), median(bossy)];
+      if (!(bareMedian > 0) || !(bossyMedian > 0)) return cells[index].push(`${shown(bareMedian)} / ${shown(bossyMedian)} = n/a`);
+      ratios.push(bossyMedian / bareMedian);
+      return cells[index].push(`${shown(bareMedian)} / ${shown(bossyMedian)} = ${(bossyMedian / bareMedian).toFixed(2)}x`);
+    });
+    if (ratios.length === 0) summary.push('no data');
+    else {
+      const [low, high] = bootstrapInterval(ratios);
+      summary.push(`${geometricMean(ratios).toFixed(2)}x [${low.toFixed(2)}, ${high.toFixed(2)}] n=${ratios.length}`);
+    }
+  }
+  return [...complete.map((entry, index) => [entry.base, ...cells[index]]), ['geometric mean', ...summary]];
 }
 
 function printReport(argv) {
@@ -338,11 +403,13 @@ function printReport(argv) {
   const verdict = failures.length === 0 ? ['MET'] : ['NOT MET', ...failures];
 
   console.log(header);
+  const ratios = complete.length > 0 ? ratioRows(complete) : null;
   console.log(plainTable(rows));
+  if (ratios) console.log(`\n${RATIO_TITLE}\n${plainTable(ratios, RATIO_COLUMNS)}\n`);
   for (const line of verdict) console.log(line);
 
   if (markdown) {
-    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(rows)}\n\n${[verdict[0], ...failures.map((line) => `- ${line}`)].join('\n\n')}\n`);
+    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(rows)}\n\n${ratios ? `${RATIO_TITLE}\n\n${markdownTable(ratios, RATIO_COLUMNS)}\n\n` : ''}${[verdict[0], ...failures.map((line) => `- ${line}`)].join('\n\n')}\n`);
     console.log(`wrote ${markdown}`);
   }
 

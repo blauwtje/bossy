@@ -244,18 +244,18 @@ test('--yes removes the kept e- temp dirs directly under the tmp dir and nothing
 
 const META = { startModel: 'claude-opus-5-5', effort: 'high', runs: 3, date: '2026-12-06', claudeVersion: '9.9.9' };
 
-const run = (name, arm, { cost = 1, seconds = 100, total = 1000, senior = total, passed = true, reply = 0, lead } = {}) => ({
+const run = (name, arm, { cost = 1, seconds = 100, total = 1000, senior = total, passed = true, reply = 0, lead, output = 0, turns = 5 } = {}) => ({
   case: name,
   arm,
   passed,
   score: passed ? 1 : 0,
   seconds,
   costUsd: cost,
-  tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total },
+  tokens: { input: 0, output, cacheRead: 0, cacheWrite: 0, total },
   seniorTokens: senior,
   leadModel: lead ?? (arm === 'bossy' ? 'claude-sonnet-5-5' : 'claude-opus-5-5'),
   maxReplyTokens: reply,
-  turns: 5
+  turns
 });
 
 const usage = (runs, meta = META) => JSON.stringify({ meta, runs });
@@ -359,4 +359,33 @@ test('a usage file with no runs fails instead of printing MET', () => {
   const result = report(['{}']);
   assert.notEqual(result.status, 0);
   assert.doesNotMatch(result.stdout, /^MET$/m);
+});
+
+const RATIO_RUNS = [
+  ...[1, 3, 2].map((cost) => run('a', 'bare', { cost, total: 1000, output: [100, 300, 200][cost - 1], turns: 10 })),
+  run('a-orchestrate', 'bossy', { cost: 1, total: 500, output: 100, turns: 5 }),
+  run('b', 'bare', { cost: 4, total: 1000, output: 400, turns: 10 }),
+  run('b', 'bare', { cost: 4, total: 1000, output: 400, turns: 10 }),
+  run('b-orchestrate', 'bossy', { cost: 1, total: 250, output: 400, turns: 5 }),
+  run('b-orchestrate', 'bossy', { cost: 1, total: 250, output: 400, turns: 15 })
+];
+
+test('the ratio block shows per case the medians and bossy/bare ratio, and the geometric mean with a seeded bootstrap interval', () => {
+  const result = report([usage(RATIO_RUNS)]);
+  const block = result.stdout.slice(result.stdout.indexOf('Median of runs per case'));
+  assert.match(block, /^a\s+2 \/ 1 = 0\.50x\s+1000 \/ 500 = 0\.50x\s+200 \/ 100 = 0\.50x\s+10 \/ 5 = 0\.50x\s+100 \/ 100 = 1\.00x$/m);
+  assert.match(block, /^b\s+4 \/ 1 = 0\.25x\s+1000 \/ 250 = 0\.25x\s+400 \/ 400 = 1\.00x\s+10 \/ 10 = 1\.00x\s+100 \/ 100 = 1\.00x$/m);
+  assert.match(block, /^geometric mean\s+0\.35x \[0\.25, 0\.50\] n=2\s+0\.35x \[0\.25, 0\.50\] n=2\s+0\.71x \[0\.50, 1\.00\] n=2\s+0\.71x \[0\.50, 1\.00\] n=2\s+1\.00x \[1\.00, 1\.00\] n=2$/m);
+  assert.equal(report([usage(RATIO_RUNS)]).stdout, result.stdout);
+  assert.match(result.stdout, /^pooled\s/m);
+});
+
+test('--markdown also writes the ratio block, and a run with no data shows no data in it', () => {
+  const target = path.join(tempDir('report-'), 'RESULTS.md');
+  const broken = RATIO_RUNS.map((entry) => (entry.case === 'b' ? { ...entry, costUsd: undefined } : entry));
+  report([usage(broken)], ['--markdown', target]);
+  const text = fs.readFileSync(target, 'utf8');
+  assert.match(text, /^\| Case \| Cost \| Total tokens \| Output tokens \| Turns \| Time \|$/m);
+  assert.match(text, /^\| b \| no data \| 1000 \/ 250 = 0\.25x \|/m);
+  assert.match(text, /^\| geometric mean \| 0\.50x \[0\.50, 0\.50\] n=1 \|/m);
 });

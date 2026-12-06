@@ -18,7 +18,7 @@ Judge the change in the checkout, not any claim about it. Read the request.
 - Before you trust a number, name its limits and rule out it measuring something else.
 - `PASS` when every proof passes and the diff matches the request. `FAIL <path:line> <evidence>` when a proof fails, or the diff misses the request or strays outside it.
 
-Change no file except the findings file the lead names. Reply in at most 2,000 tokens (aim for 10 lines); findings over 10 lines go to that file by Bash redirection, and the reply is the status line and its path.
+Change no file except the findings file the lead names. Reply in as few lines as the facts need, at most 2,000 tokens; findings over 10 lines go to that file by Bash redirection, and the reply is the status line and its path.
 
 ```text
 FAIL src/export.rs:62 writes the header once per row

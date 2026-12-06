@@ -7,6 +7,15 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Added
+- Cost cases `large-find-callers` (a question over about 120 modules) and `large-rename-option` (a rename across 12 files), 18 cases in all; `npm run bench` also prints per case the median bossy/bare ratio and the geometric mean with a 95% bootstrap interval.
+
+### Changed
+- The agents state their rules in fewer lines, and the lead reads up to 5 files or about 1,000 lines itself before it sends a researcher: bossy costs 31% less than bare Opus 5.5 high over 18 cases and passes 54 of 54 runs against 48 of 54; it costs 53% less on `large-find-callers` and 68% more on `large-rename-option`.
+
+### Fixed
+- `find-and-answer` grades the written answer instead of a test run, which a read-only task never makes, so it no longer fails in both arms.
+
 ## 3.0.0 - 2026-12-06
 
 ### Added

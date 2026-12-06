@@ -17,16 +17,16 @@ Needs git, bash on PATH and node 22 or newer.
 
 ## Results
 
-vs bare Claude Code, Opus 5.5 high, 16 cases, 3 runs each, list prices, 2026-12-06:
+vs bare Claude Code, Opus 5.5 high, 18 cases, 3 runs each, list prices, 2026-12-06:
 
-- 30% cheaper.
-- 95% fewer tokens on the Senior tier; all tokens 36% more and time 15% more.
-- Runs passing every check: bossy 46 of 48, bare 39 of 48.
+- 31% cheaper.
+- 97% fewer tokens on the Senior tier; all tokens 31% more and time 2% more.
+- Runs passing every check: bossy 54 of 54, bare 48 of 54.
 - Per-case table and rerun command (npm run bench): https://github.com/blauwtje/bossy#numbers
 
 ## Limits
 
-- Only tasks up to a few files are measured, with no large refactors. Other models than Opus 5.5 are not measured yet.
+- Mostly tasks up to a few files are measured, plus two larger tasks: 53% cheaper on a question over about 120 modules, 68% dearer on a rename across 12 files. No large refactors. Other models than Opus 5.5 are not measured yet.
 - These are the project's own runs, on list prices, not your bill.
 - Claude Code only. It does not work with Codex, Cursor or other agents.
 

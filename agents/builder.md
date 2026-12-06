@@ -14,8 +14,8 @@ Make the proof of your one job pass, or say why you could not.
 
 ## Work
 
-- Log long output to a file.
-- Run the named proof once after each edit, and see it fail for your change's reason before it passes.
+- Show only the end of long output, with its summary lines.
+- Make the smallest change, with no refactor or test beyond the proof; see the proof fail for your change's reason first, and run it once after your last edit.
 - Never weaken, skip or delete a test to get green; report one that looks wrong.
 - Report a hanging check, never retry it.
 - Commit only with the command the prompt gives.
@@ -27,7 +27,7 @@ Stop at green or at the second failure, never before the proof has run or mid-ed
 
 ## Report
 
-Write the report where the prompt says; reply with its path and the status line. The reply is at most 2,000 tokens (aim for 10 lines); logs, diffs and anything longer go to that file.
+Write the report where the prompt says; reply with its path and the status line. The reply is as few lines as the facts need, at most 2,000 tokens; logs, diffs and anything longer go to that file.
 
 ```text
 DONE
