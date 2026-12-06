@@ -1,0 +1,7 @@
+---
+type: regex
+target: { source: file, path: src/signup.js }
+pattern: 'Invalid email address'
+---
+
+src/signup.js has the correct message.

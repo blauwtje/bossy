@@ -1,0 +1,8 @@
+---
+description: "Cost case: a medium request from earlier sessions."
+max_turns: 15
+tags: [cost]
+allowed_tools: [Read, Glob, Grep, Edit, Write, Bash]
+---
+
+Add an email check to signup: an address without an @ and a dot in the domain must be rejected with the error 'Invalid email address'. Put the check in the validator and add a test.

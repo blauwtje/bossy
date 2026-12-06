@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: small-dead-export-orchestrate
+context:
+  scaffold_script: scaffold.sh

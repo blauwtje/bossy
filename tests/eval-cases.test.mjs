@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CASES = path.join(ROOT, 'evals-cost');
+const SUFFIX = '-orchestrate';
+const STEP_TIMEOUT_MS = 60_000;
+
+const read = (file) => fs.readFileSync(file, 'utf8');
+const folders = fs.readdirSync(CASES, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== 'results').map((entry) => entry.name);
+const bare = folders.filter((name) => !name.endsWith(SUFFIX)).sort();
+
+function unquote(value) {
+  const text = value.trim();
+  if (text.startsWith("'")) return text.slice(1, -1).replaceAll("''", "'");
+  if (text.startsWith('"')) return JSON.parse(text);
+  return text;
+}
+
+function frontmatter(text) {
+  const match = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text);
+  assert.ok(match, 'file must start with a --- frontmatter block');
+  const fields = {};
+  for (const line of match[1].split('\n')) {
+    const field = /^([a-z_]+):\s*(.*)$/.exec(line);
+    if (field) fields[field[1]] = field[2];
+  }
+  return { fields, body: match[2].trim() };
+}
+
+function fileGraders(dir) {
+  const folder = path.join(dir, 'graders');
+  return fs.readdirSync(folder).sort().map((name) => {
+    const { fields } = frontmatter(read(path.join(folder, name)));
+    const target = /path:\s*([^\s,}]+)/.exec(fields.target ?? '');
+    return { name, type: fields.type, trace: fields.target === 'trace', file: target?.[1], pattern: new RegExp(unquote(fields.pattern)), absent: fields.match === 'not_contains' };
+  });
+}
+
+function passes(grader, repo) {
+  const file = path.join(repo, grader.file);
+  const found = fs.existsSync(file) && grader.pattern.test(read(file));
+  return grader.absent ? !found : found;
+}
+
+function shell(script, cwd) {
+  const result = spawnSync('bash', [script], { cwd, encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
+  assert.equal(result.status, 0, script + ' exited ' + result.status + ': ' + result.stderr + result.stdout);
+}
+
+test('at least 16 cases are measured, so the table is not 4 small tasks', () => {
+  assert.ok(bare.length >= 16, 'evals-cost holds ' + bare.length + ' cases; add cases until it holds 16 (see evals-cost/README.md)');
+});
+
+for (const name of bare) {
+  const dir = path.join(CASES, name);
+  const sibling = path.join(CASES, name + SUFFIX);
+
+  test(name + ': the orchestrate sibling sends the same request, with the same repo and graders', () => {
+    assert.ok(fs.existsSync(sibling), name + SUFFIX + ' is missing: add the sibling folder');
+    for (const [folder, expected] of [[dir, name], [sibling, name + SUFFIX]]) {
+      assert.match(read(path.join(folder, 'case.yaml')), new RegExp('^name: ' + expected + '$', 'm'), 'case.yaml name must be ' + expected);
+    }
+    assert.equal(read(path.join(sibling, 'scaffold.sh')), read(path.join(dir, 'scaffold.sh')), 'scaffold.sh must be identical in both folders');
+    const names = fs.readdirSync(path.join(dir, 'graders')).sort();
+    assert.deepEqual(fs.readdirSync(path.join(sibling, 'graders')).sort(), names, 'both folders need the same graders');
+    for (const grader of names) {
+      assert.equal(read(path.join(sibling, 'graders', grader)), read(path.join(dir, 'graders', grader)), 'grader ' + grader + ' must be identical in both folders');
+    }
+    const plain = frontmatter(read(path.join(dir, 'prompt.md')));
+    const routed = frontmatter(read(path.join(sibling, 'prompt.md')));
+    assert.equal(routed.body, '/bossy:orchestrate ' + plain.body, 'the sibling prompt is /bossy:orchestrate plus the bare prompt');
+    assert.match(routed.fields.allowed_tools, /\bAgent\b/, 'the sibling allows Agent');
+    assert.match(routed.fields.allowed_tools, /\bSkill\b/, 'the sibling allows Skill');
+    assert.doesNotMatch(plain.fields.allowed_tools, /\bAgent\b/, 'the bare case must not allow Agent');
+  });
+
+  test(name + ': solution.sh solves it, no grader is pre-passed, and the tests pass after', () => {
+    assert.ok(fs.existsSync(path.join(dir, 'solution.sh')), name + '/solution.sh is missing: it applies the correct change and commits it');
+    const graders = fileGraders(dir);
+    assert.ok(graders.some((grader) => grader.trace), 'one grader must read the trace (a test run after the change)');
+    const files = graders.filter((grader) => !grader.trace);
+    assert.ok(files.length >= 2, 'at least 2 file graders');
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bossy-case-'));
+    try {
+      shell(path.join(dir, 'scaffold.sh'), repo);
+      assert.ok(files.some((grader) => !passes(grader, repo)), 'every file grader already passes on the untouched repo, so the case proves nothing');
+      shell(path.join(dir, 'solution.sh'), repo);
+      for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
+      const tests = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
+      assert.equal(tests.status, 0, 'npm test fails after solution.sh: ' + tests.stdout + tests.stderr);
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
+  });
+}
