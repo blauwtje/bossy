@@ -7,6 +7,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+## 3.0.0 - 2026-12-06
+
 ### Added
 - `npm run bench -- --arm bossy` runs only the `-orchestrate` cases with the plugin arm, a quarter of the runs of a full bench.
 - `npm run bench -- --jobs <n>` runs 1 to 8 eval runs at once (default 1); the cost README notes that the time column is less exact above 1.
