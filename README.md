@@ -2,61 +2,90 @@
 
 # bossy
 
-**He does not do the work. He hands it out.**
-
-Small job: the boss does it. Big job: the cheapest worker that can do it. Worker fails: the next one up.
+### *"Drop it, Opus. That's a Haiku job."*
 
 [![quality](https://github.com/blauwtje/bossy/actions/workflows/quality.yml/badge.svg)](https://github.com/blauwtje/bossy/actions/workflows/quality.yml)
+[![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
 
 <table>
 <tr>
-<td align="center" width="33%"><h3>0.63x</h3>the cost of bare Claude Code<br><sub>4 eval cases, 3 runs per arm</sub></td>
-<td align="center" width="33%"><h3>$0.332 vs $0.531</h3>summed mean cost per run<br><sub>list price, 2026-12-06</sub></td>
-<td align="center" width="33%"><h3>11 of 12 vs 9 of 12</h3>runs with every grader passing<br><sub>bossy vs bare</sub></td>
+<td align="center" width="33%"><h3>37% cheaper</h3>than bare Claude Code<br><sub>4 small eval cases, 3 runs each</sub></td>
+<td align="center" width="33%"><h3>43% cheaper</h3>on a small rename<br><sub>bossy does it itself, no worker</sub></td>
+<td align="center" width="33%"><h3>92% vs 75%</h3>of runs pass every check<br><sub>bossy 11 of 12, bare 9 of 12</sub></td>
 </tr>
 </table>
 
-**[Install](#install) · [Who gets the job](#who-gets-the-job) · [Why it costs less](#why-it-costs-less) · [How it works](#how-it-works) · [Per case](#per-case) · [Skills and agents](#skills-and-agents)**
+<sub>Our own eval runs, list prices, 2026-12-06. Small tasks only: larger tasks are not measured. <a href="#per-case">See every case</a></sub>
+
+**[Install](#install) · [Who gets the job](#who-gets-the-job) · [House rules](#house-rules) · [Per case](#per-case) · [Skills and agents](#skills-and-agents) · [FAQ](#faq)**
 
 </div>
 
 ---
 
+You know this boss. Short questions. Zero small talk. Never lets the most expensive engineer go hunt for a file. Splits your request into small jobs, points at the cheapest worker for each one, and wants fresh eyes on big changes.
+
+bossy puts that boss in charge of Claude Code.
+
 <table>
 <tr>
-<th width="50%">Bare Claude Code · $0.128</th>
-<th width="50%">bossy · $0.073</th>
+<th width="50%">Bare Claude Code</th>
+<th width="50%">bossy</th>
 </tr>
 <tr>
 <td valign="top">
 
-> One model, at your session's model and effort, does the whole task.
+**Small rename**
+
+One model, at your session's model and effort, does the whole task.
 
 </td>
 <td valign="top">
 
-> The boss sees a small job with a known fix and a proof. He does it himself. No worker, no checker.
+**Small rename · 43% cheaper**
+
+> *"Known fix, no risk, automated proof? Move aside. I'll do it myself."*
+
+No worker. No checker. Done.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Bigger change**
+
+One session carries the whole context and does every job itself.
+
+</td>
+<td valign="top">
+
+**Bigger change**
+
+> *"Haiku, find the file. Sonnet, build it. Fresh Opus, check every proof."*
+
+Each worker gets a short brief and an empty context.
 
 </td>
 </tr>
 </table>
 
-**Same rename. 43% cheaper.** The `small-rename` case, mean of 3 runs each.
-
 ## Install
+
+Two commands. No excuses.
 
 ```text
 /plugin marketplace add blauwtje/bossy
 /plugin install bossy@blauwtje
 ```
 
-Restart, then in a new session:
+Restart Claude Code. Then put the request on the desk:
 
 ```text
 /bossy:orchestrate <request>
 ```
 
-It needs git and `bash` on `PATH`, and `node` 22 or newer.
+Claude Code only. Needs git, `bash` on `PATH` and `node` 22 or newer.
 
 <details>
 <summary>Update or uninstall</summary>
@@ -67,88 +96,111 @@ Update: `claude plugin update bossy@blauwtje`, restart. Uninstall: `/plugin unin
 
 ## Who gets the job
 
-The start pair per kind of task. The outcome log can move it, and a failure sends it higher.
+Nobody gets a job they are overqualified for. The starting lineup:
 
-| Task | Who | Model | Effort |
-|---|---|---|---|
-| Small, known fix, no risk, automated proof | the boss himself | | |
-| Find a file or a fact | [researcher](agents/researcher.md) | haiku | medium |
-| Answer from the web or docs | [researcher](agents/researcher.md) | sonnet | medium |
-| Build a task, or write a skill, agent or doc | [builder](agents/builder.md) | sonnet | high |
-| Build a hard script or hook | [builder](agents/builder.md) | opus | high |
-| Check the finished work | fresh [checker](agents/checker.md) | opus | medium |
+| The job | bossy says | Goes to |
+|---|---|---|
+| Small task, known fix, no risk, automated proof | *"I'll do it myself."* | bossy |
+| Find a file or a fact | *"Haiku, go find it."* | [researcher](agents/researcher.md) on Haiku |
+| Answer from the web or docs | *"Sonnet, look it up."* | [researcher](agents/researcher.md) on Sonnet |
+| Build a task, or write a skill, agent or doc | *"Sonnet, build it. Prove it."* | [builder](agents/builder.md) on Sonnet |
+| Build a hard script or hook | *"Fine. Call Opus."* | [builder](agents/builder.md) on Opus |
+| Check the finished work on a big change | *"Fresh eyes. Opus, check every proof."* | [checker](agents/checker.md) on Opus |
 
-The full table is in [agents/orchestrator.md](agents/orchestrator.md).
+bossy keeps a log of who passed and adjusts later picks. Full table with effort levels: [agents/orchestrator.md](agents/orchestrator.md).
 
-## Why it costs less
+## House rules
 
-- **Small job, no worker.** The boss does it and runs its proof.
-- **Cheapest pair first.** A worker goes higher only after a failure with a complete brief.
-- **Small diff, no checker.** At most 3 files and 40 changed lines, with no security or stored-format change.
-- **Empty context per worker.** Each gets a short brief, not the whole session.
+- **Easy work stays on my desk.** Small task, known fix, no risk, automated proof: no worker, no checker.
+- **Cheapest worker first.** Every other task starts on the cheapest model and effort that fits.
+- **Fix the brief before you blame the worker.** Gap in the brief? Fix it, same model. Complete brief and still failed? A stronger model.
+- **Three strikes and out.** Two model fails, three fails of any kind, or no stronger model left, and bossy reports `BLOCKED` instead of retrying forever.
+- **Small diff, no checker.** At most 3 files and 40 lines, with no security or stored-format change.
+- **No gossip.** Each worker gets a short brief, never your whole session.
+- **The boss remembers.** Who passed goes in the log.
 
-## How it works
+<details>
+<summary>How a run goes</summary>
 
 ```text
 request
   |
   v
-split into small tasks, each with a goal and a proof
+split into small tasks
+  |
+  +-> small, known fix, no risk, automated proof: bossy does it itself
+  |
+  +-> everything else: fresh worker on the cheapest model and effort that fits
+        |
+        +-> gap in the brief: fix the brief, same model
+        +-> complete brief, still failed: stronger model
+        +-> 2 model fails or 3 fails in total: BLOCKED
   |
   v
-band each task, 0 to 3: solution unknown? no automated proof? over 3 files or 40 lines?
+runtime behaviour changed, and over 3 files or 40 lines or a security or stored-format change?
   |
-  +-- band 0, no risk --> boss does it, runs the proof
-  |
-  +-- the rest ---------> worker on the cheapest model and effort that fits
-                            |
-                            +-- fails with a gap in the brief or setup --> fix it, retry the same pair
-                            +-- fails with a complete brief ------------> retry on a higher pair
+  +-> yes: fresh checker runs every proof
+  +-> no, small diff: bossy runs the proofs itself
+  +-> no runtime change: review skipped
   |
   v
-every task DONE and runtime behaviour changed --> fresh checker runs every proof
-  |   (small, low-risk diff: the orchestrator runs the proofs itself)
-  |
-  v
-report: DONE or BLOCKED, with the pair each task ran on
+report: DONE or BLOCKED, with the model each task ran on
 ```
 
+</details>
 
 ## Per case
 
-Mean cost per run, 3 runs per arm, list price (2026-12-06):
+Numbers on the table. Every run stays in.
 
-| Case | Bare | bossy | Runs with every grader passing, bare / bossy |
-|---|---|---|---|
-| build-dependent-tests | $0.146 | $0.088 | 3/3 / 3/3 |
-| small-importer-skip | $0.161 | $0.100 | 3/3 / 3/3 |
-| small-quote-style | $0.097 | $0.072 | 0/3 / 2/3 |
-| small-rename | $0.128 | $0.073 | 3/3 / 3/3 |
-| **Sum** | **$0.531** | **$0.332** | |
+| Case | Cheaper than bare | Runs passing every check, bare / bossy |
+|---|---:|---|
+| build-dependent-tests | 40% | 3/3 / 3/3 |
+| small-importer-skip | 38% | 3/3 / 3/3 |
+| small-quote-style | 26% | 0/3 / 2/3 |
+| small-rename | 43% | 3/3 / 3/3 |
+| **All 4** | **37%** | **9/12 / 11/12** |
 
-Limits: 4 small cases, 3 runs per arm. Larger tasks are not measured.
+Mean cost per run, 3 runs per arm, list prices, 2026-12-06. Larger tasks are not measured.
 
 ## Skills and agents
 
-| Skill | What it does |
-|---|---|
-| [spec](skills/spec/SKILL.md) | Turns a request into a brief of decisions and tasks that each carry a proof command. |
-| [build](skills/build/SKILL.md) | Builds a planned change task by task, each proof seen failing then passing. |
-| [orchestrate](skills/orchestrate/SKILL.md) | Starts the boss in the open session, as `/bossy:orchestrate`. |
+Three skills. Four agents. No hooks. Nobody sits around without a job.
 
-The [orchestrator](agents/orchestrator.md) is the boss. It routes work to the [builder](agents/builder.md) and [researcher](agents/researcher.md) and has the [checker](agents/checker.md) judge the result. It runs on Opus at your session's effort. Start it with:
+| Part | Name | Job |
+|---|---|---|
+| Skill | [spec](skills/spec/SKILL.md) | Turns a request into a plan: decisions, then tasks that each carry a proof. |
+| Skill | [build](skills/build/SKILL.md) | Builds a plan task by task, each proof seen failing, then passing. |
+| Skill | [orchestrate](skills/orchestrate/SKILL.md) | Puts bossy in charge of the open session: `/bossy:orchestrate <request>`. |
+| Agent | [orchestrator](agents/orchestrator.md) | The boss. Splits the request, hands out jobs, keeps the log. |
+| Agent | [researcher](agents/researcher.md) | Finds files and facts, and answers from the web or docs. |
+| Agent | [builder](agents/builder.md) | Builds tasks, and writes skills, agents, docs, scripts and hooks. |
+| Agent | [checker](agents/checker.md) | Fresh eyes. Runs every proof on a big change. |
 
-- `/bossy:orchestrate <request>` in the open session
-- `claude --agent bossy:orchestrator` for a whole session
-- `"agent": "bossy:orchestrator"` in your settings, so plain `claude` starts it
+Want bossy in charge of every session? Start one with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings so plain `claude` starts it.
 
-bossy ships only what beat plain Claude Code in evals: three skills, four agents and the rules the skills read. It has no hooks.
+## FAQ
+
+**Why not just run Opus on everything?**
+*"You don't send your most expensive model to find a file."* On 4 small eval cases, bossy was 37% cheaper than bare Claude Code and passed every check more often.
+
+**Does it make tiny edits pricey?**
+*"Not on my watch."* A small task with a known fix and an automated proof gets no worker and no checker.
+
+**What about huge refactors?**
+*"Ask me when I have the numbers."* Only small tasks are measured so far.
+
+**Does it work with Codex or Cursor?**
+*"No. Claude Code only. One team at a time."*
+
+**Why "bossy"?**
+Have you met it?
 
 ---
 
 <div align="center">
 
-**He does the small jobs. He orders the rest. You pay less.**
+**The meeting is over. Install it, leave a star, get back to work.**
 
 <sub>[CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md) · [MIT](LICENSE)</sub>
 
