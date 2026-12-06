@@ -9,12 +9,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Added
 - A `CODE_OF_CONDUCT.md` (Contributor Covenant 2.0), Discussions links in the issue chooser and a docs-problem issue template.
-
-### Changed
-- The README tagline and boss quotes call the workers by role, Intern (Haiku), Engineer (Sonnet) and Senior (Opus), as the terminal demo does.
-- The logo is a cow boss in a suit and tie with light and dark lockups, an app icon and a 16 px favicon, applied in the README and the site with a WCAG AA palette (gold #F5B700, ink #17181C, accent #C2410C).
-
-### Added
 - A one-page site under `site/` with `llms.txt` and a `pages.yml` workflow that deploys it to GitHub Pages; it needs Settings > Pages set to "GitHub Actions" once.
 - `evals-cost/README.md` explains the 8 cost cases, how to rerun them with `claude plugin eval --eval-dir evals-cost` and `scripts/cost-report.mjs`, and the limits; the README links it under `## Reproduce`.
 - Plugin keywords, and marketplace homepage, category and tags, for search in the plugin marketplaces.
@@ -33,6 +27,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- The README tagline and boss quotes call the workers by role, Intern (Haiku), Engineer (Sonnet) and Senior (Opus), as the terminal demo does.
+- The logo is a cow boss in a suit and tie with light and dark lockups, an app icon and a 16 px favicon, applied in the README and the site with a WCAG AA palette (gold #F5B700, ink #17181C, accent #C2410C).
 - README opens in the voice of a bossy manager, with the savings in percent (37% cheaper than bare on 4 eval cases), who gets which job, house rules, per-case results and the skills and agents.
 - The plugin is renamed from `exo` to `bossy`: plugin id `bossy@blauwtje`, agent prefix `bossy:`, `BOSSY_ROUTE_MEMORY`, scratch path `${TMPDIR:-/tmp}/bossy/` and the repository URL, with no alias for the old name.
 - The `orchestrator` band flag for size is "touches over 3 files or 40 lines", the same bound as the small-diff checker skip, so the lead does a small known edit itself: `small-rename` bossy mean $0.1442 -> $0.0731 against bare $0.1277 over 3 runs each, and all four cost cases meet 0.8x.
