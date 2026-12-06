@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-  <img src="assets/logo.svg" alt="bossy logo: a cow boss in a suit and tie next to the word bossy" width="420">
+  <source media="(prefers-color-scheme: dark)" srcset="site/logo-dark.svg">
+  <img src="site/logo.svg" alt="bossy logo: a cow boss in a suit and tie next to the word bossy" width="420">
 </picture>
 
 # Bossy make Claude Code boss the cheap workers
@@ -24,7 +24,7 @@
 </tr>
 </table>
 
-<img src="assets/demo.svg" alt="Terminal demo: bossy does a small rename itself, {{demo_saved}} cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
+<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, {{demo_saved}} cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
 
 **[Install](#install) · [Tiers](#tiers) · [How the boss decides](#how-the-boss-decides) · [Numbers](#numbers) · [Example](#example) · [Commands](#commands-and-agents) · [FAQ](#faq)**
 
@@ -62,8 +62,6 @@ One session on one big model does every job at one price: the file hunt, the ren
 
 The catch is that a cheap model on a hard job costs more in the end, through retries and a wrong answer. So bossy does not guess. It starts cheap, makes every task carry a proof that can run, and only moves up when the proof fails.
 
-Three things it does not do: it does not change your model settings, it does not touch tasks it was not asked to route, and it does not send your whole session to a worker.
-
 ## Tiers
 
 Nobody gets a job they are overqualified for. Three tiers, three models.
@@ -74,57 +72,19 @@ Nobody gets a job they are overqualified for. Three tiers, three models.
 | Junior | Sonnet | Building a task, writing a skill, agent or doc, answering from the web or docs | *"Junior, build it. Prove it."* |
 | Senior | Opus | Hard scripts and hooks, unknown failures, architecture, security, and the check of a big change | *"Fine. Call the Senior."* |
 
-Small task, known fix, no risk, automated proof? No tier at all.
+Small task, known fix, no risk, automated proof, at most 3 files and 40 lines? No tier at all, and no checker. The full start table is in [agents/orchestrator.md](agents/orchestrator.md).
 
 > *"Easy work stays on my desk. I'll do it myself."*
-
-### The full routing table
-
-Each task kind starts on one model and effort. This is the table the boss reads.
-
-| Task | Model | Effort |
-|---|---|---|
-| Find a file or a fact | Haiku | medium |
-| Read and summarise many files | Haiku | medium |
-| Answer from the web or docs | Sonnet | medium |
-| Build a task, or write a skill, agent or doc | Sonnet | high |
-| Build a hard script or hook | Opus | high |
-| Check the finished work | Opus | medium |
-| Diagnose an unknown failure or decide an architecture | Opus | high |
-| Find security vulnerabilities | Opus | high |
-
-The source of truth is [agents/orchestrator.md](agents/orchestrator.md). If the two ever differ, the agent file wins.
 
 ## How the boss decides
 
 1. **Split.** *"Small jobs. One proof each."* The request becomes tasks, and each task carries a proof that can run.
 2. **Route.** *"Cheapest worker that fits."* Each task starts on the cheapest model and effort for its kind, and the log of earlier passes can move that pick.
-3. **Move up.** *"Failed? Find out why."* A gap in the brief gets a fixed brief on the same model. A complete brief that still failed gets a stronger model.
-
-### When a worker fails
-
-The boss names the cause before it picks the next step.
-
-| Cause | What the boss does |
-|---|---|
-| Gap in the brief, or a task that was too big | Fix the brief or split the task, retry on the same model |
-| Gap in the setup (missing tool, wrong folder) | Fix the setup, retry on the same model |
-| Complete brief, still failed | Pick a stronger model and effort |
-| Second model fail, third fail of any kind, or no stronger model left | Stop and report `BLOCKED` with what the tries assumed |
-
-The ladder runs Haiku low, Haiku medium, Sonnet medium, Sonnet high, Opus medium, Opus high, Opus xhigh. Opus xhigh is reached only from Opus high.
+3. **Move up.** *"Failed? Find out why."* A gap in the brief gets a fixed brief on the same model. A complete brief that still failed gets a stronger model. Two model fails, three fails of any kind or no stronger model left: `BLOCKED`. The ladder is in [agents/orchestrator.md](agents/orchestrator.md).
 
 ### The log
 
 After every verdict the boss writes one line to a log on your machine: the task kind, the model, the effort, the outcome and the tokens. The next pick for the same kind of task reads it. The log is an append-only file under `~/.claude/agent-memory/orchestrator/`. Delete it and the boss starts from the table again.
-
-The five house rules that matter most:
-
-- **Small task, no worker.** Known fix, no risk, automated proof: bossy does it itself, with no checker.
-- **Fix the brief before you blame the worker.** A stronger model is the last step, not the first.
-- **Three strikes and out.** Two model fails, three fails of any kind, or no stronger model left: bossy reports `BLOCKED` instead of retrying forever.
-- **Small diff, no checker.** At most 3 files and 40 lines, with no security or stored-format change.
-- **No gossip.** Each worker gets a short brief and an empty context, never your whole session.
 
 ## Numbers
 
@@ -182,9 +142,9 @@ Three skills. Four agents. No hooks. Nobody sits around without a job.
 
 | Part | Name | Job |
 |---|---|---|
-| Skill | [spec](skills/spec/SKILL.md) | Turns a request into a plan: decisions, then tasks that each carry a proof. |
-| Skill | [build](skills/build/SKILL.md) | Builds a plan task by task, each proof seen failing, then passing. |
-| Skill | [orchestrate](skills/orchestrate/SKILL.md) | Puts bossy in charge of the open session: `/bossy:orchestrate <request>`. |
+| Skill | [spec](skills/spec/SKILL.md) | Turns a request into a plan: decisions, then tasks that each carry a proof: `/bossy:spec <request>`. |
+| Skill | [build](skills/build/SKILL.md) | Builds a plan task by task, each proof seen failing, then passing: `/bossy:build <plan>`. |
+| Skill | [orchestrate](skills/orchestrate/SKILL.md) | Puts bossy in charge of the open session: `/bossy:orchestrate <request>`, to plan and run in one go. |
 | Agent | [orchestrator](agents/orchestrator.md) | The boss. Splits the request, hands out jobs, keeps the log. |
 | Agent | [researcher](agents/researcher.md) | Finds files and facts, and answers from the web or docs. |
 | Agent | [builder](agents/builder.md) | Builds tasks, and writes skills, agents, docs, scripts and hooks. |
@@ -192,31 +152,13 @@ Three skills. Four agents. No hooks. Nobody sits around without a job.
 
 To put bossy in charge of every session, start one with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings so plain `claude` starts it.
 
-## What it changes on your machine
-
-- **Files.** The plugin lives in Claude Code's plugin folder. Nothing is added to your repo.
-- **One log.** An append-only outcome log under `~/.claude/agent-memory/orchestrator/`. Delete it any time.
-- **No hooks.** The plugin registers none, so it never runs a command you did not see.
-- **No settings.** Your model and effort settings stay as they are. Only the `/bossy:orchestrate` run and `claude --agent bossy:orchestrator` use the routing.
-- **No network of its own.** Workers use your Claude Code account. bossy sends nothing anywhere else.
-
-## Use it with a plan
-
-For a bigger change, split the thinking from the building:
-
-```text
-/bossy:spec <request>
-/bossy:build <plan>
-```
-
-`spec` writes a plan with decisions and tasks, each task with a proof. `build` runs the plan task by task and shows each proof failing, then passing. Use `/bossy:orchestrate <request>` when you want the boss to plan and run it in one go.
-
 ## What it will not do
 
+- **Touch your setup.** No change to your repo, model settings or hooks, and no task it was not asked to route. Workers use your Claude Code account and nothing goes anywhere else.
+- **Send your whole session to a worker.** Each worker gets a short brief and an empty context.
 - **Route a task it cannot check.** No automated proof, no cheap tier: the task goes up, or it comes back to you.
-- **Talk like a cow boss in your code.** The persona stays in the chat. It never goes into code, commits, error messages or tool output.
-- **Claim savings on small tasks it has not measured.** Only the cases in the table above are measured. Everything else is a guess until a run says otherwise.
-- **Run on other tools.** Claude Code only.
+- **Talk like a cow boss in your code.** The persona stays in the chat, never in code, commits, error messages or tool output.
+- **Claim savings it has not measured.** Only the cases in the table above are measured.
 
 ## FAQ
 
