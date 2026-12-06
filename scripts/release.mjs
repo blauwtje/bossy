@@ -5,7 +5,7 @@ import { gitResult, gitText } from '#git';
 import { CHANGELOG_FILE, findReleaseHeading, nextVersion, readChangelog, releaseHeadingText, releaseLevel, sectionBody, UNRELEASED_HEADING } from './lib/changelog.mjs';
 import { MANIFEST_FILES, PACKAGE_FILE, PLUGIN_FILE, readJson, ROOT } from './lib/root.mjs';
 
-const USAGE = 'usage: release.mjs bump [auto|patch|minor|major] | notes [version] | pending | start <summary> | tag <version> | title <version> [summary]';
+const USAGE = 'usage: release.mjs bump [auto|patch|minor|major] | notes [version] | start <summary> | tag <version> | title <version> [summary]';
 
 const LOCKFILE = 'package-lock.json';
 const UNRELEASED_LINE = new RegExp(`^${UNRELEASED_HEADING}$`, 'm');
@@ -132,10 +132,6 @@ function notes(requested) {
   console.log(parts.join('\n\n'));
 }
 
-function pending() {
-  console.log(sectionBody(readChangelog(ROOT), UNRELEASED_HEADING) ? 'yes' : 'no');
-}
-
 function checkSummary(summary) {
   if (/[\r\n]/.test(summary)) refuse('The release summary must be one line');
   if (summary.length > SUMMARY_LIMIT) refuse(`The release summary has ${summary.length} characters; the limit is ${SUMMARY_LIMIT}`);
@@ -157,7 +153,7 @@ function title(version, summary = '') {
   console.log(trimmed === '' ? `v${version}` : `v${version}: ${trimmed}`);
 }
 
-const COMMANDS = { bump, notes, pending, start, tag, title };
+const COMMANDS = { bump, notes, start, tag, title };
 const [command, ...args] = process.argv.slice(2);
 
 if (!Object.hasOwn(COMMANDS, command)) refuse(USAGE);

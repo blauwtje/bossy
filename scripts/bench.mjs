@@ -177,8 +177,8 @@ function runBench(options) {
 }
 
 const present = (value) => typeof value === 'number' && Number.isFinite(value);
-const mean = (values) => (values.length === 0 || !values.every(present) ? null : values.reduce((total, value) => total + value, 0) / values.length);
 const sum = (values) => (values.every(present) ? values.reduce((total, value) => total + value, 0) : null);
+const mean = (values) => (values.length === 0 || sum(values) === null ? null : sum(values) / values.length);
 const unique = (values) => [...new Set(values)].join(', ');
 const savedPercent = (bare, bossy) => {
   if (!present(bare) || !present(bossy)) return undefined;

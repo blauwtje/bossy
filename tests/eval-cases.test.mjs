@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CASES = path.join(ROOT, 'evals-cost');
+const CASES = path.join(REPOSITORY_ROOT, 'evals-cost');
 const SUFFIX = '-orchestrate';
 const STEP_TIMEOUT_MS = 60_000;
 
@@ -86,20 +84,16 @@ for (const name of bare) {
     assert.ok(graders.some((grader) => grader.trace), 'one grader must read the trace (a test run after the change)');
     const files = graders.filter((grader) => !grader.trace);
     assert.ok(files.length >= 2, 'at least 2 file graders');
-    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bossy-case-'));
-    try {
-      shell(path.join(dir, 'scaffold.sh'), repo);
-      assert.ok(files.some((grader) => !passes(grader, repo)), 'every file grader already passes on the untouched repo, so the case proves nothing');
-      shell(path.join(dir, 'solution.sh'), repo);
-      for (const grader of graders.filter((item) => item.trace)) {
-        const named = (grader.raw.replaceAll('\\.', '.').match(/[\w./-]+\.(?:js|mjs|md)/g) ?? []).filter((token) => token.includes('/'));
-        for (const token of named) assert.ok(fs.existsSync(path.join(repo, token)), 'trace grader ' + grader.name + ' names ' + token + ', which the solved repo does not have');
-      }
-      for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
-      const tests = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
-      assert.equal(tests.status, 0, 'npm test fails after solution.sh: ' + tests.stdout + tests.stderr);
-    } finally {
-      fs.rmSync(repo, { recursive: true, force: true });
+    const repo = tempDir('bossy-case-');
+    shell(path.join(dir, 'scaffold.sh'), repo);
+    assert.ok(files.some((grader) => !passes(grader, repo)), 'every file grader already passes on the untouched repo, so the case proves nothing');
+    shell(path.join(dir, 'solution.sh'), repo);
+    for (const grader of graders.filter((item) => item.trace)) {
+      const named = (grader.raw.replaceAll('\\.', '.').match(/[\w./-]+\.(?:js|mjs|md)/g) ?? []).filter((token) => token.includes('/'));
+      for (const token of named) assert.ok(fs.existsSync(path.join(repo, token)), 'trace grader ' + grader.name + ' names ' + token + ', which the solved repo does not have');
     }
+    for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
+    const tests = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
+    assert.equal(tests.status, 0, 'npm test fails after solution.sh: ' + tests.stdout + tests.stderr);
   });
 }

@@ -10,7 +10,6 @@ import { checkPluginValidate } from './checks/plugin-validate.mjs';
 import { checkScriptSyntax } from './checks/script-syntax.mjs';
 import { checkScriptTests } from './checks/script-tests.mjs';
 import { checkPluginVersion } from './checks/plugin-version.mjs';
-import { checkSkillSize } from './checks/skill-size.mjs';
 import { checkReviewLevel } from './checks/review-level.mjs';
 import { checkPluginShape } from './checks/plugin-shape.mjs';
 import { checkUnusedExports } from './checks/unused-exports.mjs';
@@ -40,7 +39,6 @@ checkPluginShape(report, repository);
 checkUnusedExports(report, repository);
 checkRoutingTable(report, repository);
 checkRuleFormat(report, repository);
-checkSkillSize(report, repository);
 checkScriptTests(report, repository);
 if (!values.static) checkPluginVersion(report, repository);
 

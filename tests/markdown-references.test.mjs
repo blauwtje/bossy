@@ -5,7 +5,7 @@ import { checkOutcome } from './check-outcome.mjs';
 
 const BROKEN = 'See [gone](gone.md).\n';
 
-for (const file of ['agents/helper.md']) {
+for (const file of ['agents/helper.md', 'rules/BASE.md', 'rules/CODE.md']) {
   test(`a broken link in ${file} fails`, () => {
     const result = checkOutcome(checkMarkdownReferences, { [file]: BROKEN });
     assert.equal(result.ok, false);

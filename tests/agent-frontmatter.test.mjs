@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { checkAgentFrontmatter } from '../scripts/checks/agent-frontmatter.mjs';
 import { createRepository } from '../scripts/lib/repository.mjs';
 import { checkOutcome } from './check-outcome.mjs';
+import { REPOSITORY_ROOT } from './harness.mjs';
 
 const REPLY = 'The reply is at most 2,000 tokens; anything longer goes to the file the lead names.';
 const ORCHESTRATOR = `${REPLY}\nEvery message to the user uses one language all session.\nIntern is haiku, Junior is sonnet, Senior is opus.`;
@@ -136,8 +137,7 @@ test('a tree with no agent files fails', () => {
 });
 
 test('the checked-in agents and skills pass', () => {
-  const root = new URL('..', import.meta.url).pathname;
   let outcomeValue;
-  checkAgentFrontmatter({ assert: (ok, name, details) => { outcomeValue = ok ? 'ok' : details.fail; } }, createRepository(root));
+  checkAgentFrontmatter({ assert: (ok, name, details) => { outcomeValue = ok ? 'ok' : details.fail; } }, createRepository(REPOSITORY_ROOT));
   assert.equal(outcomeValue, 'ok');
 });

@@ -37,7 +37,7 @@ function resolveMarkdownTarget(file, target) {
   return path.resolve(path.dirname(file), withoutFragment);
 }
 
-const DOC_FILES = [README_FILE, 'CONTRIBUTING.md', 'BASE.md'];
+const DOC_FILES = [README_FILE, 'CONTRIBUTING.md', 'rules/BASE.md', 'rules/CODE.md'];
 
 function unresolvedTargets(file, repository, bases) {
   const unresolved = markdownTargets(repository.text(file)).filter((target) => {

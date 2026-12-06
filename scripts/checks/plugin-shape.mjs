@@ -8,6 +8,9 @@ const FENCE = /^```/m;
 const SKILL_DIR_PATH = /\$\{CLAUDE_SKILL_DIR\}(\/[^\s"'`)]*)/g;
 const SCRIPT = /\.(mjs|js|cjs)$/;
 const SCRIPT_FOLDER = /^(scripts|tests|evals\/[^/]+\/hidden)\//;
+const SCRIPT_NAME = /[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|py|sh|bash|rb|go|ps1)\b/g;
+const ALLOWED_SCRIPT = 'orchestrate-prompt.mjs';
+const MAXIMUM_LINES = 500;
 
 function bodyOf(lines) {
   if (lines[0] !== '---') return lines;
@@ -24,12 +27,19 @@ function titleProblem(name, body) {
   return title !== -1 && body[title].startsWith('# ') ? [] : [`${name} does not open with a # title`];
 }
 
-function skillPathProblems(repository, folder) {
-  return repository.walk(folder, (file) => file.endsWith('.md')).flatMap((file) => {
-    const named = new Set([...repository.text(file).matchAll(SKILL_DIR_PATH)].map((match) => match[1]));
-    return [...named]
-      .filter((target) => !fs.existsSync(path.join(folder, target)))
-      .map((target) => `${repository.relative(file)} names \${CLAUDE_SKILL_DIR}${target}, which does not exist`);
+function skillFileProblems(repository, folder) {
+  return repository.walk(folder, () => true).flatMap((file) => {
+    const name = repository.relative(file);
+    if (!file.endsWith('.md')) return [`${name} is not a .md file`];
+    const text = repository.text(file);
+    const scripts = new Set((text.match(SCRIPT_NAME) ?? []).filter((script) => script !== ALLOWED_SCRIPT));
+    const targets = new Set([...text.matchAll(SKILL_DIR_PATH)].map((match) => match[1]));
+    return [
+      ...[...scripts].map((script) => `${name} names the script ${script}`),
+      ...[...targets]
+        .filter((target) => !fs.existsSync(path.join(folder, target)))
+        .map((target) => `${name} names \${CLAUDE_SKILL_DIR}${target}, which does not exist`)
+    ];
   });
 }
 
@@ -38,9 +48,11 @@ function skillProblems(repository, skill) {
   const file = repository.skillFile(skill);
   const name = repository.relative(file);
   if (!fs.existsSync(file)) return [`${name} is missing`];
-  const body = bodyOf(repository.lines(file));
+  const lines = repository.lines(file);
+  const body = bodyOf(lines);
   const text = body.join('\n');
   const problems = titleProblem(name, body);
+  if (lines.length > MAXIMUM_LINES) problems.push(`${name} holds ${lines.length} lines, over ${MAXIMUM_LINES}`);
   if (problems.length === 0) {
     const opener = firstFilled(body, firstFilled(body) + 1);
     if (opener === -1 || !body[opener].startsWith('**')) problems.push(`${name} does not open its first paragraph with a bold rule`);
@@ -50,7 +62,7 @@ function skillProblems(repository, skill) {
     const link = posixRelative(folder, reference);
     if (!text.includes(`(${link})`)) problems.push(`${repository.relative(reference)} is not linked from ${name}`);
   }
-  return [...problems, ...skillPathProblems(repository, folder)];
+  return [...problems, ...skillFileProblems(repository, folder)];
 }
 
 function agentProblems(repository, file) {
@@ -83,6 +95,6 @@ export function checkPluginShape(report, repository) {
     problems,
     skills.length + agents.length,
     'plugin shape',
-    'every skill opens with a title and a bold rule, holds an example and names only existing ${CLAUDE_SKILL_DIR} paths, every agent shows a report, README.md links every skill and agent, and every script sits under scripts/ or tests/'
+    `every skill opens with a title and a bold rule, holds an example, stays within ${MAXIMUM_LINES} lines, holds only .md files that name no script and only existing \${CLAUDE_SKILL_DIR} paths, every agent shows a report, README.md links every skill and agent, and every script sits under scripts/ or tests/`
   );
 }

@@ -110,24 +110,13 @@ test('record --usage skips a transcript line that is cut off with one warning na
   assert.ok(Math.abs(readLines(log)[0].cost - 0.2) < 1e-12);
 });
 
-test('record --usage without --tokens stores the largest context size of any message, and --tokens wins, and all-zero usage stores none', () => {
+test('record --usage without --tokens stores the largest context size of any message even when a smaller one follows, and --tokens wins, and all-zero usage stores none', () => {
   const log = newLog();
-  const usage = transcript(turn('msg_1', { input_tokens: 7, cache_read_input_tokens: 50000 }), turn('msg_2', { input_tokens: 30, cache_creation_input_tokens: 400, cache_read_input_tokens: 90000, output_tokens: 999 }));
+  const usage = transcript(turn('msg_1', { input_tokens: 7, cache_read_input_tokens: 50000 }), turn('msg_2', { input_tokens: 30, cache_creation_input_tokens: 400, cache_read_input_tokens: 90000, output_tokens: 999 }), turn('msg_4', { input_tokens: 18000, output_tokens: 400 }));
   assert.equal(run(log, 'record', ...recordArgs({ tokens: null, usage })).status, 0);
   assert.equal(run(log, 'record', ...recordArgs({ tokens: '21000', usage })).status, 0);
   assert.equal(run(log, 'record', ...recordArgs({ tokens: null, usage: transcript(turn('msg_3', { input_tokens: 0, output_tokens: 5 })) })).status, 0);
   assert.deepEqual(readLines(log).map((line) => line.tokens), [90430, 21000, undefined]);
-});
-
-test('record --usage stores the largest context size, so a task that filled the context before an auto-compact still counts as large', () => {
-  const log = newLog();
-  const usage = transcript(
-    turn('msg_1', { input_tokens: 30000 }),
-    turn('msg_2', { input_tokens: 2000, cache_creation_input_tokens: 50000, cache_read_input_tokens: 100000 }),
-    turn('msg_3', { input_tokens: 18000, output_tokens: 400 })
-  );
-  assert.equal(run(log, 'record', ...recordArgs({ tokens: null, usage })).status, 0);
-  assert.equal(readLines(log)[0].tokens, 152000);
 });
 
 test('record --usage names the file when it is missing or holds no usage lines', () => {

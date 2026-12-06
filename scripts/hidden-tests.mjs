@@ -10,30 +10,9 @@ const USAGE = [
   '       node scripts/hidden-tests.mjs check [evals-dir]',
   ''
 ].join('\n');
-const KINDS = ['regression', 'capability'];
 const ARMS = ['with', 'without'];
-const FAILURE_CATEGORIES = [
-  'Done reported without running the real path',
-  'Misread intent or scope',
-  'Plan not runnable',
-  'Decision handed back to the user',
-  'Unasked work',
-  'Tool or environment loops',
-  'Leftovers after done',
-  'Worktree or branch mishaps',
-  'Measure loops without stopping'
-];
 const HIDDEN_TIMEOUT_MS = 300000;
-const STEP_TIMEOUT_MS = 120000;
 const MAX_RUN_COST_USD = 1;
-
-function execute(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, encoding: 'utf8', timeout: STEP_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 });
-  if (result.status !== 0) {
-    throw new Error(`${command} ${args.join(' ')} failed in ${cwd} with status ${result.status} signal ${result.signal}: ${result.stderr}${result.error ?? ''}`);
-  }
-  return result.stdout;
-}
 
 function runHiddenTests(caseDir, workspace) {
   const hiddenDir = path.join(caseDir, 'hidden');
@@ -135,45 +114,6 @@ function frontmatterOf(promptFile) {
   return lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
 }
 
-function kindsOf(frontmatter) {
-  const tagsLine = frontmatter.map((line) => /^tags:\s*\[(.*)\]\s*$/.exec(line)).find(Boolean);
-  const tags = tagsLine ? tagsLine[1].split(',').map((tag) => tag.trim()) : [];
-  return tags.filter((tag) => KINDS.includes(tag));
-}
-
-function capabilityProblems(name, caseDir, frontmatter) {
-  const problems = [];
-  const hasLine = (line) => frontmatter.some((candidate) => candidate.trim() === line);
-  if (!hasLine('max_turns: 60')) problems.push(`${name}: add max_turns: 60 to prompt.md`);
-  if (!hasLine('timeout_seconds: 900')) problems.push(`${name}: add timeout_seconds: 900 to prompt.md`);
-  const description = frontmatter.find((line) => line.startsWith('description:')) ?? '';
-  if (!FAILURE_CATEGORIES.some((category) => description.includes(`Failure category: ${category}`))) {
-    problems.push(`${name}: end the description with "Failure category: <name>", one of: ${FAILURE_CATEGORIES.join(', ')}`);
-  }
-  const hiddenDir = path.join(caseDir, 'hidden');
-  const hasHidden = fs.existsSync(hiddenDir) && fs.readdirSync(hiddenDir).some((file) => file.endsWith('.test.mjs'));
-  if (!hasHidden) problems.push(`${name}: add hidden/*.test.mjs`);
-  const hasPatch = fs.existsSync(path.join(caseDir, 'reference.patch'));
-  if (!hasPatch) problems.push(`${name}: add reference.patch`);
-  return { problems, isBuildable: hasHidden && hasPatch };
-}
-
-function scoreScaffold(name, caseDir) {
-  const scaffold = fs.mkdtempSync(path.join(os.tmpdir(), 'hidden-scaffold-'));
-  try {
-    execute('bash', [path.join(caseDir, 'scaffold.sh')], scaffold);
-    const bare = runHiddenTests(caseDir, scaffold);
-    execute('git', ['apply', path.join(caseDir, 'reference.patch')], scaffold);
-    execute('git', ['add', '-A'], scaffold);
-    execute('git', ['commit', '-q', '-m', 'feat: reference solution'], scaffold);
-    return { bare, reference: runHiddenTests(caseDir, scaffold) };
-  } catch (error) {
-    throw new Error(`${name}: ${error.message}`);
-  } finally {
-    fs.rmSync(scaffold, { recursive: true, force: true });
-  }
-}
-
 function checkCommand(evalsDir) {
   const names = fs.readdirSync(evalsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(evalsDir, entry.name, 'prompt.md')))
@@ -183,28 +123,9 @@ function checkCommand(evalsDir) {
   const problems = [];
   const lines = [];
   for (const name of names) {
-    const caseDir = path.join(evalsDir, name);
-    const frontmatter = frontmatterOf(path.join(caseDir, 'prompt.md'));
-    const kinds = kindsOf(frontmatter);
-    if (kinds.length !== 1) {
-      problems.push(`${name}: give tags: exactly one of ${KINDS.join(', ')}, found ${kinds.length}`);
-      lines.push(`${name} untagged`);
-      continue;
-    }
-    if (kinds[0] === 'regression') {
-      lines.push(`${name} regression`);
-      continue;
-    }
-    const found = capabilityProblems(name, caseDir, frontmatter);
-    problems.push(...found.problems);
-    if (!found.isBuildable) {
-      lines.push(`${name} capability`);
-      continue;
-    }
-    const { bare, reference } = scoreScaffold(name, caseDir);
-    if (bare.passed === bare.total) problems.push(`${name}: every hidden test passes on the bare scaffold, so make them need the feature`);
-    if (reference.passed !== reference.total) problems.push(`${name}: reference.patch leaves ${reference.total - reference.passed} hidden tests failing, so fix the patch or the tests`);
-    lines.push(`${name} capability bare ${bare.passed}/${bare.total} reference ${reference.passed}/${reference.total}`);
+    const tagged = frontmatterOf(path.join(evalsDir, name, 'prompt.md')).some((line) => /^tags:\s*\[(.*,)?\s*regression\s*(,.*)?\]\s*$/.test(line));
+    if (!tagged) problems.push(`${name}: give tags: [regression]`);
+    lines.push(`${name} ${tagged ? 'regression' : 'untagged'}`);
   }
   process.stdout.write(`${lines.join('\n')}\n`);
   if (problems.length > 0) {

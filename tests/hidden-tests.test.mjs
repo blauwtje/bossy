@@ -149,102 +149,26 @@ test('score fails when no case has hidden tests', () => {
   assert.match(result.stderr, /no case with hidden tests/);
 });
 
-const SCAFFOLD = `set -euo pipefail
-git init -q -b main
-git config user.name "Jane Doe"
-git config user.email user@example.com
-echo base > notes.txt
-git add -A
-git commit -q -m init
-`;
-
-const HIDDEN_FEATURE = `
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import test from 'node:test';
-
-test('feature.txt exists', () => {
-  assert.ok(fs.existsSync('feature.txt'));
-});
-
-test('feature.txt says done', () => {
-  assert.equal(fs.readFileSync('feature.txt', 'utf8'), 'done\\n');
-});
-`;
-
-const HIDDEN_NEEDS_OTHER = `${HIDDEN_FEATURE}
-test('other.txt exists', () => {
-  assert.ok(fs.existsSync('other.txt'));
-});
-`;
-
-const HIDDEN_PASSES_BARE = `
-import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import test from 'node:test';
-
-test('notes.txt exists', () => {
-  assert.ok(fs.existsSync('notes.txt'));
-});
-`;
-
-const PATCH = `diff --git a/feature.txt b/feature.txt
-new file mode 100644
---- /dev/null
-+++ b/feature.txt
-@@ -0,0 +1 @@
-+done
-`;
-
-const CATEGORY = 'Failure category: Plan not runnable (13 of 384 sessions).';
-
-function prompt({ tags = '[capability]', turns = 'max_turns: 60\n', description = `One sentence. ${CATEGORY}` } = {}) {
-  return `---\ndescription: "${description}"\n${turns}timeout_seconds: 900\ntags: ${tags}\n---\nDo the thing.\n`;
-}
-
-function capabilityFiles(name, { promptText = prompt(), hidden = HIDDEN_FEATURE, patch = PATCH } = {}) {
-  return {
-    [`${name}/prompt.md`]: promptText,
-    [`${name}/scaffold.sh`]: SCAFFOLD,
-    [`${name}/hidden/feature.test.mjs`]: hidden,
-    [`${name}/reference.patch`]: patch
-  };
-}
-
 function evalsFixture(files) {
   const evals = path.join(tempDir(), 'evals');
   writeFiles(evals, files);
   return evals;
 }
 
-test('check passes a right regression case and a right capability case', () => {
-  const evals = evalsFixture({
-    'calm/prompt.md': prompt({ tags: '[regression]', turns: 'max_turns: 30\n' }),
-    ...capabilityFiles('grows')
-  });
-  const result = hiddenTests('check', evals);
+const prompt = (tags) => `---\ndescription: "One sentence."\ntags: ${tags}\n---\nDo the thing.\n`;
+
+test('check passes a regression case', () => {
+  const result = hiddenTests('check', evalsFixture({ 'calm/prompt.md': prompt('[regression]') }));
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.trimEnd().split('\n'), ['calm regression', 'grows capability bare 0/2 reference 2/2']);
+  assert.deepEqual(result.stdout.trimEnd().split('\n'), ['calm regression']);
 });
 
-const BAD_CASES = [
-  ['no kind tag', { 'bad/prompt.md': prompt({ tags: '[tune]' }) }, /bad: give tags: exactly one/],
-  ['both kind tags', { 'bad/prompt.md': prompt({ tags: '[regression, capability]' }) }, /bad: give tags: exactly one/],
-  ['capability with max_turns 30', capabilityFiles('bad', { promptText: prompt({ turns: 'max_turns: 30\n' }) }), /bad: add max_turns: 60/],
-  ['capability without a failure category', capabilityFiles('bad', { promptText: prompt({ description: 'One sentence.' }) }), /bad: end the description with "Failure category/],
-  ['capability whose hidden tests pass on the bare scaffold', capabilityFiles('bad', { hidden: HIDDEN_PASSES_BARE }), /bad: every hidden test passes on the bare scaffold/],
-  ['capability whose reference patch leaves a hidden test failing', capabilityFiles('bad', { hidden: HIDDEN_NEEDS_OTHER }), /bad: reference\.patch leaves 1 hidden tests failing/]
-];
-
-for (const [name, files, problem] of BAD_CASES) {
-  test(`check fails with the case name for ${name}`, () => {
-    const evals = evalsFixture({ 'fine/prompt.md': prompt({ tags: '[regression]' }), ...files });
-    const result = hiddenTests('check', evals);
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(result.stderr, problem);
-    assert.doesNotMatch(result.stderr, /fine/);
-  });
-}
+test('check fails with the case name for a case without the regression tag', () => {
+  const result = hiddenTests('check', evalsFixture({ 'fine/prompt.md': prompt('[regression]'), 'bad/prompt.md': prompt('[tune]') }));
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /bad: give tags: \[regression\]/);
+  assert.doesNotMatch(result.stderr, /fine/);
+});
 
 test('check fails when the evals directory holds no case', () => {
   const result = hiddenTests('check', evalsFixture({ 'results/notes.txt': 'x' }));

@@ -90,14 +90,8 @@ test('a glob that matches no case fails with a message', () => {
   assert.match(result.stderr, /no case/);
 });
 
-test('an unknown option fails with the usage line', () => {
-  const result = bench(project(), ['--fast']);
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /usage: node scripts\/bench\.mjs/);
-});
-
 test('options that are unknown, inherited, valueless or dash-led fail with exit 2', () => {
-  for (const args of [['--toString'], ['--constructor', 'x'], ['--model', '--yes'], ['--model'], ['--runs', '0'], ['--max-cost-usd', '0'], ['--max-cost-usd', 'abc'], ['--max-cost-usd', '-3']]) {
+  for (const args of [['--fast'], ['--toString'], ['--constructor', 'x'], ['--model', '--yes'], ['--model'], ['--runs', '0'], ['--max-cost-usd', '0'], ['--max-cost-usd', 'abc'], ['--max-cost-usd', '-3']]) {
     const result = bench(project(), args);
     assert.equal(result.status, 2, `${args.join(' ')}: ${result.stdout}${result.stderr}`);
     assert.match(result.stderr, /usage: node scripts\/bench\.mjs/);
@@ -225,10 +219,7 @@ test('--yes removes the kept e- temp dirs directly under the tmp dir and nothing
   const kept = made.filter((dir) => fs.existsSync(dir)).map((dir) => path.basename(dir).slice(0, 5));
   assert.deepEqual(kept, ['keep-']);
   assert.equal(path.dirname(made[0]), os.tmpdir());
-  for (const dir of made.filter((entry) => fs.existsSync(entry))) {
-    fs.chmodSync(path.join(dir, 'home'), 0o700);
-    fs.rmSync(dir, { recursive: true });
-  }
+  cleanMade(made);
 });
 
 const META = { startModel: 'claude-opus-5-5', effort: 'high', runs: 3, date: '2026-12-06', claudeVersion: '9.9.9' };

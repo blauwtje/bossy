@@ -120,11 +120,12 @@ function releasedCheckout() {
   return root;
 }
 
-test('notes list the section entry with its pull request and link the diff from the previous tag', () => {
+test('notes list the section entry with its pull request and link the diff from the previous tag, then end with the update line', () => {
   const run = release(releasedCheckout(), 'notes', '1.1.0');
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /## Fixed\n\n- the zebra bug \(#42\)/);
   assert.match(run.stdout, /Full diff: \[v1\.0\.0\.\.\.v1\.1\.0\]\(https:\/\/example\.com\/jane\/app\/compare\/v1\.0\.0\.\.\.v1\.1\.0\)/);
+  assert.ok(run.stdout.endsWith('Update: claude plugin marketplace update blauwtje, then claude plugin update bossy@blauwtje.\n'), run.stdout);
 });
 
 test('notes fail when the changelog has no section for the version', () => {
@@ -132,29 +133,6 @@ test('notes fail when the changelog has no section for the version', () => {
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /no "## 9\.9\.9 - <date>" section/);
   assert.match(run.stderr, /npm run release -- bump first/);
-});
-
-test('notes end with the update command line', () => {
-  const run = release(releasedCheckout(), 'notes', '1.1.0');
-  assert.equal(run.status, 0, run.stderr);
-  assert.ok(run.stdout.endsWith('Update: claude plugin marketplace update blauwtje, then claude plugin update bossy@blauwtje.\n'), run.stdout);
-});
-
-const pending = (changelog) => release(checkout({ 'CHANGELOG.md': changelog }), 'pending');
-
-test('pending prints yes when Unreleased holds an entry', () => {
-  assert.equal(pending('## Unreleased\n\n### Added\n- a change\n\n## 1.0.0 - 2026-01-01\n').stdout, 'yes\n');
-});
-
-test('pending prints no when Unreleased is empty', () => {
-  assert.equal(pending('## Unreleased\n\n## 1.0.0 - 2026-01-01\n').stdout, 'no\n');
-});
-
-test('pending fails and names the file when the Unreleased heading is missing', () => {
-  const run = pending('## 1.0.0 - 2026-01-01\n');
-  assert.notEqual(run.status, 0);
-  assert.equal(run.stdout, '');
-  assert.match(run.stderr, /CHANGELOG\.md has no "## Unreleased" heading/);
 });
 
 function guardCheckout(changelog) {
@@ -180,15 +158,17 @@ test('start refuses an empty Unreleased', () => {
   assert.match(result.stderr, /nothing under ## Unreleased/);
 });
 
-test('start refuses a summary over 60 characters or with a newline', () => {
+test('start fails and names the file when the Unreleased heading is missing', () => {
+  const run = release(guardCheckout('## 1.0.0 - 2026-01-01\n'), 'start', '');
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /CHANGELOG\.md has no "## Unreleased" heading/);
+});
+
+test('start refuses a summary over 60 characters or with a newline, and start and title trim trailing spaces', () => {
   const root = guardCheckout(FULL);
   assert.match(release(root, 'start', 'x'.repeat(61)).stderr, /61 characters; the limit is 60/);
   assert.equal(release(root, 'start', 'x'.repeat(60)).status, 0);
   assert.match(release(root, 'start', 'a\nb').stderr, /one line/);
-});
-
-test('start and title accept a 60 character summary with trailing spaces', () => {
-  const root = guardCheckout(FULL);
   const padded = `${'x'.repeat(60)}   `;
   assert.equal(release(root, 'start', padded).status, 0);
   assert.equal(release(root, 'title', '1.1.0', padded).status, 0);
@@ -213,7 +193,7 @@ test('release without a known subcommand prints the usage and fails', () => {
   for (const args of [[], ['ship']]) {
     const run = release(root, ...args);
     assert.notEqual(run.status, 0);
-    assert.match(run.stderr, /usage: release\.mjs bump .*\| notes .*\| pending \| start .*\| tag .*\| title /);
+    assert.match(run.stderr, /usage: release\.mjs bump .*\| notes .*\| start .*\| tag .*\| title /);
   }
 });
 
