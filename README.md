@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" alt="bossy logo: a boss with a tie next to the word bossy" width="360">
+
 # bossy
 
 ### *"Drop it, Opus. That's a Haiku job."*
@@ -14,6 +16,8 @@
 <td align="center" width="33%"><h3>92% vs 75%</h3>of runs pass every check<br><sub>bossy 11 of 12, bare 9 of 12</sub></td>
 </tr>
 </table>
+
+<img src="assets/demo.svg" alt="Terminal demo: bossy does a small rename itself, 43% cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Engineer (Sonnet) and the Senior (Opus), who passes it" width="640">
 
 <sub>Our own eval runs, list prices, 2026-12-06. Small tasks only: larger tasks are not measured. <a href="#per-case">See every case</a></sub>
 

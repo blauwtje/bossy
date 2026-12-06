@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- The README shows a logo above the title and an animated terminal demo under the number table, where bossy does a rename itself and hands a feature to the Intern (Haiku), Engineer (Sonnet) and Senior (Opus), both as SVG files under `assets/`.
 - `scripts/cost-report.mjs` prints per cost case the bare and `/exo:orchestrate` mean cost, min, max and grader passes, and `MET` only when the orchestrate arm costs at most 0.8x bare, its max stays below the bare min and no grader passes less often.
 - Each `evals-cost` case has an `-orchestrate` sibling whose prompt starts with `/exo:orchestrate`, the cost report's bossy arm.
 - The skill `orchestrate` starts the orchestrator's lead loop in the open session as `/exo:orchestrate`, without `claude --agent`; it adds no description to a session, and eval case `orchestrate-band` scores WITH 1.00 against W/OUT 0.50 over 3 runs each.
