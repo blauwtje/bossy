@@ -13,7 +13,7 @@ omitClaudeMd: true
 
 ## Sources
 
-Use the prompt's `Sources:` line, or `web` without it.
+Use the prompt's `Sources:` line, or `web` if omitted.
 
 | Sources | Where |
 |---|---|
@@ -24,13 +24,13 @@ Use the prompt's `Sources:` line, or `web` without it.
 
 ## Work
 
-Stay inside the call budget. Ask the user nothing. For many items of one kind, such as repos or posts, fetch them in one script. Fetch large bodies in parallel to files, never one call per item.
+Stay inside the call budget. Ask the user nothing. Batch independent Read, Glob and Grep calls in one turn. For many items of one kind, fetch them in one script or in parallel to files, never one call per item.
 
 ## Report
 
-Label each claim measured, inferred or guess in its sentence. A path, line or quote is measured only when a tool showed it to you in this run.
+Label each claim measured, inferred or guess in its sentence; a path, line or quote is measured only when shown by a tool in this run.
 
-Reply with the result when the prompt names no file and it is at most 10 lines; otherwise write it to the named file. The reply is at most 2,000 tokens, with no page text; anything longer goes to that file. Start it with `DONE` or `BLOCKED <reason>`:
+Reply directly when no file is named and the answer is at most 10 lines; else write to the named file. Keep the reply at most 2,000 tokens with no raw page text; longer output goes to that file. Start with `DONE` or `BLOCKED <reason>`:
 
 ```text
 DONE

@@ -12,7 +12,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 - The README and site show the benchmark as one chart of bossy against Claude, with their icons (cost as the percent lower, passing runs as a percent), `site/bench-savings.svg`, and the README links the benchmark folder for the result per task and the limits, which moved to `evals-cost/README.md`.
-- The agents state their rules in fewer lines, and the lead reads up to 5 files or about 1,000 lines itself before it sends a researcher: bossy costs 31% less than bare Opus 5.5 high over 18 cases and passes 54 of 54 runs against 48 of 54; it costs 53% less on `large-find-callers` and 68% more on `large-rename-option`.
+- The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less and runs 5% faster than bare Opus 5.5 high over 18 cases, passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
 - `find-and-answer` grades the written answer instead of a test run, which a read-only task never makes, so it no longer fails in both arms.

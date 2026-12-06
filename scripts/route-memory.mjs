@@ -6,12 +6,12 @@ import { ROOT } from './lib/root.mjs';
 
 const LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
 const ORCHESTRATOR = path.join(ROOT, 'agents/orchestrator.md');
-const LADDER = ['haiku/low', 'haiku/medium', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
+const LADDER = ['haiku/low', 'haiku/medium', 'haiku/high', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
 const PRICE = {
-  haiku: { input: 0.1, write: 0.125, read: 0.01, output: 0.5 },
-  sonnet: { input: 2, write: 2.5, read: 0.1, output: 10 },
-  opus: { input: 4, write: 5, read: 0.2, output: 20 },
-  fable: { input: 8, write: 10, read: 0.2, output: 40 }
+  haiku: { input: 0.1, write: 0.125, write1h: 0.2, read: 0.01, output: 0.5 },
+  sonnet: { input: 2, write: 2.5, write1h: 4, read: 0.1, output: 10 },
+  opus: { input: 4, write: 5, write1h: 8, read: 0.2, output: 20 },
+  fable: { input: 8, write: 10, write1h: 16, read: 0.2, output: 40 }
 };
 const CHOICES = {
   band: ['0', '1', '2', '3'],
@@ -23,7 +23,10 @@ const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
 const LEVELS = [['kind', 'domain', 'band'], ['kind', 'band'], ['kind']];
 const CHECKER = 'Check the finished work';
 const MIN_SAMPLES = 2;
-const SPLIT_TOKENS = 100000;
+const HAIKU_LONG_CONTEXT = 100000;
+const HAIKU_LONG_MULTIPLIER = 5;
+const SPLIT_TOKENS = { haiku: 80000, default: 100000 };
+const splitLimit = (pair) => SPLIT_TOKENS[pair.split('/')[0]] ?? SPLIT_TOKENS.default;
 
 function routeSection() {
   return fs.readFileSync(ORCHESTRATOR, 'utf8').replaceAll('\r\n', '\n').split(/\n## Route[ \t]*\n/)[1]?.split('\n#')[0] ?? '';
@@ -90,11 +93,22 @@ function readTranscript(file) {
 const contextSize = ({ input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0 }) =>
   input_tokens + cache_creation_input_tokens + cache_read_input_tokens;
 
+function cacheWriteCost(usage, rate) {
+  const tiers = usage.cache_creation;
+  if (!tiers) return (usage.cache_creation_input_tokens ?? 0) * rate.write;
+  const fiveMinute = tiers.ephemeral_5m_input_tokens ?? 0;
+  const oneHour = tiers.ephemeral_1h_input_tokens ?? 0;
+  const remainder = Math.max(0, (usage.cache_creation_input_tokens ?? 0) - fiveMinute - oneHour);
+  return (fiveMinute + remainder) * rate.write + oneHour * rate.write1h;
+}
+
 function usageCost(usages, family) {
   const rate = PRICE[family];
   const perMillion = usages.reduce((sum, usage) => {
-    const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = usage;
-    return sum + input_tokens * rate.input + cache_creation_input_tokens * rate.write + cache_read_input_tokens * rate.read + output_tokens * rate.output;
+    const { input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = usage;
+    const scale = family === 'haiku' && contextSize(usage) > HAIKU_LONG_CONTEXT ? HAIKU_LONG_MULTIPLIER : 1;
+    const turn = input_tokens * rate.input + cacheWriteCost(usage, rate) + cache_read_input_tokens * rate.read + output_tokens * rate.output;
+    return sum + turn * scale;
   }, 0);
   return perMillion / 1e6;
 }
@@ -154,7 +168,7 @@ function pick(kind, domain, band) {
   const query = { kind, domain, band: Number(band) };
   for (const keys of LEVELS) {
     const chosen = choose(counted.filter((entry) => keys.every((key) => entry[key] === query[key])), kind);
-    if (chosen) return `${chosen.pair.replace('/', ' ')}${chosen.mean > SPLIT_TOKENS ? ' split' : ''}`;
+    if (chosen) return `${chosen.pair.replace('/', ' ')}${chosen.mean > splitLimit(chosen.pair) ? ' split' : ''}`;
   }
   return routeDefaults().get(kind).replace('/', ' ');
 }

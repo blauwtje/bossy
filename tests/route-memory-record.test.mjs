@@ -103,11 +103,11 @@ test('record --usage with no model or effort in the transcript and no flag names
 
 test('record --usage skips a transcript line that is cut off with one warning naming the file and line, and counts each message without an id', () => {
   const log = newLog();
-  const usage = transcript(turn(undefined, { input_tokens: 1000000 }), turn(undefined, { input_tokens: 1000000 }), '{"message":{"id":"msg_2","usa', '');
+  const usage = transcript(turn(undefined, { input_tokens: 100000 }), turn(undefined, { input_tokens: 100000 }), '{"message":{"id":"msg_2","usa', '');
   const result = run(log, 'record', ...recordArgs({ model: 'haiku', effort: 'low', usage }));
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, `${usage} line 3 is not JSON and is skipped\n`);
-  assert.ok(Math.abs(readLines(log)[0].cost - 0.2) < 1e-12);
+  assert.ok(Math.abs(readLines(log)[0].cost - 0.02) < 1e-12);
 });
 
 test('record --usage without --tokens stores the largest context size of any message even when a smaller one follows, and --tokens wins, and all-zero usage stores none', () => {
@@ -117,6 +117,28 @@ test('record --usage without --tokens stores the largest context size of any mes
   assert.equal(run(log, 'record', ...recordArgs({ tokens: '21000', usage })).status, 0);
   assert.equal(run(log, 'record', ...recordArgs({ tokens: null, usage: transcript(turn('msg_3', { input_tokens: 0, output_tokens: 5 })) })).status, 0);
   assert.deepEqual(readLines(log).map((line) => line.tokens), [90430, 21000, undefined]);
+});
+
+test('record --usage prices 1h cache writes and Haiku >100k context separately', () => {
+  const log = newLog();
+  const sonnet1h = {
+    input_tokens: 0,
+    cache_creation_input_tokens: 1000000,
+    cache_creation: { ephemeral_5m_input_tokens: 250000, ephemeral_1h_input_tokens: 750000 },
+    cache_read_input_tokens: 0,
+    output_tokens: 0
+  };
+  const haikuLong = {
+    input_tokens: 100001,
+    cache_creation_input_tokens: 0,
+    cache_read_input_tokens: 0,
+    output_tokens: 100000
+  };
+  assert.equal(run(log, 'record', ...recordArgs({ model: 'sonnet', effort: 'medium', usage: transcript(turn('msg_1', sonnet1h)) })).status, 0);
+  assert.equal(run(log, 'record', ...recordArgs({ model: 'haiku', effort: 'high', usage: transcript(turn('msg_2', haikuLong)) })).status, 0);
+  const [sonnetLine, haikuLine] = readLines(log);
+  assert.ok(Math.abs(sonnetLine.cost - 3.625) < 1e-12, `expected 3.625, got ${sonnetLine.cost}`);
+  assert.ok(Math.abs(haikuLine.cost - 0.3000005) < 1e-12, `expected 0.3000005, got ${haikuLine.cost}`);
 });
 
 test('record --usage names the file when it is missing or holds no usage lines', () => {

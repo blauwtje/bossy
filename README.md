@@ -15,11 +15,11 @@
 [![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-C2410C?style=flat-square)](#install)
 
-<img src="site/bench-savings.svg" alt="bossy against Claude on Opus 5.5 high, 18 coding tasks, 3 runs each: cost 31% lower, runs passing every check 100% against 89%" width="720">
+<img src="site/bench-savings.svg" alt="bossy against Claude on Opus 5.5 high, 18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 100% against 89%" width="720">
 
 <sub><a href="evals-cost/">The benchmark: every task, the method and the limits</a></sub>
 
-<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 29% cheaper than Claude on this task, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
+<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
 
 **[Install](#install) · [Tiers](#tiers) · [How the boss decides](#how-the-boss-decides) · [Numbers](#numbers) · [Example](#example) · [Commands](#commands-and-agents) · [FAQ](#faq)**
 
@@ -85,7 +85,7 @@ After every verdict the boss writes one line to a log on your machine: the task 
 
 bossy against Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices, 2026-12-06. The chart at the top shows cost and runs that pass every check.
 
-Bigger tasks are mixed: a question over about 120 modules cost 53% less, a rename across 12 files cost 68% more. Large refactors and models other than Opus 5.5 are not measured yet.
+Bigger tasks also save: a question over about 120 modules cost 58% less, and a rename across 12 files cost 49% less. The two small unknown-cause bug fixes cost 9% and 45% more because bossy routes unknown failures to Opus instead of guessing on a cheaper tier. Large refactors and models other than Opus 5.5 are not measured yet.
 
 The result per task, the method, the limits and the one command to rerun it are in **[the benchmark folder](evals-cost/)**.
 
@@ -109,7 +109,7 @@ Junior (Sonnet)  builds the toggle, test fails first, then passes
 Senior (Opus)    fresh eyes, runs every proof, PASS
 ```
 
-Same task, same checks, 29% cheaper in the demo above. Over all 18 benchmark tasks, Opus 5.5 high handled 97% fewer tokens.
+Same task, same checks, 27% cheaper in the demo above. Over all 18 benchmark tasks, Opus 5.5 high handled 92% fewer tokens.
 
 ## Commands and agents
 
@@ -133,18 +133,18 @@ To put bossy in charge of every session, start one with `claude --agent bossy:or
 - **Send your whole session to a worker.** Each worker gets a short brief and an empty context.
 - **Route a task it cannot check.** No automated proof, no cheap tier: the task goes up, or it comes back to you.
 - **Talk like a cow boss in your code.** The persona stays in the chat, never in code, commits, error messages or tool output.
-- **Claim savings it has not measured.** Only the tasks in the [benchmark](evals-cost/) are measured. bossy spends more tokens and time in total than Claude Code alone, because each worker is a new session; the saving is the price per token.
+- **Claim savings it has not measured.** Only the tasks in the [benchmark](evals-cost/) are measured. bossy spends 28% more tokens in total than Claude Code alone, because each worker is a new session, while cutting cost by 32% and time by 5%.
 
 ## FAQ
 
 **Why not just run Opus on everything?**
-Because most tasks do not need it. In the benchmark, bossy was 31% cheaper and passed every check in 100% of runs, against 89% for Claude Code alone. *"You don't send the Senior to find a file."*
+Because most tasks do not need it. In the benchmark, bossy was 32% cheaper and passed every check in 100% of runs, against 89% for Claude Code alone. *"You don't send the Senior to find a file."*
 
 **Does it make tiny edits pricey?**
 No. A small task with a known fix and an automated proof gets no worker and no checker. *"Not on my watch."*
 
 **What about huge refactors?**
-Not measured yet. Two larger tasks are: 53% cheaper on a question over about 120 modules, 68% dearer on a rename across 12 files. *"Ask me when I have the numbers."*
+Not measured yet. Two larger tasks are: 58% cheaper on a question over about 120 modules, 49% cheaper on a rename across 12 files. *"Ask me when I have the numbers."*
 
 **Does it work with Codex or Cursor?**
 No. Claude Code only. *"One team at a time."*

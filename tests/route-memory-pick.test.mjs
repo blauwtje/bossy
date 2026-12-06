@@ -63,7 +63,7 @@ test('the domain list may end with an Oxford comma', () => {
 test('the ladder is the steps listed under ## Escalate of the orchestrator', () => {
   const text = fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents/orchestrator.md'), 'utf8');
   const steps = text.match(/The steps run ([^.]+)\./)[1].split(/, | or |, and /).map((step) => step.replace('/', ' '));
-  assert.equal(steps.length, 7);
+  assert.equal(steps.length, 8);
   steps.forEach((step, index) => {
     const log = newLog();
     seed(log, { pair: step.replace(' ', '/'), outcome: 'model-fail' });
@@ -117,7 +117,7 @@ const PICKS = {
   ],
   'the specific level wins when it holds a good pair': [[[at('haiku/low', 'pass', { count: 5, domain: 'data' }), at('opus/xhigh', 'pass', UP)], 'opus high']],
   'a task of another band falls back to the kind level': [
-    [[at('sonnet/medium', 'pass', { ...UP, domain: 'docs', band: 1 }), at('opus/xhigh', 'pass', { count: 4, kind: FIND })], 'haiku medium', [BUILD, 'security', 3]]
+    [[at('sonnet/medium', 'pass', { ...UP, domain: 'docs', band: 1 }), at('opus/xhigh', 'pass', { count: 4, kind: FIND })], 'haiku high', [BUILD, 'security', 3]]
   ],
   'a level with only one-pass pairs or brief-fails falls through to the coarser level': [
     [[at('haiku/low', 'pass', { count: 5, domain: 'data' }), at('sonnet/high', 'pass', { domain: 'frontend' }), at('opus/high', 'pass', { domain: 'frontend' }), at('sonnet/high', 'brief-fail', { count: 4 })], 'haiku low', [BUILD, 'frontend', 2]]
@@ -128,7 +128,8 @@ const PICKS = {
   ],
   'Check the finished work keeps a good pair above its default': [[[at('opus/high', 'pass', { ...UP, kind: CHECK })], 'opus high', [CHECK]]],
   'a too-weak pair sends the pick one step above its highest too-weak pair': [
-    [[at('haiku/medium', 'model-fail')], 'sonnet medium'],
+    [[at('haiku/medium', 'model-fail')], 'haiku high'],
+    [[at('haiku/high', 'model-fail')], 'sonnet medium'],
     [[at('sonnet/medium', 'model-fail'), at('sonnet/medium', 'pass')], 'sonnet high']
   ],
   'stepping up caps at opus/xhigh': [[[at('opus/xhigh', 'model-fail', UP)], 'opus xhigh']],
@@ -150,6 +151,10 @@ const PICKS = {
   ],
   'a step down with no data of its own takes split from the anchor pair': [
     [[at('opus/high', 'pass', { ...UP, tokens: 150000 }), at('opus/medium', 'pass', { tokens: 0 })], 'opus medium split']
+  ],
+  'haiku splits above 80000 tokens to stay below its 100k price step': [
+    [[at('haiku/high', 'pass', { ...UP, tokens: 80000 }), at('haiku/medium', 'model-fail')], 'haiku high'],
+    [[at('haiku/high', 'pass', { tokens: 85000 })], 'haiku high split']
   ]
 };
 
