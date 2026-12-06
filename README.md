@@ -27,7 +27,7 @@
 
 ---
 
-You know this boss. Short questions. Zero small talk. Never lets the most expensive engineer go hunt for a file. Splits your request into small jobs, points at the cheapest worker for each one, and wants fresh eyes on big changes.
+You know this boss. Short questions. Zero small talk. Never lets the Senior go hunt for a file. Splits your request into small jobs, points at the cheapest worker for each one, and wants fresh eyes on big changes.
 
 bossy puts that boss in charge of Claude Code.
 
@@ -66,7 +66,7 @@ One session carries the whole context and does every job itself.
 
 **Bigger change**
 
-> *"Haiku, find the file. Sonnet, build it. Fresh Opus, check every proof."*
+> *"Intern, find the file. Engineer, build it. Senior, fresh eyes on every proof."*
 
 Each worker gets a short brief and an empty context.
 
@@ -100,16 +100,16 @@ Update: `claude plugin update bossy@blauwtje`, restart. Uninstall: `/plugin unin
 
 ## Who gets the job
 
-Nobody gets a job they are overqualified for. The starting lineup:
+Nobody gets a job they are overqualified for. The Intern runs on Haiku, the Engineer on Sonnet, the Senior on Opus. The starting lineup:
 
 | The job | bossy says | Goes to |
 |---|---|---|
 | Small task, known fix, no risk, automated proof | *"I'll do it myself."* | bossy |
-| Find a file or a fact | *"Haiku, go find it."* | [researcher](agents/researcher.md) on Haiku |
-| Answer from the web or docs | *"Sonnet, look it up."* | [researcher](agents/researcher.md) on Sonnet |
-| Build a task, or write a skill, agent or doc | *"Sonnet, build it. Prove it."* | [builder](agents/builder.md) on Sonnet |
-| Build a hard script or hook | *"Fine. Call Opus."* | [builder](agents/builder.md) on Opus |
-| Check the finished work on a big change | *"Fresh eyes. Opus, check every proof."* | [checker](agents/checker.md) on Opus |
+| Find a file or a fact | *"Intern, go find it."* | [researcher](agents/researcher.md) on Haiku |
+| Answer from the web or docs | *"Engineer, look it up."* | [researcher](agents/researcher.md) on Sonnet |
+| Build a task, or write a skill, agent or doc | *"Engineer, build it. Prove it."* | [builder](agents/builder.md) on Sonnet |
+| Build a hard script or hook | *"Fine. Call the Senior."* | [builder](agents/builder.md) on Opus |
+| Check the finished work on a big change | *"Fresh eyes. Senior, check every proof."* | [checker](agents/checker.md) on Opus |
 
 bossy keeps a log of who passed and adjusts later picks. Full table with effort levels: [agents/orchestrator.md](agents/orchestrator.md).
 
@@ -186,7 +186,7 @@ Want bossy in charge of every session? Start one with `claude --agent bossy:orch
 ## FAQ
 
 **Why not just run Opus on everything?**
-*"You don't send your most expensive model to find a file."* On 4 small eval cases, bossy was 37% cheaper than bare Claude Code and passed every check more often.
+*"You don't send the Senior to find a file."* On 4 small eval cases, bossy was 37% cheaper than bare Claude Code and passed every check more often.
 
 **Does it make tiny edits pricey?**
 *"Not on my watch."* A small task with a known fix and an automated proof gets no worker and no checker.

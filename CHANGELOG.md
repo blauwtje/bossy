@@ -7,6 +7,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Changed
+- The README tagline and boss quotes call the workers by role, Intern (Haiku), Engineer (Sonnet) and Senior (Opus), as the terminal demo does.
+
 ### Added
 - The README shows a logo above the title and an animated terminal demo under the number table, where bossy does a rename itself and hands a feature to the Intern (Haiku), Engineer (Sonnet) and Senior (Opus), both as SVG files under `assets/`.
 - `scripts/cost-report.mjs` prints per cost case the bare and `/exo:orchestrate` mean cost, min, max and grader passes, and `MET` only when the orchestrate arm costs at most 0.8x bare, its max stays below the bare min and no grader passes less often.
