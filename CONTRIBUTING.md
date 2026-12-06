@@ -9,7 +9,7 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 ## Codemap
 
 - `agents/`: the four routing agents, `orchestrator`, `builder`, `checker` and `researcher`.
-- `skills/`: `spec`, `build` and `orchestrate`. `rules/`: `rules/BASE.md` and `rules/CODE.md`, which both skills load.
+- `skills/`: `spec`, `build` and `orchestrate`. `rules/`: `rules/BASE.md` and `rules/CODE.md`, which `build` loads; `spec` carries its own short rules.
 - `scripts/`: `verify.mjs`, which runs `checks/`, and `lib/` helpers.
 - `route-memory.mjs` keeps the orchestrator's outcome log. `hidden-tests.mjs` runs an eval case's hidden tests. `release.mjs` holds the release steps `bump`, `notes`, `start`, `tag` and `title`.
 - `tests/`, `evals/` and `evals-cost/`: the tests and the eval cases; eval runs write to the ignored `evals/results/`.

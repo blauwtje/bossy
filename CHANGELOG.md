@@ -82,6 +82,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `diagnose` writes each tested hypothesis and its result to `<scratch>/hypotheses.md` and tests none twice.
 
 ### Removed
+- Repeated lines in the agents, skills and rules, the unused capability scoring in `scripts/hidden-tests.mjs`, the `pending` subcommand, the `skill-size` check (now part of `plugin-shape`), repeated README sections and the duplicate logo files under `assets/`.
 - `scripts/bump.mjs`, `release-notes.mjs`, `release-pending.mjs` and `cost-report.mjs`: merged into `scripts/release.mjs` and `scripts/bench.mjs`.
 - The skills `diagnose`, `save`, `watch`, `rules` and `setup`; the plugin ships the skills `spec` and `build` and the agents `orchestrator`, `builder`, `checker` and `researcher`, and the other skills live in the user's own `~/.claude`.
 - The rule file `rules/core.md`, the `rules` and `setup` skills that loaded and installed the rules, and `scripts/rules.mjs`.
