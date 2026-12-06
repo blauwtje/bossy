@@ -4,7 +4,7 @@
 
 # bossy
 
-### *"Drop it, Opus. That's a Haiku job."*
+### *"Sit down, Senior. That's an Intern job."*
 
 [![quality](https://github.com/blauwtje/bossy/actions/workflows/quality.yml/badge.svg)](https://github.com/blauwtje/bossy/actions/workflows/quality.yml)
 [![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
