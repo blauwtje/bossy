@@ -1,0 +1,210 @@
+import fs from 'node:fs';
+import { assertNoProblems, prefixErrors } from '../lib/report.mjs';
+
+const RESULTS_FILE = 'evals-cost/RESULTS.md';
+const TARGET_FILES = [
+  'README.md',
+  'site/index.html',
+  'site/llms.txt',
+  'site/bench-savings.svg',
+  'site/demo.svg',
+  'evals-cost/README.md'
+];
+const BAR_FULL_WIDTH = 210;
+const BAR_TOLERANCE = 0.1;
+
+function parsePassPercent(cell) {
+  const match = /^(\d+)\s+of\s+(\d+)$/.exec(cell);
+  if (!match || Number(match[2]) === 0) return null;
+  return Math.round((Number(match[1]) / Number(match[2])) * 100);
+}
+
+function parsePercent(cell, suffix) {
+  const match = new RegExp(`^(\\d+)%\\s+${suffix}$`).exec(cell);
+  return match ? Number(match[1]) : null;
+}
+
+function parseTableRows(lines) {
+  const rows = new Map();
+  for (const line of lines) {
+    if (!line.startsWith('|')) continue;
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (cells.length >= 2 && cells[0] !== 'Case' && !cells[0].startsWith('-') && !rows.has(cells[0])) {
+      rows.set(cells[0], cells);
+    }
+  }
+  return rows;
+}
+
+function parseResults(text) {
+  const header = /(\d+)\s+cases,\s+(\d+)\s+runs per arm/.exec(text);
+  if (!header) return null;
+  const rows = parseTableRows(text.split('\n'));
+  const pooled = rows.get('pooled');
+  const geo = rows.get('geometric mean');
+  if (!pooled || pooled.length < 7 || !geo || geo.length < 6) return null;
+  const timeCi = /\[([\d.]+),\s*([\d.]+)\]/.exec(geo[5]);
+  if (!timeCi) return null;
+  const values = {
+    cases: Number(header[1]),
+    runs: Number(header[2]),
+    tokensMore: parsePercent(pooled[1], 'more'),
+    seniorSaved: parsePercent(pooled[2], 'saved'),
+    costSaved: parsePercent(pooled[4], 'saved'),
+    barePasses: pooled[5],
+    bossyPasses: pooled[6],
+    barePassPct: parsePassPercent(pooled[5]),
+    bossyPassPct: parsePassPercent(pooled[6]),
+    smallRename: parsePercent(rows.get('small-rename')?.[4] ?? '', 'saved'),
+    largeFind: parsePercent(rows.get('large-find-callers')?.[4] ?? '', 'saved'),
+    largeRename: parsePercent(rows.get('large-rename-option')?.[4] ?? '', 'saved'),
+    fixSort: parsePercent(rows.get('fix-sort-diagnosis')?.[4] ?? '', 'more'),
+    fixPagination: parsePercent(rows.get('fix-pagination-bug')?.[4] ?? '', 'more'),
+    timeCrossesOne: Number(timeCi[1]) <= 1 && Number(timeCi[2]) >= 1
+  };
+  if (Object.values(values).some((entry) => entry === null)) return null;
+  values.unknownBugCosts = [values.fixSort, values.fixPagination].sort((left, right) => left - right);
+  return values;
+}
+
+function checkMatches(text, rules) {
+  const errors = [];
+  for (const { pattern, expected, label } of rules) {
+    const matches = [...text.matchAll(pattern)];
+    if (matches.length === 0) {
+      errors.push(`missing ${label} (expected ${expected.join(', ')})`);
+      continue;
+    }
+    for (const match of matches) {
+      const actual = match.slice(1);
+      if (actual.some((value, index) => value !== String(expected[index]))) {
+        errors.push(`${label} says ${actual.join(', ')} instead of ${expected.join(', ')}`);
+      }
+    }
+  }
+  return errors;
+}
+
+function checkUnknownBugPair(text, expectedPair) {
+  const match = /(?:cost |\*\*)(\d+)% and (\d+)% more/.exec(text);
+  if (!match) return [`missing unknown-bug costs (expected ${expectedPair.join('%, ')}%)`];
+  const actual = [Number(match[1]), Number(match[2])].sort((left, right) => left - right);
+  if (actual[0] === expectedPair[0] && actual[1] === expectedPair[1]) return [];
+  return [`unknown-bug costs say ${actual.join('%, ')}% instead of ${expectedPair.join('%, ')}%`];
+}
+
+function checkReadme(text, expected) {
+  const errors = checkMatches(text, [
+    { pattern: /(\d+) coding tasks/g, expected: [expected.cases], label: 'coding task count' },
+    { pattern: /(\d+) runs each/g, expected: [expected.runs], label: 'runs per task' },
+    { pattern: /cost (\d+)% lower/g, expected: [expected.costSaved], label: 'chart alt cost saved' },
+    { pattern: /runs passing every check (\d+)% against (\d+)%/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'chart alt pass rates' },
+    { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt small-rename saving' },
+    { pattern: /\*\*(\d+)% cheaper\*\*/g, expected: [expected.costSaved], label: 'Numbers cost saved' },
+    { pattern: /\*\*(\d+)%\*\* vs \*\*(\d+)%\*\*/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'Numbers pass rates' },
+    { pattern: /\*\*(\d+)% fewer\*\*/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },
+    { pattern: /\*\*(\d+)% more\*\*/g, expected: [expected.tokensMore], label: 'total tokens more' },
+    { pattern: /\*\*(\d+)% less\*\* \(~120-module question\)/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
+    { pattern: /\*\*(\d+)% less\*\* \(12-file rename\)/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
+  ]);
+  errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
+  if (expected.timeCrossesOne && /\btime (?:by \d+%|\d+% (?:saved|faster|less))\b/i.test(text)) {
+    errors.push(`claims a time saving while ${RESULTS_FILE} time 95% CI crosses 1.0x; remove the time claim`);
+  }
+  return errors;
+}
+
+function checkSiteHtml(text, expected) {
+  return checkMatches(text, [
+    { pattern: /(\d+)% cheaper than Claude Code alone on (\d+) eval cases/g, expected: [expected.costSaved, expected.cases], label: 'meta summary' },
+    { pattern: /(\d+) coding tasks, (\d+) runs each: cost (\d+)% lower, runs passing every check (\d+)% against (\d+)%/g, expected: [expected.cases, expected.runs, expected.costSaved, expected.bossyPassPct, expected.barePassPct], label: 'chart alt' },
+    { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt' }
+  ]);
+}
+
+function checkLlmsTxt(text, expected) {
+  const errors = checkMatches(text, [
+    { pattern: /(\d+) cases, (\d+) runs each/g, expected: [expected.cases, expected.runs], label: 'header counts' },
+    { pattern: /^- (\d+)% cheaper\.$/gm, expected: [expected.costSaved], label: 'cost saved bullet' },
+    { pattern: /^- (\d+)% fewer tokens handled by Opus [\d.]+ \w+; all tokens (\d+)% more/gm, expected: [expected.seniorSaved, expected.tokensMore], label: 'token bullets' },
+    { pattern: /bossy (\d+)% \(([^)]+)\), Claude Code alone (\d+)% \(([^)]+)\)/g, expected: [expected.bossyPassPct, expected.bossyPasses, expected.barePassPct, expected.barePasses], label: 'pass rates' },
+    { pattern: /(\d+)% cheaper on a question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
+    { pattern: /(\d+)% cheaper on a rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
+  ]);
+  errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
+  if (expected.timeCrossesOne && /\btime \d+% saved/.test(text)) {
+    errors.push(`claims a time saving while ${RESULTS_FILE} time 95% CI crosses 1.0x; remove the time claim`);
+  }
+  return errors;
+}
+
+function checkBar(text, bar) {
+  const pattern = new RegExp(`<rect x="${bar.x}" y="${bar.y}" width="([\\d.]+)"[^>]*><text[^>]*>${bar.prefix}(\\d+)%</text>`);
+  const match = pattern.exec(text);
+  if (!match) return [`missing ${bar.label} bar at x=${bar.x} y=${bar.y}`];
+  const expectedWidth = (BAR_FULL_WIDTH * bar.widthPct) / 100;
+  const errors = [];
+  if (Math.abs(Number(match[1]) - expectedWidth) > BAR_TOLERANCE) {
+    errors.push(`${bar.label} bar width is ${match[1]}, expected ${expectedWidth.toFixed(1)}`);
+  }
+  if (Number(match[2]) !== bar.labelPct) {
+    errors.push(`${bar.label} bar label is ${match[2]}%, expected ${bar.labelPct}%`);
+  }
+  return errors;
+}
+
+function checkBenchSvg(text, expected) {
+  const errors = checkMatches(text, [
+    { pattern: /(\d+) coding tasks, (\d+) runs each: cost (\d+)% lower, runs passing every check (\d+)% against (\d+)%/g, expected: [expected.cases, expected.runs, expected.costSaved, expected.bossyPassPct, expected.barePassPct], label: 'aria-label' },
+    { pattern: /· (\d+) tasks · (\d+) runs each</g, expected: [expected.cases, expected.runs], label: 'subtitle' }
+  ]);
+  const bars = [
+    { x: 104, y: 236, widthPct: 100 - expected.costSaved, labelPct: expected.costSaved, label: 'bossy cost', prefix: '−' },
+    { x: 536, y: 184, widthPct: expected.barePassPct, labelPct: expected.barePassPct, label: 'Claude passes', prefix: '' },
+    { x: 536, y: 236, widthPct: expected.bossyPassPct, labelPct: expected.bossyPassPct, label: 'bossy passes', prefix: '' }
+  ];
+  return [...errors, ...bars.flatMap((bar) => checkBar(text, bar))];
+}
+
+function checkDemoSvg(text, expected) {
+  return checkMatches(text, [
+    { pattern: />(\d+)% cheaper than Claude on this task</g, expected: [expected.smallRename], label: 'demo task saving' }
+  ]);
+}
+
+function checkEvalsReadme(text, expected) {
+  return checkMatches(text, [
+    { pattern: /^- (\d+) cases, (\d+) runs per arm/gm, expected: [expected.cases, expected.runs], label: 'limits counts' },
+    { pattern: /(\d+) case folders x 2 arms x (\d+) runs = (\d+) agent runs/g, expected: [expected.cases * 2, expected.runs, expected.cases * 4 * expected.runs], label: 'cost warning formula' }
+  ]);
+}
+
+const CHECKERS = {
+  'README.md': checkReadme,
+  'site/index.html': checkSiteHtml,
+  'site/llms.txt': checkLlmsTxt,
+  'site/bench-savings.svg': checkBenchSvg,
+  'site/demo.svg': checkDemoSvg,
+  'evals-cost/README.md': checkEvalsReadme
+};
+
+export function checkBenchNumbers(report, repository) {
+  const targets = TARGET_FILES.filter((file) => fs.existsSync(repository.join(file)));
+  const resultsPath = repository.join(RESULTS_FILE);
+  const hasResults = fs.existsSync(resultsPath);
+  if (targets.length === 0 && !hasResults) {
+    assertNoProblems(report, [], 0, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
+    return;
+  }
+  if (!hasResults) {
+    assertNoProblems(report, [`${RESULTS_FILE} not found: add benchmark results before verifying numbers`], targets.length, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
+    return;
+  }
+  const expected = parseResults(repository.text(resultsPath));
+  if (!expected) {
+    assertNoProblems(report, [`${RESULTS_FILE} could not be parsed: check header, pooled row, case rows and geometric mean row`], targets.length + 1, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
+    return;
+  }
+  const problems = targets.flatMap((file) => prefixErrors(file, CHECKERS[file](repository.text(repository.join(file)), expected)));
+  assertNoProblems(report, problems, targets.length + 1, 'bench numbers', `every benchmark figure in ${targets.length} files matches ${RESULTS_FILE}`);
+}

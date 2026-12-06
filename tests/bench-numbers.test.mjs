@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { checkBenchNumbers } from '../scripts/checks/bench-numbers.mjs';
+import { checkOutcome } from './check-outcome.mjs';
+
+function makeResults(timeCi = '[0.78, 1.15]') {
+  return `Start: claude-opus-5-5 high in both arms. bossy lead: claude-sonnet-5-5. 18 cases, 3 runs per arm, 2026-12-06, claude 2.1.337
+
+| Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes bossy | Largest worker reply |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| fix-pagination-bug | 115% more | 11% saved | 214% more | 45% more | 3 of 3 | 3 of 3 | 708 |
+| fix-sort-diagnosis | 34% more | 35% saved | 16% more | 9% more | 2 of 3 | 3 of 3 | 630 |
+| large-find-callers | 31% saved | 100% saved | 36% saved | 58% saved | 3 of 3 | 3 of 3 | 0 |
+| large-rename-option | 14% saved | 100% saved | 44% saved | 49% saved | 3 of 3 | 3 of 3 | 0 |
+| small-rename | 42% more | 100% saved | 26% more | 27% saved | 3 of 3 | 3 of 3 | 0 |
+| pooled | 28% more | 92% saved | 5% saved | 32% saved | 48 of 54 | 54 of 54 | 708 |
+
+| Case | Cost | Total tokens | Output tokens | Turns | Time |
+| --- | --- | --- | --- | --- | --- |
+| small-rename | 0.118 / 0.0872 = 0.74x | 93200 / 132000 = 1.42x | 656 / 1530 = 2.33x | 5 / 12 = 2.40x | 10 / 13 = 1.30x |
+| geometric mean | 0.67x [0.60, 0.76] n=18 | 1.30x [1.15, 1.48] n=18 | 1.33x [1.09, 1.64] n=18 | 1.37x [1.08, 1.75] n=18 | 0.94x ${timeCi} n=18 |
+`;
+}
+
+function makeFixture(overrides = {}) {
+  return {
+    'evals-cost/RESULTS.md': makeResults(),
+    'README.md': [
+      '<img src="site/bench-savings.svg" alt="bossy against Claude on Opus 5.5 high, 18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 100% against 89%" width="720">',
+      '<sub>18 coding tasks, 3 runs each, Opus 5.5 high</sub>',
+      '<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands it off" width="640">',
+      'bossy vs Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices (2026-12-06).',
+      '| Cost | **32% cheaper** |',
+      '| Runs passing every check | **100%** vs **89%** |',
+      '| Opus 5.5 high tokens | **92% fewer** |',
+      '| Total tokens | **28% more** (fresh worker sessions; time level within noise) |',
+      '| Larger tasks (2 cases) | **58% less** (~120-module question) · **49% less** (12-file rename) |',
+      '| Unknown-cause bug fixes (2 cases) | **9% and 45% more** (routed to Opus instead of guessing) |'
+    ].join('\n'),
+    'site/index.html': [
+      '<meta name="description" content="It was 32% cheaper than Claude Code alone on 18 eval cases.">',
+      '<meta property="og:description" content="32% cheaper than Claude Code alone on 18 eval cases.">',
+      '<img class="chart" src="bench-savings.svg" alt="18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 100% against 89%">',
+      '<img class="demo" src="demo.svg" alt="small rename itself, 27% cheaper than Claude on this task">'
+    ].join('\n'),
+    'site/llms.txt': [
+      'vs Claude Code alone, Opus 5.5 high, 18 cases, 3 runs each, list prices:',
+      '- 32% cheaper.',
+      '- 92% fewer tokens handled by Opus 5.5 high; all tokens 28% more; time level within noise.',
+      '- Runs where every check passed: bossy 100% (54 of 54), Claude Code alone 89% (48 of 54).',
+      '- 58% cheaper on a question over about 120 modules, 49% cheaper on a rename across 12 files; two small unknown-cause bug fixes cost 9% and 45% more.'
+    ].join('\n'),
+    'site/bench-savings.svg': [
+      '<svg aria-label="18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 100% against 89%">',
+      '<text>Opus 5.5 high · 18 tasks · 3 runs each</text>',
+      '<rect x="104" y="236" width="142.8" height="34" rx="17"/><text>−32%</text>',
+      '<rect x="536" y="184" width="186.9" height="34" rx="17"/><text>89%</text>',
+      '<rect x="536" y="236" width="210.0" height="34" rx="17"/><text>100%</text></svg>'
+    ].join('\n'),
+    'site/demo.svg': '<svg><tspan>27% cheaper than Claude on this task</tspan></svg>',
+    'evals-cost/README.md': [
+      'With the defaults, 36 case folders x 2 arms x 3 runs = 216 agent runs.',
+      '- 18 cases, 3 runs per arm by default.'
+    ].join('\n'),
+    ...overrides
+  };
+}
+
+test('passes when all targets match evals-cost/RESULTS.md', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture());
+  assert.equal(result.ok, true, result.detail);
+});
+
+const DRIFT = {
+  'drifted README cost': [{ 'README.md': makeFixture()['README.md'].replace('**32% cheaper**', '**30% cheaper**') }, /README\.md:.*30 instead of 32/],
+  'drifted site/index.html meta': [{ 'site/index.html': makeFixture()['site/index.html'].replace('32% cheaper than Claude Code alone on 18 eval cases', '37% cheaper than Claude Code alone on 18 eval cases') }, /site\/index\.html:.*37, 18 instead of 32, 18/],
+  'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('48 of 54', '46 of 54') }, /site\/llms\.txt:.*46 of 54.*instead of.*48 of 54/],
+  'drifted site/bench-savings.svg label': [{ 'site/bench-savings.svg': makeFixture()['site/bench-savings.svg'].replace('−32%', '−31%') }, /site\/bench-savings\.svg:.*bossy cost bar label is 31%, expected 32%/],
+  'drifted site/bench-savings.svg bar width': [{ 'site/bench-savings.svg': makeFixture()['site/bench-savings.svg'].replace('width="142.8"', 'width="144.9"') }, /site\/bench-savings\.svg:.*bossy cost bar width is 144\.9, expected 142\.8/],
+  'drifted site/demo.svg': [{ 'site/demo.svg': '<svg><tspan>29% cheaper than Claude on this task</tspan></svg>' }, /site\/demo\.svg:.*29 instead of 27/],
+  'drifted evals-cost/README.md': [{ 'evals-cost/README.md': makeFixture()['evals-cost/README.md'].replace('18 cases', '16 cases') }, /evals-cost\/README\.md:.*16, 3 instead of 18, 3/]
+};
+
+for (const [label, [override, pattern]] of Object.entries(DRIFT)) {
+  test(`fails on ${label}`, () => {
+    const result = checkOutcome(checkBenchNumbers, makeFixture(override));
+    assert.equal(result.ok, false);
+    assert.match(result.detail, pattern);
+  });
+}
+
+test('fails on a time-saving claim when the time 95% CI crosses 1.0x', () => {
+  const readmeResult = checkOutcome(checkBenchNumbers, makeFixture({
+    'README.md': makeFixture()['README.md'].replace('time level within noise', 'time 5% saved')
+  }));
+  assert.equal(readmeResult.ok, false);
+  assert.match(readmeResult.detail, /README\.md:.*time 95% CI crosses 1\.0x/);
+
+  const llmsResult = checkOutcome(checkBenchNumbers, makeFixture({
+    'site/llms.txt': makeFixture()['site/llms.txt'].replace('time level within noise', 'time 5% saved')
+  }));
+  assert.equal(llmsResult.ok, false);
+  assert.match(llmsResult.detail, /site\/llms\.txt:.*time 95% CI crosses 1\.0x/);
+});
+
+test('allows a time-saving claim when the time 95% CI is strictly below 1.0x', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': makeResults('[0.70, 0.92]'),
+    'README.md': makeFixture()['README.md'].replace('time level within noise', 'time 5% saved'),
+    'site/llms.txt': makeFixture()['site/llms.txt'].replace('time level within noise', 'time 5% saved')
+  }));
+  assert.equal(result.ok, true, result.detail);
+});
+
+test('fails when evals-cost/RESULTS.md is missing while target files exist', () => {
+  const fixture = makeFixture();
+  delete fixture['evals-cost/RESULTS.md'];
+  const result = checkOutcome(checkBenchNumbers, fixture);
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /evals-cost\/RESULTS\.md not found/);
+});
