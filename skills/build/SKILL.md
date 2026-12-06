@@ -7,7 +7,7 @@ allowed-tools: Bash(cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKIL
 
 # Build
 
-**Red, green, commit: one task per commit.** A task is done when its proof failed before the change and passes after.
+**Red, green, commit: one task per commit.**
 
 ## Before the first task
 
@@ -19,7 +19,7 @@ allowed-tools: Bash(cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKIL
 
 Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n>`) and whose `Depends on:` tasks have landed. Repeat.
 
-1. **Red.** Run the `Proof:`. It must fail, unless the task says `Red: none`. A proof that passes already means a wrong plan: send it to `spec`.
+1. **Red.** Run the `Proof:`. It must fail, unless the task says `Red: none`. A proof that passes already means a wrong plan, so send it to `spec`; only a refactor passes before and after.
 2. **Build.** Do a one-file task yourself. Send a larger one to a fresh `bossy:builder` with the plan copy, task number, checkout and a `<scratch>` report path; it does not commit. A `Model:` field sets its `model` and `effort`. `Files:` and the plan's facts about the code are a guide. When only the code moved, build the Acceptance where the code now is, red then green, and name the change in the report.
 3. **Green.** Run the proof and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
 

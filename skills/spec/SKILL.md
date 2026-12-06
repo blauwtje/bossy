@@ -2,7 +2,6 @@
 name: spec
 description: "Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs."
 argument-hint: "outcome to shape"
-allowed-tools: Bash(cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKILL_DIR}/../../rules/CODE.md")
 ---
 
 # Spec
@@ -31,7 +30,6 @@ Ask one open decision per message, in this shape, so the user answers with an op
 
 ```markdown
 **Which delimiter should the CSV export use?**
-Dutch-locale Excel splits comma files wrong.
 - **(A) Semicolon**: opens right in Dutch Excel; other tools need a setting.
 - **(B) Comma**: the standard; breaks in Dutch Excel.
 Recommended: A, because the users work in Dutch Excel.
@@ -49,6 +47,10 @@ When another skill invoked you, return to it. Otherwise end with the brief path,
 
 On `PLAN WRONG` from `build`, edit only tasks with no `Plan-task:` commit yet, and add a dated line under `## Log`.
 
-Next: `build`.
+## Rules
 
-!`cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKILL_DIR}/../../rules/CODE.md"`
+- Read only what you need of a long file.
+- Say with evidence when the user or a source is wrong.
+- A denial or failed pre-check ends the step: report it.
+- Write to the user in the request's one language, never mixed; keep code and names.
+- `<scratch>` is `${TMPDIR:-/tmp}/bossy/<repo folder>-<sha1(checkout path)[:8]>`. Make it with `mkdir -p -m 700` and write it double-quoted.
