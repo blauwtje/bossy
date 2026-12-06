@@ -15,7 +15,7 @@
 [![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-C2410C?style=flat-square)](#install)
 
-<p><b>31% lower cost</b> &nbsp;·&nbsp; <b>97% less use of Opus</b>, the priciest model &nbsp;·&nbsp; <b>100% of runs pass every check</b>, against 89%</p>
+<p><b>31% lower cost</b> &nbsp;·&nbsp; <b>97% less use of Opus</b>, the priciest model in the test &nbsp;·&nbsp; <b>100% of runs pass every check</b>, against 89%</p>
 <sub>Compared with Claude Code alone on Opus 5.5 high, over 18 coding tasks run 3 times each. <a href="evals-cost/">Open the benchmark</a></sub>
 
 <img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 29% cheaper than Claude Code alone, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
@@ -87,7 +87,7 @@ bossy against Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks
 | | Claude Code alone | With bossy |
 |---|---|---|
 | Cost | 100% | **69%**, 31% lower |
-| Tokens handled by Opus, the priciest model | 100% | **3%**, 97% fewer |
+| Tokens handled by Opus, the priciest model in the test | 100% | **3%**, 97% fewer |
 | Runs where every check passed | 89% | **100%** |
 | Time | 100% | 102%, 2% slower |
 | Tokens in total, most of them on cheaper models | 100% | 131%, 31% more |
@@ -100,7 +100,7 @@ The result per task, the method, the limits and the one command to rerun it are 
 
 One task: *"Add a dark mode toggle to the settings page."*
 
-**Bare Claude Code, Opus 5.5 high**
+**Claude Code alone, Opus 5.5 high**
 
 ```text
 Opus reads the repo, finds the page, builds the toggle,

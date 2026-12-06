@@ -20,7 +20,7 @@ Needs git, bash on PATH and node 22 or newer.
 vs Claude Code alone, Opus 5.5 high, 18 cases, 3 runs each, list prices, 2026-12-06:
 
 - 31% cheaper.
-- 97% fewer tokens handled by Opus, the priciest model; all tokens 31% more and time 2% more.
+- 97% fewer tokens handled by Opus, the priciest model in the test; all tokens 31% more and time 2% more.
 - Runs where every check passed: bossy 100% (54 of 54), Claude Code alone 89% (48 of 54).
 - Result per task and rerun command (npm run bench): https://github.com/blauwtje/bossy/tree/main/evals-cost
 
