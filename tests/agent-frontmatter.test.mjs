@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkAgentFrontmatter } from '../scripts/checks/agent-frontmatter.mjs';
+import { createRepository } from '../scripts/lib/repository.mjs';
 import { checkOutcome } from './check-outcome.mjs';
+
+const REPLY = 'The reply is at most 2,000 tokens; anything longer goes to the file the lead names.';
+const ORCHESTRATOR = `${REPLY}\nEvery message to the user uses one language all session.\nIntern is haiku, Junior is sonnet, Senior is opus.`;
 
 const GOOD = {
   name: 'demo',
@@ -13,10 +17,10 @@ const GOOD = {
   maxTurns: '60'
 };
 
-function agent(changes = {}) {
+function agent(changes = {}, body = REPLY) {
   const fields = { ...GOOD, ...changes };
   const lines = Object.entries(fields).filter(([, value]) => value !== null).map(([key, value]) => `${key}: ${value}`);
-  return `---\n${lines.join('\n')}\n---\n# Demo\n`;
+  return `---\n${lines.join('\n')}\n---\n# Demo\n${body}\n`;
 }
 
 const outcome = (files) => checkOutcome(checkAgentFrontmatter, files);
@@ -77,7 +81,7 @@ for (const [label, [boss, worker, pattern]] of Object.entries(BAD)) {
 
 test('the orchestrator may hold Edit, Write, Bash and EnterWorktree', () => {
   const result = outcome({
-    'agents/orchestrator.md': agent({ name: 'orchestrator', tools: 'Agent(bossy:demo), Read, Edit, Write, Bash, EnterWorktree' }),
+    'agents/orchestrator.md': agent({ name: 'orchestrator', tools: 'Agent(bossy:demo), Read, Edit, Write, Bash, EnterWorktree' }, ORCHESTRATOR),
     'agents/demo.md': agent()
   });
   assert.equal(result.ok, true, result.detail);
@@ -87,4 +91,53 @@ test('a repeated key fails, naming it', () => {
   const result = outcome({ 'agents/demo.md': agent().replace('color: purple', 'color: purple\ncolor: red') });
   assert.equal(result.ok, false);
   assert.match(result.detail, /duplicate frontmatter key: color/);
+});
+
+const orchestrator = (body) => outcome({
+  'agents/orchestrator.md': agent({ name: 'orchestrator' }, body),
+  'skills/a/SKILL.md': '---\nname: a\n---\ntext'
+});
+
+test('an agent without the 2,000-token cap fails and names the file', () => {
+  const result = outcome({ 'agents/demo.md': agent({}, 'Reply with the file path.') });
+  assert.match(result.detail, /agents\/demo\.md lacks the 2,000-token reply cap with the file rule/);
+});
+
+test('a cap without the file rule fails', () => {
+  const result = outcome({ 'agents/demo.md': agent({}, 'The reply is at most 2,000 tokens.') });
+  assert.equal(result.ok, false);
+});
+
+test('an orchestrator without the one-language rule fails', () => {
+  const result = orchestrator(`${REPLY}\nIntern, Junior, Senior.`);
+  assert.match(result.detail, /agents\/orchestrator\.md lacks the one-language rule/);
+});
+
+test('an orchestrator without the Intern, Junior and Senior mapping fails', () => {
+  const result = orchestrator(`${REPLY}\nOne language only.`);
+  assert.match(result.detail, /agents\/orchestrator\.md lacks the tier names Intern, Junior and Senior/);
+});
+
+test('an orchestrator with the language rule and the tier names passes', () => {
+  const result = orchestrator(ORCHESTRATOR);
+  assert.equal(result.ok, true, result.detail);
+});
+
+test('the word Engineer as a tier name fails in an agent and in a skill', () => {
+  const agentResult = orchestrator(`${ORCHESTRATOR}\nEngineer is sonnet.`);
+  assert.match(agentResult.detail, /agents\/orchestrator\.md names the tier Engineer/);
+  const skill = outcome({ 'agents/demo.md': agent(), 'skills/a/SKILL.md': 'Send it to the Engineer.' });
+  assert.match(skill.detail, /skills\/a\/SKILL\.md names the tier Engineer/);
+});
+
+test('a tree with no agent files fails', () => {
+  const result = outcome({ 'skills/a/SKILL.md': 'text' });
+  assert.match(result.detail, /inspected nothing/);
+});
+
+test('the checked-in agents and skills pass', () => {
+  const root = new URL('..', import.meta.url).pathname;
+  let outcomeValue;
+  checkAgentFrontmatter({ assert: (ok, name, details) => { outcomeValue = ok ? 'ok' : details.fail; } }, createRepository(root));
+  assert.equal(outcomeValue, 'ok');
 });

@@ -30,7 +30,7 @@ Stop at green or at the second failure, never before the proof has run or mid-ed
 
 ## Report
 
-Write the report where the prompt says; reply with its path and the status line.
+Write the report where the prompt says; reply with its path and the status line. The reply is at most 2,000 tokens (aim for 10 lines); logs, diffs and anything longer go to that file.
 
 ```text
 DONE

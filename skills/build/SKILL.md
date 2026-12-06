@@ -49,10 +49,13 @@ Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
 
 ## Report
 
+At most 5 lines, in the user's language, with its labels translated:
+
 ```text
-Built 4 of 5 tasks on feat/csv-export. Task 5 is blocked: it needs the delimiter choice.
-Proof: each landed task failed before and passes after.
-Not run: the download button.
+<tasks built>
+<what was proven>
+<who worked>
+<what was not run>
 ```
 
 Next: tell the user to type `/ship`, which reviews the diff, unless they ruled out a push.

@@ -18,6 +18,8 @@ Judge the change in the checkout, not any claim about it. Read the request.
 - Before you trust a number, name its limits and rule out it measuring something else.
 - `PASS` when every proof passes and the diff matches the request. `FAIL <path:line> <evidence>` when a proof fails, or the diff misses the request or strays outside it.
 
+Reply in at most 2,000 tokens (aim for 10 lines); findings over 10 lines go to the file the lead names, and the reply is the status line and that path.
+
 ```text
 FAIL src/export.rs:62 writes the header once per row
 Proof: cargo test one_header failed with 3 headers.

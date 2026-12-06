@@ -12,6 +12,10 @@ const NAME_LIMIT = 256;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const TOOL = /[^,\s(]+(?:\([^)]*\))?/g;
 const SPAWN_TOOL = /^(?:Agent|Task)(?:\((.*)\))?$/;
+const CAP_WITH_FILE = /2,000 tokens.*\bfile\b|\bfile\b.*2,000 tokens/;
+const ONE_LANGUAGE = /\bone language\b/i;
+const TIERS = ['Intern', 'Junior', 'Senior'];
+const OLD_TIER = /\bEngineer\b/;
 const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Poll', 'Edit', 'Write', 'Bash', 'EnterWorktree'];
 
 function nameErrors(fields) {
@@ -66,13 +70,30 @@ function agentErrors(repository, { file, name, values, errors }, context) {
   ]);
 }
 
+function replyProblems(repository, file) {
+  const name = repository.relative(file);
+  const text = repository.text(file);
+  const problems = [];
+  if (OLD_TIER.test(text)) problems.push(`${name} names the tier Engineer; the tiers are Intern, Junior and Senior`);
+  if (!name.startsWith('agents/')) return problems;
+  if (!repository.lines(file).some((line) => CAP_WITH_FILE.test(line))) {
+    problems.push(`${name} lacks the 2,000-token reply cap with the file rule: state that a longer result goes to the file the lead names`);
+  }
+  if (name === 'agents/orchestrator.md') {
+    if (!ONE_LANGUAGE.test(text)) problems.push(`${name} lacks the one-language rule for messages to the user`);
+    if (!TIERS.every((tier) => text.includes(tier))) problems.push(`${name} lacks the tier names Intern, Junior and Senior`);
+  }
+  return problems;
+}
+
 export function checkAgentFrontmatter(report, repository) {
   const agents = repository.markdownIn('agents').map((file) => ({
     file, name: basename(file, '.md'), ...readFrontmatter(repository.lines(file), { keys: AGENT_FIELDS })
   }));
   const context = { names: agents.map(({ name }) => name), listed: new Set(agents.flatMap(({ values }) => parseTools(values).listed)) };
   const errors = [
-    ...agents.flatMap((agent) => agentErrors(repository, agent, context))
+    ...agents.flatMap((agent) => agentErrors(repository, agent, context)),
+    ...repository.pluginMarkdownFiles().flatMap((file) => replyProblems(repository, file))
   ];
-  assertNoProblems(report, errors, agents.length, 'Agent frontmatter', 'every agent uses the documented frontmatter');
+  assertNoProblems(report, errors, agents.length, 'Agent frontmatter', 'every agent uses the documented frontmatter, states the 2,000-token reply cap and the file rule, and no file names the tier Engineer');
 }

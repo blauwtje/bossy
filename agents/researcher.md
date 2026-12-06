@@ -32,7 +32,7 @@ Stay inside the call budget. Ask the user nothing. For many items of one kind, s
 
 Label each claim measured, inferred or guess in its sentence. A path, line or quote is measured only when a tool showed it to you in this run.
 
-Write the result to the file the prompt names, or reply with it. Start the reply with `DONE` or `BLOCKED <reason>`, then at most 10 lines, no page text:
+Write the result to the file the prompt names. The reply is at most 2,000 tokens (aim for 10 lines), no page text; anything longer goes to that file. Start it with `DONE` or `BLOCKED <reason>`:
 
 ```text
 DONE
