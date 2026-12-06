@@ -21,32 +21,32 @@
 
 <img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
 
-**[Install](#install) · [Tiers](#tiers) · [How it works](#how-it-works) · [Numbers](#numbers) · [Commands](#commands) · [FAQ](#faq)**
+**[Install](#install) · [Tiers](#tiers) · [Numbers](#numbers) · [Commands](#commands) · [FAQ](#faq)**
 
 </div>
 
 ---
 
-You know this boss. Short questions. Zero small talk. Never lets the Senior go hunt for a file.
+You know this boss. Short questions, no small talk, never sends the Senior to hunt for a file. Splits your request into small jobs, gives each one to the cheapest worker who can do it, and puts fresh eyes on big changes.
 
 bossy puts that boss in charge of Claude Code.
 
 <table>
 <tr>
-<th width="50%">Claude Code alone · Opus 5.5 high</th>
+<th width="50%">Claude Code alone (Opus 5.5 high)</th>
 <th width="50%">bossy</th>
 </tr>
 <tr>
 <td valign="top">
 
-Opus reads the repo, finds the settings page, builds the dark mode toggle, runs tests, fixes one, runs them again. Every step at Opus price.
+Opus reads the repo, finds the settings page, builds the dark mode toggle, runs tests, fixes one, and runs them again. Every step runs at Opus price.
 
 </td>
 <td valign="top">
 
-**Intern (Haiku)** finds the settings page<br>
-**Junior (Sonnet)** builds the toggle, proves it<br>
-**Senior (Opus)** fresh eyes, runs every proof, `PASS`
+Intern (Haiku) finds the settings page.<br>
+Junior (Sonnet) builds the toggle and proves it passes.<br>
+Senior (Opus) checks the diff with fresh eyes. `PASS`.
 
 </td>
 </tr>
@@ -61,7 +61,7 @@ Opus reads the repo, finds the settings page, builds the dark mode toggle, runs 
 
 Restart Claude Code, then run `/bossy:orchestrate <request>`.
 
-<sub>Claude Code only · needs `git`, `bash` on `PATH` and `node` 22+. Always on: `claude --agent bossy:orchestrator` or `"agent": "bossy:orchestrator"` in settings.</sub>
+Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+. To use it in every session, start with `claude --agent bossy:orchestrator` or set `"agent": "bossy:orchestrator"` in your settings.
 
 <details>
 <summary>Update or uninstall</summary>
@@ -71,72 +71,62 @@ claude plugin marketplace update blauwtje
 claude plugin update bossy@blauwtje
 ```
 
-Uninstall: `/plugin uninstall bossy@blauwtje`.
+Uninstall with `/plugin uninstall bossy@blauwtje`.
 
 </details>
 
 ## Tiers
 
-Three tiers, three models. Nobody gets a job they are overqualified for.
-
-| Tier | Model | Job | The boss says |
+| Tier | Model | Takes | What the boss says |
 |---|---|---|---|
-| **Intern** | Haiku | File hunts, facts, reading many files | *"Intern, go find it."* |
-| **Junior** | Sonnet | Building tasks, skills, agents, docs, web/docs answers | *"Junior, build it. Prove it."* |
-| **Senior** | Opus | Hard scripts/hooks, unknown bugs, architecture, security, big-change checks | *"Fine. Call the Senior."* |
+| Intern | Haiku | Finding files or facts, reading many files | *"Intern, go find it."* |
+| Junior | Sonnet | Building tasks, writing skills, agents or docs, web answers | *"Junior, build it. Prove it."* |
+| Senior | Opus | Hard scripts and hooks, unknown bugs, security, big checks | *"Fine. Call the Senior."* |
 
-Small known fix (≤40 lines, no auth/secrets/data-loss/security/format risk)? No worker, no checker — *"Easy work stays on my desk. I'll do it myself."* Full start table: [agents/orchestrator.md](agents/orchestrator.md).
+Small known fixes up to 40 lines (with no security or data-loss risk) stay on the boss's desk, with no worker and no checker. Everything else carries a runnable check, starts on the cheapest model that fits, and only moves up when a check fails. Past verdicts go into a local log at `~/.claude/agent-memory/orchestrator/` (delete it to reset), and the full routing table and escalation rules live in [agents/orchestrator.md](agents/orchestrator.md).
 
-## How it works
-
-1. **Split.** Small jobs, one runnable proof each. No proof, no cheap tier.
-2. **Route.** Cheapest model and effort that fits, tuned by a local append-only log (`~/.claude/agent-memory/orchestrator/` — delete to reset). Fresh empty context per worker.
-3. **Escalate.** Bad brief → fix brief, same model. Complete brief failed → stronger model. Two model fails, three fails total, or top tier reached → `BLOCKED` ([ladder](agents/orchestrator.md)).
-
-No hooks. No changes to your repo or model settings. Uses your Claude Code account only. The persona stays in chat — never in code, commits, or errors.
+It installs no hooks and leaves your repo and model settings alone. Each worker gets a short brief in a fresh context, and the cow-boss voice stays in chat so your code, commits, and error messages stay normal.
 
 ## Numbers
 
-bossy vs Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices (2026-12-06).
+Measured against Claude Code alone on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices, 2026-12-06.
 
 | Metric | Result |
 |---|---|
-| Cost | **32% cheaper** |
-| Runs passing every check | **100%** vs **89%** |
-| Opus 5.5 high tokens | **92% fewer** |
-| Total tokens | **28% more** (fresh worker sessions; time level within noise) |
-| Larger tasks (2 cases) | **58% less** (~120-module question) · **49% less** (12-file rename) |
-| Unknown-cause bug fixes (2 cases) | **9% and 45% more** (routed to Opus instead of guessing) |
+| Cost | 32% cheaper |
+| Runs passing every check | 100% vs 89% |
+| Opus 5.5 high tokens | 92% fewer |
+| Total tokens | 28% more (fresh worker sessions; time is level within noise) |
+| Larger tasks (2 cases) | 58% less on a 120-module question, 49% less on a 12-file rename |
+| Unknown-cause bug fixes (2 cases) | 9% and 45% more (bossy sends unknown failures to Opus) |
 
-Large refactors and other models are not measured yet. Per-task results, method, limits, and rerun command: **[evals-cost/](evals-cost/)**.
+Large refactors and other starting models are not measured yet. Full per-task table, method, limits, and rerun command: [evals-cost/](evals-cost/).
 
 ## Commands
 
-Three skills, four agents.
-
-| Command / Agent | Job |
+| Command or agent | What it does |
 |---|---|
-| `/bossy:orchestrate <request>` · [skill](skills/orchestrate/SKILL.md) | Plan and run in one go |
-| `/bossy:spec <request>` · [skill](skills/spec/SKILL.md) | Decisions + proof-carrying tasks |
-| `/bossy:build <plan>` · [skill](skills/build/SKILL.md) | Build a plan task by task (proof fails, then passes) |
-| [orchestrator](agents/orchestrator.md) | Splits work, routes tiers, logs outcomes |
-| [researcher](agents/researcher.md) | Finds files/facts, answers from web or docs |
-| [builder](agents/builder.md) | Builds tasks, skills, agents, docs, scripts, hooks |
-| [checker](agents/checker.md) | Fresh eyes; runs every proof on big changes |
+| `/bossy:orchestrate <request>` ([skill](skills/orchestrate/SKILL.md)) | Plans and runs a request in one go |
+| `/bossy:spec <request>` ([skill](skills/spec/SKILL.md)) | Turns a request into decisions and tasks with runnable checks |
+| `/bossy:build <plan>` ([skill](skills/build/SKILL.md)) | Runs a plan task by task, seeing each check fail then pass |
+| [orchestrator](agents/orchestrator.md) | Splits work, picks tiers, writes the outcome log |
+| [researcher](agents/researcher.md) | Finds files and facts, answers from the web or docs |
+| [builder](agents/builder.md) | Builds tasks and writes skills, agents, docs, scripts, and hooks |
+| [checker](agents/checker.md) | Checks big changes with fresh eyes and runs every proof |
 
 ## FAQ
 
 **Why not run Opus on everything?**
 Most steps don't need it. *"You don't send the Senior to find a file."*
 
-**Does it make tiny edits pricey?**
-No. Small known fixes stay on the boss's desk — no worker, no checker. *"Not on my watch."*
+**Does it make tiny edits slower or pricier?**
+No. Known fixes up to 40 lines stay on the boss's desk. *"Not on my watch."*
 
 **Codex or Cursor?**
 No. Claude Code only. *"One team at a time."*
 
 **Why "bossy"?**
-It reads your request, splits it, and tells three models what to do with zero small talk. *Have you met it?*
+It takes your request, splits it up, and tells three models what to do. Have you met it?
 
 ---
 

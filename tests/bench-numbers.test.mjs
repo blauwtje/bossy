@@ -30,12 +30,12 @@ function makeFixture(overrides = {}) {
       '<sub>18 coding tasks, 3 runs each, Opus 5.5 high</sub>',
       '<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands it off" width="640">',
       'bossy vs Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices (2026-12-06).',
-      '| Cost | **32% cheaper** |',
-      '| Runs passing every check | **100%** vs **89%** |',
-      '| Opus 5.5 high tokens | **92% fewer** |',
-      '| Total tokens | **28% more** (fresh worker sessions; time level within noise) |',
-      '| Larger tasks (2 cases) | **58% less** (~120-module question) · **49% less** (12-file rename) |',
-      '| Unknown-cause bug fixes (2 cases) | **9% and 45% more** (routed to Opus instead of guessing) |'
+      '| Cost | 32% cheaper |',
+      '| Runs passing every check | 100% vs 89% |',
+      '| Opus 5.5 high tokens | 92% fewer |',
+      '| Total tokens | 28% more (fresh worker sessions; time is level within noise) |',
+      '| Larger tasks (2 cases) | 58% less on a 120-module question, 49% less on a 12-file rename |',
+      '| Unknown-cause bug fixes (2 cases) | 9% and 45% more (bossy sends unknown failures to Opus) |'
     ].join('\n'),
     'site/index.html': [
       '<meta name="description" content="It was 32% cheaper than Claude Code alone on 18 eval cases.">',
@@ -72,7 +72,7 @@ test('passes when all targets match evals-cost/RESULTS.md', () => {
 });
 
 const DRIFT = {
-  'drifted README cost': [{ 'README.md': makeFixture()['README.md'].replace('**32% cheaper**', '**30% cheaper**') }, /README\.md:.*30 instead of 32/],
+  'drifted README cost': [{ 'README.md': makeFixture()['README.md'].replace('| Cost | 32% cheaper |', '| Cost | 30% cheaper |') }, /README\.md:.*30 instead of 32/],
   'drifted site/index.html meta': [{ 'site/index.html': makeFixture()['site/index.html'].replace('32% cheaper than Claude Code alone on 18 eval cases', '37% cheaper than Claude Code alone on 18 eval cases') }, /site\/index\.html:.*37, 18 instead of 32, 18/],
   'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('48 of 54', '46 of 54') }, /site\/llms\.txt:.*46 of 54.*instead of.*48 of 54/],
   'drifted site/bench-savings.svg label': [{ 'site/bench-savings.svg': makeFixture()['site/bench-savings.svg'].replace('−32%', '−31%') }, /site\/bench-savings\.svg:.*bossy cost bar label is 31%, expected 32%/],
@@ -91,7 +91,7 @@ for (const [label, [override, pattern]] of Object.entries(DRIFT)) {
 
 test('fails on a time-saving claim when the time 95% CI crosses 1.0x', () => {
   const readmeResult = checkOutcome(checkBenchNumbers, makeFixture({
-    'README.md': makeFixture()['README.md'].replace('time level within noise', 'time 5% saved')
+    'README.md': makeFixture()['README.md'].replace('time is level within noise', 'time 5% saved')
   }));
   assert.equal(readmeResult.ok, false);
   assert.match(readmeResult.detail, /README\.md:.*time 95% CI crosses 1\.0x/);
@@ -106,7 +106,7 @@ test('fails on a time-saving claim when the time 95% CI crosses 1.0x', () => {
 test('allows a time-saving claim when the time 95% CI is strictly below 1.0x', () => {
   const result = checkOutcome(checkBenchNumbers, makeFixture({
     'evals-cost/RESULTS.md': makeResults('[0.70, 0.92]'),
-    'README.md': makeFixture()['README.md'].replace('time level within noise', 'time 5% saved'),
+    'README.md': makeFixture()['README.md'].replace('time is level within noise', 'time 5% saved'),
     'site/llms.txt': makeFixture()['site/llms.txt'].replace('time level within noise', 'time 5% saved')
   }));
   assert.equal(result.ok, true, result.detail);

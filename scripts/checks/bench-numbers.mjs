@@ -86,7 +86,7 @@ function checkMatches(text, rules) {
 }
 
 function checkUnknownBugPair(text, expectedPair) {
-  const match = /(?:cost |\*\*)(\d+)% and (\d+)% more/.exec(text);
+  const match = /(?:cost |\| )(\d+)% and (\d+)% more/.exec(text);
   if (!match) return [`missing unknown-bug costs (expected ${expectedPair.join('%, ')}%)`];
   const actual = [Number(match[1]), Number(match[2])].sort((left, right) => left - right);
   if (actual[0] === expectedPair[0] && actual[1] === expectedPair[1]) return [];
@@ -100,12 +100,12 @@ function checkReadme(text, expected) {
     { pattern: /cost (\d+)% lower/g, expected: [expected.costSaved], label: 'chart alt cost saved' },
     { pattern: /runs passing every check (\d+)% against (\d+)%/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'chart alt pass rates' },
     { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt small-rename saving' },
-    { pattern: /\*\*(\d+)% cheaper\*\*/g, expected: [expected.costSaved], label: 'Numbers cost saved' },
-    { pattern: /\*\*(\d+)%\*\* vs \*\*(\d+)%\*\*/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'Numbers pass rates' },
-    { pattern: /\*\*(\d+)% fewer\*\*/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },
-    { pattern: /\*\*(\d+)% more\*\*/g, expected: [expected.tokensMore], label: 'total tokens more' },
-    { pattern: /\*\*(\d+)% less\*\* \(~120-module question\)/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
-    { pattern: /\*\*(\d+)% less\*\* \(12-file rename\)/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
+    { pattern: /\| Cost \| (\d+)% cheaper \|/g, expected: [expected.costSaved], label: 'Numbers cost saved' },
+    { pattern: /\| Runs passing every check \| (\d+)% vs (\d+)% \|/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'Numbers pass rates' },
+    { pattern: /\| Opus 5\.5 high tokens \| (\d+)% fewer \|/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },
+    { pattern: /\| Total tokens \| (\d+)% more\b/g, expected: [expected.tokensMore], label: 'total tokens more' },
+    { pattern: /(\d+)% less on a 120-module question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
+    { pattern: /(\d+)% less on a 12-file rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
   ]);
   errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
   if (expected.timeCrossesOne && /\btime (?:by \d+%|\d+% (?:saved|faster|less))\b/i.test(text)) {
