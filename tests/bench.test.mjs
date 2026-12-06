@@ -75,10 +75,11 @@ test('--dry-run prints the plan with model, effort, cases, run count and cap, an
 
 test('without --yes it prints the plan only, and options change the plan', () => {
   const setup = project();
-  const result = bench(setup, ['--case', 'small-rename*', '--runs', '2', '--model', 'claude-sonnet-5-5', '--effort', 'low', '--max-cost-usd', '4']);
+  const result = bench(setup, ['--case', 'small-rename*', '--runs', '2', '--model', 'claude-sonnet-5-5', '--effort', 'low', '--jobs', '8', '--max-cost-usd', '4']);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Start: claude-sonnet-5-5 low in both arms/);
   assert.match(result.stdout, /2 cases x 2 arms x 2 runs = 8 agent runs, 4 used by the report/);
+  assert.match(result.stdout, /Jobs: 8 at once/);
   assert.match(result.stdout, /--max-cost-usd 4/);
   assert.doesNotMatch(result.stdout, /small-quote-style/);
   assert.equal(fs.existsSync(setup.log), false);
@@ -91,7 +92,7 @@ test('a glob that matches no case fails with a message', () => {
 });
 
 test('options that are unknown, inherited, valueless or dash-led fail with exit 2', () => {
-  for (const args of [['--fast'], ['--toString'], ['--constructor', 'x'], ['--model', '--yes'], ['--model'], ['--runs', '0'], ['--max-cost-usd', '0'], ['--max-cost-usd', 'abc'], ['--max-cost-usd', '-3']]) {
+  for (const args of [['--fast'], ['--toString'], ['--constructor', 'x'], ['--model', '--yes'], ['--model'], ['--runs', '0'], ['--jobs', '0'], ['--jobs', '9'], ['--jobs', 'x'], ['--max-cost-usd', '0'], ['--max-cost-usd', 'abc'], ['--max-cost-usd', '-3']]) {
     const result = bench(project(), args);
     assert.equal(result.status, 2, `${args.join(' ')}: ${result.stdout}${result.stderr}`);
     assert.match(result.stderr, /usage: node scripts\/bench\.mjs/);
@@ -180,14 +181,14 @@ test('a case with no runs after the cost cap stopped the eval shows no runs and 
 
 test('--yes runs the eval with the pinned model and effort and writes usage.json per used run', () => {
   const setup = project();
-  const result = bench(setup, ['--yes', '--case', 'small-rename*', '--runs', '1', '--max-cost-usd', '2']);
+  const result = bench(setup, ['--yes', '--case', 'small-rename*', '--runs', '1', '--jobs', '4', '--max-cost-usd', '2']);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
   assert.equal(call.effort, 'high');
   assert.equal(fs.realpathSync(call.cwd), fs.realpathSync(setup.root));
   const flags = call.args.join(' ');
   assert.match(flags, /^plugin eval \. --eval-dir evals-cost --scaffold --trust-plugin --no-publish --keep-temp --model claude-opus-5-5 --allow-tools Bash Edit Write Agent Skill /);
-  assert.match(flags, /--runs 1/);
+  assert.match(flags, /--runs 1 -j 4 --max-cost-usd 2/);
   assert.match(flags, /--max-cost-usd 2/);
   assert.match(flags, /--case small-rename\*/);
   const output = call.args[call.args.indexOf('--output-dir') + 1];

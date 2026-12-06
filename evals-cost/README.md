@@ -22,7 +22,7 @@ This prints the plan only: start model and effort, the cases, the number of agen
 npm run bench -- --yes
 ```
 
-Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 25), `--dry-run`.
+Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--jobs` (1 to 8 runs at once, default 1), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 25), `--dry-run`.
 
 It runs `claude plugin eval` with `--model` and `CLAUDE_CODE_EFFORT_LEVEL`, so both arms start on the same model and effort. Results land in `evals-cost/results/<UTC time>-<model>-<effort>/`: the eval's `aggregate-result.json`, and `usage.json` with tokens, time, cost, passes and the bossy lead's model per run. Then it prints the report and ends `MET` or `NOT MET`.
 
@@ -50,6 +50,7 @@ The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a
 
 ## Limits
 
+- With `--jobs` above 1 the runs share one rate limit and one machine, so the time column is less exact and the cost cap can be passed by the runs in flight; use the default for a time claim.
 - 16 cases, 3 runs per arm by default, tasks up to a few files, no large refactors.
 - The author wrote the cases, so they may favour bossy.
 

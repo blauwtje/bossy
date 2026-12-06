@@ -10,8 +10,8 @@ const MIN_COST_SAVED = 20;
 const MAX_REPLY_TOKENS = 2000;
 const COLUMNS = ['Case', 'Tokens saved', 'Senior tokens saved', 'Time saved', 'Cost saved', 'Passes bare', 'Passes bossy', 'Largest worker reply'];
 const REPORT_USAGE = 'usage: node scripts/bench.mjs report <usage.json>... [--markdown <file>]';
-const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--dry-run] [--yes]';
-const DEFAULTS = { model: 'claude-opus-5-5', effort: 'high', runs: '3', case: null, 'eval-dir': 'evals-cost', 'max-cost-usd': '25' };
+const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--dry-run] [--yes]';
+const DEFAULTS = { model: 'claude-opus-5-5', effort: 'high', runs: '3', jobs: '1', case: null, 'eval-dir': 'evals-cost', 'max-cost-usd': '25' };
 
 function fail(message) {
   console.error(message);
@@ -33,6 +33,7 @@ function parseArgs(argv) {
     } else fail(`unknown option ${flag}\n${USAGE}`);
   }
   if (!/^[1-9]\d*$/.test(options.runs)) fail(`--runs must be a whole number above 0\n${USAGE}`);
+  if (!/^[1-8]$/.test(options.jobs)) fail(`--jobs must be a whole number from 1 to 8\n${USAGE}`);
   const cap = Number(options['max-cost-usd']);
   if (!/^\d+(\.\d+)?$/.test(options['max-cost-usd']) || !(cap > 0)) fail(`--max-cost-usd must be a number above 0\n${USAGE}`);
   return options;
@@ -56,7 +57,7 @@ function evalArgs(options, outputDir) {
   return [
     'plugin', 'eval', '.', '--eval-dir', options['eval-dir'], '--scaffold', '--trust-plugin', '--no-publish', '--keep-temp',
     '--model', options.model, '--allow-tools', 'Bash', 'Edit', 'Write', 'Agent', 'Skill',
-    '--output-dir', outputDir, '--runs', options.runs, '--max-cost-usd', options['max-cost-usd'],
+    '--output-dir', outputDir, '--runs', options.runs, '-j', options.jobs, '--max-cost-usd', options['max-cost-usd'],
     ...(options.case === null ? [] : ['--case', options.case])
   ];
 }
@@ -68,6 +69,7 @@ function printPlan(options, cases) {
   const pairs = [...new Set(cases.map((name) => (name.endsWith(SUFFIX) ? name.slice(0, -SUFFIX.length) : name)))];
   console.log(`Pairs in ${options['eval-dir']}: ${pairs.join(', ')} (${cases.length} case folders)`);
   console.log(`${cases.length} cases x 2 arms x ${runs} runs = ${total} agent runs, ${total / 2} used by the report`);
+  console.log(`Jobs: ${options.jobs} at once`);
   console.log(`Cost cap: --max-cost-usd ${options['max-cost-usd']} (the eval stops there and reports partial results)`);
   console.log(`Command: CLAUDE_CODE_EFFORT_LEVEL=${options.effort} claude ${evalArgs(options, `${options['eval-dir']}/results/<UTC time>-${options.model}-${options.effort}`).join(' ')}`);
   console.log('Add --yes to run it: it costs model usage on your account.');
@@ -167,7 +169,7 @@ function runBench(options) {
       if (run.tracePath && usage.note === 'no trace') badTraces.add(run.tracePath);
     }
   }
-  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases: findCases(options['eval-dir'], options.case), evalStatus: evalRun.status };
+  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), jobs: Number(options.jobs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases: findCases(options['eval-dir'], options.case), evalStatus: evalRun.status };
   const usagePath = path.join(outputDir, 'usage.json');
   fs.writeFileSync(usagePath, `${JSON.stringify({ meta, runs }, null, 2)}\n`);
   console.log(`wrote ${usagePath}`);

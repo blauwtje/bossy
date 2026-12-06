@@ -20,6 +20,7 @@
 
 ## Work
 
+- Use the cheapest model and tokens that work.
 - Read only what you need of a long file; send bulk reading to a fresh subagent, keeping only its conclusion.
 - Make the smallest change that fixes the cause.
 - Report, not fix, other problems.

@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `npm run bench -- --jobs <n>` runs 1 to 8 eval runs at once (default 1); the cost README notes that the time column is less exact above 1.
 - `npm run bench` measures bossy against bare Claude Code on tokens, time, cost saved in percent and passes, names the start model and effort, and writes a dated `evals-cost/RESULTS.md`.
 - 12 more cost cases, 16 in all, each with a `solution.sh`, and `tests/eval-cases.test.mjs` that checks every case without model cost.
 - The agents cap each reply to the lead at 2,000 tokens and write longer output to a file; the `agent-frontmatter` check enforces it.
@@ -32,6 +33,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
 ### Changed
+- `CODE.md` again holds the reuse, one-job, flat-nesting, naming, no-comment and error rules in short bullets.
+- `BASE.md` again says to use the cheapest model and tokens that work.
 - The tiers are Intern (Haiku), Junior (Sonnet) and Senior (Opus); the name Engineer is gone from agents, README and site.
 - The README is rewritten in the pattern of caveman and ponytail: claim and numbers first, install within 40 lines, a Numbers section with the setup named, and the boss voice kept in the headline, tier quotes and FAQ.
 - A release is cut on demand with `gh workflow run release.yml`, which takes `level` and an optional `summary` for the release title; the Monday schedule is gone.
