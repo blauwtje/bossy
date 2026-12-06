@@ -1,6 +1,6 @@
-# Cost evals
+# Benchmark
 
-These cases make the cost table in the [main README](../README.md#numbers). Rerun them on your own account and check the numbers yourself.
+These cases make the numbers in the [main README](../README.md#numbers), and the result per task is in [RESULTS.md](RESULTS.md). Rerun them on your own account and check the numbers yourself.
 
 ## The cases
 
@@ -56,6 +56,9 @@ The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a
 - 18 cases, 3 runs per arm by default, most tasks up to a few files.
 - `large-find-callers` asks a question over about 120 modules, and `large-rename-option` renames an option across 12 source files and the tests: the two cases where reading volume dominates.
 - The author wrote the cases, so they may favour bossy.
+- These are our own runs on list prices, not your bill, and a case set this size can hide a loss on a task type we did not try.
+- A cheaper run is not a better run, which is why the pass count sits next to the cost.
+- Against bare Sonnet the saving is small: on 4 cases bossy cost about 5% to 40% more than bare Sonnet at the same passes (2 runs each), so most of the saving is Sonnet doing the work instead of Opus.
 
 ## Add a case
 

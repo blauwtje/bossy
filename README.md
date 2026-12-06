@@ -15,15 +15,10 @@
 [![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-C2410C?style=flat-square)](#install)
 
-<table>
-<tr>
-<td align="center" width="33%"><h3>31% cheaper</h3><sub>vs bare Claude Code, Opus 5.5 high, 18 cases, 3 runs each</sub></td>
-<td align="center" width="33%"><h3>97% fewer Senior tokens</h3><sub>vs bare Claude Code, Opus 5.5 high, 18 cases, 3 runs each</sub></td>
-<td align="center" width="33%"><h3>54 of 54 vs 48 of 54</h3>runs passing every check<br><sub>vs bare Claude Code, Opus 5.5 high, 18 cases, 3 runs each</sub></td>
-</tr>
-</table>
+<p><b>31% lower cost</b> &nbsp;·&nbsp; <b>97% less use of Opus</b>, the priciest model &nbsp;·&nbsp; <b>100% of runs pass every check</b>, against 89%</p>
+<sub>Compared with Claude Code alone on Opus 5.5 high, over 18 coding tasks run 3 times each. <a href="evals-cost/">Open the benchmark</a></sub>
 
-<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 29% cheaper than bare Claude Code, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
+<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 29% cheaper than Claude Code alone, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
 
 **[Install](#install) · [Tiers](#tiers) · [How the boss decides](#how-the-boss-decides) · [Numbers](#numbers) · [Example](#example) · [Commands](#commands-and-agents) · [FAQ](#faq)**
 
@@ -87,52 +82,19 @@ After every verdict the boss writes one line to a log on your machine: the task 
 
 ## Numbers
 
-Every number below comes from our own runs, and every run stays in the table.
+bossy against Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices, 2026-12-06. Claude Code alone is 100%.
 
-| Who | Setup | Result |
+| | Claude Code alone | With bossy |
 |---|---|---|
-| bossy, our own run | Opus 5.5 high as the bare arm, 18 cases, 3 runs each, list prices, 2026-12-06 | 31% cheaper; all tokens 31% more, time 2% more |
-| bossy, our own run | Same runs, runs passing every check | bossy 54 of 54, bare 48 of 54 |
-| bossy, our own run | Tokens on the Senior tier only | 97% fewer Senior tokens |
-| Larger tasks | A question over about 120 modules, a rename across 12 files | 53% cheaper on the question, 68% dearer on the rename |
-| Large refactors | Not run | Not measured yet |
-| Other models than Opus 5.5 | Not run | Not measured yet |
+| Cost | 100% | **69%**, 31% lower |
+| Tokens handled by Opus, the priciest model | 100% | **3%**, 97% fewer |
+| Runs where every check passed | 89% | **100%** |
+| Time | 100% | 102%, 2% slower |
+| Tokens in total, most of them on cheaper models | 100% | 131%, 31% more |
 
-Per case:
+Bigger tasks are mixed: a question over about 120 modules cost 53% less, a rename across 12 files cost 68% more. Large refactors and models other than Opus 5.5 are not measured yet.
 
-<!-- results:start -->
-| Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes bossy | Largest worker reply |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| add-discount-feature | 9% more | 100% saved | 14% saved | 40% saved | 3 of 3 | 3 of 3 | 0 |
-| add-email-validation | 10% more | 100% saved | 23% saved | 44% saved | 3 of 3 | 3 of 3 | 0 |
-| add-json-flag | 29% more | 100% saved | 16% saved | 39% saved | 1 of 3 | 3 of 3 | 0 |
-| build-dependent-tests | 73% more | 100% saved | 7% more | 32% saved | 3 of 3 | 3 of 3 | 0 |
-| change-config-default | 9% more | 100% saved | 18% saved | 40% saved | 3 of 3 | 3 of 3 | 0 |
-| extract-helper | 25% more | 100% saved | 7% more | 34% saved | 3 of 3 | 3 of 3 | 0 |
-| find-and-answer | 31% more | 100% saved | 6% more | 32% saved | 3 of 3 | 3 of 3 | 0 |
-| fix-pagination-bug | 18% more | 100% saved | 3% saved | 36% saved | 3 of 3 | 3 of 3 | 0 |
-| fix-sort-diagnosis | 16% more | 100% saved | 46% saved | 43% saved | 2 of 3 | 3 of 3 | 0 |
-| large-find-callers | 27% saved | 100% saved | 26% saved | 53% saved | 3 of 3 | 3 of 3 | 0 |
-| large-rename-option | 157% more | 54% saved | 208% more | 68% more | 3 of 3 | 3 of 3 | 474 |
-| small-dead-export | 33% more | 100% saved | 14% more | 35% saved | 3 of 3 | 3 of 3 | 0 |
-| small-default-param | 67% more | 100% saved | 15% more | 27% saved | 3 of 3 | 3 of 3 | 0 |
-| small-docs-update | 10% more | 100% saved | 12% saved | 40% saved | 3 of 3 | 3 of 3 | 0 |
-| small-importer-skip | 47% more | 100% saved | 2% saved | 35% saved | 3 of 3 | 3 of 3 | 0 |
-| small-quote-style | 26% more | 100% saved | 3% saved | 35% saved | 0 of 3 | 3 of 3 | 0 |
-| small-rename | 28% more | 100% saved | 19% more | 29% saved | 3 of 3 | 3 of 3 | 0 |
-| small-typo-message | 11% more | 100% saved | 17% saved | 33% saved | 3 of 3 | 3 of 3 | 0 |
-| pooled | 31% more | 97% saved | 2% more | 31% saved | 48 of 54 | 54 of 54 | 474 |
-<!-- results:end -->
-
-Rerun it on your own account with one command:
-
-```text
-npm run bench
-```
-
-The method is in [evals-cost/README.md](evals-cost/README.md), and the latest table is in [evals-cost/RESULTS.md](evals-cost/RESULTS.md).
-
-What the numbers do not show: they cover mostly tasks up to a few files, two larger tasks and no large refactors, they are our own runs on list prices (not your bill), the time is less exact because most bossy runs ran 4 at once, and a case set this size can hide a loss on a task type we did not try. A cheaper run is not a better run, which is why the pass count sits next to it. Against bare Sonnet the saving is small: on 4 cases bossy cost about 5% to 40% more than bare Sonnet at the same passes (2 runs each), so most of the saving is Sonnet doing the work instead of Opus.
+The result per task, the method, the limits and the one command to rerun it are in **[the benchmark folder](evals-cost/)**.
 
 ## Example
 
@@ -154,7 +116,7 @@ Junior (Sonnet)  builds the toggle, test fails first, then passes
 Senior (Opus)    fresh eyes, runs every proof, PASS
 ```
 
-Same task, same checks, 29% cheaper in the demo above. Over all 18 eval cases, bossy used 97% fewer tokens on the Senior tier.
+Same task, same checks, 29% cheaper in the demo above. Over all 18 benchmark tasks, Opus handled 97% fewer tokens.
 
 ## Commands and agents
 
@@ -178,12 +140,12 @@ To put bossy in charge of every session, start one with `claude --agent bossy:or
 - **Send your whole session to a worker.** Each worker gets a short brief and an empty context.
 - **Route a task it cannot check.** No automated proof, no cheap tier: the task goes up, or it comes back to you.
 - **Talk like a cow boss in your code.** The persona stays in the chat, never in code, commits, error messages or tool output.
-- **Claim savings it has not measured.** Only the cases in the table above are measured. bossy spends more tokens and time in total than bare Claude Code, because each worker is a new session; the saving is the price per token.
+- **Claim savings it has not measured.** Only the tasks in the [benchmark](evals-cost/) are measured. bossy spends more tokens and time in total than Claude Code alone, because each worker is a new session; the saving is the price per token.
 
 ## FAQ
 
 **Why not just run Opus on everything?**
-Because most tasks do not need it. On the eval set above, bossy was 31% cheaper and passed every check 54 of 54 times, against 48 of 54 for bare Claude Code. *"You don't send the Senior to find a file."*
+Because most tasks do not need it. In the benchmark, bossy was 31% cheaper and passed every check in 100% of runs, against 89% for Claude Code alone. *"You don't send the Senior to find a file."*
 
 **Does it make tiny edits pricey?**
 No. A small task with a known fix and an automated proof gets no worker and no checker. *"Not on my watch."*
