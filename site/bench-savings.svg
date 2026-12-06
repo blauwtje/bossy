@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 516" width="900" height="516" role="img" aria-label="bossy against Claude Code alone on Opus 5.5 high, 18 tasks, 3 runs each: cost 69% (31% less), Opus 5.5 high tokens 3% (97% less), time 102% (2% more), all tokens 131% (31% more).">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .tag { font-size: 13px; font-weight: 800; fill: #C2410C; letter-spacing: 1px; }
+    .k { font-size: 15px; fill: #6B6558; }
+    .v { font-size: 15px; fill: #17181C; font-weight: 600; }
+    .h { font-size: 30px; font-weight: 800; fill: #17181C; }
+    .lab { font-size: 17px; font-weight: 700; fill: #17181C; }
+    .sub { font-size: 15px; fill: #6B6558; }
+    .num { font-size: 17px; font-weight: 800; fill: #17181C; }
+    .soft { font-size: 17px; font-weight: 600; fill: #6B6558; }
+    .foot { font-size: 15px; fill: #6B6558; }
+  </style>
+  <rect x="1" y="1" width="898" height="514" rx="18" fill="#FBF8F1" stroke="#E4DCCB" stroke-width="2"/>
+  <text x="48" y="56" class="tag">MEMO FROM THE BOSS</text>
+  <text x="48" y="90" class="k">Re</text><text x="120" y="90" class="v">bossy against Claude Code alone, Opus 5.5 high</text>
+  <text x="48" y="112" class="k">Test</text><text x="120" y="112" class="v">18 coding tasks, 3 runs each, same checks</text>
+  <line x1="48" y1="132" x2="852" y2="132" stroke="#E4DCCB" stroke-width="2"/>
+  <text x="48" y="182" class="h">Same tasks. 31% less money.</text>
+  <line x1="585" y1="210" x2="585" y2="444" stroke="#17181C" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="585" y="204" text-anchor="middle" class="sub">Claude Code alone = 100%</text>
+  <text x="48" y="240" class="lab">Cost</text><text x="48" y="260" class="sub">at list prices</text>
+  <rect x="330" y="224" width="175.95" height="26" rx="5" fill="#F5B700"/>
+  <text x="852" y="243" text-anchor="end" class="num">69% · 31% less</text>
+  <text x="48" y="302" class="lab">Opus 5.5 high tokens</text><text x="48" y="322" class="sub">the model Claude Code alone runs on</text>
+  <rect x="330" y="286" width="7.6499999999999995" height="26" rx="5" fill="#F5B700"/>
+  <text x="852" y="305" text-anchor="end" class="num">3% · 97% less</text>
+  <text x="48" y="364" class="lab">Time</text><text x="48" y="384" class="sub">start to finish</text>
+  <rect x="330" y="348" width="260.09999999999997" height="26" rx="5" fill="#CFC7B6"/>
+  <text x="852" y="367" text-anchor="end" class="soft">102% · 2% more</text>
+  <text x="48" y="426" class="lab">All tokens</text><text x="48" y="446" class="sub">mostly Haiku and Sonnet</text>
+  <rect x="330" y="410" width="334.04999999999995" height="26" rx="5" fill="#CFC7B6"/>
+  <text x="852" y="429" text-anchor="end" class="soft">131% · 31% more</text>
+  <text x="48" y="486" class="foot">Averaged over 18 tasks. One loss: a rename across 12 files cost 68% more.</text>
+</svg>

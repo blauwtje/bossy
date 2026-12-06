@@ -15,8 +15,9 @@
 [![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-C2410C?style=flat-square)](#install)
 
-<p><b>31% lower cost</b> &nbsp;·&nbsp; <b>97% less use of Opus 5.5 high</b> &nbsp;·&nbsp; <b>100% of runs pass every check</b>, against 89%</p>
-<sub>Compared with Claude Code alone on Opus 5.5 high, over 18 coding tasks run 3 times each. <a href="evals-cost/">Open the benchmark</a></sub>
+<img src="site/bench-savings.svg" alt="Benchmark against Claude Code alone on Opus 5.5 high, 18 tasks, 3 runs each: cost 69% (31% less), Opus 5.5 high tokens 3% (97% less), time 102% (2% more), all tokens 131% (31% more)" width="720">
+
+<sub><a href="evals-cost/">The benchmark: every task, the method and the limits</a></sub>
 
 <img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 29% cheaper than Claude Code alone, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
 
@@ -82,15 +83,9 @@ After every verdict the boss writes one line to a log on your machine: the task 
 
 ## Numbers
 
-bossy against Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices, 2026-12-06. Claude Code alone is 100%.
+bossy against Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices, 2026-12-06. bossy cost 31% less and used 97% fewer Opus 5.5 high tokens; the chart at the top shows the rest.
 
-| | Claude Code alone | With bossy |
-|---|---|---|
-| Cost | 100% | **69%**, 31% lower |
-| Tokens handled by Opus 5.5 high | 100% | **3%**, 97% fewer |
-| Runs where every check passed | 89% | **100%** |
-| Time | 100% | 102%, 2% slower |
-| Tokens in total, most of them on cheaper models | 100% | 131%, 31% more |
+<img src="site/bench-runs.svg" alt="Runs that passed every check: with bossy 54 of 54 (100%), Claude Code alone 48 of 54 (89%), over 18 tasks with 3 runs each" width="720">
 
 Bigger tasks are mixed: a question over about 120 modules cost 53% less, a rename across 12 files cost 68% more. Large refactors and models other than Opus 5.5 are not measured yet.
 
