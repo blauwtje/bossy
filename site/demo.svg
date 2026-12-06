@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 384" width="720" height="384" role="img" aria-label="bossy Claude Code plugin terminal demo">
+  <style>
+    .t { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 14px; }
+    .title { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; fill: #8b949e; }
+    .p { fill: #6e7681; font-weight: 700; }
+    .cmd { fill: #f0f6fc; font-weight: 600; }
+    .boss { fill: #f5b700; font-weight: 700; }
+    .boss-m { fill: #fde68a; }
+    .intern { fill: #56d4dd; font-weight: 700; }
+    .intern-tag { fill: #3f8f96; font-size: 12px; font-weight: 400; }
+    .intern-m { fill: #b8f1f6; }
+    .builder { fill: #79c0ff; font-weight: 700; }
+    .builder-tag { fill: #5282ad; font-size: 12px; font-weight: 400; }
+    .builder-m { fill: #cce6ff; }
+    .senior { fill: #d2a8ff; font-weight: 700; }
+    .senior-tag { fill: #8a6ea8; font-size: 12px; font-weight: 400; }
+    .done { fill: #3fb950; font-weight: 700; }
+    .done-m { fill: #3fb950; }
+  </style>
+
+  <defs>
+    <clipPath id="win">
+      <rect x="0" y="0" width="720" height="384" rx="10" ry="10"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#win)">
+    <rect x="0" y="0" width="720" height="384" fill="#0d1117"/>
+    <rect x="0" y="0" width="720" height="38" fill="#161b22"/>
+    <line x1="0" y1="38" x2="720" y2="38" stroke="#30363d" stroke-width="1"/>
+  </g>
+  <rect x="0.5" y="0.5" width="719" height="383" rx="10" ry="10" fill="none" stroke="#30363d" stroke-width="1"/>
+
+  <circle cx="20" cy="19" r="6" fill="#ff5f56"/>
+  <circle cx="38" cy="19" r="6" fill="#ffbd2e"/>
+  <circle cx="56" cy="19" r="6" fill="#27c93f"/>
+  <text x="360" y="23" text-anchor="middle" class="title">bossy: claude code</text>
+
+  <!-- Scene 1 -->
+  <text x="24" y="68" class="t">
+    <tspan class="p">&gt;</tspan><tspan class="cmd" dx="8">/bossy:orchestrate rename foo to bar</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.02;0.04;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="94" class="t">
+    <tspan class="boss">bossy:</tspan><tspan class="boss-m" dx="8">Two-line job. I'll do it myself. Senior, sit down.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.10;0.12;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="120" class="t">
+    <tspan class="done">done:</tspan><tspan class="done-m" dx="8">43% cheaper than bare Claude Code</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.18;0.20;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <line x1="24" y1="144" x2="696" y2="144" stroke="#21262d" stroke-width="1" stroke-dasharray="4 4">
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.28;0.30;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </line>
+
+  <!-- Scene 2 -->
+  <text x="24" y="172" class="t">
+    <tspan class="p">&gt;</tspan><tspan class="cmd" dx="8">/bossy:orchestrate add a dark mode toggle</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.30;0.32;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="198" class="t">
+    <tspan class="boss">bossy:</tspan><tspan class="boss-m" dx="8">Intern, find the settings page.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.38;0.40;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="224" class="t">
+    <tspan class="intern">Intern</tspan><tspan class="intern-tag" dx="5">(Haiku)</tspan><tspan class="intern">:</tspan><tspan class="intern-m" dx="8">Found it, boss.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.45;0.47;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="250" class="t">
+    <tspan class="boss">bossy:</tspan><tspan class="boss-m" dx="8">Engineer, make the toggle. Do it right.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.52;0.54;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="276" class="t">
+    <tspan class="builder">Engineer</tspan><tspan class="builder-tag" dx="5">(Sonnet)</tspan><tspan class="builder">:</tspan><tspan class="builder-m" dx="8">Built. Test failed first, passes now.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.60;0.62;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="302" class="t">
+    <tspan class="boss">bossy:</tspan><tspan class="boss-m" dx="8">Senior, fresh eyes on it.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.68;0.70;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="328" class="t">
+    <tspan class="senior">Senior</tspan><tspan class="senior-tag" dx="5">(Opus)</tspan><tspan class="senior">:</tspan><tspan class="done" dx="8">PASS.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.75;0.77;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="354" class="t">
+    <tspan class="boss">bossy:</tspan><tspan class="boss-m" dx="8">Done. Next.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.82;0.84;0.97;1" dur="14s" repeatCount="indefinite"/>
+  </text>
+
+  <rect x="188" y="341" width="8" height="15" rx="1" fill="#f5b700">
+    <animate attributeName="opacity" values="0;0;1;0;1;0;1;0" keyTimes="0;0.84;0.85;0.88;0.91;0.94;0.96;1" dur="14s" repeatCount="indefinite"/>
+  </rect>
+</svg>

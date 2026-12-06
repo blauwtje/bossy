@@ -1,0 +1,31 @@
+# bossy
+
+> A Claude Code plugin that puts a boss in charge of the session. It splits a request into small jobs and hands each one to the cheapest worker that fits: the Intern on Haiku, the Engineer on Sonnet, the Senior on Opus. Small tasks with a known fix and an automated proof it does itself, with no worker and no checker.
+
+## Install
+
+/plugin marketplace add blauwtje/bossy
+/plugin install bossy@blauwtje
+
+Restart Claude Code, then run: /bossy:orchestrate <request>
+
+Needs git, bash on PATH and node 22 or newer.
+
+## Results
+
+- 37% cheaper than bare Claude Code on 4 small eval cases, 3 runs per arm, list prices, 2026-12-06.
+- Runs passing every check: bossy 11 of 12, bare 9 of 12.
+- Per-case table: https://github.com/blauwtje/bossy#per-case
+
+## Limits
+
+- Only small tasks are measured. Larger tasks and big refactors are not measured.
+- The eval set is 4 small cases; these are the project's own runs.
+- Claude Code only. It does not work with Codex, Cursor or other agents.
+
+## Links
+
+- Source and README: https://github.com/blauwtje/bossy
+- Site: https://blauwtje.github.io/bossy/
+- Changelog: https://github.com/blauwtje/bossy/blob/main/CHANGELOG.md
+- License: MIT

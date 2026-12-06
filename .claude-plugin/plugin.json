@@ -8,5 +8,5 @@
   "homepage": "https://github.com/blauwtje/bossy",
   "repository": "https://github.com/blauwtje/bossy",
   "license": "MIT",
-  "keywords": ["skills", "agents", "delegates", "workflow", "planning", "debugging"]
+  "keywords": ["claude-code-plugin", "agent-skills", "subagents", "model-routing", "cost-optimization", "orchestrator", "token-optimization", "llm-router"]
 }

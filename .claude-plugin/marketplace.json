@@ -10,6 +10,9 @@
       "description": "Claude Code plugin with skills for specs and proof-first builds, and agents that route each task to the cheapest model that passes.",
       "version": "2.0.0",
       "license": "MIT",
+      "homepage": "https://github.com/blauwtje/bossy",
+      "category": "workflow",
+      "tags": ["model-routing", "cost-optimization", "subagents", "orchestrator"],
       "source": "./"
     }
   ]

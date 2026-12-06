@@ -11,6 +11,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The README tagline and boss quotes call the workers by role, Intern (Haiku), Engineer (Sonnet) and Senior (Opus), as the terminal demo does.
 
 ### Added
+- A one-page site under `site/` with `llms.txt` and a `pages.yml` workflow that deploys it to GitHub Pages; it needs Settings > Pages set to "GitHub Actions" once.
+- `evals-cost/README.md` explains the 8 cost cases, how to rerun them with `claude plugin eval --eval-dir evals-cost` and `scripts/cost-report.mjs`, and the limits; the README links it under `## Reproduce`.
+- Plugin keywords, and marketplace homepage, category and tags, for search in the plugin marketplaces.
 - The README shows a logo above the title and an animated terminal demo under the number table, where bossy does a rename itself and hands a feature to the Intern (Haiku), Engineer (Sonnet) and Senior (Opus), both as SVG files under `assets/`.
 - `scripts/cost-report.mjs` prints per cost case the bare and `/exo:orchestrate` mean cost, min, max and grader passes, and `MET` only when the orchestrate arm costs at most 0.8x bare, its max stays below the bare min and no grader passes less often.
 - Each `evals-cost` case has an `-orchestrate` sibling whose prompt starts with `/exo:orchestrate`, the cost report's bossy arm.

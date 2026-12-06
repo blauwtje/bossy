@@ -21,7 +21,7 @@
 
 <sub>Our own eval runs, list prices, 2026-12-06. Small tasks only: larger tasks are not measured. <a href="#per-case">See every case</a></sub>
 
-**[Install](#install) · [Who gets the job](#who-gets-the-job) · [House rules](#house-rules) · [Per case](#per-case) · [Skills and agents](#skills-and-agents) · [FAQ](#faq)**
+**[Install](#install) · [Who gets the job](#who-gets-the-job) · [House rules](#house-rules) · [Per case](#per-case) · [Reproduce](#reproduce) · [Skills and agents](#skills-and-agents) · [FAQ](#faq)**
 
 </div>
 
@@ -166,6 +166,10 @@ Numbers on the table. Every run stays in.
 | **All 4** | **37%** | **9/12 / 11/12** |
 
 Mean cost per run, 3 runs per arm, list prices, 2026-12-06. Larger tasks are not measured.
+
+## Reproduce
+
+Rerun these cases on your own account with [evals-cost/README.md](evals-cost/README.md).
 
 ## Skills and agents
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="120" viewBox="0 0 360 120" role="img" aria-labelledby="t">
+  <title id="t">bossy logo: a boss with a tie next to the word bossy</title>
+  <rect x="2" y="2" width="356" height="116" rx="20" fill="#111111" stroke="#f5b700" stroke-width="4"/>
+  <circle cx="64" cy="44" r="20" fill="#f5b700"/>
+  <path d="M30 104 Q64 66 98 104 Z" fill="#f5b700"/>
+  <path d="M60 70 L68 70 L72 96 L64 104 L56 96 Z" fill="#111111"/>
+  <text x="120" y="80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="56" font-weight="700" fill="#ffffff">bossy</text>
+</svg>
