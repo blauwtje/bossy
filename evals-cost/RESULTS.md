@@ -188,6 +188,25 @@ Against run C2: cost per passing run 0.997x, 95% bootstrap interval [0.919, 1.08
 
 Decision (#131): not adopted. Passes stay equal, but cost per passing run is 0.3% lower, not 10%. With run D (0.921x against run A), Senior effort `medium` shows no saving past the noise.
 
+## Run E (#131): unknown failures start on Sonnet, on top of C2, 2026-12-07
+
+Change against run C2: the routing row "Diagnose an unknown failure or decide an architecture" (`opus` / `high`) in `agents/orchestrator.md` splits in two: "Diagnose an unknown failure" at `sonnet` / `high`, escalating up the existing ladder on a model-fail, and "Decide an architecture" at `opus` / `high`. The work still goes to a worker. Why: bare Sonnet 5.5 medium passed both bug cases 3 of 3 at about a third of the cost ([RESULTS-sonnet.md](RESULTS-sonnet.md)).
+
+Before the full run: `orchestrator-band` and `orchestrate-band` passed 3 of 3 each, and a quick run of the 2 bug cases (`--case 'fix-*'`, raw usage `evals-cost/data/20261207T144148Z-claude-opus-5-5-skill.json`) passed 6 of 6 for $0.77.
+
+Command: `node scripts/bench.mjs run --arm bossy --skill-effort --runs 3 --jobs 1 --keep-traces --max-cost-usd 6.2 --yes`, all 18 cases, 3 runs per case, Claude Code 2.1.337. Raw usage: `evals-cost/data/20261207T144535Z-claude-opus-5-5-skill.json`.
+
+| bossy run | Passes | Cost | Cost per passing run | Run time (sum) | Median turns |
+| --- | --- | --- | --- | --- | --- |
+| Run C2 | 54 of 54 | $4.84 | $0.0897 | 13.3 min | 6.5 |
+| Run E | 53 of 54 | $4.60 | $0.0868 | 13.8 min | 7.5 |
+
+Against run C2: cost per passing run 0.968x, 95% bootstrap interval [0.909, 1.029] (cases resampled, seed 1, 10000 resamples); per-case median cost 0.973x, interval [0.904, 1.028]. The two bug cases got cheaper: fix-pagination-bug 0.69x (3 of 3 passed), fix-sort-diagnosis 0.64x (2 of 3 passed). Every worker on them ran on `sonnet` / `high`; no run escalated to Opus, and the traces hold no Opus request. No run hit a rate limit, timeout or overload.
+
+The one failed run (fix-sort-diagnosis run 2) failed only the `comparator-fixed` grader. Its trace shows a working fix: `byScoreDesc` first returns `0` on equal scores and keeps `a.score < b.score ? 1 : -1` below that, `rankByScore` breaks ties by index, and two new tie tests failed before and passed after (4 of 4 pass). The grader looks for the text `? 1 : -1` in the file, so it fails a correct fix that keeps that line. The grader was not changed.
+
+Decision (#131): not adopted. It passed fewer runs (53 against 54), and its cost per passing run is 3.2% lower, not the 10% the rule asks. Counting the grader miss as a pass would give 0.950x, still short of 10%. The bug-case workers are a small share of the whole run, so a 31% to 36% saving there moves the 18-case total little.
+
 ## Where run C2's cost goes
 
 From the 47 run C2 traces with only the Sonnet lead (no worker), priced at the per-token rates the traces' own costs fit exactly ($2 input, $10 output, $0.1 cache read, $4 cache write per million tokens): the first request's cache write is 61% of cost, output 15%, cache reads 12%, later cache writes 12%. The first request holds a median 20,109 tokens, 8,214 read from cache and 11,893 written. bossy's own text in it is the orchestrator prompt (3,642 characters), the orchestrate skill and 7 agent and skill descriptions: about 5,000 characters, roughly 1,300 tokens at 4 characters per token (an estimate, not a count). Removing all of it would save at most about 6% of cost per run, below the 10% the decision rule asks, so no prompt-cut experiment was run. The 6 worker runs (fix-pagination-bug, fix-sort-diagnosis) are $1.09 of $4.84, and runs D and D2 found no saving past the noise there.
