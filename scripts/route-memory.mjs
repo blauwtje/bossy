@@ -6,6 +6,7 @@ import { ROOT } from './lib/root.mjs';
 
 const LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
 const ORCHESTRATOR = path.join(ROOT, 'agents/orchestrator.md');
+const BUILDER = path.join(ROOT, 'agents/builder.md');
 const LADDER = ['haiku/low', 'haiku/medium', 'haiku/high', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
 const PRICE = {
   haiku: { input: 0.1, write: 0.125, write1h: 0.2, read: 0.01, output: 0.5 },
@@ -27,6 +28,7 @@ const HAIKU_LONG_CONTEXT = 100000;
 const HAIKU_LONG_MULTIPLIER = 5;
 const SPLIT_TOKENS = { haiku: 80000, default: 100000 };
 const splitLimit = (pair) => SPLIT_TOKENS[pair.split('/')[0]] ?? SPLIT_TOKENS.default;
+const SPLIT_TURN_SHARE = 0.8;
 
 function routeSection() {
   return fs.readFileSync(ORCHESTRATOR, 'utf8').replaceAll('\r\n', '\n').split(/\n## Route[ \t]*\n/)[1]?.split('\n#')[0] ?? '';
@@ -42,6 +44,12 @@ function routeDefaults() {
   const rows = [...routeSection().matchAll(/^\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|[ \t]*$/gm)].slice(2);
   if (rows.length === 0) throw new Error(`${ORCHESTRATOR} has no table under ## Route`);
   return new Map(rows.map(([, kind, model, effort]) => [kind, `${model}/${effort}`]));
+}
+
+function builderMaxTurns() {
+  const limit = fs.readFileSync(BUILDER, 'utf8').split(/^---[ \t]*\r?$/m)[1]?.match(/^maxTurns:[ \t]*(\d+)[ \t]*\r?$/m)?.[1];
+  if (!limit) throw new Error(`${BUILDER} has no maxTurns in its frontmatter`);
+  return Number(limit);
 }
 
 function validate(values, names = RECORDED) {
@@ -127,6 +135,7 @@ function record(values) {
   if (tokens) entry.tokens = Number(tokens);
   if (usage !== undefined) {
     entry.cost = usageCost(transcript.usages, fields.model);
+    entry.turns = transcript.usages.length;
     const size = Math.max(...transcript.usages.map(contextSize));
     if (!tokens && size > 0) entry.tokens = size;
   }
@@ -164,13 +173,16 @@ function choose(entries, kind) {
 function pick(kind, domain, band) {
   validate({ kind, domain, band }, ['kind', 'domain', 'band']);
   const oldest = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-  const counted = readLog().filter((entry) => entry.date >= oldest && ['pass', 'model-fail'].includes(entry.outcome));
+  const recent = readLog().filter((entry) => entry.date >= oldest);
+  const counted = recent.filter((entry) => ['pass', 'model-fail'].includes(entry.outcome));
+  const meanTurns = average(recent.filter((entry) => entry.kind === kind).map((entry) => entry.turns).filter((count) => count !== undefined));
+  const isNearTurnLimit = meanTurns !== null && meanTurns >= SPLIT_TURN_SHARE * builderMaxTurns();
   const query = { kind, domain, band: Number(band) };
   for (const keys of LEVELS) {
     const chosen = choose(counted.filter((entry) => keys.every((key) => entry[key] === query[key])), kind);
-    if (chosen) return `${chosen.pair.replace('/', ' ')}${chosen.mean > splitLimit(chosen.pair) ? ' split' : ''}`;
+    if (chosen) return `${chosen.pair.replace('/', ' ')}${chosen.mean > splitLimit(chosen.pair) || isNearTurnLimit ? ' split' : ''}`;
   }
-  return routeDefaults().get(kind).replace('/', ' ');
+  return `${routeDefaults().get(kind).replace('/', ' ')}${isNearTurnLimit ? ' split' : ''}`;
 }
 
 try {
