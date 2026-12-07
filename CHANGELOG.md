@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `evals-cost/data/` adds a fresh bare Sonnet 5.5 medium run (54 runs, `--ablation none` on a folder with no plugin) and the bare Opus 5.5 high baseline, so every headline number has its raw usage.json.
 - `npm run bench -- --keep-traces` keeps each used run's trace as `traces/<case>-<n>.jsonl` in the results folder, so a failed run can be read after the bench removes its temp dirs.
 - `evals-cost/data/` holds the raw `usage.json` of all 29 bench runs so far (no traces), and the README FAQ points to it as raw data; `RESULTS-sonnet.md` and the FAQ say the bare Sonnet 5.5 run's usage.json no longer exists.
 - `npm run bench -- --arm bare` runs only the bare cases, tagged `bare`, for a cheaper baseline such as bare Sonnet 5.5 medium; the eval still runs each with bossy loaded, so 108 agent runs give 54 used.
@@ -20,7 +21,12 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Check `scripts/checks/bench-numbers.mjs` in `npm run check` verifying `README.md`, `site/index.html`, `site/llms.txt`, `site/bench-savings.svg`, `site/demo.svg` and `evals-cost/README.md` against `evals-cost/RESULTS.md`.
 
 ### Changed
+- README, `site/`, `evals-cost/README.md` and `RESULTS.md` show run C2 against bare Opus 5.5 high, 3 runs each: 39% cheaper, 54 of 54 against 48 of 54, 46% less per passing run; against the new bare Sonnet 5.5 run bossy costs 48% more and 13% less per passing run. Older bossy runs stay as history in `RESULTS.md`; `bench-numbers` reads the Sonnet figures from `RESULTS-sonnet.md`.
+- `/bossy:orchestrate` runs the lead at effort `medium` instead of `high` (run C2, #131: 54 of 54, cost per passing run 0.877x run A).
+- The boss prompt (`agents/orchestrator.md`) shrinks from 815 to 590 words, keeping every route, escalation step and proof rule (run C2, #131).
 - README: tagline says what bossy does (the boss handles most jobs), hero tile "16 of 18 tasks cheaper", visible "Where bossy wins / Where it costs more" table, release badge, FAQ on Sonnet and benchmark fairness; bench-numbers checks the new figures.
+- `evals-cost/RESULTS.md` adds run D2 from #131 (Senior rows at opus/medium on top of C2: 9 of 9, 0.997x, not adopted) and where run C2's cost goes.
+- `evals-cost/RESULTS.md` adds runs C, D and C2 from #131: C2 (lead effort `medium`, shorter boss prompt) passes 54 of 54 at $0.0897 per passing run and becomes the baseline; C and D were not adopted.
 - `evals-cost/RESULTS.md` adds run A from #131 (`--skill-effort`): 54 of 54, $0.1023 per passing run, cost 1.007x the two earlier bossy runs, inside the noise floor.
 - README "All numbers, failures and limits" shows a wins-and-losses table, the failed runs per arm and what is not measured yet; the `bench-numbers` check follows the new wording and now checks both counts of each failed-run line.
 - README hero tile 4 shows 38% less per passing run; the 58% on the 120-module question moves back into the Numbers details, "Claude Code only" joins the Install requirements and the Codex FAQ goes; the `bench-numbers` check follows both figures.

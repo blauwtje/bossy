@@ -16,10 +16,10 @@
 
 <table>
 <tr>
-<td align="center" width="25%"><h3>32% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, bossy 6, Claude 3 runs each</sub></td>
-<td align="center" width="25%"><h3>98% vs 89%</h3>runs passing every check, bossy vs Claude</td>
+<td align="center" width="25%"><h3>39% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, 3 runs each</sub></td>
+<td align="center" width="25%"><h3>100% vs 89%</h3>runs passing every check, bossy vs Claude</td>
 <td align="center" width="25%"><h3>16 of 18</h3>tasks cheaper than Claude</td>
-<td align="center" width="25%"><h3>38% less</h3>per passing run than Claude</td>
+<td align="center" width="25%"><h3>46% less</h3>per passing run than Claude</td>
 </tr>
 </table>
 
@@ -32,7 +32,7 @@
 <table>
 <tr>
 <th width="50%">Claude Code alone · $0.18</th>
-<th width="50%">bossy · $0.08</th>
+<th width="50%">bossy · $0.07</th>
 </tr>
 <tr>
 <td valign="top">
@@ -73,7 +73,7 @@ Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 
 ## How it works
 
-<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
+<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 37% cheaper than Claude on this task, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
 
 | Tier | Model | Gets | The boss says |
 |---|---|---|---|
@@ -105,23 +105,23 @@ Most jobs stay with the boss: 15 of 18 tasks needed no worker.
 
 | Where bossy wins | Where it costs more |
 |---|---|
-| Every check passed on 17 of 18 tasks | 9% and 48% more on the two unknown-cause bugs (sent to Opus) |
-| 48% cheaper on a 12-file rename | 29% more total tokens than Opus, 68% more tokens than bare Sonnet 5.5 |
+| Every check passed on 18 of 18 tasks | 6% and 42% more on the two unknown-cause bugs (sent to Opus) |
+| 52% cheaper on a 12-file rename | 12% more total tokens than Opus, 47% more tokens than bare Sonnet 5.5 |
 
-**Built for Opus users.** On Sonnet 5.5, bossy costs 64% more. [Why use it anyway?](#faq)
+**Built for Opus users.** On Sonnet 5.5, bossy costs 48% more. [Why use it anyway?](#faq)
 
 <details>
 <summary>All numbers, failures and limits</summary>
 
-**91% fewer Opus tokens** over all 18 tasks.
+**92% fewer Opus tokens** over all 18 tasks.
 
 **Failed runs**
 - bare Opus: 6 of 54 (5 no passing test run, 1 wrong code)
-- bossy: 2 of 108 (small-quote-style passed 4 of 6: double quotes left)
+- bossy: 0 of 54
 
 **Not measured yet:** large refactors, other start models.
 
-<sub>The before/after above is large-find-callers: 58% cheaper (dollars are the median per run). Full table, method and rerun command: [evals-cost/](evals-cost/).</sub>
+<sub>The before/after above is large-find-callers: 63% cheaper (dollars are the median per run). Full table, method and rerun command: [evals-cost/](evals-cost/).</sub>
 
 </details>
 
@@ -137,7 +137,7 @@ Start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestr
 
 | Command or agent | What it does |
 |---|---|
-| `/bossy:orchestrate <request>` ([skill](skills/orchestrate/SKILL.md)) | Plans and runs one request. The boss runs on Sonnet 5.5, effort high, as in the benchmark |
+| `/bossy:orchestrate <request>` ([skill](skills/orchestrate/SKILL.md)) | Plans and runs one request. The boss runs on Sonnet 5.5, effort medium, as in the benchmark |
 | `/bossy:spec <request>` ([skill](skills/spec/SKILL.md)) | Turns a request into decisions and tasks with runnable checks |
 | `/bossy:build <plan>` ([skill](skills/build/SKILL.md)) | Runs a plan task by task, seeing each check fail then pass |
 | [orchestrator](agents/orchestrator.md) | Splits work and picks tiers |
@@ -151,10 +151,10 @@ Start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestr
 <summary>FAQ</summary>
 
 **Why not just use Sonnet?**
-Bare Sonnet costs less. But it showed no passing test after its edit in 20 of 54 runs. bossy showed one in all 90 checked runs.
+bossy costs 13% less per passing run than bare Sonnet 5.5. Bare Sonnet passed every check in 32 of 54 runs. It showed a passing test after its edit in 23 of 42 checked runs; bossy showed one in all 42.
 
 **Is the benchmark fair?**
-Both arms get the same tasks and graders. Tasks, graders and the rerun command are in [evals-cost/](evals-cost/). Raw data too, except for the bare Sonnet run.
+Both arms get the same tasks and graders. Tasks, graders and the rerun command are in [evals-cost/](evals-cost/). Raw data too.
 
 **Does it make tiny edits pricier?**
 No. Small known fixes stay with the boss. *"Not on my watch."*

@@ -1,3 +1,63 @@
+Start: bare claude-opus-5-5 high, bossy claude-opus-5-5 skill. bossy lead: claude-sonnet-5-5. 18 cases, 3 runs per arm, 2026-12-06, 2026-12-07, claude 2.1.337
+
+| Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes bossy | Largest worker reply |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| add-discount-feature | 4% more | 100% saved | 31% saved | 47% saved | 3 of 3 | 3 of 3 | 0 |
+| add-email-validation | 4% saved | 100% saved | 47% saved | 53% saved | 3 of 3 | 3 of 3 | 0 |
+| add-json-flag | 22% more | 100% saved | 33% saved | 45% saved | 1 of 3 | 3 of 3 | 0 |
+| build-dependent-tests | 69% more | 100% saved | 16% saved | 40% saved | 3 of 3 | 3 of 3 | 0 |
+| change-config-default | 5% more | 100% saved | 29% saved | 45% saved | 3 of 3 | 3 of 3 | 0 |
+| extract-helper | 20% more | 100% saved | 7% saved | 40% saved | 3 of 3 | 3 of 3 | 0 |
+| find-and-answer | 36% more | 100% saved | 20% more | 40% saved | 3 of 3 | 3 of 3 | 420 |
+| fix-pagination-bug | 107% more | 17% saved | 180% more | 42% more | 3 of 3 | 3 of 3 | 551 |
+| fix-sort-diagnosis | 41% more | 31% saved | 6% more | 6% more | 2 of 3 | 3 of 3 | 624 |
+| large-find-callers | 46% saved | 100% saved | 45% saved | 63% saved | 3 of 3 | 3 of 3 | 0 |
+| large-rename-option | 16% saved | 100% saved | 46% saved | 52% saved | 3 of 3 | 3 of 3 | 0 |
+| small-dead-export | 4% more | 100% saved | 24% saved | 45% saved | 3 of 3 | 3 of 3 | 0 |
+| small-default-param | 3% more | 100% saved | 33% saved | 45% saved | 3 of 3 | 3 of 3 | 0 |
+| small-docs-update | 18% saved | 100% saved | 44% saved | 52% saved | 3 of 3 | 3 of 3 | 0 |
+| small-importer-skip | 16% more | 100% saved | 37% saved | 48% saved | 3 of 3 | 3 of 3 | 0 |
+| small-quote-style | 21% more | 100% saved | 12% saved | 41% saved | 0 of 3 | 3 of 3 | 0 |
+| small-rename | 6% more | 100% saved | 3% saved | 37% saved | 3 of 3 | 3 of 3 | 0 |
+| small-typo-message | 16% saved | 100% saved | 37% saved | 45% saved | 3 of 3 | 3 of 3 | 0 |
+| pooled | 12% more | 92% saved | 18% saved | 39% saved | 48 of 54 | 54 of 54 | 624 |
+
+Cost per passing run: bossy 46% less than bare
+
+Failed runs, from each run's graders: bare Opus 5.5 high failed 6 of 54. In 5 no passing test run was seen after the edit (add-json-flag 2, fix-sort-diagnosis 1, small-quote-style 2), and in 1 the code was wrong (small-quote-style left double quotes). bossy failed none.
+
+Median of runs per case, bare / bossy = bossy-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)
+
+| Case | Cost | Total tokens | Output tokens | Turns | Time |
+| --- | --- | --- | --- | --- | --- |
+| add-discount-feature | 0.158 / 0.0858 = 0.54x | 99800 / 111000 = 1.12x | 1880 / 1520 = 0.81x | 5 / 5 = 1.00x | 19 / 15 = 0.79x |
+| add-email-validation | 0.18 / 0.0791 = 0.44x | 122000 / 108000 = 0.89x | 2500 / 1320 = 0.53x | 11 / 5 = 0.45x | 26 / 13 = 0.50x |
+| add-json-flag | 0.16 / 0.0894 = 0.56x | 121000 / 134000 = 1.11x | 1510 / 1520 = 1.01x | 6 / 11 = 1.83x | 22 / 14 = 0.64x |
+| build-dependent-tests | 0.148 / 0.0892 = 0.60x | 97900 / 172000 = 1.76x | 1490 / 1400 = 0.94x | 6 / 11 = 1.83x | 22 / 19 = 0.86x |
+| change-config-default | 0.176 / 0.0969 = 0.55x | 105000 / 115000 = 1.10x | 2150 / 2170 = 1.01x | 16 / 16 = 1.00x | 23 / 16 = 0.70x |
+| extract-helper | 0.155 / 0.0873 = 0.56x | 120000 / 135000 = 1.12x | 1470 / 1440 = 0.98x | 11 / 11 = 1.00x | 16 / 14 = 0.88x |
+| find-and-answer | 0.121 / 0.0677 = 0.56x | 74600 / 83700 = 1.12x | 1010 / 871 = 0.86x | 5 / 5 = 1.00x | 12 / 9 = 0.75x |
+| fix-pagination-bug | 0.12 / 0.176 = 1.46x | 75700 / 156000 = 2.06x | 760 / 2880 = 3.79x | 5 / 4 = 0.80x | 11 / 31 = 2.82x |
+| fix-sort-diagnosis | 0.172 / 0.208 = 1.21x | 139000 / 187000 = 1.35x | 2190 / 4390 = 2.00x | 8 / 4 = 0.50x | 35 / 43 = 1.23x |
+| large-find-callers | 0.176 / 0.0657 = 0.37x | 112000 / 62800 = 0.56x | 1280 / 887 = 0.70x | 6 / 3 = 0.50x | 17 / 9 = 0.53x |
+| large-rename-option | 0.164 / 0.0752 = 0.46x | 122000 / 88900 = 0.73x | 1470 / 843 = 0.57x | 7 / 5 = 0.71x | 23 / 11 = 0.48x |
+| small-dead-export | 0.129 / 0.0738 = 0.57x | 95100 / 107000 = 1.12x | 923 / 862 = 0.93x | 8 / 8 = 1.00x | 11 / 9 = 0.82x |
+| small-default-param | 0.118 / 0.0635 = 0.54x | 74700 / 83100 = 1.11x | 796 / 498 = 0.63x | 7 / 5 = 0.71x | 11 / 7 = 0.64x |
+| small-docs-update | 0.155 / 0.0792 = 0.51x | 98700 / 86900 = 0.88x | 1810 / 1500 = 0.83x | 11 / 9 = 0.82x | 18 / 12 = 0.67x |
+| small-importer-skip | 0.158 / 0.0821 = 0.52x | 118000 / 130000 = 1.10x | 1770 / 1350 = 0.76x | 9 / 9 = 1.00x | 21 / 13 = 0.62x |
+| small-quote-style | 0.0999 / 0.0694 = 0.69x | 54800 / 105000 = 1.91x | 505 / 717 = 1.42x | 3 / 6 = 2.00x | 8 / 9 = 1.13x |
+| small-rename | 0.118 / 0.0736 = 0.62x | 93200 / 106000 = 1.14x | 656 / 1130 = 1.72x | 5 / 9 = 1.80x | 10 / 10 = 1.00x |
+| small-typo-message | 0.12 / 0.0686 = 0.57x | 93700 / 83800 = 0.89x | 684 / 876 = 1.28x | 5 / 7 = 1.40x | 14 / 9 = 0.64x |
+| geometric mean | 0.59x [0.52, 0.70] n=18 | 1.12x [0.97, 1.29] n=18 | 1.01x [0.82, 1.27] n=18 | 0.98x [0.80, 1.20] n=18 | 0.79x [0.67, 0.96] n=18 |
+
+MET
+
+How this table was made: bossy is run C2 (`evals-cost/data/20261207T133902Z-claude-opus-5-5-skill.json`, `--arm bossy --skill-effort --jobs 1`, 3 runs per case, 2026-12-07), the setup bossy ships. The bare arm is the 2026-12-06 bare Opus 5.5 high baseline (`evals-cost/data/bare-baseline-20261206.json`: 13 cases from a `--jobs 4` run and 5 cases from `--jobs 3` or `4` runs of the same day). The time column compares runs at different `--jobs`, so it is not a time claim. Both large tasks save cost (`large-find-callers` 63% saved, `large-rename-option` 52% saved); the two losses are `fix-pagination-bug` (42% more) and `fix-sort-diagnosis` (6% more), where bossy routes unknown-cause failures to an Opus worker. Against bare Sonnet 5.5 medium: [RESULTS-sonnet.md](RESULTS-sonnet.md).
+
+## History: the earlier headline, bench effort high, 2026-12-06 and 2026-12-07
+
+Until run C2 was adopted, this was the headline. It pools two bossy runs of 3 runs per case, both with the bench's `CLAUDE_CODE_EFFORT_LEVEL=high`.
+
 Start: claude-opus-5-5 high in both arms. bossy lead: claude-sonnet-5-5. 18 cases, bare 3, bossy 6 runs per case, 2026-12-06, 2026-12-07, claude 2.1.337
 
 | Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes bossy | Largest worker reply |
@@ -32,7 +92,7 @@ Limits: the bench sets CLAUDE_CODE_EFFORT_LEVEL for the whole eval. In Claude Co
 
 Against bare Sonnet 5.5 medium (RESULTS-sonnet.md, 3 runs per arm): bossy cost 64% more and handled 68% more tokens. Over both pooled bossy runs above, bossy showed a passing test run after the edit in all 90 runs whose case checks for one (15 cases); bare Sonnet missed only that check in 20 of 54 runs.
 
-Median of runs per case, bare / bossy = bossy-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)
+Median of runs per case (earlier headline), bare / bossy = bossy-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)
 
 | Case | Cost | Total tokens | Output tokens | Turns | Time |
 | --- | --- | --- | --- | --- | --- |
@@ -73,3 +133,61 @@ Command: `npm run bench -- --arm bossy --skill-effort --runs 3 --max-cost-usd 7`
 Run A against the two earlier runs pooled: cost 1.007x, 95% bootstrap interval [0.985, 1.031] (geometric mean of per-case median ratios, 10000 resamples), per case 0.9x to 1.15x. The noise floor in #131 is [0.981, 1.032] and 0.89x to 1.14x per case, so leaving `CLAUDE_CODE_EFFORT_LEVEL` unset changed no cost beyond noise; only fix-pagination-bug (1.15x) sits just past the per-case range. The workers ran as their routing table says: 6 Senior builders (opus/high, both unknown-cause bug cases, every run) and 1 Intern researcher (haiku/medium, find-and-answer); 47 of 54 runs had no worker.
 
 Against the 2026-12-06 bare Opus 5.5 high baseline: bossy 31% less cost, 38% less per passing run, 54 of 54 against 48 of 54. Time is not comparable with the first bossy run, which ran 4 jobs at once.
+
+## Run C (#131): lead effort `medium` and a 565-word boss prompt, 2026-12-07
+
+Command: `npm run bench -- --arm bossy --skill-effort --runs 3 --jobs 1 --max-cost-usd 7 --yes`, all 18 cases, 3 runs per case, Claude Code 2.1.337. Raw usage: `evals-cost/data/20261207T130409Z-claude-opus-5-5-skill.json`.
+
+| bossy run | Passes | Cost | Cost per passing run | Run time (sum) | Median turns |
+| --- | --- | --- | --- | --- | --- |
+| Run A | 54 of 54 | $5.52 | $0.1023 | 17.2 min | 10.5 |
+| Run C | 51 of 54 | $4.94 | $0.0968 | 13.5 min | 7.5 |
+
+Against run A: cost per passing run 0.946x, 95% bootstrap interval [0.869, 1.087] (cases resampled, seed 1, 10000 resamples); per-case median cost 0.894x, interval [0.865, 0.928], per case 0.82x to 1.06x. No run hit a rate limit, timeout or overload. All three `build-dependent-tests` runs failed their `committed` grader: the HEAD log holds no commit after the scaffold commit, though the plan has a `Commit check:` line and run A committed 3 of 3. Why is not known: the bench removed the run directories with their traces.
+
+Decision (#131): not adopted. It passed fewer runs (51 against 54), and its cost per passing run is 5.4% lower, not the 10% the rule asks.
+
+## Run D (#131): Senior routing rows at opus/medium, 2026-12-07
+
+Command: `npm run bench -- --arm bossy --skill-effort --runs 3 --jobs 1 --case 'f*' --max-cost-usd 3 --yes`, the 3 cases whose workers run on Senior rows (find-and-answer, fix-pagination-bug, fix-sort-diagnosis), 3 runs per case, Claude Code 2.1.337. Raw usage: `evals-cost/data/20261207T132407Z-claude-opus-5-5-skill.json`.
+
+| bossy run, these 3 cases | Passes | Cost | Cost per passing run | Run time (sum) |
+| --- | --- | --- | --- | --- |
+| Run A | 9 of 9 | $1.42 | $0.1574 | 4.9 min |
+| Run D | 9 of 9 | $1.30 | $0.1450 | 4.3 min |
+
+Against run A: cost per passing run 0.921x, 95% bootstrap interval [0.849, 1.013] (cases resampled, seed 1, 10000 resamples); per-case median cost 1.00x (find-and-answer, no Senior worker), 0.80x (fix-pagination-bug), 0.92x (fix-sort-diagnosis). No run hit a rate limit, timeout or overload. The other 15 cases use no Senior row, so on all 18 cases the saving would be about $0.12 of $5.52.
+
+Decision (#131): not adopted. Passes stay equal, but cost per passing run is 7.9% lower, not the 10% the rule asks.
+
+## Run C2 (#131): run C plus the restored commit rule, 2026-12-07
+
+Change against run A: lead effort `medium` (`skills/orchestrate/SKILL.md`), boss prompt cut from 815 to 590 words (`agents/orchestrator.md`), with run C's one broken line restored ("commit passing tasks yourself only if the plan has `Commit check:` or the user asked").
+
+Command: `node scripts/bench.mjs run --arm bossy --skill-effort --runs 3 --jobs 1 --keep-traces --max-cost-usd 7 --yes`, all 18 cases, 3 runs per case, Claude Code 2.1.337. Raw usage: `evals-cost/data/20261207T133902Z-claude-opus-5-5-skill.json`.
+
+| bossy run | Passes | Cost | Cost per passing run | Run time (sum) | Median turns |
+| --- | --- | --- | --- | --- | --- |
+| Run A | 54 of 54 | $5.52 | $0.1023 | 17.2 min | 10.5 |
+| Run C2 | 54 of 54 | $4.84 | $0.0897 | 13.3 min | 6.5 |
+
+Against run A: cost per passing run 0.877x, 95% bootstrap interval [0.836, 0.917] (cases resampled, seed 1, 10000 resamples); per-case median cost 0.878x, interval [0.844, 0.914], per case 0.77x to 1.04x. The interval lies below the noise floor in #131 ([0.981, 1.032]). No run hit a rate limit, timeout or overload. Workers ran in the same 7 runs as in run A (find-and-answer 1, fix-pagination-bug 3, fix-sort-diagnosis 3). The only cases above 1.00x are change-config-default (1.02x) and fix-sort-diagnosis (1.04x).
+
+Decision (#131): adopted. Passes stay equal (54 of 54) and cost per passing run is 12.3% lower, past the 10% the rule asks. Run C2 is the new baseline.
+
+## Run D2 (#131): Senior routing rows at opus/medium on top of C2, 2026-12-07
+
+Change against run C2: the `opus` / `high` rows of the routing table in `agents/orchestrator.md` become `opus` / `medium`, as in run D. Command: `node scripts/bench.mjs run --arm bossy --skill-effort --runs 3 --jobs 1 --case 'f*' --keep-traces --max-cost-usd 3 --yes`, the 3 cases with a worker in run C2, 3 runs per case, Claude Code 2.1.337. Raw usage: `evals-cost/data/20261207T135346Z-claude-opus-5-5-skill.json`.
+
+| bossy run, these 3 cases | Passes | Cost | Cost per passing run | Run time (sum) |
+| --- | --- | --- | --- | --- |
+| Run C2 | 9 of 9 | $1.30 | $0.1450 | 4.4 min |
+| Run D2 | 9 of 9 | $1.30 | $0.1445 | 4.6 min |
+
+Against run C2: cost per passing run 0.997x, 95% bootstrap interval [0.919, 1.083] (cases resampled, seed 1, 10000 resamples); per-case median cost 1.18x (find-and-answer), 1.05x (fix-pagination-bug), 0.85x (fix-sort-diagnosis). No run hit a rate limit, timeout or overload.
+
+Decision (#131): not adopted. Passes stay equal, but cost per passing run is 0.3% lower, not 10%. With run D (0.921x against run A), Senior effort `medium` shows no saving past the noise.
+
+## Where run C2's cost goes
+
+From the 47 run C2 traces with only the Sonnet lead (no worker), priced at the per-token rates the traces' own costs fit exactly ($2 input, $10 output, $0.1 cache read, $4 cache write per million tokens): the first request's cache write is 61% of cost, output 15%, cache reads 12%, later cache writes 12%. The first request holds a median 20,109 tokens, 8,214 read from cache and 11,893 written. bossy's own text in it is the orchestrator prompt (3,642 characters), the orchestrate skill and 7 agent and skill descriptions: about 5,000 characters, roughly 1,300 tokens at 4 characters per token (an estimate, not a count). Removing all of it would save at most about 6% of cost per run, below the 10% the decision rule asks, so no prompt-cut experiment was run. The 6 worker runs (fix-pagination-bug, fix-sort-diagnosis) are $1.09 of $4.84, and runs D and D2 found no saving past the noise there.

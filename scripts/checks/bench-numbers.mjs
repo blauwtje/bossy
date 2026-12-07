@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { assertNoProblems, prefixErrors } from '../lib/report.mjs';
 
 const RESULTS_FILE = 'evals-cost/RESULTS.md';
+const SONNET_FILE = 'evals-cost/RESULTS-sonnet.md';
 const TARGET_FILES = [
   'README.md',
   'site/index.html',
@@ -59,28 +60,18 @@ function parseResults(text) {
   if (!largeFindCost) return null;
   const costPerPassing = /^Cost per passing run: bossy (\d+)% less than bare$/m.exec(text);
   if (!costPerPassing) return null;
-  const sonnet = /bossy cost (\d+)% more and handled (\d+)% more tokens/.exec(text);
-  const sonnetPassing = /in all (\d+) runs whose case checks for one/.exec(text);
-  const sonnetMissed = /bare Sonnet missed only that check in (\d+) of (\d+) runs/.exec(text);
-  if (!sonnet || !sonnetPassing || !sonnetMissed) return null;
   const caseRows = parseCaseRows(rows);
   const values = {
     cases: Number(header[1]),
     cheaperTasks: caseRows.filter((cells) => parsePercent(cells[4], 'saved') !== null).length,
     fullPassTasks: caseRows.filter((cells) => isFullPass(cells[6])).length,
     noWorkerTasks: caseRows.filter((cells) => cells[7] === '0').length,
-    quoteStylePasses: rows.get('small-quote-style')?.[6] ?? null,
-    sonnetMissedRuns: sonnetMissed[1],
-    sonnetBareRuns: sonnetMissed[2],
     bareRuns: Number(header[2] ?? header[3]),
     runsEach: header[2] ? `${header[2]} runs each` : `bossy ${header[4]}, Claude ${header[3]} runs each`,
     tokensMore: parsePercent(pooled[1], 'more'),
     seniorSaved: parsePercent(pooled[2], 'saved'),
     costSaved: parsePercent(pooled[4], 'saved'),
     costPerPassingLess: Number(costPerPassing[1]),
-    sonnetCostMore: Number(sonnet[1]),
-    sonnetTokensMore: Number(sonnet[2]),
-    sonnetPassingRuns: Number(sonnetPassing[1]),
     barePasses: pooled[5],
     bossyPasses: pooled[6],
     barePassPct: parsePassPercent(pooled[5]),
@@ -97,6 +88,23 @@ function parseResults(text) {
   if (Object.values(values).some((entry) => entry === null)) return null;
   values.unknownBugCosts = [values.fixSort, values.fixPagination].sort((left, right) => left - right);
   return values;
+}
+
+function parseSonnetResults(text) {
+  const pooled = parseTableRows(text.split('\n')).get('pooled');
+  const costPerPassing = /^Cost per passing run: bossy (\d+)% less than bare$/m.exec(text);
+  const testRuns = /Of the (\d+) runs whose case checks for a passing test run after the edit \(\d+ cases\), bare Sonnet showed one in (\d+) and bossy in all (\d+)\./.exec(text);
+  if (!pooled || pooled.length < 7 || !costPerPassing || !testRuns) return null;
+  const values = {
+    sonnetCostMore: parsePercent(pooled[4], 'more'),
+    sonnetTokensMore: parsePercent(pooled[1], 'more'),
+    sonnetBarePasses: pooled[5],
+    sonnetCostPerPassingLess: Number(costPerPassing[1]),
+    sonnetTestRuns: Number(testRuns[1]),
+    sonnetBareTestRuns: Number(testRuns[2]),
+    sonnetBossyTestRuns: Number(testRuns[3])
+  };
+  return Object.values(values).some((entry) => entry === null) ? null : values;
 }
 
 function checkMatches(text, rules) {
@@ -143,16 +151,17 @@ function checkReadme(text, expected) {
     { pattern: /(\d+)% fewer Opus tokens/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },
     { pattern: /Every check passed on (\d+) of (\d+) tasks/g, expected: [expected.fullPassTasks, expected.cases], label: 'tasks passing every check' },
     { pattern: /(\d+) of (\d+) tasks needed no worker/g, expected: [expected.noWorkerTasks, expected.cases], label: 'tasks without a worker' },
-    { pattern: /small-quote-style passed (\d+ of \d+)/g, expected: [expected.quoteStylePasses], label: 'small-quote-style passes' },
-    { pattern: /in (\d+) of (\d+) runs\. bossy showed/g, expected: [expected.sonnetMissedRuns, expected.sonnetBareRuns], label: 'bare Sonnet missed runs' },
+    { pattern: /passing test after its edit in (\d+) of (\d+) checked runs/g, expected: [expected.sonnetBareTestRuns, expected.sonnetTestRuns], label: 'bare Sonnet passing-test runs' },
+    { pattern: /Bare Sonnet passed every check in (\d+ of \d+) runs/g, expected: [expected.sonnetBarePasses], label: 'bare Sonnet passes' },
+    { pattern: /(\d+)% less per passing run than bare Sonnet/g, expected: [expected.sonnetCostPerPassingLess], label: 'Sonnet cost per passing run' },
     { pattern: /<h3>(\d+)% less<\/h3>per passing run/g, expected: [expected.costPerPassingLess], label: 'hero cost per passing run' },
     { pattern: /large-find-callers: (\d+)% cheaper/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
     { pattern: /(\d+)% more total tokens than Opus/g, expected: [expected.tokensMore], label: 'total tokens more' },
     { pattern: /bossy costs (\d+)% more/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
     { pattern: /(\d+)% more tokens than bare Sonnet 5\.5/g, expected: [expected.sonnetTokensMore], label: 'Sonnet tokens more' },
-    { pattern: /in all (\d+) checked runs/g, expected: [expected.sonnetPassingRuns], label: 'Sonnet passing-test runs' },
+    { pattern: /bossy showed one in all (\d+)\b/g, expected: [expected.sonnetBossyTestRuns], label: 'Sonnet passing-test runs' },
     { pattern: /bare Opus: (\d+) of (\d+) \(/g, expected: failedRuns(expected.barePasses), label: 'bare failed runs' },
-    { pattern: /bossy: (\d+) of (\d+) \(/g, expected: failedRuns(expected.bossyPasses), label: 'bossy failed runs' },
+    { pattern: /bossy: (\d+) of (\d+)\b/g, expected: failedRuns(expected.bossyPasses), label: 'bossy failed runs' },
     { pattern: /(\d+)% cheaper on a 12-file rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
   ]);
   errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
@@ -177,7 +186,8 @@ function checkLlmsTxt(text, expected) {
     { pattern: /^- (\d+)% fewer tokens handled by Opus [\d.]+ \w+; all tokens (\d+)% more/gm, expected: [expected.seniorSaved, expected.tokensMore], label: 'token bullets' },
     { pattern: /bossy (\d+)% \(([^)]+)\), Claude Code alone (\d+)% \(([^)]+)\)/g, expected: [expected.bossyPassPct, expected.bossyPasses, expected.barePassPct, expected.barePasses], label: 'pass rates' },
     { pattern: /(\d+)% cheaper on a question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
-    { pattern: /(\d+)% cheaper on a rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
+    { pattern: /(\d+)% cheaper on a rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' },
+    { pattern: /bossy cost (\d+)% more than bare Sonnet/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' }
   ]);
   errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
   if (expected.timeCrossesOne && /\btime \d+% saved/.test(text)) {
@@ -223,7 +233,8 @@ function checkDemoSvg(text, expected) {
 function checkEvalsReadme(text, expected) {
   return checkMatches(text, [
     { pattern: /^- (\d+) cases, (\d+) runs per arm/gm, expected: [expected.cases, expected.bareRuns], label: 'limits counts' },
-    { pattern: /(\d+) case folders x 2 arms x (\d+) runs = (\d+) agent runs/g, expected: [expected.cases * 2, expected.bareRuns, expected.cases * 4 * expected.bareRuns], label: 'cost warning formula' }
+    { pattern: /(\d+) case folders x 2 arms x (\d+) runs = (\d+) agent runs/g, expected: [expected.cases * 2, expected.bareRuns, expected.cases * 4 * expected.bareRuns], label: 'cost warning formula' },
+    { pattern: /bossy cost (\d+)% more than bare Sonnet/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' }
   ]);
 }
 
@@ -248,11 +259,17 @@ export function checkBenchNumbers(report, repository) {
     assertNoProblems(report, [`${RESULTS_FILE} not found: add benchmark results before verifying numbers`], targets.length, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
     return;
   }
-  const expected = parseResults(repository.text(resultsPath));
-  if (!expected) {
-    assertNoProblems(report, [`${RESULTS_FILE} could not be parsed: check header, pooled row, case rows, cost per passing run line, bare Sonnet line and geometric mean row`], targets.length + 1, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
+  const sonnetPath = repository.join(SONNET_FILE);
+  const results = parseResults(repository.text(resultsPath));
+  const sonnet = fs.existsSync(sonnetPath) ? parseSonnetResults(repository.text(sonnetPath)) : null;
+  if (!results || !sonnet) {
+    const problem = results
+      ? `${SONNET_FILE} missing or not parsed: check its pooled row, cost per passing run line and passing-test-run line`
+      : `${RESULTS_FILE} could not be parsed: check header, pooled row, case rows, cost per passing run line and geometric mean row`;
+    assertNoProblems(report, [problem], targets.length + 1, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
     return;
   }
+  const expected = { ...results, ...sonnet };
   const problems = targets.flatMap((file) => prefixErrors(file, CHECKERS[file](repository.text(repository.join(file)), expected)));
   assertNoProblems(report, problems, targets.length + 1, 'bench numbers', `every benchmark figure in ${targets.length} files matches ${RESULTS_FILE}`);
 }

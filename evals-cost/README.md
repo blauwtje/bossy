@@ -38,7 +38,7 @@ The header line names the start model and effort, and the model the bossy lead r
 
 The run uses your own Claude account and costs model usage. The plan prints the number of runs before anything starts: with the defaults, 36 case folders x 2 arms x 3 runs = 216 agent runs. Half of them are waste you still pay for, because the eval runs each folder in both arms and the report uses only the bare case without bossy and the `-orchestrate` case with it. All runs count toward `--max-cost-usd`; if the cap stops the eval early (exit status 2), the report lists every case that matched `--case`, shows `no runs` for a case the cap left without runs, and says `NOT MET` with the reason `cost cap stopped the run`. A missing cost, time or trace shows `no data` and also gives `NOT MET`. Use `--arm bossy` (a rerun after only bossy's rules changed: a quarter of the cost, and the report then shows `no bare runs`), `--case <glob>` or `--runs <n>` to run less.
 
-For a cheaper baseline, `--arm bare` runs only the 18 bare cases, for example `npm run bench -- --arm bare --model claude-sonnet-5-5 --effort medium` or `--model claude-opus-5-5 --effort medium`. The eval has no mode without the plugin arm, so it still runs each bare case with bossy loaded and the report drops those runs: 108 agent runs, 54 used. Pair the result with an existing bossy usage.json: `node scripts/bench.mjs report <bare usage.json> <bossy usage.json>`. It costs model usage too.
+For a cheaper baseline, `--arm bare` runs only the 18 bare cases, for example `npm run bench -- --arm bare --model claude-sonnet-5-5 --effort medium` or `--model claude-opus-5-5 --effort medium`. The bench points the eval at the plugin, so it still runs each bare case with bossy loaded and the report drops those runs: 108 agent runs, 54 used. `claude plugin eval` with `--ablation none` on a copy of `evals-cost` with no plugin runs only the 54 bare runs; RESULTS-sonnet.md was made that way. Pair the result with an existing bossy usage.json: `node scripts/bench.mjs report <bare usage.json> <bossy usage.json>`. It costs model usage too.
 
 ## How the numbers are computed
 
@@ -56,13 +56,13 @@ The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a
 ## Limits
 
 - With `--jobs` above 1 the runs share one rate limit and one machine, so the time column is less exact and the cost cap can be passed by the runs in flight; use the default for a time claim.
-- 18 cases, 3 runs per arm by default, most tasks up to a few files. RESULTS.md pools two bossy runs, so bossy has 6 runs per case and bare 3.
+- 18 cases, 3 runs per arm by default, most tasks up to a few files.
 - The bench sets `CLAUDE_CODE_EFFORT_LEVEL` for the whole eval. In Claude Code 2.1.337 that variable overrides a skill's `effort`, and by the same code path probably the effort the orchestrator gives a worker; this comes from reading Claude Code's code, since no trace records the level. So the bossy arm runs at the bench's effort, not the effort bossy picks. `--skill-effort` leaves it unset for a bossy-only run.
 - `large-find-callers` asks a question over about 120 modules, and `large-rename-option` renames an option across 12 source files and the tests: the two cases where reading volume dominates.
 - The author wrote the cases, so they may favour bossy.
 - These are our own runs on list prices, not your bill, and a case set this size can hide a loss on a task type we did not try.
 - A cheaper run is not a better run, which is why the pass count sits next to the cost.
-- Already on Sonnet, bossy costs more, but ran a passing test after its changes in every checked run: on all 18 cases bossy cost 64% more than bare Sonnet 5.5 medium, and showed a passing test run after the edit in all 90 of its runs whose case checks for one (15 cases, both bossy runs). Bare Sonnet passed every check in 31 of 54 runs. In 20 runs the only failed check was that no passing test run was seen after the edit, so every other check passed in 51 of 54 runs; the other 3 made no commit. Of bare Opus 5.5 high's 6 failed runs, 5 had no passing test run and 1 had wrong code (RESULTS.md). Most of the saving against Opus is Sonnet doing the work. The result is in [RESULTS-sonnet.md](RESULTS-sonnet.md).
+- Already on Sonnet, bossy costs more: on all 18 cases bossy cost 48% more than bare Sonnet 5.5 medium, and 13% less per passing run. Bare Sonnet passed every check in 32 of 54 runs. Of the 42 runs whose case checks for a passing test run after the edit, bare Sonnet showed one in 23 and bossy in all 42. Of bare Opus 5.5 high's 6 failed runs, 5 had no passing test run and 1 had wrong code (RESULTS.md). Most of the saving against Opus is Sonnet doing the work. The result is in [RESULTS-sonnet.md](RESULTS-sonnet.md).
 
 ## Add a case
 

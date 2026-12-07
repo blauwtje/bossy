@@ -18,8 +18,6 @@ function makeResults(timeCi = '[0.78, 1.15]') {
 
 Cost per passing run: bossy 38% less than bare
 
-Against bare Sonnet 5.5 medium (RESULTS-sonnet.md, 3 runs per arm): bossy cost 64% more and handled 68% more tokens. Over both pooled bossy runs above, bossy showed a passing test run after the edit in all 90 runs whose case checks for one (15 cases); bare Sonnet missed only that check in 20 of 54 runs.
-
 | Case | Cost | Total tokens | Output tokens | Turns | Time |
 | --- | --- | --- | --- | --- | --- |
 | large-find-callers | 0.176 / 0.0754 = 0.43x | 112000 / 87200 = 0.78x | 1280 / 1050 = 0.83x | 6 / 4 = 0.67x | 17 / 10.5 = 0.62x |
@@ -28,9 +26,22 @@ Against bare Sonnet 5.5 medium (RESULTS-sonnet.md, 3 runs per arm): bossy cost 6
 `;
 }
 
+const SONNET_RESULTS = `Start: bare claude-sonnet-5-5 medium, bossy claude-opus-5-5 skill. 18 cases, 3 runs per arm
+
+| Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes bossy | Largest worker reply |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| small-rename | 85% more | n/a | 58% more | 54% more | 0 of 3 | 3 of 3 | 0 |
+| pooled | 68% more | n/a | 53% more | 64% more | 32 of 54 | 54 of 54 | 624 |
+
+Cost per passing run: bossy 13% less than bare
+
+Failed runs: Of the 42 runs whose case checks for a passing test run after the edit (14 cases), bare Sonnet showed one in 23 and bossy in all 42.
+`;
+
 function makeFixture(overrides = {}) {
   return {
     'evals-cost/RESULTS.md': makeResults(),
+    'evals-cost/RESULTS-sonnet.md': SONNET_RESULTS,
     'README.md': [
       '<sub>18 coding tasks, 3 runs each, Opus 5.5 high</sub>',
       '<th width="50%">Claude Code alone · $0.18</th>',
@@ -44,13 +55,13 @@ function makeFixture(overrides = {}) {
       '**92% fewer Opus tokens** over all 18 tasks.',
       'Most jobs stay with the boss: 4 of 18 tasks needed no worker.',
       'The before/after above is large-find-callers: 58% cheaper (dollars are the median per run).',
-      'Bare Sonnet costs less. But it showed no passing test run after its edit in 20 of 54 runs. bossy showed one in all 90 checked runs.',
+      'Bare Sonnet passed every check in 32 of 54 runs. It showed a passing test after its edit in 23 of 42 checked runs; bossy showed one in all 42. Per passing run, bossy costs 13% less per passing run than bare Sonnet.',
       '| Every check passed on 5 of 18 tasks | 9% and 45% more on unknown-cause bugs (sent to Opus) |',
       '| 49% cheaper on a 12-file rename | 68% more tokens than bare Sonnet 5.5 |',
       '| | 28% more total tokens than Opus, but cheaper ones |',
-      'Already on Sonnet 5.5? There bossy costs 64% more, and buys you a passing test after its changes in all 90 checked runs.',
+      'Already on Sonnet 5.5? There bossy costs 64% more.',
       '- bare Opus: 6 of 54 (5 no passing test run, 1 wrong code)',
-      '- bossy: 0 of 54 (small-quote-style passed 2 of 3: double quotes left)'
+      '- bossy: 0 of 54'
     ].join('\n'),
     'site/index.html': [
       '<meta name="description" content="It was 32% cheaper than Claude Code alone on 18 eval cases.">',
@@ -63,7 +74,8 @@ function makeFixture(overrides = {}) {
       '- 32% cheaper.',
       '- 92% fewer tokens handled by Opus 5.5 high; all tokens 28% more; time level within noise.',
       '- Runs where every check passed: bossy 100% (54 of 54), Claude Code alone 89% (48 of 54).',
-      '- 58% cheaper on a question over about 120 modules, 49% cheaper on a rename across 12 files; two small unknown-cause bug fixes cost 9% and 45% more.'
+      '- 58% cheaper on a question over about 120 modules, 49% cheaper on a rename across 12 files; two small unknown-cause bug fixes cost 9% and 45% more.',
+      '- On Sonnet: bossy cost 64% more than bare Sonnet 5.5 medium.'
     ].join('\n'),
     'site/bench-savings.svg': [
       '<svg aria-label="18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 100% against 89%">',
@@ -75,7 +87,8 @@ function makeFixture(overrides = {}) {
     'site/demo.svg': '<svg><tspan>27% cheaper than Claude on this task</tspan></svg>',
     'evals-cost/README.md': [
       'With the defaults, 36 case folders x 2 arms x 3 runs = 216 agent runs.',
-      '- 18 cases, 3 runs per arm by default.'
+      '- 18 cases, 3 runs per arm by default.',
+      'On all 18 cases bossy cost 64% more than bare Sonnet 5.5 medium.'
     ].join('\n'),
     ...overrides
   };
@@ -93,8 +106,9 @@ const DRIFT = {
   'drifted README hero cheaper tasks': [{ 'README.md': makeFixture()['README.md'].replace('<h3>4 of 18</h3>', '<h3>5 of 18</h3>') }, /README\.md:.*hero cheaper tasks says 5, 18 instead of 4, 18/],
   'drifted README tasks passing every check': [{ 'README.md': makeFixture()['README.md'].replace('Every check passed on 5 of 18', 'Every check passed on 6 of 18') }, /README\.md:.*tasks passing every check says 6, 18 instead of 5, 18/],
   'drifted README tasks without a worker': [{ 'README.md': makeFixture()['README.md'].replace('4 of 18 tasks needed no worker', '9 of 18 tasks needed no worker') }, /README\.md:.*tasks without a worker says 9, 18 instead of 4, 18/],
-  'drifted README small-quote-style passes': [{ 'README.md': makeFixture()['README.md'].replace('small-quote-style passed 2 of 3', 'small-quote-style passed 3 of 3') }, /README\.md:.*small-quote-style passes says 3 of 3 instead of 2 of 3/],
-  'drifted README bare Sonnet missed runs': [{ 'README.md': makeFixture()['README.md'].replace('edit in 20 of 54 runs', 'edit in 10 of 54 runs') }, /README\.md:.*bare Sonnet missed runs says 10, 54 instead of 20, 54/],
+  'drifted README bare Sonnet passing-test runs': [{ 'README.md': makeFixture()['README.md'].replace('edit in 23 of 42', 'edit in 30 of 42') }, /README\.md:.*bare Sonnet passing-test runs says 30, 42 instead of 23, 42/],
+  'drifted README bare Sonnet passes': [{ 'README.md': makeFixture()['README.md'].replace('every check in 32 of 54', 'every check in 31 of 54') }, /README\.md:.*bare Sonnet passes says 31 of 54 instead of 32 of 54/],
+  'drifted README Sonnet cost per passing run': [{ 'README.md': makeFixture()['README.md'].replace('13% less per passing run', '20% less per passing run') }, /README\.md:.*Sonnet cost per passing run says 20 instead of 13/],
   'drifted README before/after bare cost': [{ 'README.md': makeFixture()['README.md'].replace('Claude Code alone · $0.18', 'Claude Code alone · $0.19') }, /README\.md:.*before\/after bare cost says 0\.19 instead of 0\.18/],
   'drifted README before/after bossy cost': [{ 'README.md': makeFixture()['README.md'].replace('bossy · $0.08', 'bossy · $0.07') }, /README\.md:.*before\/after bossy cost says 0\.07 instead of 0\.08/],
   'drifted README Opus tokens saved': [{ 'README.md': makeFixture()['README.md'].replace('**92% fewer Opus tokens**', '**90% fewer Opus tokens**') }, /README\.md:.*Opus tokens saved says 90 instead of 92/],
@@ -104,9 +118,11 @@ const DRIFT = {
   'drifted README bossy failed runs': [{ 'README.md': makeFixture()['README.md'].replace('bossy: 0 of 54', 'bossy: 1 of 54') }, /README\.md:.*bossy failed runs says 1, 54 instead of 0, 54/],
   'drifted README Sonnet cost': [{ 'README.md': makeFixture()['README.md'].replace('There bossy costs 64% more', 'There bossy costs 60% more') }, /README\.md:.*Sonnet cost more says 60 instead of 64/],
   'drifted README Sonnet tokens': [{ 'README.md': makeFixture()['README.md'].replace('68% more tokens than', '70% more tokens than') }, /README\.md:.*Sonnet tokens more says 70 instead of 68/],
-  'drifted README Sonnet passing runs': [{ 'README.md': makeFixture()['README.md'].replace('in all 90 checked runs.', 'in all 80 checked runs.') }, /README\.md:.*Sonnet passing-test runs says 80 instead of 90/],
+  'drifted README Sonnet passing runs': [{ 'README.md': makeFixture()['README.md'].replace('bossy showed one in all 42', 'bossy showed one in all 40') }, /README\.md:.*Sonnet passing-test runs says 40 instead of 42/],
   'drifted site/index.html meta': [{ 'site/index.html': makeFixture()['site/index.html'].replace('32% cheaper than Claude Code alone on 18 eval cases', '37% cheaper than Claude Code alone on 18 eval cases') }, /site\/index\.html:.*37, 18 instead of 32, 18/],
   'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('48 of 54', '46 of 54') }, /site\/llms\.txt:.*46 of 54.*instead of.*48 of 54/],
+  'drifted site/llms.txt Sonnet cost': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('64% more than bare', '60% more than bare') }, /site\/llms\.txt:.*Sonnet cost more says 60 instead of 64/],
+  'drifted evals-cost/README.md Sonnet cost': [{ 'evals-cost/README.md': makeFixture()['evals-cost/README.md'].replace('64% more than bare', '60% more than bare') }, /evals-cost\/README\.md:.*Sonnet cost more says 60 instead of 64/],
   'drifted site/bench-savings.svg label': [{ 'site/bench-savings.svg': makeFixture()['site/bench-savings.svg'].replace('−32%', '−31%') }, /site\/bench-savings\.svg:.*bossy cost bar label is 31%, expected 32%/],
   'drifted site/bench-savings.svg bar width': [{ 'site/bench-savings.svg': makeFixture()['site/bench-savings.svg'].replace('width="142.8"', 'width="144.9"') }, /site\/bench-savings\.svg:.*bossy cost bar width is 144\.9, expected 142\.8/],
   'drifted site/demo.svg': [{ 'site/demo.svg': '<svg><tspan>29% cheaper than Claude on this task</tspan></svg>' }, /site\/demo\.svg:.*29 instead of 27/],
@@ -150,6 +166,14 @@ test('fails when evals-cost/RESULTS.md is missing while target files exist', () 
   const result = checkOutcome(checkBenchNumbers, fixture);
   assert.equal(result.ok, false);
   assert.match(result.detail, /evals-cost\/RESULTS\.md not found/);
+});
+
+test('fails when evals-cost/RESULTS-sonnet.md is missing', () => {
+  const fixture = makeFixture();
+  delete fixture['evals-cost/RESULTS-sonnet.md'];
+  const result = checkOutcome(checkBenchNumbers, fixture);
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /evals-cost\/RESULTS-sonnet\.md missing or not parsed/);
 });
 
 test('passes when bossy pooled more runs than bare and every target names both run counts', () => {
