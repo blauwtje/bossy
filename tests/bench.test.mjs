@@ -11,6 +11,7 @@ const FIXTURES = path.join(REPOSITORY_ROOT, 'tests/fixtures/bench');
 const CASES = ['small-rename', 'small-rename-orchestrate', 'small-quote-style', 'small-quote-style-orchestrate'];
 
 const FAKE_CLAUDE = `
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -33,6 +34,18 @@ for (const entry of aggregate.cases) {
       fs.mkdirSync(path.join(root, 'home'), { mode: 0o000 });
       const source = path.join(process.env.FAKE_FIXTURES, trace);
       if (fs.existsSync(source)) fs.copyFileSync(source, path.join(root, 'out', 'trace.jsonl'));
+      if (process.env.FAKE_WORKSPACE) {
+        const workspace = path.join(root, 'sealed', 'home', 'cwd');
+        fs.mkdirSync(workspace, { recursive: true });
+        const git = (...gitArgs) => execFileSync('git', ['-C', workspace, '-c', 'user.name=Jane Doe', '-c', 'user.email=user@example.com', ...gitArgs]);
+        git('init', '-q');
+        fs.writeFileSync(path.join(workspace, 'cart.js'), 'export const total = 1;\\n');
+        git('add', '-A');
+        git('commit', '-qm', 'scaffold');
+        fs.writeFileSync(path.join(workspace, 'cart.js'), 'export const total = 2;\\n');
+        fs.writeFileSync(path.join(workspace, 'new.js'), 'export const added = true;\\n');
+        fs.chmodSync(path.join(root, 'sealed'), 0o000);
+      }
       run.tracePath = path.join(root, 'out', 'trace.jsonl');
       made.push(root);
     }
@@ -53,11 +66,11 @@ function project() {
   return { root, bin, log: path.join(root, 'claude-call.json'), made: path.join(root, 'made.json') };
 }
 
-function bench({ root, bin, log, made }, args, aggregate = path.join(FIXTURES, 'aggregate-result.json'), status = 0) {
+function bench({ root, bin, log, made }, args, aggregate = path.join(FIXTURES, 'aggregate-result.json'), status = 0, extraEnv = {}) {
   return spawnSync(process.execPath, [SCRIPT, ...args], {
     cwd: root,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_LOG: log, FAKE_MADE: made, FAKE_FIXTURES: FIXTURES, FAKE_AGGREGATE: aggregate, FAKE_STATUS: String(status) }
+    env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_LOG: log, FAKE_MADE: made, FAKE_FIXTURES: FIXTURES, FAKE_AGGREGATE: aggregate, FAKE_STATUS: String(status), ...extraEnv }
   });
 }
 
@@ -271,6 +284,20 @@ test('--keep-traces copies each used run\'s trace beside usage.json as traces/<c
   assert.deepEqual(fs.readdirSync(traces).sort(), ['small-rename-1.jsonl', 'small-rename-orchestrate-1.jsonl']);
   assert.equal(fs.readFileSync(path.join(traces, 'small-rename-1.jsonl'), 'utf8'), fs.readFileSync(path.join(FIXTURES, 'bare.jsonl'), 'utf8'));
   assert.equal(fs.readFileSync(path.join(traces, 'small-rename-orchestrate-1.jsonl'), 'utf8'), fs.readFileSync(path.join(FIXTURES, 'bossy.jsonl'), 'utf8'));
+  const made = JSON.parse(fs.readFileSync(setup.made, 'utf8'));
+  assert.deepEqual(made.filter((dir) => fs.existsSync(dir)), []);
+});
+
+test('--keep-traces saves each run\'s workspace changes since the scaffold commit, new files included, as traces/<case>-<n>.diff', () => {
+  const setup = project();
+  const result = bench(setup, ['--yes', '--keep-traces', '--case', 'small-rename*'], path.join(FIXTURES, 'aggregate-result.json'), 0, { FAKE_WORKSPACE: '1' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  const traces = path.join(call.args[call.args.indexOf('--output-dir') + 1], 'traces');
+  const diff = fs.readFileSync(path.join(traces, 'small-rename-orchestrate-1.diff'), 'utf8');
+  assert.match(diff, /^-export const total = 1;$/m);
+  assert.match(diff, /^\+export const total = 2;$/m);
+  assert.match(diff, /^\+export const added = true;$/m);
   const made = JSON.parse(fs.readFileSync(setup.made, 'utf8'));
   assert.deepEqual(made.filter((dir) => fs.existsSync(dir)), []);
 });

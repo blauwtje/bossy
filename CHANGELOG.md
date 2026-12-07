@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `npm run bench -- --keep-traces` also saves each run's workspace changes since the scaffold commit as `traces/<case>-<n>.diff`, so two runs' changes can be compared by size and content.
 - `evals-cost/data/` adds a fresh bare Sonnet 5.5 medium run (54 runs, `--ablation none` on a folder with no plugin) and the bare Opus 5.5 high baseline, so every headline number has its raw usage.json.
 - `npm run bench -- --keep-traces` keeps each used run's trace as `traces/<case>-<n>.jsonl` in the results folder, so a failed run can be read after the bench removes its temp dirs.
 - `evals-cost/data/` holds the raw `usage.json` of all 29 bench runs so far (no traces), and the README FAQ points to it as raw data; `RESULTS-sonnet.md` and the FAQ say the bare Sonnet 5.5 run's usage.json no longer exists.

@@ -160,14 +160,29 @@ function removeKeptDirs(tracePaths) {
   }
 }
 
+function workspaceDiff(tracePath) {
+  const sealed = path.join(path.dirname(path.dirname(tracePath)), 'sealed');
+  if (!fs.existsSync(sealed)) return null;
+  openAll(sealed);
+  const workspace = path.join(sealed, 'home', 'cwd');
+  const git = (...args) => spawnSync('git', ['-C', workspace, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const scaffold = git('rev-list', '--max-parents=0', 'HEAD');
+  if (scaffold.status !== 0) return null;
+  git('add', '-A');
+  return git('diff', '--cached', scaffold.stdout.trim().split('\n')[0]).stdout;
+}
+
 function copyTraces(usedTraces, tracesDir) {
   fs.mkdirSync(tracesDir, { recursive: true });
   const counts = {};
   for (const { name, tracePath } of usedTraces) {
     counts[name] = (counts[name] ?? 0) + 1;
-    if (fs.existsSync(tracePath)) fs.copyFileSync(tracePath, path.join(tracesDir, `${name}-${counts[name]}.jsonl`));
+    const stem = path.join(tracesDir, `${name}-${counts[name]}`);
+    if (fs.existsSync(tracePath)) fs.copyFileSync(tracePath, `${stem}.jsonl`);
+    const diff = workspaceDiff(tracePath);
+    if (diff !== null) fs.writeFileSync(`${stem}.diff`, diff);
   }
-  console.log(`kept traces in ${tracesDir}`);
+  console.log(`kept traces and workspace diffs in ${tracesDir}`);
 }
 
 function claudeVersion() {
