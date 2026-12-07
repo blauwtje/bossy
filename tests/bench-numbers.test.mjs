@@ -17,6 +17,7 @@ function makeResults(timeCi = '[0.78, 1.15]') {
 
 | Case | Cost | Total tokens | Output tokens | Turns | Time |
 | --- | --- | --- | --- | --- | --- |
+| large-find-callers | 0.176 / 0.0754 = 0.43x | 112000 / 87200 = 0.78x | 1280 / 1050 = 0.83x | 6 / 4 = 0.67x | 17 / 10.5 = 0.62x |
 | small-rename | 0.118 / 0.0872 = 0.74x | 93200 / 132000 = 1.42x | 656 / 1530 = 2.33x | 5 / 12 = 2.40x | 10 / 13 = 1.30x |
 | geometric mean | 0.67x [0.60, 0.76] n=18 | 1.30x [1.15, 1.48] n=18 | 1.33x [1.09, 1.64] n=18 | 1.37x [1.08, 1.75] n=18 | 0.94x ${timeCi} n=18 |
 `;
@@ -28,6 +29,11 @@ function makeFixture(overrides = {}) {
     'README.md': [
       '<img src="site/bench-savings.svg" alt="bossy against Claude on Opus 5.5 high, 18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 100% against 89%" width="720">',
       '<sub>18 coding tasks, 3 runs each, Opus 5.5 high</sub>',
+      '<th width="50%">Claude Code alone · $0.18</th>',
+      '<th width="50%">bossy · $0.08</th>',
+      '<td align="center" width="33%"><h3>32% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, 3 runs each</sub></td>',
+      '<td align="center" width="33%"><h3>100% vs 89%</h3>runs passing every check<br><sub>same 18 tasks</sub></td>',
+      '<td align="center" width="33%"><h3>58% cheaper</h3>on a large search task<br><sub>a question over 120 modules</sub></td>',
       '<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands it off" width="640">',
       'bossy vs Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices (2026-12-06).',
       '| Cost | 32% cheaper |',
@@ -72,6 +78,11 @@ test('passes when all targets match evals-cost/RESULTS.md', () => {
 });
 
 const DRIFT = {
+  'drifted README hero cost tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>32% cheaper</h3>', '<h3>35% cheaper</h3>') }, /README\.md:.*hero cost saved says 35 instead of 32/],
+  'drifted README hero pass tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>100% vs 89%</h3>', '<h3>100% vs 80%</h3>') }, /README\.md:.*hero pass rates says 100, 80 instead of 100, 89/],
+  'drifted README hero large-task tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>58% cheaper</h3>', '<h3>60% cheaper</h3>') }, /README\.md:.*hero large-task saving says 60 instead of 58/],
+  'drifted README before/after bare cost': [{ 'README.md': makeFixture()['README.md'].replace('Claude Code alone · $0.18', 'Claude Code alone · $0.19') }, /README\.md:.*before\/after bare cost says 0\.19 instead of 0\.18/],
+  'drifted README before/after bossy cost': [{ 'README.md': makeFixture()['README.md'].replace('bossy · $0.08', 'bossy · $0.07') }, /README\.md:.*before\/after bossy cost says 0\.07 instead of 0\.08/],
   'drifted README cost': [{ 'README.md': makeFixture()['README.md'].replace('| Cost | 32% cheaper |', '| Cost | 30% cheaper |') }, /README\.md:.*30 instead of 32/],
   'drifted site/index.html meta': [{ 'site/index.html': makeFixture()['site/index.html'].replace('32% cheaper than Claude Code alone on 18 eval cases', '37% cheaper than Claude Code alone on 18 eval cases') }, /site\/index\.html:.*37, 18 instead of 32, 18/],
   'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('48 of 54', '46 of 54') }, /site\/llms\.txt:.*46 of 54.*instead of.*48 of 54/],

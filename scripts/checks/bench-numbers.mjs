@@ -46,6 +46,8 @@ function parseResults(text) {
   if (!pooled || pooled.length < 7 || !geo || geo.length < 6) return null;
   const timeCi = /\[([\d.]+),\s*([\d.]+)\]/.exec(geo[5]);
   if (!timeCi) return null;
+  const largeFindCost = /^\| large-find-callers \| ([\d.]+) \/ ([\d.]+) = /m.exec(text);
+  if (!largeFindCost) return null;
   const values = {
     cases: Number(header[1]),
     bareRuns: Number(header[2] ?? header[3]),
@@ -62,6 +64,8 @@ function parseResults(text) {
     largeRename: parsePercent(rows.get('large-rename-option')?.[4] ?? '', 'saved'),
     fixSort: parsePercent(rows.get('fix-sort-diagnosis')?.[4] ?? '', 'more'),
     fixPagination: parsePercent(rows.get('fix-pagination-bug')?.[4] ?? '', 'more'),
+    largeFindBareCost: Number(largeFindCost[1]).toFixed(2),
+    largeFindBossyCost: Number(largeFindCost[2]).toFixed(2),
     timeCrossesOne: Number(timeCi[1]) <= 1 && Number(timeCi[2]) >= 1
   };
   if (Object.values(values).some((entry) => entry === null)) return null;
@@ -102,6 +106,11 @@ function checkReadme(text, expected) {
     { pattern: /cost (\d+)% lower/g, expected: [expected.costSaved], label: 'chart alt cost saved' },
     { pattern: /runs passing every check (\d+)% against (\d+)%/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'chart alt pass rates' },
     { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt small-rename saving' },
+    { pattern: /<h3>(\d+)% cheaper<\/h3>than Claude Code/g, expected: [expected.costSaved], label: 'hero cost saved' },
+    { pattern: /<h3>(\d+)% vs (\d+)%<\/h3>runs passing every check/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'hero pass rates' },
+    { pattern: /<h3>(\d+)% cheaper<\/h3>on a large search task/g, expected: [expected.largeFind], label: 'hero large-task saving' },
+    { pattern: /Claude Code alone · \$(\d+\.\d{2})</g, expected: [expected.largeFindBareCost], label: 'before/after bare cost' },
+    { pattern: /bossy · \$(\d+\.\d{2})</g, expected: [expected.largeFindBossyCost], label: 'before/after bossy cost' },
     { pattern: /\| Cost \| (\d+)% cheaper \|/g, expected: [expected.costSaved], label: 'Numbers cost saved' },
     { pattern: /\| Runs passing every check \| (\d+)% vs (\d+)% \|/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'Numbers pass rates' },
     { pattern: /\| Opus 5\.5 high tokens \| (\d+)% fewer \|/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },

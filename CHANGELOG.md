@@ -18,6 +18,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Check `scripts/checks/bench-numbers.mjs` in `npm run check` verifying `README.md`, `site/index.html`, `site/llms.txt`, `site/bench-savings.svg`, `site/demo.svg` and `evals-cost/README.md` against `evals-cost/RESULTS.md`.
 
 ### Changed
+- README shows install, tiers and three headline numbers up front; the rest moves into collapsed `<details>` blocks, and the plugin badge links `#install-in-30-seconds`.
+- README opens with a hero of three figure tiles and a before/after cost table for `large-find-callers` ($0.18 bare Opus against $0.08 bossy, median per run from `evals-cost/RESULTS.md`); the chart moves into the Numbers `<details>`, and the `bench-numbers` check verifies the tiles and both costs.
 - `CODE.md` no longer allows a public API doc comment; only a license header or forced behaviour may carry one.
 - The README opens with "More tokens, cheaper models, lower cost than Opus alone.", names the Opus 5.5 high baseline and the bare Sonnet result, and says which lead route runs which model and which one the benchmark measured; `site/llms.txt` and `site/index.html` name the same baseline.
 - The README and site show the benchmark as one chart of bossy against Claude, with their icons (cost as the percent lower, passing runs as a percent), `site/bench-savings.svg`, and the README links the benchmark folder for the result per task and the limits, which moved to `evals-cost/README.md`.
