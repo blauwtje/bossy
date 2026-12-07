@@ -19,7 +19,7 @@
 <td align="center" width="25%"><h3>39% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, 3 runs each</sub></td>
 <td align="center" width="25%"><h3>54 of 54 vs 48 of 54</h3>runs passing every check, bossy vs Claude<br><sub>3 of 18 tasks differ: too few to call a difference</sub></td>
 <td align="center" width="25%"><h3>16 of 18</h3>tasks cheaper than Claude</td>
-<td align="center" width="25%"><h3>46% less</h3>per passing run than Claude</td>
+<td align="center" width="25%"><h3>46% cheaper</h3>per passing run than Claude</td>
 </tr>
 </table>
 

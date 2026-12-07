@@ -178,7 +178,7 @@ function checkReadme(text, expected) {
     { pattern: /passing test after its edit in (\d+) of (\d+) checked runs/g, expected: [expected.sonnetBareTestRuns, expected.sonnetTestRuns], label: 'bare Sonnet passing-test runs' },
     { pattern: /Bare Sonnet passed every check in (\d+ of \d+) runs/g, expected: [expected.sonnetBarePasses], label: 'bare Sonnet passes' },
     { pattern: /(\d+)% less per passing run than bare Sonnet/g, expected: [expected.sonnetCostPerPassingLess], label: 'Sonnet cost per passing run' },
-    { pattern: /<h3>(\d+)% less<\/h3>per passing run/g, expected: [expected.costPerPassingLess], label: 'hero cost per passing run' },
+    { pattern: /<h3>(\d+)% cheaper<\/h3>per passing run/g, expected: [expected.costPerPassingLess], label: 'hero cost per passing run' },
     { pattern: /large-find-callers: (\d+)% cheaper/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
     { pattern: /(\d+)% more total tokens than Opus/g, expected: [expected.tokensMore], label: 'total tokens more' },
     { pattern: /bossy costs (\d+)% more/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
