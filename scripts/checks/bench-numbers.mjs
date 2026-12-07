@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { assertNoProblems, prefixErrors } from '../lib/report.mjs';
+import { signTest } from '../lib/stats.mjs';
 
 const RESULTS_FILE = 'evals-cost/RESULTS.md';
 const SONNET_FILE = 'evals-cost/RESULTS-sonnet.md';
@@ -13,6 +14,14 @@ const TARGET_FILES = [
 ];
 const BAR_FULL_WIDTH = 210;
 const BAR_TOLERANCE = 0.1;
+const MIN_DECISIVE_CASES = 6;
+const SIGN_TEST_LIMIT = 0.05;
+const NO_DIFFERENCE_CLAIM = /too few (?:tasks differ )?to call a difference/g;
+const SIDE_BY_SIDE_PASS_RATES = [
+  /\b\d+%\s+(?:vs\.?|against|versus)\s+\d+%/g,
+  /bossy \d+% \([^)]*\), Claude Code alone \d+%/g
+];
+const COST_SAVING_CLAIM = /<h3>\d+% cheaper<\/h3>|^- \d+% cheaper\.$|cost \d+% lower|\d+% cheaper than Claude Code alone on \d+ eval cases/m;
 const RUNS_EACH = /(bossy \d+, Claude \d+ runs each|\d+ runs each)/g;
 
 function parsePassPercent(cell) {
@@ -47,6 +56,15 @@ function isFullPass(cell) {
   return total > 0 && passed === total;
 }
 
+const PASS_CELL = /^(\d+) of (\d+)$/;
+
+function comparePassRates(bareCell, bossyCell) {
+  const bare = PASS_CELL.exec(bareCell);
+  const bossy = PASS_CELL.exec(bossyCell);
+  if (!bare || !bossy) return null;
+  return Math.sign(Number(bossy[1]) * Number(bare[2]) - Number(bare[1]) * Number(bossy[2]));
+}
+
 function parseResults(text) {
   const header = /(\d+)\s+cases,\s+(?:(\d+)\s+runs per arm|bare (\d+), bossy (\d+) runs per case)/.exec(text);
   if (!header) return null;
@@ -55,12 +73,14 @@ function parseResults(text) {
   const geo = rows.get('geometric mean');
   if (!pooled || pooled.length < 7 || !geo || geo.length < 6) return null;
   const timeCi = /\[([\d.]+),\s*([\d.]+)\]/.exec(geo[5]);
-  if (!timeCi) return null;
+  const costCi = /\[([\d.]+),\s*([\d.]+)\]/.exec(geo[1]);
+  if (!timeCi || !costCi) return null;
   const largeFindCost = /^\| large-find-callers \| ([\d.]+) \/ ([\d.]+) = /m.exec(text);
   if (!largeFindCost) return null;
   const costPerPassing = /^Cost per passing run: bossy (\d+)% less than bare$/m.exec(text);
   if (!costPerPassing) return null;
   const caseRows = parseCaseRows(rows);
+  const passComparisons = caseRows.map((cells) => comparePassRates(cells[5], cells[6]));
   const values = {
     cases: Number(header[1]),
     cheaperTasks: caseRows.filter((cells) => parsePercent(cells[4], 'saved') !== null).length,
@@ -83,6 +103,9 @@ function parseResults(text) {
     fixPagination: parsePercent(rows.get('fix-pagination-bug')?.[4] ?? '', 'more'),
     largeFindBareCost: Number(largeFindCost[1]).toFixed(2),
     largeFindBossyCost: Number(largeFindCost[2]).toFixed(2),
+    passWins: passComparisons.includes(null) ? null : passComparisons.filter((sign) => sign > 0).length,
+    passLosses: passComparisons.includes(null) ? null : passComparisons.filter((sign) => sign < 0).length,
+    costUpper: Number(costCi[2]),
     timeCrossesOne: Number(timeCi[1]) <= 1 && Number(timeCi[2]) >= 1
   };
   if (Object.values(values).some((entry) => entry === null)) return null;
@@ -144,7 +167,8 @@ function checkReadme(text, expected) {
     { pattern: RUNS_EACH, expected: [expected.runsEach], label: 'runs per task' },
     { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt small-rename saving' },
     { pattern: /<h3>(\d+)% cheaper<\/h3>than Claude Code/g, expected: [expected.costSaved], label: 'hero cost saved' },
-    { pattern: /<h3>(\d+)% vs (\d+)%<\/h3>runs passing every check/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'hero pass rates' },
+    { pattern: /<h3>(\d+ of \d+) vs (\d+ of \d+)<\/h3>runs passing every check/g, expected: [expected.bossyPasses, expected.barePasses], label: 'hero pass counts' },
+    { pattern: /(\d+) of (\d+) tasks differ/g, expected: [expected.passWins + expected.passLosses, expected.cases], label: 'tasks that differ' },
     { pattern: /Claude Code alone · \$(\d+\.\d{2})</g, expected: [expected.largeFindBareCost], label: 'before/after bare cost' },
     { pattern: /bossy · \$(\d+\.\d{2})</g, expected: [expected.largeFindBossyCost], label: 'before/after bossy cost' },
     { pattern: /<h3>(\d+) of (\d+)<\/h3>tasks cheaper/g, expected: [expected.cheaperTasks, expected.cases], label: 'hero cheaper tasks' },
@@ -171,10 +195,32 @@ function checkReadme(text, expected) {
   return errors;
 }
 
+function checkClaims(text, expected) {
+  const errors = [];
+  const decisiveCases = expected.passWins + expected.passLosses;
+  const pValue = signTest(expected.passWins, expected.passLosses);
+  const isDifferenceShown = decisiveCases >= MIN_DECISIVE_CASES && pValue < SIGN_TEST_LIMIT;
+  for (const claim of text.matchAll(NO_DIFFERENCE_CLAIM)) {
+    if (isDifferenceShown) errors.push(`"${claim[0]}" contradicts ${RESULTS_FILE}: ${decisiveCases} decisive cases, sign test p = ${pValue}`);
+  }
+  if (!isDifferenceShown) {
+    const reason = decisiveCases < MIN_DECISIVE_CASES
+      ? `${decisiveCases} decisive cases, at least ${MIN_DECISIVE_CASES} needed`
+      : `sign test p = ${pValue}, below ${SIGN_TEST_LIMIT} needed`;
+    for (const claim of SIDE_BY_SIDE_PASS_RATES.flatMap((pattern) => [...text.matchAll(pattern)])) {
+      errors.push(`pass-rate claim "${claim[0]}" not shown by ${RESULTS_FILE}: ${reason}; give pass counts instead`);
+    }
+  }
+  if (expected.costUpper >= 1 && COST_SAVING_CLAIM.test(text)) {
+    errors.push(`claims a cost saving while ${RESULTS_FILE} cost 95% interval upper end is ${expected.costUpper}x, at least 1.0x; remove the cost claim`);
+  }
+  return errors;
+}
+
 function checkSiteHtml(text, expected) {
   return checkMatches(text, [
     { pattern: /(\d+)% cheaper than Claude Code alone on (\d+) eval cases/g, expected: [expected.costSaved, expected.cases], label: 'meta summary' },
-    { pattern: /(\d+) coding tasks, (bossy \d+, Claude \d+ runs each|\d+ runs each): cost (\d+)% lower, runs passing every check (\d+)% against (\d+)%/g, expected: [expected.cases, expected.runsEach, expected.costSaved, expected.bossyPassPct, expected.barePassPct], label: 'chart alt' },
+    { pattern: /(\d+) coding tasks, (bossy \d+, Claude \d+ runs each|\d+ runs each): cost (\d+)% lower, runs passing every check (\d+ of \d+) against (\d+ of \d+)/g, expected: [expected.cases, expected.runsEach, expected.costSaved, expected.bossyPasses, expected.barePasses], label: 'chart alt' },
     { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt' }
   ]);
 }
@@ -184,7 +230,8 @@ function checkLlmsTxt(text, expected) {
     { pattern: /(\d+) cases, (bossy \d+, Claude \d+ runs each|\d+ runs each)/g, expected: [expected.cases, expected.runsEach], label: 'header counts' },
     { pattern: /^- (\d+)% cheaper\.$/gm, expected: [expected.costSaved], label: 'cost saved bullet' },
     { pattern: /^- (\d+)% fewer tokens handled by Opus [\d.]+ \w+; all tokens (\d+)% more/gm, expected: [expected.seniorSaved, expected.tokensMore], label: 'token bullets' },
-    { pattern: /bossy (\d+)% \(([^)]+)\), Claude Code alone (\d+)% \(([^)]+)\)/g, expected: [expected.bossyPassPct, expected.bossyPasses, expected.barePassPct, expected.barePasses], label: 'pass rates' },
+    { pattern: /bossy (\d+ of \d+), Claude Code alone (\d+ of \d+)\./g, expected: [expected.bossyPasses, expected.barePasses], label: 'pass counts' },
+    { pattern: /(\d+) of (\d+) tasks differ/g, expected: [expected.passWins + expected.passLosses, expected.cases], label: 'tasks that differ' },
     { pattern: /(\d+)% cheaper on a question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
     { pattern: /(\d+)% cheaper on a rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' },
     { pattern: /bossy cost (\d+)% more than bare Sonnet/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' }
@@ -197,7 +244,7 @@ function checkLlmsTxt(text, expected) {
 }
 
 function checkBar(text, bar) {
-  const pattern = new RegExp(`<rect x="${bar.x}" y="${bar.y}" width="([\\d.]+)"[^>]*><text[^>]*>${bar.prefix}(\\d+)%</text>`);
+  const pattern = new RegExp(`<rect x="${bar.x}" y="${bar.y}" width="([\\d.]+)"[^>]*><text[^>]*>${bar.prefix}(${bar.labelShape})${bar.suffix}</text>`);
   const match = pattern.exec(text);
   if (!match) return [`missing ${bar.label} bar at x=${bar.x} y=${bar.y}`];
   const expectedWidth = (BAR_FULL_WIDTH * bar.widthPct) / 100;
@@ -205,21 +252,22 @@ function checkBar(text, bar) {
   if (Math.abs(Number(match[1]) - expectedWidth) > BAR_TOLERANCE) {
     errors.push(`${bar.label} bar width is ${match[1]}, expected ${expectedWidth.toFixed(1)}`);
   }
-  if (Number(match[2]) !== bar.labelPct) {
-    errors.push(`${bar.label} bar label is ${match[2]}%, expected ${bar.labelPct}%`);
+  if (match[2] !== String(bar.labelValue)) {
+    errors.push(`${bar.label} bar label is ${match[2]}${bar.suffix}, expected ${bar.labelValue}${bar.suffix}`);
   }
   return errors;
 }
 
 function checkBenchSvg(text, expected) {
   const errors = checkMatches(text, [
-    { pattern: /(\d+) coding tasks, (bossy \d+, Claude \d+ runs each|\d+ runs each): cost (\d+)% lower, runs passing every check (\d+)% against (\d+)%/g, expected: [expected.cases, expected.runsEach, expected.costSaved, expected.bossyPassPct, expected.barePassPct], label: 'aria-label' },
+    { pattern: /(\d+) coding tasks, (bossy \d+, Claude \d+ runs each|\d+ runs each): cost (\d+)% lower, runs passing every check (\d+ of \d+) against (\d+ of \d+)/g, expected: [expected.cases, expected.runsEach, expected.costSaved, expected.bossyPasses, expected.barePasses], label: 'aria-label' },
+    { pattern: />(\d+) of (\d+) tasks differ:/g, expected: [expected.passWins + expected.passLosses, expected.cases], label: 'tasks that differ' },
     { pattern: /· (\d+) tasks · (bossy \d+, Claude \d+ runs each|\d+ runs each)</g, expected: [expected.cases, expected.runsEach], label: 'subtitle' }
   ]);
   const bars = [
-    { x: 104, y: 236, widthPct: 100 - expected.costSaved, labelPct: expected.costSaved, label: 'bossy cost', prefix: '−' },
-    { x: 536, y: 184, widthPct: expected.barePassPct, labelPct: expected.barePassPct, label: 'Claude passes', prefix: '' },
-    { x: 536, y: 236, widthPct: expected.bossyPassPct, labelPct: expected.bossyPassPct, label: 'bossy passes', prefix: '' }
+    { x: 104, y: 236, widthPct: 100 - expected.costSaved, labelValue: expected.costSaved, labelShape: '\\d+', label: 'bossy cost', prefix: '−', suffix: '%' },
+    { x: 536, y: 184, widthPct: expected.barePassPct, labelValue: expected.barePasses, labelShape: '\\d+ of \\d+', label: 'Claude passes', prefix: '', suffix: '' },
+    { x: 536, y: 236, widthPct: expected.bossyPassPct, labelValue: expected.bossyPasses, labelShape: '\\d+ of \\d+', label: 'bossy passes', prefix: '', suffix: '' }
   ];
   return [...errors, ...bars.flatMap((bar) => checkBar(text, bar))];
 }
@@ -270,6 +318,9 @@ export function checkBenchNumbers(report, repository) {
     return;
   }
   const expected = { ...results, ...sonnet };
-  const problems = targets.flatMap((file) => prefixErrors(file, CHECKERS[file](repository.text(repository.join(file)), expected)));
+  const problems = targets.flatMap((file) => {
+    const text = repository.text(repository.join(file));
+    return prefixErrors(file, [...CHECKERS[file](text, expected), ...checkClaims(text, expected)]);
+  });
   assertNoProblems(report, problems, targets.length + 1, 'bench numbers', `every benchmark figure in ${targets.length} files matches ${RESULTS_FILE}`);
 }
