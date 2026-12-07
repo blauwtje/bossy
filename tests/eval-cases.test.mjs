@@ -10,7 +10,7 @@ const SUFFIX = '-orchestrate';
 const STEP_TIMEOUT_MS = 60_000;
 
 const read = (file) => fs.readFileSync(file, 'utf8');
-const folders = fs.readdirSync(CASES, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== 'results').map((entry) => entry.name);
+const folders = fs.readdirSync(CASES, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !['results', 'data'].includes(entry.name)).map((entry) => entry.name);
 const bare = folders.filter((name) => !name.endsWith(SUFFIX)).sort();
 
 function unquote(value) {

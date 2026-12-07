@@ -24,7 +24,7 @@ npm run bench -- --yes
 
 Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--jobs` (1 to 8 runs at once, default 1), `--arm both|bossy|bare` (default `both`; `bossy` runs only the `-orchestrate` folders with `--ablation none`; `bare` runs only the cases tagged `bare` and keeps their runs without the plugin), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 25), `--skill-effort` (only with `--arm bossy`: leaves `CLAUDE_CODE_EFFORT_LEVEL` unset so the skill and the orchestrator set effort, and records effort `skill`), `--dry-run`.
 
-It runs `claude plugin eval` with `--model` and `CLAUDE_CODE_EFFORT_LEVEL`, so both arms start on the same model and effort. When pooled files start the arms differently, the report header names each arm's start. Results land in `evals-cost/results/<UTC time>-<model>-<effort>/`: the eval's `aggregate-result.json`, and `usage.json` with tokens, time, cost, passes and the bossy lead's model per run. Then it prints the report and ends `MET` or `NOT MET`.
+It runs `claude plugin eval` with `--model` and `CLAUDE_CODE_EFFORT_LEVEL`, so both arms start on the same model and effort. When pooled files start the arms differently, the report header names each arm's start. Results land in `evals-cost/results/<UTC time>-<model>-<effort>/`: the eval's `aggregate-result.json`, and `usage.json` with tokens, time, cost, passes and the bossy lead's model per run. Then it prints the report and ends `MET` or `NOT MET`. The results folder is not committed; each published run's `usage.json` is copied to `evals-cost/data/<dir>.json`.
 
 To print the report again, pool several runs or write the committed result file:
 
