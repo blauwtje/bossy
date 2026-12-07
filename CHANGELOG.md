@@ -18,6 +18,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Check `scripts/checks/bench-numbers.mjs` in `npm run check` verifying `README.md`, `site/index.html`, `site/llms.txt`, `site/bench-savings.svg`, `site/demo.svg` and `evals-cost/README.md` against `evals-cost/RESULTS.md`.
 
 ### Changed
+- `evals-cost/RESULTS.md` adds run A from #131 (`--skill-effort`): 54 of 54, $0.1023 per passing run, cost 1.007x the two earlier bossy runs, inside the noise floor.
 - README "All numbers, failures and limits" shows a wins-and-losses table, the failed runs per arm and what is not measured yet; the `bench-numbers` check follows the new wording and now checks both counts of each failed-run line.
 - README hero tile 4 shows 38% less per passing run; the 58% on the 120-module question moves back into the Numbers details, "Claude Code only" joins the Install requirements and the Codex FAQ goes; the `bench-numbers` check follows both figures.
 - README states each fact once: one visible tier table with the boss quotes, "The rules in full" as short bullets, and the duplicate chart, Sonnet sentence, Opus-token and 120-module rows, Opus FAQ and repeated setup lines removed; the `bench-numbers` check follows and now also checks the failed-run counts.

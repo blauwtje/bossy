@@ -59,3 +59,17 @@ Median of runs per case, bare / bossy = bossy-to-bare ratio; last row: geometric
 MET
 
 How this table was made: all 18 bossy cases ran twice, each time in one `--arm bossy --jobs 4` run (3 runs per case, so the time column is less exact), against the 2026-12-06 bare Opus 5.5 high baseline (13 cases from the `--jobs 1` run and 5 cases from the `--jobs 3` or `4` runs of the same day). Both large tasks save cost (`large-find-callers` 58% saved, `large-rename-option` 48% saved); the two losses are `fix-pagination-bug` (48% more) and `fix-sort-diagnosis` (9% more), where bossy routes unknown-cause failures to an Opus worker.
+
+## Run A (#131): `--skill-effort`, 2026-12-07
+
+Command: `npm run bench -- --arm bossy --skill-effort --runs 3 --max-cost-usd 7`, all 18 cases, 3 runs per case, `--jobs 1`, Claude Code 2.1.337. Raw usage: `evals-cost/results/20261207T113636Z-claude-opus-5-5-skill/usage.json` (gitignored, like every run's usage.json).
+
+| bossy run | Passes | Cost | Cost per passing run | Median turns | Runs with a worker |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-06, bench effort high | 54 of 54 | $5.41 | $0.1002 | 11 | 6 of 54 |
+| 2026-12-07, bench effort high | 52 of 54 | $5.46 | $0.1049 | 10.5 | 7 of 54 |
+| Run A, `--skill-effort` | 54 of 54 | $5.52 | $0.1023 | 10.5 | 7 of 54 |
+
+Run A against the two earlier runs pooled: cost 1.007x, 95% bootstrap interval [0.985, 1.031] (geometric mean of per-case median ratios, 10000 resamples), per case 0.9x to 1.15x. The noise floor in #131 is [0.981, 1.032] and 0.89x to 1.14x per case, so leaving `CLAUDE_CODE_EFFORT_LEVEL` unset changed no cost beyond noise; only fix-pagination-bug (1.15x) sits just past the per-case range. The workers ran as their routing table says: 6 Senior builders (opus/high, both unknown-cause bug cases, every run) and 1 Intern researcher (haiku/medium, find-and-answer); 47 of 54 runs had no worker.
+
+Against the 2026-12-06 bare Opus 5.5 high baseline: bossy 31% less cost, 38% less per passing run, 54 of 54 against 48 of 54. Time is not comparable with the first bossy run, which ran 4 jobs at once.
