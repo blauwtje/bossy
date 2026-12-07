@@ -7,7 +7,7 @@
 
 # Sit down, Senior. That's an Intern job.
 
-**bossy runs the job on cheaper models and calls Opus only when it must.**
+**bossy runs the job on cheaper models and calls Opus only when it must. Built for Opus users.**
 
 [![quality](https://github.com/blauwtje/bossy/actions/workflows/quality.yml/badge.svg)](https://github.com/blauwtje/bossy/actions/workflows/quality.yml)
 [![release](https://img.shields.io/github/v/release/blauwtje/bossy?style=flat-square&color=111111)](https://github.com/blauwtje/bossy/releases)
@@ -108,7 +108,7 @@ Most jobs stay with the boss: 15 of 18 tasks needed no worker.
 | Every check passed on 18 of 18 tasks | 6% and 42% more on the two unknown-cause bugs (sent to Opus) |
 | 52% cheaper on a 12-file rename | 12% more total tokens than Opus, 47% more tokens than bare Sonnet 5.5 |
 
-**Built for Opus users.** On Sonnet 5.5, bossy costs 48% more. [Why use it anyway?](#faq)
+**On Sonnet 5.5**, bossy costs 48% more per run, but 13% less per passing run than bare Sonnet. [Why use it anyway?](#faq)
 
 <details>
 <summary>All numbers, failures and limits</summary>
@@ -151,7 +151,7 @@ Start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestr
 <summary>FAQ</summary>
 
 **Why not just use Sonnet?**
-bossy costs 13% less per passing run than bare Sonnet 5.5. Bare Sonnet passed every check in 32 of 54 runs. It showed a passing test after its edit in 23 of 42 checked runs; bossy showed one in all 42.
+Bare Sonnet passed every check in 32 of 54 runs, bossy in 54 of 54. It showed a passing test after its edit in 23 of 42 checked runs; bossy showed one in all 42.
 
 **Is the benchmark fair?**
 Both arms get the same tasks and graders. Tasks, graders and the rerun command are in [evals-cost/](evals-cost/). Raw data too.

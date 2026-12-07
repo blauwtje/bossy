@@ -21,6 +21,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Check `scripts/checks/bench-numbers.mjs` in `npm run check` verifying `README.md`, `site/index.html`, `site/llms.txt`, `site/bench-savings.svg`, `site/demo.svg` and `evals-cost/README.md` against `evals-cost/RESULTS.md`.
 
 ### Changed
+- README says "Built for Opus users" in the tagline and gives the Sonnet result as 48% more per run, 13% less per passing run and 54 of 54 against 32 of 54; `RESULTS.md` names the `--jobs 4` against `--jobs 1` cache limit.
 - README, `site/`, `evals-cost/README.md` and `RESULTS.md` show run C2 against bare Opus 5.5 high, 3 runs each: 39% cheaper, 54 of 54 against 48 of 54, 46% less per passing run; against the new bare Sonnet 5.5 run bossy costs 48% more and 13% less per passing run. Older bossy runs stay as history in `RESULTS.md`; `bench-numbers` reads the Sonnet figures from `RESULTS-sonnet.md`.
 - `/bossy:orchestrate` runs the lead at effort `medium` instead of `high` (run C2, #131: 54 of 54, cost per passing run 0.877x run A).
 - The boss prompt (`agents/orchestrator.md`) shrinks from 815 to 590 words, keeping every route, escalation step and proof rule (run C2, #131).
