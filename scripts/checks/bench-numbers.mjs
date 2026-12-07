@@ -124,14 +124,14 @@ function checkReadme(text, expected) {
     { pattern: /bossy · \$(\d+\.\d{2})</g, expected: [expected.largeFindBossyCost], label: 'before/after bossy cost' },
     { pattern: /<h3>(\d+)% fewer<\/h3>Opus tokens/g, expected: [expected.seniorSaved], label: 'hero Opus tokens saved' },
     { pattern: /<h3>(\d+)% less<\/h3>per passing run/g, expected: [expected.costPerPassingLess], label: 'hero cost per passing run' },
-    { pattern: /(\d+)% less on a 120-module question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
-    { pattern: /\| Total tokens \| (\d+)% more\b/g, expected: [expected.tokensMore], label: 'total tokens more' },
+    { pattern: /(\d+)% cheaper on a 120-module question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
+    { pattern: /(\d+)% more total tokens than Opus/g, expected: [expected.tokensMore], label: 'total tokens more' },
     { pattern: /bossy costs (\d+)% more/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
-    { pattern: /handles (\d+)% more tokens/g, expected: [expected.sonnetTokensMore], label: 'Sonnet tokens more' },
+    { pattern: /(\d+)% more tokens than bare Sonnet 5\.5/g, expected: [expected.sonnetTokensMore], label: 'Sonnet tokens more' },
     { pattern: /in all (\d+) checked runs/g, expected: [expected.sonnetPassingRuns], label: 'Sonnet passing-test runs' },
-    { pattern: /bare Opus's (\d+) failed runs/g, expected: [failedRuns(expected.barePasses)[0]], label: 'bare failed runs' },
-    { pattern: /bossy failed (\d+) of (\d+)/g, expected: failedRuns(expected.bossyPasses), label: 'bossy failed runs' },
-    { pattern: /(\d+)% less on a 12-file rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
+    { pattern: /bare Opus: (\d+) of (\d+) \(/g, expected: failedRuns(expected.barePasses), label: 'bare failed runs' },
+    { pattern: /bossy: (\d+) of (\d+) \(/g, expected: failedRuns(expected.bossyPasses), label: 'bossy failed runs' },
+    { pattern: /(\d+)% cheaper on a 12-file rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
   ]);
   errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
   if (expected.timeCrossesOne && /\btime (?:by \d+%|\d+% (?:saved|faster|less))\b/i.test(text)) {

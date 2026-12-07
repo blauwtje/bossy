@@ -40,11 +40,12 @@ function makeFixture(overrides = {}) {
       '<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands it off" width="640">',
       'bossy vs Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices (2026-12-06).',
       '<td align="center" width="25%"><h3>92% fewer</h3>Opus tokens</td>',
-      '| Total tokens | 28% more (fresh worker sessions; time is level within noise) |',
-      '| Larger tasks (2 cases) | 58% less on a 120-module question, 49% less on a 12-file rename |',
-      '| Unknown-cause bug fixes (2 cases) | 9% and 45% more (bossy sends unknown failures to Opus) |',
+      '| 58% cheaper on a 120-module question | 9% and 45% more on unknown-cause bugs (sent to Opus) |',
+      '| 49% cheaper on a 12-file rename | 68% more tokens than bare Sonnet 5.5 |',
+      '| | 28% more total tokens than Opus, but cheaper ones |',
       'Already on Sonnet 5.5? There bossy costs 64% more, and buys you a passing test after its changes in all 90 checked runs.',
-      'On Sonnet 5.5, bossy handles 68% more tokens. Of bare Opus\'s 6 failed runs, 5 had no passing test run and 1 had wrong code; bossy failed 0 of 54.'
+      '- bare Opus: 6 of 54 (5 no passing test run, 1 wrong code)',
+      '- bossy: 0 of 54 (none)'
     ].join('\n'),
     'site/index.html': [
       '<meta name="description" content="It was 32% cheaper than Claude Code alone on 18 eval cases.">',
@@ -83,16 +84,16 @@ test('passes when all targets match evals-cost/RESULTS.md', () => {
 const DRIFT = {
   'drifted README hero cost tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>32% cheaper</h3>', '<h3>35% cheaper</h3>') }, /README\.md:.*hero cost saved says 35 instead of 32/],
   'drifted README hero pass tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>100% vs 89%</h3>', '<h3>100% vs 80%</h3>') }, /README\.md:.*hero pass rates says 100, 80 instead of 100, 89/],
-  'drifted README large-task row': [{ 'README.md': makeFixture()['README.md'].replace('58% less on a 120-module question', '60% less on a 120-module question') }, /README\.md:.*large-find-callers saving says 60 instead of 58/],
+  'drifted README large-task row': [{ 'README.md': makeFixture()['README.md'].replace('58% cheaper on a 120-module question', '60% cheaper on a 120-module question') }, /README\.md:.*large-find-callers saving says 60 instead of 58/],
   'drifted README before/after bare cost': [{ 'README.md': makeFixture()['README.md'].replace('Claude Code alone · $0.18', 'Claude Code alone · $0.19') }, /README\.md:.*before\/after bare cost says 0\.19 instead of 0\.18/],
   'drifted README before/after bossy cost': [{ 'README.md': makeFixture()['README.md'].replace('bossy · $0.08', 'bossy · $0.07') }, /README\.md:.*before\/after bossy cost says 0\.07 instead of 0\.08/],
   'drifted README hero Opus tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>92% fewer</h3>Opus tokens', '<h3>90% fewer</h3>Opus tokens') }, /README\.md:.*hero Opus tokens saved says 90 instead of 92/],
   'drifted README hero per-passing-run tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>38% less</h3>per passing run', '<h3>40% less</h3>per passing run') }, /README\.md:.*hero cost per passing run says 40 instead of 38/],
   'drifted README task count': [{ 'README.md': makeFixture()['README.md'].replace('<sub>18 tasks, 3 runs each', '<sub>16 tasks, 3 runs each') }, /README\.md:.*task count says 16 instead of 18/],
-  'drifted README bare failed runs': [{ 'README.md': makeFixture()['README.md'].replace("bare Opus's 6 failed runs", "bare Opus's 5 failed runs") }, /README\.md:.*bare failed runs says 5 instead of 6/],
-  'drifted README bossy failed runs': [{ 'README.md': makeFixture()['README.md'].replace('bossy failed 0 of 54', 'bossy failed 1 of 54') }, /README\.md:.*bossy failed runs says 1, 54 instead of 0, 54/],
+  'drifted README bare failed runs': [{ 'README.md': makeFixture()['README.md'].replace('bare Opus: 6 of 54', 'bare Opus: 5 of 54') }, /README\.md:.*bare failed runs says 5, 54 instead of 6, 54/],
+  'drifted README bossy failed runs': [{ 'README.md': makeFixture()['README.md'].replace('bossy: 0 of 54', 'bossy: 1 of 54') }, /README\.md:.*bossy failed runs says 1, 54 instead of 0, 54/],
   'drifted README Sonnet cost': [{ 'README.md': makeFixture()['README.md'].replace('There bossy costs 64% more', 'There bossy costs 60% more') }, /README\.md:.*Sonnet cost more says 60 instead of 64/],
-  'drifted README Sonnet tokens': [{ 'README.md': makeFixture()['README.md'].replace('handles 68% more tokens', 'handles 70% more tokens') }, /README\.md:.*Sonnet tokens more says 70 instead of 68/],
+  'drifted README Sonnet tokens': [{ 'README.md': makeFixture()['README.md'].replace('68% more tokens than', '70% more tokens than') }, /README\.md:.*Sonnet tokens more says 70 instead of 68/],
   'drifted README Sonnet passing runs': [{ 'README.md': makeFixture()['README.md'].replace('in all 90 checked runs.', 'in all 80 checked runs.') }, /README\.md:.*Sonnet passing-test runs says 80 instead of 90/],
   'drifted site/index.html meta': [{ 'site/index.html': makeFixture()['site/index.html'].replace('32% cheaper than Claude Code alone on 18 eval cases', '37% cheaper than Claude Code alone on 18 eval cases') }, /site\/index\.html:.*37, 18 instead of 32, 18/],
   'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('48 of 54', '46 of 54') }, /site\/llms\.txt:.*46 of 54.*instead of.*48 of 54/],
@@ -112,7 +113,7 @@ for (const [label, [override, pattern]] of Object.entries(DRIFT)) {
 
 test('fails on a time-saving claim when the time 95% CI crosses 1.0x', () => {
   const readmeResult = checkOutcome(checkBenchNumbers, makeFixture({
-    'README.md': makeFixture()['README.md'].replace('time is level within noise', 'time 5% saved')
+    'README.md': makeFixture()['README.md'].replace('but cheaper ones', 'but cheaper ones, time 5% saved')
   }));
   assert.equal(readmeResult.ok, false);
   assert.match(readmeResult.detail, /README\.md:.*time 95% CI crosses 1\.0x/);
@@ -127,7 +128,7 @@ test('fails on a time-saving claim when the time 95% CI crosses 1.0x', () => {
 test('allows a time-saving claim when the time 95% CI is strictly below 1.0x', () => {
   const result = checkOutcome(checkBenchNumbers, makeFixture({
     'evals-cost/RESULTS.md': makeResults('[0.70, 0.92]'),
-    'README.md': makeFixture()['README.md'].replace('time is level within noise', 'time 5% saved'),
+    'README.md': makeFixture()['README.md'].replace('but cheaper ones', 'but cheaper ones, time 5% saved'),
     'site/llms.txt': makeFixture()['site/llms.txt'].replace('time level within noise', 'time 5% saved')
   }));
   assert.equal(result.ok, true, result.detail);

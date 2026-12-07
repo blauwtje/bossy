@@ -102,15 +102,19 @@ Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 <details>
 <summary>All numbers, failures and limits</summary>
 
-<sub>Cost in the before/after table: median per run of large-find-callers in evals-cost/RESULTS.md. All runs passed.</sub>
-
-| Metric | Result |
+| Where bossy wins | Where it loses |
 |---|---|
-| Total tokens | 29% more, but cheaper ones (fresh worker sessions; time is level within noise) |
-| Larger tasks (2 cases) | 58% less on a 120-module question, 48% less on a 12-file rename |
-| Unknown-cause bug fixes (2 cases) | 9% and 48% more (bossy sends unknown failures to Opus) |
+| 58% cheaper on a 120-module question | 9% and 48% more on unknown-cause bugs (sent to Opus) |
+| 48% cheaper on a 12-file rename | 68% more tokens than bare Sonnet 5.5 |
+| | 29% more total tokens than Opus, but cheaper ones |
 
-On Sonnet 5.5, bossy handles 68% more tokens. Of bare Opus's 6 failed runs, 5 had no passing test run and 1 had wrong code; bossy failed 2 of 108, both leaving double quotes in one small task. Large refactors and other starts are not measured yet. Full per-task table, method, limits, and rerun command: [evals-cost/](evals-cost/).
+**Failed runs**
+- bare Opus: 6 of 54 (5 no passing test run, 1 wrong code)
+- bossy: 2 of 108 (double quotes left in one small task)
+
+**Not measured yet:** large refactors, other start models.
+
+<sub>Before/after cost: median per run of large-find-callers. Full table, method and rerun command: [evals-cost/](evals-cost/).</sub>
 
 </details>
 
