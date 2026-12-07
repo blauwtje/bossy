@@ -110,7 +110,7 @@ function checkUnknownBugPair(text, expectedPair) {
 
 function checkReadme(text, expected) {
   const errors = checkMatches(text, [
-    { pattern: /(\d+) coding tasks/g, expected: [expected.cases], label: 'coding task count' },
+    { pattern: /(\d+) (?:coding )?tasks\b/g, expected: [expected.cases], label: 'task count' },
     { pattern: RUNS_EACH, expected: [expected.runsEach], label: 'runs per task' },
     { pattern: /cost (\d+)% lower/g, expected: [expected.costSaved], label: 'chart alt cost saved' },
     { pattern: /runs passing every check (\d+)% against (\d+)%/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'chart alt pass rates' },
@@ -120,10 +120,8 @@ function checkReadme(text, expected) {
     { pattern: /<h3>(\d+)% cheaper<\/h3>on a large search task/g, expected: [expected.largeFind], label: 'hero large-task saving' },
     { pattern: /Claude Code alone · \$(\d+\.\d{2})</g, expected: [expected.largeFindBareCost], label: 'before/after bare cost' },
     { pattern: /bossy · \$(\d+\.\d{2})</g, expected: [expected.largeFindBossyCost], label: 'before/after bossy cost' },
-    { pattern: /<h3>(\d+)%<\/h3>cheaper</g, expected: [expected.costSaved], label: 'Numbers cost saved' },
-    { pattern: /<h3>(\d+)%<\/h3>less per passing run/g, expected: [expected.costPerPassingLess], label: 'Numbers cost per passing run' },
-    { pattern: /<h3>(\d+)%<\/h3>fewer Opus tokens/g, expected: [expected.seniorSaved], label: 'Numbers Opus tokens saved' },
-    { pattern: /<h3>(\d+)%<\/h3>runs passing every check<br><sub>Claude alone: (\d+)%/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'Numbers pass rates' },
+    { pattern: /<h3>(\d+)% fewer<\/h3>Opus tokens/g, expected: [expected.seniorSaved], label: 'hero Opus tokens saved' },
+    { pattern: /\| Cost per passing run \| (\d+)% less \|/g, expected: [expected.costPerPassingLess], label: 'cost per passing run' },
     { pattern: /\| Opus 5\.5 high tokens \| (\d+)% fewer \|/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },
     { pattern: /\| Total tokens \| (\d+)% more\b/g, expected: [expected.tokensMore], label: 'total tokens more' },
     { pattern: /bossy costs (\d+)% more/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },

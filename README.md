@@ -15,18 +15,14 @@
 
 <table>
 <tr>
-<td align="center" width="33%"><h3>32% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, bossy 6, Claude 3 runs each</sub></td>
-<td align="center" width="33%"><h3>98% vs 89%</h3>runs passing every check<br><sub>same 18 tasks</sub></td>
-<td align="center" width="33%"><h3>58% cheaper</h3>on a large search task<br><sub>a question over 120 modules</sub></td>
+<td align="center" width="25%"><h3>32% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, bossy 6, Claude 3 runs each</sub></td>
+<td align="center" width="25%"><h3>98% vs 89%</h3>runs passing every check<br><sub>same 18 tasks</sub></td>
+<td align="center" width="25%"><h3>91% fewer</h3>Opus tokens<br><sub>same 18 tasks</sub></td>
+<td align="center" width="25%"><h3>58% cheaper</h3>on a large search task<br><sub>a question over 120 modules</sub></td>
 </tr>
 </table>
 
-```text
-/plugin marketplace add blauwtje/bossy
-/plugin install bossy@blauwtje
-```
-
-**[Install](#install-in-30-seconds) · [How it works](#how-it-works) · [Numbers](#numbers) · [FAQ](#faq)**
+**[Install](#install-in-30-seconds)** · [How it works](#how-it-works) · [Numbers](#numbers) · [FAQ](#faq)
 
 </div>
 
@@ -102,15 +98,6 @@ It installs no hooks and leaves your repo and model settings alone. Each worker 
 
 ## Numbers
 
-<table>
-<tr>
-<td align="center" width="25%"><h3>32%</h3>cheaper</td>
-<td align="center" width="25%"><h3>38%</h3>less per passing run</td>
-<td align="center" width="25%"><h3>91%</h3>fewer Opus tokens</td>
-<td align="center" width="25%"><h3>98%</h3>runs passing every check<br><sub>Claude alone: 89%</sub></td>
-</tr>
-</table>
-
 <sub>Against Claude Code alone on Opus 5.5 high. 18 tasks, bossy 6, Claude 3 runs each. Next runs are pre-registered in [#131](https://github.com/blauwtje/bossy/issues/131).</sub>
 
 **Built for Opus users.** Already on Sonnet 5.5? There bossy costs 64% more, and buys you a passing test after its changes in all 90 checked runs.
@@ -126,6 +113,7 @@ Measured against Claude Code alone on Opus 5.5 high: 18 coding tasks, bossy 6, C
 
 | Metric | Result |
 |---|---|
+| Cost per passing run | 38% less |
 | Opus 5.5 high tokens | 91% fewer |
 | Total tokens | 29% more, but cheaper ones (fresh worker sessions; time is level within noise) |
 | Larger tasks (2 cases) | 58% less on a 120-module question, 48% less on a 12-file rename |
