@@ -103,7 +103,7 @@ Measured against Claude Code alone on Opus 5.5 high: 18 coding tasks, bossy 6, C
 | Larger tasks (2 cases) | 58% less on a 120-module question, 48% less on a 12-file rename |
 | Unknown-cause bug fixes (2 cases) | 9% and 48% more (bossy sends unknown failures to Opus) |
 
-Already on Sonnet 5.5? bossy costs 64% more (it handles 68% more tokens), but proves every change with a test run. Of bare Opus's 6 failed runs, 5 had no passing test run and 1 had wrong code; bossy failed 2 of 108, both leaving double quotes in one small task. Large refactors and other starts are not measured yet. Full per-task table, method, limits, and rerun command: [evals-cost/](evals-cost/).
+Already on Sonnet 5.5? bossy costs 64% more (it handles 68% more tokens), but ran a passing test after its changes in all 90 checked runs. Of bare Opus's 6 failed runs, 5 had no passing test run and 1 had wrong code; bossy failed 2 of 108, both leaving double quotes in one small task. Large refactors and other starts are not measured yet. Full per-task table, method, limits, and rerun command: [evals-cost/](evals-cost/).
 
 ## Commands
 

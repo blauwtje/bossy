@@ -62,7 +62,7 @@ The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a
 - The author wrote the cases, so they may favour bossy.
 - These are our own runs on list prices, not your bill, and a case set this size can hide a loss on a task type we did not try.
 - A cheaper run is not a better run, which is why the pass count sits next to the cost.
-- Already on Sonnet, bossy costs more, but proves each change with a test run: on all 18 cases bossy cost 64% more than bare Sonnet 5.5 medium, and showed a passing test run after the edit in all 90 of its runs whose case checks for one (15 cases, both bossy runs). Bare Sonnet passed every check in 31 of 54 runs. In 20 runs the only failed check was that no passing test run was seen after the edit, so every other check passed in 51 of 54 runs; the other 3 made no commit. Of bare Opus 5.5 high's 6 failed runs, 5 had no passing test run and 1 had wrong code (RESULTS.md). Most of the saving against Opus is Sonnet doing the work. The result is in [RESULTS-sonnet.md](RESULTS-sonnet.md).
+- Already on Sonnet, bossy costs more, but ran a passing test after its changes in every checked run: on all 18 cases bossy cost 64% more than bare Sonnet 5.5 medium, and showed a passing test run after the edit in all 90 of its runs whose case checks for one (15 cases, both bossy runs). Bare Sonnet passed every check in 31 of 54 runs. In 20 runs the only failed check was that no passing test run was seen after the edit, so every other check passed in 51 of 54 runs; the other 3 made no commit. Of bare Opus 5.5 high's 6 failed runs, 5 had no passing test run and 1 had wrong code (RESULTS.md). Most of the saving against Opus is Sonnet doing the work. The result is in [RESULTS-sonnet.md](RESULTS-sonnet.md).
 
 ## Add a case
 

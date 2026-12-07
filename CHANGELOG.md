@@ -18,11 +18,13 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Check `scripts/checks/bench-numbers.mjs` in `npm run check` verifying `README.md`, `site/index.html`, `site/llms.txt`, `site/bench-savings.svg`, `site/demo.svg` and `evals-cost/README.md` against `evals-cost/RESULTS.md`.
 
 ### Changed
+- `CODE.md` no longer allows a public API doc comment; only a license header or forced behaviour may carry one.
 - The README opens with "More tokens, cheaper models, lower cost than Opus alone.", names the Opus 5.5 high baseline and the bare Sonnet result, and says which lead route runs which model and which one the benchmark measured; `site/llms.txt` and `site/index.html` name the same baseline.
 - The README and site show the benchmark as one chart of bossy against Claude, with their icons (cost as the percent lower, passing runs as a percent), `site/bench-savings.svg`, and the README links the benchmark folder for the result per task and the limits, which moved to `evals-cost/README.md`.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- `README.md` and `evals-cost/README.md` no longer say bossy proves every change with a test run; they say it ran a passing test after its changes in all 90 checked runs (15 cases, both bossy runs).
 - `node scripts/bench.mjs report` on a usage.json with one arm names that arm, counts its cases and passes, and gives one line for the missing arm instead of "0 cases".
 - The 3.0.0 entries name `bossy:` instead of the old `exo:` prefix.
 - `find-and-answer` grades the written answer instead of a test run, which a read-only task never makes, so it no longer fails in both arms.

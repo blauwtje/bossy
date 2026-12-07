@@ -25,7 +25,7 @@
 - Use early returns and flat control flow, at most 2 nesting levels.
 - Split a function over ~30 lines into named steps.
 - Put reasons in names, tests or commit messages, so code needs no comment.
-- Comment only for a license header, public API doc or forced behaviour.
+- Comment only for a license header or forced behaviour.
 - Keep others' comments; fix or delete one only when your change falsifies it.
 - Note on `Noticed:` others' code over ~50 lines or 3 nesting levels, or a file over ~300.
 
