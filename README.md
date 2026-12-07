@@ -16,8 +16,8 @@
 <table>
 <tr>
 <td align="center" width="25%"><h3>32% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, bossy 6, Claude 3 runs each</sub></td>
-<td align="center" width="25%"><h3>98% vs 89%</h3>runs passing every check<br><sub>same 18 tasks</sub></td>
-<td align="center" width="25%"><h3>91% fewer</h3>Opus tokens<br><sub>same 18 tasks</sub></td>
+<td align="center" width="25%"><h3>98% vs 89%</h3>runs passing every check</td>
+<td align="center" width="25%"><h3>91% fewer</h3>Opus tokens</td>
 <td align="center" width="25%"><h3>58% cheaper</h3>on a large search task<br><sub>a question over 120 modules</sub></td>
 </tr>
 </table>
@@ -36,7 +36,7 @@
 <tr>
 <td valign="top">
 
-> Opus searches 120 modules for every caller. Every step at Opus price.
+> Opus searches 120 modules for every caller.
 
 </td>
 <td valign="top">
@@ -47,7 +47,7 @@
 </tr>
 </table>
 
-**Same answer. No Opus tokens. "You don't send the Senior to find a file."**
+**Same answer. "You don't send the Senior to find a file."**
 
 ## Install in 30 seconds
 
@@ -66,71 +66,59 @@
 /bossy:orchestrate add a dark mode toggle to the settings page
 ```
 
-No hooks. No config. Your repo stays yours.
+No hooks. No config. Your repo and model settings stay yours.
+
+Needs `git`, `bash` on `PATH`, and `node` 22+.
 
 ## How it works
 
 <img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
 
-| Tier | Model | Gets |
-|---|---|---|
-| Intern | Haiku | Finding files and facts |
-| Junior | Sonnet | Building it, and proving it works |
-| Senior | Opus | Hard bugs, security, the final check |
-
-- Small fix (up to 40 lines)? The boss does it himself.
-- A check fails? The task moves up one tier.
+| Tier | Model | Gets | The boss says |
+|---|---|---|---|
+| Intern | Haiku | Finding files and facts | *"Intern, go find it."* |
+| Junior | Sonnet | Building it, and proving it works | *"Junior, build it. Prove it."* |
+| Senior | Opus | Hard bugs, security, big checks | *"Fine. Call the Senior."* |
 
 <details>
 <summary>The rules in full</summary>
 
-| Tier | Model | Takes | What the boss says |
-|---|---|---|---|
-| Intern | Haiku | Finding files or facts, reading many files | *"Intern, go find it."* |
-| Junior | Sonnet | Building tasks, writing skills, agents or docs, web answers | *"Junior, build it. Prove it."* |
-| Senior | Opus | Hard scripts and hooks, unknown bugs, security, big checks | *"Fine. Call the Senior."* |
-
-Small known fixes up to 40 lines (with no security or data-loss risk) stay on the boss's desk, with no worker and no checker. Everything else carries a runnable check, starts on the cheapest model that fits, and only moves up when a check fails. Past verdicts go into a local log at `~/.claude/agent-memory/orchestrator/` (delete it to reset), and the full routing table and escalation rules live in [agents/orchestrator.md](agents/orchestrator.md).
-
-It installs no hooks and leaves your repo and model settings alone. Each worker gets a short brief in a fresh context, and the cow-boss voice stays in chat so your code, commits, and error messages stay normal.
+- Small known fix (up to 40 lines, no security or data-loss risk): the boss does it. No worker, no checker.
+- Everything else gets a runnable check.
+- Work starts on the cheapest model that fits, and moves up one tier only when a check fails.
+- Past verdicts go to a local log at `~/.claude/agent-memory/orchestrator/`. Delete it to reset.
+- Each worker gets a short brief in a fresh context.
+- The cow-boss voice stays in chat. Code, commits and errors stay normal.
+- Full routing table and escalation rules: [agents/orchestrator.md](agents/orchestrator.md).
 
 </details>
 
 ## Numbers
 
-<sub>Against Claude Code alone on Opus 5.5 high. 18 tasks, bossy 6, Claude 3 runs each. Next runs are pre-registered in [#131](https://github.com/blauwtje/bossy/issues/131).</sub>
+<sub>Measured at list prices on 2026-12-06 and 2026-12-07. Next runs are pre-registered in [#131](https://github.com/blauwtje/bossy/issues/131).</sub>
 
 **Built for Opus users.** Already on Sonnet 5.5? There bossy costs 64% more, and buys you a passing test after its changes in all 90 checked runs.
 
 <details>
 <summary>All numbers, failures and limits</summary>
 
-<img src="site/bench-savings.svg" alt="bossy against Claude on Opus 5.5 high, 18 coding tasks, bossy 6, Claude 3 runs each: cost 32% lower, runs passing every check 98% against 89%" width="720">
-
-<sub>Cost in the before/after table: median per run of large-find-callers in evals-cost/RESULTS.md, bare Opus 5.5 high 3 runs, bossy 6 runs. All passed.</sub>
-
-Measured against Claude Code alone on Opus 5.5 high: 18 coding tasks, bossy 6, Claude 3 runs each, list prices, 2026-12-06 and 2026-12-07.
+<sub>Cost in the before/after table: median per run of large-find-callers in evals-cost/RESULTS.md. All runs passed.</sub>
 
 | Metric | Result |
 |---|---|
 | Cost per passing run | 38% less |
-| Opus 5.5 high tokens | 91% fewer |
 | Total tokens | 29% more, but cheaper ones (fresh worker sessions; time is level within noise) |
-| Larger tasks (2 cases) | 58% less on a 120-module question, 48% less on a 12-file rename |
+| Larger rename | 48% less on a 12-file rename |
 | Unknown-cause bug fixes (2 cases) | 9% and 48% more (bossy sends unknown failures to Opus) |
 
-Already on Sonnet 5.5? bossy costs 64% more (it handles 68% more tokens), but ran a passing test after its changes in all 90 checked runs. Of bare Opus's 6 failed runs, 5 had no passing test run and 1 had wrong code; bossy failed 2 of 108, both leaving double quotes in one small task. Large refactors and other starts are not measured yet. Full per-task table, method, limits, and rerun command: [evals-cost/](evals-cost/).
+On Sonnet 5.5, bossy handles 68% more tokens. Of bare Opus's 6 failed runs, 5 had no passing test run and 1 had wrong code; bossy failed 2 of 108, both leaving double quotes in one small task. Large refactors and other starts are not measured yet. Full per-task table, method, limits, and rerun command: [evals-cost/](evals-cost/).
 
 </details>
 
 <details>
 <summary>Use it in every session</summary>
 
-`/bossy:orchestrate <request>` runs the boss on Sonnet 5.5, effort high, for that one request. This is the route the benchmark measured.
-
-To use it in every session, start with `claude --agent bossy:orchestrator` or set `"agent": "bossy:orchestrator"` in your settings. The boss then runs on Opus 5.5, effort medium, for every message. This route is not benchmarked.
-
-Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
+Start with `claude --agent bossy:orchestrator` or set `"agent": "bossy:orchestrator"` in your settings. The boss then runs on Opus 5.5, effort medium, for every message. This route is not benchmarked.
 
 </details>
 
@@ -139,24 +127,21 @@ Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 
 | Command or agent | What it does |
 |---|---|
-| `/bossy:orchestrate <request>` ([skill](skills/orchestrate/SKILL.md)) | Plans and runs a request in one go |
+| `/bossy:orchestrate <request>` ([skill](skills/orchestrate/SKILL.md)) | Plans and runs one request, the boss on Sonnet 5.5, effort high; the route the benchmark measured |
 | `/bossy:spec <request>` ([skill](skills/spec/SKILL.md)) | Turns a request into decisions and tasks with runnable checks |
 | `/bossy:build <plan>` ([skill](skills/build/SKILL.md)) | Runs a plan task by task, seeing each check fail then pass |
-| [orchestrator](agents/orchestrator.md) | Splits work, picks tiers, writes the outcome log |
-| [researcher](agents/researcher.md) | Finds files and facts, answers from the web or docs |
-| [builder](agents/builder.md) | Builds tasks and writes skills, agents, docs, scripts, and hooks |
-| [checker](agents/checker.md) | Checks big changes with fresh eyes and runs every proof |
+| [orchestrator](agents/orchestrator.md) | Splits work and picks tiers |
+| [researcher](agents/researcher.md) | Reads many files, answers from the web or docs |
+| [builder](agents/builder.md) | Writes code, skills, agents, docs, scripts and hooks |
+| [checker](agents/checker.md) | Runs every proof on big changes with fresh eyes |
 
 </details>
 
 <details id="faq">
 <summary>FAQ</summary>
 
-**Why not run Opus on everything?**
-Most steps don't need it. *"You don't send the Senior to find a file."*
-
 **Does it make tiny edits slower or pricier?**
-No. Known fixes up to 40 lines stay on the boss's desk. *"Not on my watch."*
+No, small known fixes stay with the boss (see [How it works](#how-it-works)). *"Not on my watch."*
 
 **Codex or Cursor?**
 No. Claude Code only. *"One team at a time."*

@@ -18,6 +18,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Check `scripts/checks/bench-numbers.mjs` in `npm run check` verifying `README.md`, `site/index.html`, `site/llms.txt`, `site/bench-savings.svg`, `site/demo.svg` and `evals-cost/README.md` against `evals-cost/RESULTS.md`.
 
 ### Changed
+- README states each fact once: one visible tier table with the boss quotes, "The rules in full" as short bullets, and the duplicate chart, Sonnet sentence, Opus-token and 120-module rows, Opus FAQ and repeated setup lines removed; the `bench-numbers` check follows and now also checks the failed-run counts.
 - README hero shows four figure tiles (32% cheaper, 98% against 89% passing, 91% fewer Opus tokens, 58% cheaper on a large search task) and drops its duplicate install block; Numbers keeps only the setup line, the Opus-users line and the details, where the cost per passing run (38% less) moves; the `bench-numbers` check follows the new places and now also checks every task count.
 - The `bench-numbers` check verifies the README's Sonnet 5.5 figures (64% more cost, 68% more tokens, all 90 checked runs) against `evals-cost/RESULTS.md`.
 - README Numbers shows four figure tiles (32% cheaper, 38% less per passing run, 91% fewer Opus tokens, 98% passing against 89%), says it is built for Opus users with the Sonnet 5.5 cost, links the pre-registered runs in #131, and the hero shows the install commands as a code block; the `bench-numbers` check verifies all four tiles and now reads the cost per passing run.

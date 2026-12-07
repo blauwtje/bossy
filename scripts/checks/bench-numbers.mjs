@@ -100,6 +100,11 @@ function checkMatches(text, rules) {
   return errors;
 }
 
+function failedRuns(passes) {
+  const [passed, total] = passes.split(' of ').map(Number);
+  return [total - passed, total];
+}
+
 function checkUnknownBugPair(text, expectedPair) {
   const match = /(?:cost |\| )(\d+)% and (\d+)% more/.exec(text);
   if (!match) return [`missing unknown-bug costs (expected ${expectedPair.join('%, ')}%)`];
@@ -112,8 +117,6 @@ function checkReadme(text, expected) {
   const errors = checkMatches(text, [
     { pattern: /(\d+) (?:coding )?tasks\b/g, expected: [expected.cases], label: 'task count' },
     { pattern: RUNS_EACH, expected: [expected.runsEach], label: 'runs per task' },
-    { pattern: /cost (\d+)% lower/g, expected: [expected.costSaved], label: 'chart alt cost saved' },
-    { pattern: /runs passing every check (\d+)% against (\d+)%/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'chart alt pass rates' },
     { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt small-rename saving' },
     { pattern: /<h3>(\d+)% cheaper<\/h3>than Claude Code/g, expected: [expected.costSaved], label: 'hero cost saved' },
     { pattern: /<h3>(\d+)% vs (\d+)%<\/h3>runs passing every check/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'hero pass rates' },
@@ -122,12 +125,12 @@ function checkReadme(text, expected) {
     { pattern: /bossy · \$(\d+\.\d{2})</g, expected: [expected.largeFindBossyCost], label: 'before/after bossy cost' },
     { pattern: /<h3>(\d+)% fewer<\/h3>Opus tokens/g, expected: [expected.seniorSaved], label: 'hero Opus tokens saved' },
     { pattern: /\| Cost per passing run \| (\d+)% less \|/g, expected: [expected.costPerPassingLess], label: 'cost per passing run' },
-    { pattern: /\| Opus 5\.5 high tokens \| (\d+)% fewer \|/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },
     { pattern: /\| Total tokens \| (\d+)% more\b/g, expected: [expected.tokensMore], label: 'total tokens more' },
     { pattern: /bossy costs (\d+)% more/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
     { pattern: /handles (\d+)% more tokens/g, expected: [expected.sonnetTokensMore], label: 'Sonnet tokens more' },
     { pattern: /in all (\d+) checked runs/g, expected: [expected.sonnetPassingRuns], label: 'Sonnet passing-test runs' },
-    { pattern: /(\d+)% less on a 120-module question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
+    { pattern: /bare Opus's (\d+) failed runs/g, expected: [failedRuns(expected.barePasses)[0]], label: 'bare failed runs' },
+    { pattern: /bossy failed (\d+) of (\d+)/g, expected: failedRuns(expected.bossyPasses), label: 'bossy failed runs' },
     { pattern: /(\d+)% less on a 12-file rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
   ]);
   errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
