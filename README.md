@@ -154,7 +154,7 @@ Start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestr
 Bare Sonnet costs less. But it showed no passing test after its edit in 20 of 54 runs. bossy showed one in all 90 checked runs.
 
 **Is the benchmark fair?**
-Both arms get the same tasks and graders. Tasks, graders, raw data and the rerun command are in [evals-cost/](evals-cost/).
+Both arms get the same tasks and graders. Tasks, graders and the rerun command are in [evals-cost/](evals-cost/). Raw data too, except for the bare Sonnet run.
 
 **Does it make tiny edits pricier?**
 No. Small known fixes stay with the boss. *"Not on my watch."*

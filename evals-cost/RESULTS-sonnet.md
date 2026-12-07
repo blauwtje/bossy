@@ -26,6 +26,8 @@ Cost per passing run: bossy 6% less than bare
 
 Failed runs, from each run's graders: bare Sonnet 5.5 medium failed 23 of 54. In 20 the only failed check was that no passing test run was seen after the edit, and in 3 (build-dependent-tests) the only failed check was that the run made no commit; every check except those two passed in all 54. bossy failed none.
 
+Raw data: the usage.json of the bare Sonnet 5.5 run was not kept and no longer exists, so this file is its only record. The usage.json of every bench run still on disk on 2026-12-07 is in `evals-cost/data/`.
+
 Median of runs per case, bare / bossy = bossy-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)
 
 | Case | Cost | Total tokens | Output tokens | Turns | Time |
