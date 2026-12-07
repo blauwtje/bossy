@@ -55,8 +55,10 @@ function isFullPass(cell) {
   return total > 0 && passed === total;
 }
 
-function passedRuns(cell) {
-  return Number(cell.split(' of ')[0]);
+function comparePassRates(bareCell, bossyCell) {
+  const [barePassed, bareRuns] = bareCell.split(' of ').map(Number);
+  const [bossyPassed, bossyRuns] = bossyCell.split(' of ').map(Number);
+  return Math.sign(bossyPassed * bareRuns - barePassed * bossyRuns);
 }
 
 function parseResults(text) {
@@ -96,8 +98,8 @@ function parseResults(text) {
     fixPagination: parsePercent(rows.get('fix-pagination-bug')?.[4] ?? '', 'more'),
     largeFindBareCost: Number(largeFindCost[1]).toFixed(2),
     largeFindBossyCost: Number(largeFindCost[2]).toFixed(2),
-    passWins: caseRows.filter((cells) => passedRuns(cells[6]) > passedRuns(cells[5])).length,
-    passLosses: caseRows.filter((cells) => passedRuns(cells[6]) < passedRuns(cells[5])).length,
+    passWins: caseRows.filter((cells) => comparePassRates(cells[5], cells[6]) > 0).length,
+    passLosses: caseRows.filter((cells) => comparePassRates(cells[5], cells[6]) < 0).length,
     costUpper: Number(costCi[2]),
     timeCrossesOne: Number(timeCi[1]) <= 1 && Number(timeCi[2]) >= 1
   };

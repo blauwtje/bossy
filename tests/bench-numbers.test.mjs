@@ -213,6 +213,22 @@ for (const [file, [counts, rates]] of Object.entries(PASS_RATE_CLAIMS)) {
   });
 }
 
+test('counts equal pass rates as a tie when the arms ran different run counts', () => {
+  const fixture = makeFixture();
+  const bothCounts = (text) => text.replaceAll('3 runs each', 'bossy 6, Claude 3 runs each');
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': makeResults()
+      .replace('18 cases, 3 runs per arm', '18 cases, bare 3, bossy 6 runs per case')
+      .replaceAll('| 3 of 3 | 3 of 3 |', '| 3 of 3 | 6 of 6 |'),
+    'README.md': bothCounts(fixture['README.md']).replace(PASS_RATE_CLAIMS['README.md'][0], PASS_RATE_CLAIMS['README.md'][1]),
+    'site/index.html': bothCounts(fixture['site/index.html']),
+    'site/llms.txt': bothCounts(fixture['site/llms.txt']),
+    'site/bench-savings.svg': bothCounts(fixture['site/bench-savings.svg'])
+  }));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /README\.md: pass-rate claim ".*89%".*2 decisive cases, at least 6 needed/);
+});
+
 const SIX_WINS = makeResults()
   .replace('| small-rename | 42% more | 100% saved | 26% more | 27% saved | 3 of 3 | 3 of 3 | 0 |', '| small-rename | 42% more | 100% saved | 26% more | 27% saved | 0 of 3 | 3 of 3 | 0 |')
   .replace('| large-rename-option | 14% saved | 100% saved | 44% saved | 49% saved | 3 of 3 | 3 of 3 | 0 |', '| large-rename-option | 14% saved | 100% saved | 44% saved | 49% saved | 1 of 3 | 3 of 3 | 0 |')
