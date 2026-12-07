@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `npm run bench -- --keep-traces` keeps each used run's trace as `traces/<case>-<n>.jsonl` in the results folder, so a failed run can be read after the bench removes its temp dirs.
 - `evals-cost/data/` holds the raw `usage.json` of all 29 bench runs so far (no traces), and the README FAQ points to it as raw data; `RESULTS-sonnet.md` and the FAQ say the bare Sonnet 5.5 run's usage.json no longer exists.
 - `npm run bench -- --arm bare` runs only the bare cases, tagged `bare`, for a cheaper baseline such as bare Sonnet 5.5 medium; the eval still runs each with bossy loaded, so 108 agent runs give 54 used.
 - `node scripts/bench.mjs report` names each arm's start model and effort when they differ, and prints the cost per passing run in percent: bossy 40% less than bare Opus 5.5 high.

@@ -262,6 +262,19 @@ test('--yes removes the kept e- temp dirs directly under the tmp dir and nothing
   cleanMade(made);
 });
 
+test('--keep-traces copies each used run\'s trace beside usage.json as traces/<case>-<n>.jsonl and still removes the temp dirs', () => {
+  const setup = project();
+  const result = bench(setup, ['--yes', '--keep-traces', '--case', 'small-rename*']);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  const traces = path.join(call.args[call.args.indexOf('--output-dir') + 1], 'traces');
+  assert.deepEqual(fs.readdirSync(traces).sort(), ['small-rename-1.jsonl', 'small-rename-orchestrate-1.jsonl']);
+  assert.equal(fs.readFileSync(path.join(traces, 'small-rename-1.jsonl'), 'utf8'), fs.readFileSync(path.join(FIXTURES, 'bare.jsonl'), 'utf8'));
+  assert.equal(fs.readFileSync(path.join(traces, 'small-rename-orchestrate-1.jsonl'), 'utf8'), fs.readFileSync(path.join(FIXTURES, 'bossy.jsonl'), 'utf8'));
+  const made = JSON.parse(fs.readFileSync(setup.made, 'utf8'));
+  assert.deepEqual(made.filter((dir) => fs.existsSync(dir)), []);
+});
+
 const META = { startModel: 'claude-opus-5-5', effort: 'high', runs: 3, date: '2026-12-06', claudeVersion: '9.9.9' };
 
 const run = (name, arm, { cost = 1, seconds = 100, total = 1000, senior = total, passed = true, reply = 0, lead, output = 0, turns = 5 } = {}) => ({

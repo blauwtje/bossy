@@ -13,7 +13,7 @@ const RATIO_COLUMNS = ['Case', 'Cost', 'Total tokens', 'Output tokens', 'Turns',
 const RATIO_TITLE = 'Median of runs per case, bare / bossy = bossy-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)';
 const BOOTSTRAPS = 10000;
 const REPORT_USAGE = 'usage: node scripts/bench.mjs report <usage.json>... [--markdown <file>]';
-const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--arm both|bossy|bare] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--skill-effort] [--dry-run] [--yes]';
+const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--arm both|bossy|bare] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--skill-effort] [--keep-traces] [--dry-run] [--yes]';
 const DEFAULTS = { model: 'claude-opus-5-5', effort: 'high', runs: '3', jobs: '1', arm: 'both', case: null, 'eval-dir': 'evals-cost', 'max-cost-usd': '25' };
 
 function fail(message) {
@@ -22,13 +22,14 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const options = { ...DEFAULTS, dryRun: false, yes: false, skillEffort: false };
+  const options = { ...DEFAULTS, dryRun: false, yes: false, skillEffort: false, keepTraces: false };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     const name = flag.startsWith('--') ? flag.slice(2) : null;
     if (name === 'dry-run') options.dryRun = true;
     else if (name === 'yes') options.yes = true;
     else if (name === 'skill-effort') options.skillEffort = true;
+    else if (name === 'keep-traces') options.keepTraces = true;
     else if (name !== null && Object.hasOwn(DEFAULTS, name)) {
       const value = argv[index + 1];
       if (value === undefined || value.startsWith('-')) fail(`${flag} needs a value that does not start with a dash\n${USAGE}`);
@@ -159,6 +160,16 @@ function removeKeptDirs(tracePaths) {
   }
 }
 
+function copyTraces(usedTraces, tracesDir) {
+  fs.mkdirSync(tracesDir, { recursive: true });
+  const counts = {};
+  for (const { name, tracePath } of usedTraces) {
+    counts[name] = (counts[name] ?? 0) + 1;
+    if (fs.existsSync(tracePath)) fs.copyFileSync(tracePath, path.join(tracesDir, `${name}-${counts[name]}.jsonl`));
+  }
+  console.log(`kept traces in ${tracesDir}`);
+}
+
 function claudeVersion() {
   const result = spawnSync('claude', ['--version'], { encoding: 'utf8' });
   return result.status === 0 ? result.stdout.trim().split(/\s+/)[0] : 'unknown';
@@ -175,12 +186,14 @@ function runBench(options) {
   if (!fs.existsSync(aggregatePath)) fail(`the eval exited ${evalRun.status} and wrote no ${aggregatePath}`);
   const aggregate = JSON.parse(fs.readFileSync(aggregatePath, 'utf8'));
   const runs = [];
+  const usedTraces = [];
   const badTraces = new Set();
   for (const entry of aggregate.cases ?? []) {
     const bossy = entry.name.endsWith(SUFFIX);
     for (const run of entry.arms?.[bossy ? 'with' : 'without'] ?? []) {
       const usage = usageOf(entry.name, bossy ? 'bossy' : 'bare', run);
       runs.push(usage);
+      if (run.tracePath) usedTraces.push({ name: entry.name, tracePath: run.tracePath });
       if (run.tracePath && usage.note === 'no trace') badTraces.add(run.tracePath);
     }
   }
@@ -188,6 +201,7 @@ function runBench(options) {
   const usagePath = path.join(outputDir, 'usage.json');
   fs.writeFileSync(usagePath, `${JSON.stringify({ meta, runs }, null, 2)}\n`);
   console.log(`wrote ${usagePath}`);
+  if (options.keepTraces) copyTraces(usedTraces, path.join(outputDir, 'traces'));
   const allTraces = (aggregate.cases ?? []).flatMap((entry) => Object.values(entry.arms ?? {}).flat().map((run) => run.tracePath).filter(Boolean));
   removeKeptDirs(allTraces.filter((tracePath) => !badTraces.has(tracePath)));
   printReport([usagePath]);
