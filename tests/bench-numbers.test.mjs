@@ -47,7 +47,7 @@ function makeFixture(overrides = {}) {
       '<th width="50%">Claude Code alone · $0.18</th>',
       '<th width="50%">bossy · $0.08</th>',
       '<td align="center" width="33%"><h3>32% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, 3 runs each</sub></td>',
-      '<td align="center" width="33%"><h3>100% vs 89%</h3>runs passing every check</td>',
+      '<td align="center" width="33%"><h3>54 of 54 vs 48 of 54</h3>runs passing every check<br><sub>2 of 18 tasks differ: too few to call a difference</sub></td>',
       '<td align="center" width="25%"><h3>38% less</h3>per passing run</td>',
       '<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands it off" width="640">',
       'bossy vs Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices (2026-12-06).',
@@ -66,23 +66,24 @@ function makeFixture(overrides = {}) {
     'site/index.html': [
       '<meta name="description" content="It was 32% cheaper than Claude Code alone on 18 eval cases.">',
       '<meta property="og:description" content="32% cheaper than Claude Code alone on 18 eval cases.">',
-      '<img class="chart" src="bench-savings.svg" alt="18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 100% against 89%">',
+      '<img class="chart" src="bench-savings.svg" alt="18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 54 of 54 against 48 of 54, too few tasks differ to call a difference">',
       '<img class="demo" src="demo.svg" alt="small rename itself, 27% cheaper than Claude on this task">'
     ].join('\n'),
     'site/llms.txt': [
       'vs Claude Code alone, Opus 5.5 high, 18 cases, 3 runs each, list prices:',
       '- 32% cheaper.',
       '- 92% fewer tokens handled by Opus 5.5 high; all tokens 28% more; time level within noise.',
-      '- Runs where every check passed: bossy 100% (54 of 54), Claude Code alone 89% (48 of 54).',
+      '- Runs where every check passed: bossy 54 of 54, Claude Code alone 48 of 54. Only 2 of 18 tasks differ, too few to call a difference.',
       '- 58% cheaper on a question over about 120 modules, 49% cheaper on a rename across 12 files; two small unknown-cause bug fixes cost 9% and 45% more.',
       '- On Sonnet: bossy cost 64% more than bare Sonnet 5.5 medium.'
     ].join('\n'),
     'site/bench-savings.svg': [
-      '<svg aria-label="18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 100% against 89%">',
+      '<svg aria-label="18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 54 of 54 against 48 of 54">',
       '<text>Opus 5.5 high · 18 tasks · 3 runs each</text>',
       '<rect x="104" y="236" width="142.8" height="34" rx="17"/><text>−32%</text>',
-      '<rect x="536" y="184" width="186.9" height="34" rx="17"/><text>89%</text>',
-      '<rect x="536" y="236" width="210.0" height="34" rx="17"/><text>100%</text></svg>'
+      '<rect x="536" y="184" width="186.9" height="34" rx="17"/><text>48 of 54</text>',
+      '<rect x="536" y="236" width="210.0" height="34" rx="17"/><text>54 of 54</text>',
+      '<text x="488" y="300">2 of 18 tasks differ: too few to call a difference</text></svg>'
     ].join('\n'),
     'site/demo.svg': '<svg><tspan>27% cheaper than Claude on this task</tspan></svg>',
     'evals-cost/README.md': [
@@ -101,7 +102,8 @@ test('passes when all targets match evals-cost/RESULTS.md', () => {
 
 const DRIFT = {
   'drifted README hero cost tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>32% cheaper</h3>', '<h3>35% cheaper</h3>') }, /README\.md:.*hero cost saved says 35 instead of 32/],
-  'drifted README hero pass tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>100% vs 89%</h3>', '<h3>100% vs 80%</h3>') }, /README\.md:.*hero pass rates says 100, 80 instead of 100, 89/],
+  'drifted README hero pass tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>54 of 54 vs 48 of 54</h3>', '<h3>54 of 54 vs 40 of 54</h3>') }, /README\.md:.*hero pass counts says 54 of 54, 40 of 54 instead of 54 of 54, 48 of 54/],
+  'drifted README tasks that differ': [{ 'README.md': makeFixture()['README.md'].replace('2 of 18 tasks differ', '5 of 18 tasks differ') }, /README\.md:.*tasks that differ says 5, 18 instead of 2, 18/],
   'drifted README large-task footnote': [{ 'README.md': makeFixture()['README.md'].replace('large-find-callers: 58% cheaper', 'large-find-callers: 60% cheaper') }, /README\.md:.*large-find-callers saving says 60 instead of 58/],
   'drifted README hero cheaper tasks': [{ 'README.md': makeFixture()['README.md'].replace('<h3>4 of 18</h3>', '<h3>5 of 18</h3>') }, /README\.md:.*hero cheaper tasks says 5, 18 instead of 4, 18/],
   'drifted README tasks passing every check': [{ 'README.md': makeFixture()['README.md'].replace('Every check passed on 5 of 18', 'Every check passed on 6 of 18') }, /README\.md:.*tasks passing every check says 6, 18 instead of 5, 18/],
@@ -120,7 +122,7 @@ const DRIFT = {
   'drifted README Sonnet tokens': [{ 'README.md': makeFixture()['README.md'].replace('68% more tokens than', '70% more tokens than') }, /README\.md:.*Sonnet tokens more says 70 instead of 68/],
   'drifted README Sonnet passing runs': [{ 'README.md': makeFixture()['README.md'].replace('bossy showed one in all 42', 'bossy showed one in all 40') }, /README\.md:.*Sonnet passing-test runs says 40 instead of 42/],
   'drifted site/index.html meta': [{ 'site/index.html': makeFixture()['site/index.html'].replace('32% cheaper than Claude Code alone on 18 eval cases', '37% cheaper than Claude Code alone on 18 eval cases') }, /site\/index\.html:.*37, 18 instead of 32, 18/],
-  'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('48 of 54', '46 of 54') }, /site\/llms\.txt:.*46 of 54.*instead of.*48 of 54/],
+  'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('Claude Code alone 48 of 54', 'Claude Code alone 46 of 54') }, /site\/llms\.txt:.*pass counts says 54 of 54, 46 of 54 instead of 54 of 54, 48 of 54/],
   'drifted site/llms.txt Sonnet cost': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('64% more than bare', '60% more than bare') }, /site\/llms\.txt:.*Sonnet cost more says 60 instead of 64/],
   'drifted evals-cost/README.md Sonnet cost': [{ 'evals-cost/README.md': makeFixture()['evals-cost/README.md'].replace('64% more than bare', '60% more than bare') }, /evals-cost\/README\.md:.*Sonnet cost more says 60 instead of 64/],
   'drifted site/bench-savings.svg label': [{ 'site/bench-savings.svg': makeFixture()['site/bench-savings.svg'].replace('−32%', '−31%') }, /site\/bench-savings\.svg:.*bossy cost bar label is 31%, expected 32%/],
@@ -195,4 +197,40 @@ test('fails when bossy pooled more runs than bare but a target names one run cou
   }));
   assert.equal(result.ok, false);
   assert.match(result.detail, /README\.md:.*3 runs each instead of bossy 6, Claude 3 runs each/);
+});
+
+const PASS_RATE_CLAIMS = {
+  'README.md': ['<h3>54 of 54 vs 48 of 54</h3>runs passing every check', '<h3>100% vs 89%</h3>runs passing every check'],
+  'site/index.html': ['runs passing every check 54 of 54 against 48 of 54', 'runs passing every check 100% against 89%'],
+  'site/llms.txt': ['bossy 54 of 54, Claude Code alone 48 of 54.', 'bossy 100% (54 of 54), Claude Code alone 89% (48 of 54).']
+};
+
+for (const [file, [counts, rates]] of Object.entries(PASS_RATE_CLAIMS)) {
+  test(`fails on side-by-side pass rates in ${file} while 2 decisive cases are too few`, () => {
+    const result = checkOutcome(checkBenchNumbers, makeFixture({ [file]: makeFixture()[file].replace(counts, rates) }));
+    assert.equal(result.ok, false);
+    assert.match(result.detail, new RegExp(`${file.replace('.', '\\.')}: pass-rate claim ".*89%".*2 decisive cases, at least 6 needed`));
+  });
+}
+
+const SIX_WINS = makeResults()
+  .replace('| small-rename | 42% more | 100% saved | 26% more | 27% saved | 3 of 3 | 3 of 3 | 0 |', '| small-rename | 42% more | 100% saved | 26% more | 27% saved | 0 of 3 | 3 of 3 | 0 |')
+  .replace('| large-rename-option | 14% saved | 100% saved | 44% saved | 49% saved | 3 of 3 | 3 of 3 | 0 |', '| large-rename-option | 14% saved | 100% saved | 44% saved | 49% saved | 1 of 3 | 3 of 3 | 0 |')
+  .replace('| large-find-callers | 31% saved | 100% saved | 36% saved | 58% saved | 3 of 3 | 3 of 3 | 0 |', '| large-find-callers | 31% saved | 100% saved | 36% saved | 58% saved | 2 of 3 | 3 of 3 | 0 |')
+  .replace('| fix-pagination-bug | 115% more | 11% saved | 214% more | 45% more | 3 of 3 | 3 of 3 | 708 |', '| fix-pagination-bug | 115% more | 11% saved | 214% more | 45% more | 2 of 3 | 3 of 3 | 708 |');
+
+test('does not refuse side-by-side pass rates once 6 cases differ in bossy favour', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': SIX_WINS,
+    'README.md': makeFixture()['README.md'].replace('<h3>54 of 54 vs 48 of 54</h3>runs passing every check<br><sub>2 of 18 tasks differ: too few to call a difference</sub>', '<h3>100% vs 89%</h3>runs passing every check<br><sub>6 of 18 tasks differ</sub>')
+  }));
+  assert.doesNotMatch(result.detail, /pass-rate claim/);
+});
+
+test('fails on a cost-saving claim when the cost 95% interval upper end is 1.0x or more', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': makeResults().replace('0.67x [0.60, 0.76] n=18', '0.97x [0.80, 1.00] n=18')
+  }));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /README\.md:.*claims a cost saving while evals-cost\/RESULTS\.md cost 95% interval upper end is 1x/);
 });

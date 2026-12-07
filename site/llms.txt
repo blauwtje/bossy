@@ -21,7 +21,7 @@ vs Claude Code alone, Opus 5.5 high, 18 cases, 3 runs each, list prices, 2026-12
 
 - 39% cheaper.
 - 92% fewer tokens handled by Opus 5.5 high; all tokens 12% more; time not compared, because the two arms ran at different parallelism.
-- Runs where every check passed: bossy 100% (54 of 54), Claude Code alone 89% (48 of 54).
+- Runs where every check passed: bossy 54 of 54, Claude Code alone 48 of 54. Only 3 of 18 tasks differ, too few to call a difference.
 - Result per task and rerun command (npm run bench): https://github.com/blauwtje/bossy/tree/main/evals-cost
 
 ## Limits
