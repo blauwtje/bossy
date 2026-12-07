@@ -207,6 +207,33 @@ The one failed run (fix-sort-diagnosis run 2) failed only the `comparator-fixed`
 
 Decision (#131): not adopted. It passed fewer runs (53 against 54), and its cost per passing run is 3.2% lower, not the 10% the rule asks. Counting the grader miss as a pass would give 0.950x, still short of 10%. The bug-case workers are a small share of the whole run, so a 31% to 36% saving there moves the 18-case total little.
 
+## Run F (#131): four waste-cutting candidates against C2, 2026-12-07
+
+Each candidate removes a step the C2 traces show as waste and keeps every model, effort and quality rule. The ideas came from Opus 5.5, Kimi K3.1 Pro (variant high) and Gemini 4 Neon High, each working alone from one brief on the C2 and bare Sonnet traces; all three named K1, K2 and K3, and K4 came from trimming the first prompt.
+
+- K1: send the proof in the same turn as the last edit, and batch independent reads.
+- K2: a worker replies inline up to 2,000 tokens and writes a file only for longer output.
+- K3: the lead shows only the tail and summary of long output.
+- K4: drop the usage example the orchestrate skill loads every run.
+
+Preliminary round: 6 cases (small-rename, small-quote-style, build-dependent-tests, add-json-flag, large-find-callers, fix-pagination-bug), 2 runs per candidate, `--jobs 2`, against 3 runs of C2 on the same cases, Claude Code 2.1.337. Ratios are against C2, with a 95% bootstrap interval (cases resampled, seed 1, 10000 resamples).
+
+| bossy run | Passes | Cost | Cost per passing run | Cost per passing run vs C2 | Per-case median cost vs C2 | Quality gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| Run C2 | 17 of 18 | $1.71 | $0.1004 | 1x | 1x | baseline |
+| K1 | 11 of 12 | $1.14 | $0.1034 | 1.029x [0.951, 1.133] | 0.977x [0.902, 1.029] | failed: build-dependent-tests run 2 did not commit (C2 passed 2 of 3 there) |
+| K2 | 11 of 12 | $1.07 | $0.0970 | 0.966x [0.819, 1.215] | 0.940x [0.864, 1.013] | failed: add-json-flag run 2 edited through a Python script in Bash, so no test run after an Edit or Write (C2 passed 3 of 3) |
+| K3 | 12 of 12 | $1.10 | $0.0919 | 0.915x [0.817, 1.007] | 0.965x [0.891, 1.027] | failed: `orchestrator-band` 0 of 3, the lead never ran `pick` before investigating |
+| K4 | 11 of 12 | $1.09 | $0.0988 | 0.984x [0.821, 1.263] | 0.945x [0.907, 0.982] | failed: small-quote-style run 2 checked by hand and ran no tests (C2 passed 3 of 3) |
+
+The diff-size and syntax checks found nothing: no candidate diff failed `node --check`, and only K4's large-find-callers median (22.5 changed lines against 14) was more than 20% larger. The scaffolds have no lint or type config, so `node --check` on each changed script is the only syntax check. The blind checker comparison and the final round did not run, because every candidate had already failed the gate. No case here has hidden tests.
+
+K3's band failure follows its word trim: "(an investigation is never a chore or a direct read)" became "(not a chore or direct read)", and in all 3 runs the lead never ran `pick` before the log investigation. The K1, K2 and K4 failures are lead slips C2 also shows (C2 failed 1 of 18 here, an uncommitted run); none touches the changed text.
+
+Raw usage: C2 `evals-cost/data/20261207T154413Z-claude-opus-5-5-skill.json` and `evals-cost/data/20261207T154706Z-claude-opus-5-5-skill.json`, K1 `evals-cost/data/20261207T155325Z-claude-opus-5-5-skill.json`, K2 `evals-cost/data/20261207T155335Z-claude-opus-5-5-skill.json`, K3 `evals-cost/data/20261207T155155Z-claude-opus-5-5-skill.json`, K4 `evals-cost/data/20261207T155125Z-claude-opus-5-5-skill.json`.
+
+Decision (#131): none adopted. Each failed the quality gate, and none was 10% cheaper per passing run with the interval clear of 1x. The waste in the C2 traces is spread thin: an extra turn or a file write costs about 1% to 5% of a run each, so removing one at a time stays inside the noise of 2 runs per case.
+
 ## Where run C2's cost goes
 
 From the 47 run C2 traces with only the Sonnet lead (no worker), priced at the per-token rates the traces' own costs fit exactly ($2 input, $10 output, $0.1 cache read, $4 cache write per million tokens): the first request's cache write is 61% of cost, output 15%, cache reads 12%, later cache writes 12%. The first request holds a median 20,109 tokens, 8,214 read from cache and 11,893 written. bossy's own text in it is the orchestrator prompt (3,642 characters), the orchestrate skill and 7 agent and skill descriptions: about 5,000 characters, roughly 1,300 tokens at 4 characters per token (an estimate, not a count). Removing all of it would save at most about 6% of cost per run, below the 10% the decision rule asks, so no prompt-cut experiment was run. The 6 worker runs (fix-pagination-bug, fix-sort-diagnosis) are $1.09 of $4.84, and runs D and D2 found no saving past the noise there.
