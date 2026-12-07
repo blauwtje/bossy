@@ -9,7 +9,7 @@ const SKILL_DIR_PATH = /\$\{CLAUDE_SKILL_DIR\}(\/[^\s"'`)]*)/g;
 const SCRIPT = /\.(mjs|js|cjs)$/;
 const SCRIPT_FOLDER = /^(scripts|tests|evals\/[^/]+\/hidden)\//;
 const SCRIPT_NAME = /[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|py|sh|bash|rb|go|ps1)\b/g;
-const ALLOWED_SCRIPT = 'orchestrate-prompt.mjs';
+const ALLOWED_SCRIPTS = new Set(['orchestrate-prompt.mjs', 'cover.mjs']);
 const MAXIMUM_LINES = 500;
 
 function bodyOf(lines) {
@@ -32,7 +32,7 @@ function skillFileProblems(repository, folder) {
     const name = repository.relative(file);
     if (!file.endsWith('.md')) return [`${name} is not a .md file`];
     const text = repository.text(file);
-    const scripts = new Set((text.match(SCRIPT_NAME) ?? []).filter((script) => script !== ALLOWED_SCRIPT));
+    const scripts = new Set((text.match(SCRIPT_NAME) ?? []).filter((script) => !ALLOWED_SCRIPTS.has(script)));
     const targets = new Set([...text.matchAll(SKILL_DIR_PATH)].map((match) => match[1]));
     return [
       ...[...scripts].map((script) => `${name} names the script ${script}`),

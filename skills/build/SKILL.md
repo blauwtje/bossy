@@ -44,8 +44,9 @@ Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
 
 ## After the last task
 
-1. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
-2. **Report** from `git log` and `git diff --stat`.
+1. **Cover.** Run `node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" <plan copy> --base <branch point>`; a `NO RULE` line means `PLAN WRONG`.
+2. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
+3. **Report** from `git log` and `git diff --stat`.
 
 ## Report
 

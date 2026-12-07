@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `node scripts/cover.mjs <plan> --base <ref>` prints `NO RULE <path>` for each changed file outside `*.md` that no task's `Files:` lists and exits 1; the build skill runs it after the last task, before the Success criterion.
 - `npm run check` refuses a README or site claim of pass rates side by side unless at least 6 tasks differ and the exact sign test gives p below 0.05, and refuses a cost saving whose 95% interval upper end is 1.0x or more; the README, site and llms.txt now give pass counts (54 of 54, 48 of 54) and say too few tasks differ to call it a difference.
 - `npm run bench -- --keep-traces` also saves each run's workspace changes since the scaffold commit as `traces/<case>-<n>.diff`, so two runs' changes can be compared by size and content.
 - `evals-cost/data/` adds a fresh bare Sonnet 5.5 medium run (54 runs, `--ablation none` on a folder with no plugin) and the bare Opus 5.5 high baseline, so every headline number has its raw usage.json.
