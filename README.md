@@ -18,7 +18,7 @@
 <td align="center" width="25%"><h3>32% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, bossy 6, Claude 3 runs each</sub></td>
 <td align="center" width="25%"><h3>98% vs 89%</h3>runs passing every check</td>
 <td align="center" width="25%"><h3>91% fewer</h3>Opus tokens</td>
-<td align="center" width="25%"><h3>58% cheaper</h3>on a large search task<br><sub>a question over 120 modules</sub></td>
+<td align="center" width="25%"><h3>38% less</h3>per passing run</td>
 </tr>
 </table>
 
@@ -68,7 +68,7 @@
 
 No hooks. No config. Your repo and model settings stay yours.
 
-Needs `git`, `bash` on `PATH`, and `node` 22+.
+Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 
 ## How it works
 
@@ -106,9 +106,8 @@ Needs `git`, `bash` on `PATH`, and `node` 22+.
 
 | Metric | Result |
 |---|---|
-| Cost per passing run | 38% less |
 | Total tokens | 29% more, but cheaper ones (fresh worker sessions; time is level within noise) |
-| Larger rename | 48% less on a 12-file rename |
+| Larger tasks (2 cases) | 58% less on a 120-module question, 48% less on a 12-file rename |
 | Unknown-cause bug fixes (2 cases) | 9% and 48% more (bossy sends unknown failures to Opus) |
 
 On Sonnet 5.5, bossy handles 68% more tokens. Of bare Opus's 6 failed runs, 5 had no passing test run and 1 had wrong code; bossy failed 2 of 108, both leaving double quotes in one small task. Large refactors and other starts are not measured yet. Full per-task table, method, limits, and rerun command: [evals-cost/](evals-cost/).
@@ -142,9 +141,6 @@ Start with `claude --agent bossy:orchestrator` or set `"agent": "bossy:orchestra
 
 **Does it make tiny edits slower or pricier?**
 No, small known fixes stay with the boss (see [How it works](#how-it-works)). *"Not on my watch."*
-
-**Codex or Cursor?**
-No. Claude Code only. *"One team at a time."*
 
 **Why "bossy"?**
 It takes your request, splits it up, and tells three models what to do. Have you met it?
