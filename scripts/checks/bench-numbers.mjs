@@ -48,6 +48,11 @@ function parseResults(text) {
   if (!timeCi) return null;
   const largeFindCost = /^\| large-find-callers \| ([\d.]+) \/ ([\d.]+) = /m.exec(text);
   if (!largeFindCost) return null;
+  const costPerPassing = /^Cost per passing run: bossy (\d+)% less than bare$/m.exec(text);
+  if (!costPerPassing) return null;
+  const sonnet = /bossy cost (\d+)% more and handled (\d+)% more tokens/.exec(text);
+  const sonnetPassing = /in all (\d+) runs whose case checks for one/.exec(text);
+  if (!sonnet || !sonnetPassing) return null;
   const values = {
     cases: Number(header[1]),
     bareRuns: Number(header[2] ?? header[3]),
@@ -55,6 +60,10 @@ function parseResults(text) {
     tokensMore: parsePercent(pooled[1], 'more'),
     seniorSaved: parsePercent(pooled[2], 'saved'),
     costSaved: parsePercent(pooled[4], 'saved'),
+    costPerPassingLess: Number(costPerPassing[1]),
+    sonnetCostMore: Number(sonnet[1]),
+    sonnetTokensMore: Number(sonnet[2]),
+    sonnetPassingRuns: Number(sonnetPassing[1]),
     barePasses: pooled[5],
     bossyPasses: pooled[6],
     barePassPct: parsePassPercent(pooled[5]),
@@ -111,10 +120,15 @@ function checkReadme(text, expected) {
     { pattern: /<h3>(\d+)% cheaper<\/h3>on a large search task/g, expected: [expected.largeFind], label: 'hero large-task saving' },
     { pattern: /Claude Code alone · \$(\d+\.\d{2})</g, expected: [expected.largeFindBareCost], label: 'before/after bare cost' },
     { pattern: /bossy · \$(\d+\.\d{2})</g, expected: [expected.largeFindBossyCost], label: 'before/after bossy cost' },
-    { pattern: /\| Cost \| (\d+)% cheaper \|/g, expected: [expected.costSaved], label: 'Numbers cost saved' },
-    { pattern: /\| Runs passing every check \| (\d+)% vs (\d+)% \|/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'Numbers pass rates' },
+    { pattern: /<h3>(\d+)%<\/h3>cheaper</g, expected: [expected.costSaved], label: 'Numbers cost saved' },
+    { pattern: /<h3>(\d+)%<\/h3>less per passing run/g, expected: [expected.costPerPassingLess], label: 'Numbers cost per passing run' },
+    { pattern: /<h3>(\d+)%<\/h3>fewer Opus tokens/g, expected: [expected.seniorSaved], label: 'Numbers Opus tokens saved' },
+    { pattern: /<h3>(\d+)%<\/h3>runs passing every check<br><sub>Claude alone: (\d+)%/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'Numbers pass rates' },
     { pattern: /\| Opus 5\.5 high tokens \| (\d+)% fewer \|/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },
     { pattern: /\| Total tokens \| (\d+)% more\b/g, expected: [expected.tokensMore], label: 'total tokens more' },
+    { pattern: /bossy costs (\d+)% more/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
+    { pattern: /handles (\d+)% more tokens/g, expected: [expected.sonnetTokensMore], label: 'Sonnet tokens more' },
+    { pattern: /in all (\d+) checked runs/g, expected: [expected.sonnetPassingRuns], label: 'Sonnet passing-test runs' },
     { pattern: /(\d+)% less on a 120-module question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
     { pattern: /(\d+)% less on a 12-file rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
   ]);
@@ -213,7 +227,7 @@ export function checkBenchNumbers(report, repository) {
   }
   const expected = parseResults(repository.text(resultsPath));
   if (!expected) {
-    assertNoProblems(report, [`${RESULTS_FILE} could not be parsed: check header, pooled row, case rows and geometric mean row`], targets.length + 1, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
+    assertNoProblems(report, [`${RESULTS_FILE} could not be parsed: check header, pooled row, case rows, cost per passing run line, bare Sonnet line and geometric mean row`], targets.length + 1, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
     return;
   }
   const problems = targets.flatMap((file) => prefixErrors(file, CHECKERS[file](repository.text(repository.join(file)), expected)));

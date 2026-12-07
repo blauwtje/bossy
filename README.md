@@ -21,7 +21,10 @@
 </tr>
 </table>
 
-Install: `/plugin marketplace add blauwtje/bossy`, then `/plugin install bossy@blauwtje`
+```text
+/plugin marketplace add blauwtje/bossy
+/plugin install bossy@blauwtje
+```
 
 **[Install](#install-in-30-seconds) · [How it works](#how-it-works) · [Numbers](#numbers) · [FAQ](#faq)**
 
@@ -83,34 +86,7 @@ No hooks. No config. Your repo stays yours.
 - A check fails? The task moves up one tier.
 
 <details>
-<summary>The boss, the tiers and the rules in full</summary>
-
-**A Claude Code plugin for people who pay for Opus.** More tokens, cheaper models, lower cost than Opus alone: the cow boss sends every task to the cheapest tier that can do it.
-
-You know this boss. Short questions, no small talk, never sends the Senior to hunt for a file. Splits your request into small jobs, gives each one to the cheapest worker who can do it, and puts fresh eyes on big changes.
-
-bossy puts that boss in charge of Claude Code.
-
-<table>
-<tr>
-<th width="50%">Claude Code alone (Opus 5.5 high)</th>
-<th width="50%">bossy</th>
-</tr>
-<tr>
-<td valign="top">
-
-Opus reads the repo, finds the settings page, builds the dark mode toggle, runs tests, fixes one, and runs them again. Every step runs at Opus price.
-
-</td>
-<td valign="top">
-
-Intern (Haiku) finds the settings page.<br>
-Junior (Sonnet) builds the toggle and proves it passes.<br>
-Senior (Opus) checks the diff with fresh eyes. `PASS`.
-
-</td>
-</tr>
-</table>
+<summary>The rules in full</summary>
 
 | Tier | Model | Takes | What the boss says |
 |---|---|---|---|
@@ -126,15 +102,18 @@ It installs no hooks and leaves your repo and model settings alone. Each worker 
 
 ## Numbers
 
-Against Claude Code alone on Opus 5.5 high. 18 tasks, bossy 6, Claude 3 runs each.
+<table>
+<tr>
+<td align="center" width="25%"><h3>32%</h3>cheaper</td>
+<td align="center" width="25%"><h3>38%</h3>less per passing run</td>
+<td align="center" width="25%"><h3>91%</h3>fewer Opus tokens</td>
+<td align="center" width="25%"><h3>98%</h3>runs passing every check<br><sub>Claude alone: 89%</sub></td>
+</tr>
+</table>
 
-| Metric | Result |
-|---|---|
-| Cost | 32% cheaper |
-| Runs passing every check | 98% vs 89% |
-| Total tokens | 29% more, but cheaper ones |
+<sub>Against Claude Code alone on Opus 5.5 high. 18 tasks, bossy 6, Claude 3 runs each. Next runs are pre-registered in [#131](https://github.com/blauwtje/bossy/issues/131).</sub>
 
-Already on Sonnet 5.5? Then bossy costs 64% more. But all 90 checked runs showed a passing test after the edit.
+**Built for Opus users.** Already on Sonnet 5.5? There bossy costs 64% more, and buys you a passing test after its changes in all 90 checked runs.
 
 <details>
 <summary>All numbers, failures and limits</summary>
@@ -147,9 +126,8 @@ Measured against Claude Code alone on Opus 5.5 high: 18 coding tasks, bossy 6, C
 
 | Metric | Result |
 |---|---|
-| Cost per passing run | 38% less |
 | Opus 5.5 high tokens | 91% fewer |
-| Total tokens, why more | Fresh worker sessions; time is level within noise |
+| Total tokens | 29% more, but cheaper ones (fresh worker sessions; time is level within noise) |
 | Larger tasks (2 cases) | 58% less on a 120-module question, 48% less on a 12-file rename |
 | Unknown-cause bug fixes (2 cases) | 9% and 48% more (bossy sends unknown failures to Opus) |
 

@@ -18,6 +18,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Check `scripts/checks/bench-numbers.mjs` in `npm run check` verifying `README.md`, `site/index.html`, `site/llms.txt`, `site/bench-savings.svg`, `site/demo.svg` and `evals-cost/README.md` against `evals-cost/RESULTS.md`.
 
 ### Changed
+- The `bench-numbers` check verifies the README's Sonnet 5.5 figures (64% more cost, 68% more tokens, all 90 checked runs) against `evals-cost/RESULTS.md`.
+- README Numbers shows four figure tiles (32% cheaper, 38% less per passing run, 91% fewer Opus tokens, 98% passing against 89%), says it is built for Opus users with the Sonnet 5.5 cost, links the pre-registered runs in #131, and the hero shows the install commands as a code block; the `bench-numbers` check verifies all four tiles and now reads the cost per passing run.
 - README shows install, tiers and three headline numbers up front; the rest moves into collapsed `<details>` blocks, and the plugin badge links `#install-in-30-seconds`.
 - README opens with a hero of three figure tiles and a before/after cost table for `large-find-callers` ($0.18 bare Opus against $0.08 bossy, median per run from `evals-cost/RESULTS.md`); the chart moves into the Numbers `<details>`, and the `bench-numbers` check verifies the tiles and both costs.
 - `CODE.md` no longer allows a public API doc comment; only a license header or forced behaviour may carry one.
