@@ -12,6 +12,7 @@ const TARGET_FILES = [
 ];
 const BAR_FULL_WIDTH = 210;
 const BAR_TOLERANCE = 0.1;
+const RUNS_EACH = /(bossy \d+, Claude \d+ runs each|\d+ runs each)/g;
 
 function parsePassPercent(cell) {
   const match = /^(\d+)\s+of\s+(\d+)$/.exec(cell);
@@ -37,7 +38,7 @@ function parseTableRows(lines) {
 }
 
 function parseResults(text) {
-  const header = /(\d+)\s+cases,\s+(\d+)\s+runs per arm/.exec(text);
+  const header = /(\d+)\s+cases,\s+(?:(\d+)\s+runs per arm|bare (\d+), bossy (\d+) runs per case)/.exec(text);
   if (!header) return null;
   const rows = parseTableRows(text.split('\n'));
   const pooled = rows.get('pooled');
@@ -47,7 +48,8 @@ function parseResults(text) {
   if (!timeCi) return null;
   const values = {
     cases: Number(header[1]),
-    runs: Number(header[2]),
+    bareRuns: Number(header[2] ?? header[3]),
+    runsEach: header[2] ? `${header[2]} runs each` : `bossy ${header[4]}, Claude ${header[3]} runs each`,
     tokensMore: parsePercent(pooled[1], 'more'),
     seniorSaved: parsePercent(pooled[2], 'saved'),
     costSaved: parsePercent(pooled[4], 'saved'),
@@ -96,7 +98,7 @@ function checkUnknownBugPair(text, expectedPair) {
 function checkReadme(text, expected) {
   const errors = checkMatches(text, [
     { pattern: /(\d+) coding tasks/g, expected: [expected.cases], label: 'coding task count' },
-    { pattern: /(\d+) runs each/g, expected: [expected.runs], label: 'runs per task' },
+    { pattern: RUNS_EACH, expected: [expected.runsEach], label: 'runs per task' },
     { pattern: /cost (\d+)% lower/g, expected: [expected.costSaved], label: 'chart alt cost saved' },
     { pattern: /runs passing every check (\d+)% against (\d+)%/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'chart alt pass rates' },
     { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt small-rename saving' },
@@ -117,14 +119,14 @@ function checkReadme(text, expected) {
 function checkSiteHtml(text, expected) {
   return checkMatches(text, [
     { pattern: /(\d+)% cheaper than Claude Code alone on (\d+) eval cases/g, expected: [expected.costSaved, expected.cases], label: 'meta summary' },
-    { pattern: /(\d+) coding tasks, (\d+) runs each: cost (\d+)% lower, runs passing every check (\d+)% against (\d+)%/g, expected: [expected.cases, expected.runs, expected.costSaved, expected.bossyPassPct, expected.barePassPct], label: 'chart alt' },
+    { pattern: /(\d+) coding tasks, (bossy \d+, Claude \d+ runs each|\d+ runs each): cost (\d+)% lower, runs passing every check (\d+)% against (\d+)%/g, expected: [expected.cases, expected.runsEach, expected.costSaved, expected.bossyPassPct, expected.barePassPct], label: 'chart alt' },
     { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt' }
   ]);
 }
 
 function checkLlmsTxt(text, expected) {
   const errors = checkMatches(text, [
-    { pattern: /(\d+) cases, (\d+) runs each/g, expected: [expected.cases, expected.runs], label: 'header counts' },
+    { pattern: /(\d+) cases, (bossy \d+, Claude \d+ runs each|\d+ runs each)/g, expected: [expected.cases, expected.runsEach], label: 'header counts' },
     { pattern: /^- (\d+)% cheaper\.$/gm, expected: [expected.costSaved], label: 'cost saved bullet' },
     { pattern: /^- (\d+)% fewer tokens handled by Opus [\d.]+ \w+; all tokens (\d+)% more/gm, expected: [expected.seniorSaved, expected.tokensMore], label: 'token bullets' },
     { pattern: /bossy (\d+)% \(([^)]+)\), Claude Code alone (\d+)% \(([^)]+)\)/g, expected: [expected.bossyPassPct, expected.bossyPasses, expected.barePassPct, expected.barePasses], label: 'pass rates' },
@@ -155,8 +157,8 @@ function checkBar(text, bar) {
 
 function checkBenchSvg(text, expected) {
   const errors = checkMatches(text, [
-    { pattern: /(\d+) coding tasks, (\d+) runs each: cost (\d+)% lower, runs passing every check (\d+)% against (\d+)%/g, expected: [expected.cases, expected.runs, expected.costSaved, expected.bossyPassPct, expected.barePassPct], label: 'aria-label' },
-    { pattern: /· (\d+) tasks · (\d+) runs each</g, expected: [expected.cases, expected.runs], label: 'subtitle' }
+    { pattern: /(\d+) coding tasks, (bossy \d+, Claude \d+ runs each|\d+ runs each): cost (\d+)% lower, runs passing every check (\d+)% against (\d+)%/g, expected: [expected.cases, expected.runsEach, expected.costSaved, expected.bossyPassPct, expected.barePassPct], label: 'aria-label' },
+    { pattern: /· (\d+) tasks · (bossy \d+, Claude \d+ runs each|\d+ runs each)</g, expected: [expected.cases, expected.runsEach], label: 'subtitle' }
   ]);
   const bars = [
     { x: 104, y: 236, widthPct: 100 - expected.costSaved, labelPct: expected.costSaved, label: 'bossy cost', prefix: '−' },
@@ -174,8 +176,8 @@ function checkDemoSvg(text, expected) {
 
 function checkEvalsReadme(text, expected) {
   return checkMatches(text, [
-    { pattern: /^- (\d+) cases, (\d+) runs per arm/gm, expected: [expected.cases, expected.runs], label: 'limits counts' },
-    { pattern: /(\d+) case folders x 2 arms x (\d+) runs = (\d+) agent runs/g, expected: [expected.cases * 2, expected.runs, expected.cases * 4 * expected.runs], label: 'cost warning formula' }
+    { pattern: /^- (\d+) cases, (\d+) runs per arm/gm, expected: [expected.cases, expected.bareRuns], label: 'limits counts' },
+    { pattern: /(\d+) case folders x 2 arms x (\d+) runs = (\d+) agent runs/g, expected: [expected.cases * 2, expected.bareRuns, expected.cases * 4 * expected.bareRuns], label: 'cost warning formula' }
   ]);
 }
 

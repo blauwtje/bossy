@@ -119,3 +119,24 @@ test('fails when evals-cost/RESULTS.md is missing while target files exist', () 
   assert.equal(result.ok, false);
   assert.match(result.detail, /evals-cost\/RESULTS\.md not found/);
 });
+
+test('passes when bossy pooled more runs than bare and every target names both run counts', () => {
+  const fixture = makeFixture();
+  const bothCounts = (text) => text.replaceAll('3 runs each', 'bossy 6, Claude 3 runs each');
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': makeResults().replace('18 cases, 3 runs per arm', '18 cases, bare 3, bossy 6 runs per case'),
+    'README.md': bothCounts(fixture['README.md']),
+    'site/index.html': bothCounts(fixture['site/index.html']),
+    'site/llms.txt': bothCounts(fixture['site/llms.txt']),
+    'site/bench-savings.svg': bothCounts(fixture['site/bench-savings.svg'])
+  }));
+  assert.equal(result.ok, true, result.detail);
+});
+
+test('fails when bossy pooled more runs than bare but a target names one run count', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': makeResults().replace('18 cases, 3 runs per arm', '18 cases, bare 3, bossy 6 runs per case')
+  }));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /README\.md:.*3 runs each instead of bossy 6, Claude 3 runs each/);
+});

@@ -101,7 +101,27 @@ test('--arm bossy plans only the -orchestrate folders with half the runs and run
   assert.match(flags, /--ablation none/);
   assert.match(flags, /--case \*-orchestrate/);
   assert.doesNotMatch(bench(setup, ['--dry-run']).stdout, /--ablation/);
-  assert.equal(bench(setup, ['--arm', 'bare']).status, 2);
+  assert.equal(bench(setup, ['--arm', 'nope']).status, 2);
+});
+
+test('--arm bare plans only the plain folders, counts the discarded with runs, and runs the eval with --tag bare and no --ablation', () => {
+  const setup = project();
+  const plan = bench(setup, ['--arm', 'bare', '--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.match(plan.stdout, /Start: claude-opus-5-5 high in the bare arm only/);
+  assert.match(plan.stdout, /2 cases x 2 arms x 3 runs = 12 agent runs, 6 used by the report/);
+  assert.match(plan.stdout, /small-quote-style, small-rename \(2 case folders\)/);
+  assert.match(plan.stdout, /--tag bare/);
+  assert.doesNotMatch(plan.stdout, /--ablation/);
+  const narrowed = bench(setup, ['--arm', 'bare', '--case', 'small-rename*', '--dry-run']);
+  assert.match(narrowed.stdout, /1 cases x 2 arms x 3 runs = 6 agent runs, 3 used by the report/);
+  bench(setup, ['--arm', 'bare', '--yes', '--runs', '1']);
+  const flags = JSON.parse(fs.readFileSync(setup.log, 'utf8')).args.join(' ');
+  assert.match(flags, /--tag bare/);
+  assert.doesNotMatch(flags, /--ablation/);
+  const [output] = fs.readdirSync(path.join(setup.root, 'evals-cost/results'));
+  const usage = JSON.parse(fs.readFileSync(path.join(setup.root, 'evals-cost/results', output, 'usage.json'), 'utf8'));
+  assert.deepEqual(usage.meta.cases, ['small-quote-style', 'small-rename']);
 });
 
 test('a glob that matches no case fails with a message', () => {
@@ -332,6 +352,19 @@ test('a case with no bossy sibling or no bare case is NOT MET and names the miss
   assert.match(result.stdout, /other: no bare runs \(case other\)/);
 });
 
+test('one arm only: the header names that arm and counts its cases, rows show its passes, and one line names the missing arm', () => {
+  const bareOnly = report([usage([...pair('a', [{ cost: 1 }, { cost: 1, passed: false }], []), ...pair('b', [{ cost: 1 }, { cost: 1 }], [])], { ...META, startModel: 'claude-sonnet-5-5', effort: 'medium' })]);
+  assert.equal(bareOnly.status, 1);
+  assert.match(bareOnly.stdout, /^Start: claude-sonnet-5-5 medium in the bare arm only\. 2 cases, 2 runs per arm, /m);
+  assert.doesNotMatch(bareOnly.stdout, /bossy lead:/);
+  assert.match(bareOnly.stdout, /^a\s+no runs\s+no runs\s+no runs\s+no runs\s+1 of 2\s+no runs\s+no runs$/m);
+  assert.match(bareOnly.stdout, /^no bossy runs in these files: pair them with a bossy usage\.json$/m);
+  assert.doesNotMatch(bareOnly.stdout, /a: no bossy runs/);
+  const bossyOnly = report([usage(pair('a', [], [{ cost: 1 }]))]);
+  assert.match(bossyOnly.stdout, /^Start: claude-opus-5-5 high in the bossy arm only\. bossy lead: claude-sonnet-5-5\. 1 cases, 1 runs per arm, /m);
+  assert.match(bossyOnly.stdout, /^no bare runs in these files: pair them with a bare usage\.json$/m);
+});
+
 test('--markdown writes the header above a GitHub table', () => {
   const target = path.join(tempDir('report-'), 'RESULTS.md');
   const result = report([usage(pair('small-rename', [{ cost: 1 }], [{ cost: 0.5 }]))], ['--markdown', target]);
@@ -388,4 +421,56 @@ test('--markdown also writes the ratio block, and a run with no data shows no da
   assert.match(text, /^\| Case \| Cost \| Total tokens \| Output tokens \| Turns \| Time \|$/m);
   assert.match(text, /^\| b \| no data \| 1000 \/ 250 = 0\.25x \|/m);
   assert.match(text, /^\| geometric mean \| 0\.50x \[0\.50, 0\.50\] n=1 \|/m);
+});
+
+test('start per arm: the header names each arm when the files start differently and says both arms when they match', () => {
+  const bareFile = usage(pair('small-rename', [{ cost: 1 }], []), { ...META, startModel: 'claude-sonnet-5-5', effort: 'medium' });
+  const bossyFile = usage(pair('small-rename', [], [{ cost: 0.5 }]));
+  const differs = report([bareFile, bossyFile]);
+  assert.match(differs.stdout, /^Start: bare claude-sonnet-5-5 medium, bossy claude-opus-5-5 high\. bossy lead: claude-sonnet-5-5\. 1 cases, 1 runs per arm, /m);
+  assert.doesNotMatch(differs.stdout, /in both arms/);
+  const same = report([usage(pair('small-rename', [{ cost: 1 }], [])), bossyFile]);
+  assert.match(same.stdout, /^Start: claude-opus-5-5 high in both arms\. bossy lead:/m);
+});
+
+test('cost per passing run: each arm total cost over its passing runs, in percent, under the table and in the markdown file', () => {
+  const less = report([usage(pair('small-rename', [{ cost: 1 }, { cost: 1 }], [{ cost: 0.6 }, { cost: 0.6 }, { cost: 0.6, passed: false }]))]);
+  assert.match(less.stdout, /^Cost per passing run: bossy 10% less than bare$/m);
+  assert.ok(less.stdout.indexOf('pooled') < less.stdout.indexOf('Cost per passing run'));
+  assert.doesNotMatch(less.stdout, /\$/);
+  const more = report([usage(pair('small-rename', [{ cost: 1 }], [{ cost: 1.5 }]))]);
+  assert.match(more.stdout, /^Cost per passing run: bossy 50% more than bare$/m);
+  const target = path.join(tempDir('report-'), 'RESULTS.md');
+  report([usage(pair('small-rename', [{ cost: 1 }], [{ cost: 0.6 }]))], ['--markdown', target]);
+  assert.match(fs.readFileSync(target, 'utf8'), /^Cost per passing run: bossy 40% less than bare$/m);
+  const missing = report([usage(pair('small-rename', [{ cost: 1 }, { cost: 1 }], [{ cost: 0.6 }, { cost: null }]))]);
+  assert.match(missing.stdout, /^Cost per passing run: no data$/m);
+});
+
+test('--skill-effort leaves CLAUDE_CODE_EFFORT_LEVEL unset for the bossy arm and is refused for an arm with bare runs', () => {
+  const setup = project();
+  const plan = bench(setup, ['--arm', 'bossy', '--skill-effort', '--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.match(plan.stdout, /Start: claude-opus-5-5 skill in the bossy arm only/);
+  assert.match(plan.stdout, /^Command: claude plugin eval /m);
+  const inherited = process.env.CLAUDE_CODE_EFFORT_LEVEL;
+  process.env.CLAUDE_CODE_EFFORT_LEVEL = 'max';
+  try {
+    bench(setup, ['--arm', 'bossy', '--skill-effort', '--yes', '--runs', '1']);
+  } finally {
+    if (inherited === undefined) delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
+    else process.env.CLAUDE_CODE_EFFORT_LEVEL = inherited;
+  }
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  assert.equal(call.effort, undefined);
+  const output = call.args[call.args.indexOf('--output-dir') + 1];
+  assert.match(path.basename(output), /-claude-opus-5-5-skill$/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(output, 'usage.json'), 'utf8')).meta.effort, 'skill');
+  assert.equal(bench(setup, ['--skill-effort', '--dry-run']).status, 2);
+  assert.equal(bench(setup, ['--arm', 'bare', '--skill-effort', '--dry-run']).status, 2);
+});
+
+test('the header names each arm\'s runs per case when bossy pooled more runs than bare', () => {
+  const result = report([usage(pair('a', [{ cost: 1 }], [{ cost: 0.5 }, { cost: 0.5 }]))]);
+  assert.match(result.stdout, /^Start: .* 1 cases, bare 1, bossy 2 runs per case, /m);
 });

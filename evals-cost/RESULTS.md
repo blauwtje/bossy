@@ -1,51 +1,61 @@
-Start: claude-opus-5-5 high in both arms. bossy lead: claude-sonnet-5-5. 18 cases, 3 runs per arm, 2026-12-06, claude 2.1.337
+Start: claude-opus-5-5 high in both arms. bossy lead: claude-sonnet-5-5. 18 cases, bare 3, bossy 6 runs per case, 2026-12-06, 2026-12-07, claude 2.1.337
 
 | Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes bossy | Largest worker reply |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| add-discount-feature | 32% more | 100% saved | 8% saved | 34% saved | 3 of 3 | 3 of 3 | 0 |
-| add-email-validation | 14% more | 100% saved | 32% saved | 44% saved | 3 of 3 | 3 of 3 | 0 |
-| add-json-flag | 29% more | 100% saved | 21% saved | 36% saved | 1 of 3 | 3 of 3 | 0 |
-| build-dependent-tests | 45% more | 100% saved | 10% saved | 38% saved | 3 of 3 | 3 of 3 | 0 |
-| change-config-default | 16% more | 100% saved | 26% saved | 42% saved | 3 of 3 | 3 of 3 | 0 |
-| extract-helper | 32% more | 100% saved | 7% more | 33% saved | 3 of 3 | 3 of 3 | 0 |
-| find-and-answer | 17% more | 100% saved | 20% saved | 39% saved | 3 of 3 | 3 of 3 | 0 |
-| fix-pagination-bug | 115% more | 11% saved | 214% more | 45% more | 3 of 3 | 3 of 3 | 708 |
-| fix-sort-diagnosis | 34% more | 35% saved | 16% more | 9% more | 2 of 3 | 3 of 3 | 630 |
-| large-find-callers | 31% saved | 100% saved | 36% saved | 58% saved | 3 of 3 | 3 of 3 | 0 |
-| large-rename-option | 14% saved | 100% saved | 44% saved | 49% saved | 3 of 3 | 3 of 3 | 0 |
-| small-dead-export | 21% more | 100% saved | 11% saved | 39% saved | 3 of 3 | 3 of 3 | 0 |
-| small-default-param | 61% more | 100% saved | 3% saved | 34% saved | 3 of 3 | 3 of 3 | 0 |
-| small-docs-update | 40% more | 100% saved | 11% saved | 36% saved | 3 of 3 | 3 of 3 | 0 |
-| small-importer-skip | 20% more | 100% saved | 37% saved | 44% saved | 3 of 3 | 3 of 3 | 0 |
-| small-quote-style | 51% more | 100% saved | 3% more | 32% saved | 0 of 3 | 3 of 3 | 0 |
-| small-rename | 42% more | 100% saved | 26% more | 27% saved | 3 of 3 | 3 of 3 | 0 |
-| small-typo-message | 32% more | 100% saved | 10% saved | 31% saved | 3 of 3 | 3 of 3 | 0 |
-| pooled | 28% more | 92% saved | 5% saved | 32% saved | 48 of 54 | 54 of 54 | 708 |
+| add-discount-feature | 32% more | 100% saved | 5% saved | 34% saved | 3 of 3 | 6 of 6 | 0 |
+| add-email-validation | 14% more | 100% saved | 27% saved | 44% saved | 3 of 3 | 6 of 6 | 0 |
+| add-json-flag | 29% more | 100% saved | 16% saved | 36% saved | 1 of 3 | 6 of 6 | 0 |
+| build-dependent-tests | 52% more | 100% saved | 4% saved | 37% saved | 3 of 3 | 6 of 6 | 0 |
+| change-config-default | 21% more | 100% saved | 20% saved | 40% saved | 3 of 3 | 6 of 6 | 0 |
+| extract-helper | 24% more | 100% saved | 2% more | 36% saved | 3 of 3 | 6 of 6 | 0 |
+| find-and-answer | 38% more | 100% saved | 16% more | 35% saved | 3 of 3 | 6 of 6 | 541 |
+| fix-pagination-bug | 119% more | 3% saved | 211% more | 48% more | 3 of 3 | 6 of 6 | 708 |
+| fix-sort-diagnosis | 34% more | 35% saved | 14% more | 9% more | 2 of 3 | 6 of 6 | 676 |
+| large-find-callers | 31% saved | 100% saved | 35% saved | 58% saved | 3 of 3 | 6 of 6 | 0 |
+| large-rename-option | 14% saved | 100% saved | 41% saved | 48% saved | 3 of 3 | 6 of 6 | 0 |
+| small-dead-export | 26% more | 100% saved | 1% more | 38% saved | 3 of 3 | 6 of 6 | 0 |
+| small-default-param | 62% more | 100% saved | 5% more | 33% saved | 3 of 3 | 6 of 6 | 0 |
+| small-docs-update | 33% more | 100% saved | 11% saved | 38% saved | 3 of 3 | 6 of 6 | 0 |
+| small-importer-skip | 21% more | 100% saved | 32% saved | 44% saved | 3 of 3 | 6 of 6 | 0 |
+| small-quote-style | 53% more | 100% saved | 16% more | 31% saved | 0 of 3 | 4 of 6 | 0 |
+| small-rename | 39% more | 100% saved | 39% more | 27% saved | 3 of 3 | 6 of 6 | 0 |
+| small-typo-message | 25% more | 100% saved | 9% saved | 32% saved | 3 of 3 | 6 of 6 | 0 |
+| pooled | 29% more | 91% saved | 1% saved | 32% saved | 48 of 54 | 106 of 108 | 708 |
+
+Cost per passing run: bossy 38% less than bare
+
+Failed runs, from each run's graders: bare Opus 5.5 high failed 6 of 54. In 5 no passing test run was seen after the edit (add-json-flag 2, fix-sort-diagnosis 1, small-quote-style 2), and in 1 the code was wrong (small-quote-style left double quotes). bossy failed 2 of 108, both small-quote-style runs from 2026-12-07 that left double quotes.
+
+Two bossy runs: the bossy arm pools two runs of all 18 cases, 3 runs per case each, on 2026-12-06 and 2026-12-07, both on Claude Code 2.1.337. The second run had `effort: medium` in the orchestrate skill, which the bench's CLAUDE_CODE_EFFORT_LEVEL=high overrides (see Limits), so both ran the same setup. The second cost 1.006x the first, 95% bootstrap interval [0.981, 1.032] (geometric mean of per-case median ratios, seed 1, 10000 resamples), with per-case ratios from 0.89x to 1.14x: the noise between two equal runs.
+
+Limits: the bench sets CLAUDE_CODE_EFFORT_LEVEL for the whole eval. In Claude Code 2.1.337 that variable overrides a skill's `effort`, and by the same code path probably the effort the orchestrator gives a worker. No trace records the level, so this comes from reading Claude Code's code, not from a run. The bossy arm therefore ran the lead, and probably the workers, at the bench's effort instead of the effort bossy picks. `--skill-effort` leaves the variable unset for a bossy-only run.
+
+Against bare Sonnet 5.5 medium (RESULTS-sonnet.md, 3 runs per arm): bossy cost 64% more and handled 68% more tokens. Over both pooled bossy runs above, bossy showed a passing test run after the edit in all 90 runs whose case checks for one (15 cases); bare Sonnet missed only that check in 20 of 54 runs.
 
 Median of runs per case, bare / bossy = bossy-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)
 
 | Case | Cost | Total tokens | Output tokens | Turns | Time |
 | --- | --- | --- | --- | --- | --- |
-| add-discount-feature | 0.158 / 0.106 = 0.67x | 99800 / 141000 = 1.41x | 1880 / 2620 = 1.39x | 5 / 15 = 3.00x | 19 / 20 = 1.05x |
-| add-email-validation | 0.18 / 0.101 = 0.56x | 122000 / 138000 = 1.14x | 2500 / 2180 = 0.87x | 11 / 13 = 1.18x | 26 / 18 = 0.69x |
-| add-json-flag | 0.16 / 0.103 = 0.64x | 121000 / 142000 = 1.17x | 1510 / 2100 = 1.39x | 6 / 18 = 3.00x | 22 / 17 = 0.77x |
-| build-dependent-tests | 0.148 / 0.0915 = 0.62x | 97900 / 136000 = 1.39x | 1490 / 1770 = 1.19x | 6 / 11 = 1.83x | 22 / 20 = 0.91x |
-| change-config-default | 0.176 / 0.101 = 0.58x | 105000 / 119000 = 1.14x | 2150 / 2180 = 1.01x | 16 / 16 = 1.00x | 23 / 16 = 0.70x |
-| extract-helper | 0.155 / 0.102 = 0.66x | 120000 / 141000 = 1.17x | 1470 / 2080 = 1.42x | 11 / 13 = 1.18x | 16 / 16 = 1.00x |
-| find-and-answer | 0.121 / 0.0733 = 0.60x | 74600 / 87000 = 1.17x | 1010 / 965 = 0.95x | 5 / 7 = 1.40x | 12 / 9 = 0.75x |
-| fix-pagination-bug | 0.12 / 0.168 = 1.39x | 75700 / 156000 = 2.06x | 760 / 3080 = 4.05x | 5 / 4 = 0.80x | 11 / 35 = 3.18x |
-| fix-sort-diagnosis | 0.172 / 0.197 = 1.14x | 139000 / 172000 = 1.24x | 2190 / 4050 = 1.85x | 8 / 4 = 0.50x | 35 / 46 = 1.31x |
-| large-find-callers | 0.176 / 0.0766 = 0.44x | 112000 / 87500 = 0.78x | 1280 / 1060 = 0.83x | 6 / 4 = 0.67x | 17 / 10 = 0.59x |
-| large-rename-option | 0.164 / 0.0784 = 0.48x | 122000 / 90700 = 0.74x | 1470 / 920 = 0.63x | 7 / 5 = 0.71x | 23 / 11 = 0.48x |
-| small-dead-export | 0.129 / 0.0845 = 0.65x | 95100 / 132000 = 1.39x | 923 / 1260 = 1.36x | 8 / 11 = 1.38x | 11 / 12 = 1.09x |
-| small-default-param | 0.118 / 0.079 = 0.67x | 74700 / 130000 = 1.74x | 796 / 1010 = 1.27x | 7 / 10 = 1.43x | 11 / 11 = 1.00x |
-| small-docs-update | 0.155 / 0.102 = 0.66x | 98700 / 141000 = 1.43x | 1810 / 2190 = 1.21x | 11 / 14 = 1.27x | 18 / 17 = 0.94x |
-| small-importer-skip | 0.158 / 0.0874 = 0.55x | 118000 / 134000 = 1.14x | 1770 / 1450 = 0.82x | 9 / 10 = 1.11x | 21 / 13 = 0.62x |
-| small-quote-style | 0.0999 / 0.0785 = 0.79x | 54800 / 129000 = 2.36x | 505 / 1030 = 2.05x | 3 / 9 = 3.00x | 8 / 11 = 1.38x |
-| small-rename | 0.118 / 0.0872 = 0.74x | 93200 / 132000 = 1.42x | 656 / 1530 = 2.33x | 5 / 12 = 2.40x | 10 / 13 = 1.30x |
-| small-typo-message | 0.12 / 0.085 = 0.71x | 93700 / 133000 = 1.42x | 684 / 1290 = 1.89x | 5 / 12 = 2.40x | 14 / 12 = 0.86x |
-| geometric mean | 0.67x [0.60, 0.76] n=18 | 1.30x [1.15, 1.48] n=18 | 1.33x [1.09, 1.64] n=18 | 1.37x [1.08, 1.75] n=18 | 0.94x [0.78, 1.15] n=18 |
+| add-discount-feature | 0.158 / 0.107 = 0.67x | 99800 / 140000 = 1.41x | 1880 / 2630 = 1.40x | 5 / 15 = 3.00x | 19 / 20 = 1.05x |
+| add-email-validation | 0.18 / 0.1 = 0.56x | 122000 / 139000 = 1.14x | 2500 / 2160 = 0.86x | 11 / 13 = 1.18x | 26 / 18.5 = 0.71x |
+| add-json-flag | 0.16 / 0.103 = 0.64x | 121000 / 142000 = 1.17x | 1510 / 2100 = 1.39x | 6 / 17.5 = 2.92x | 22 / 17.5 = 0.80x |
+| build-dependent-tests | 0.148 / 0.092 = 0.62x | 97900 / 154000 = 1.57x | 1490 / 1710 = 1.15x | 6 / 11 = 1.83x | 22 / 21 = 0.95x |
+| change-config-default | 0.176 / 0.105 = 0.60x | 105000 / 133000 = 1.27x | 2150 / 2290 = 1.06x | 16 / 16.5 = 1.03x | 23 / 18 = 0.78x |
+| extract-helper | 0.155 / 0.0933 = 0.60x | 120000 / 138000 = 1.15x | 1470 / 1730 = 1.18x | 11 / 13 = 1.18x | 16 / 15 = 0.94x |
+| find-and-answer | 0.121 / 0.078 = 0.64x | 74600 / 88700 = 1.19x | 1010 / 1130 = 1.11x | 5 / 7 = 1.40x | 12 / 10.5 = 0.88x |
+| fix-pagination-bug | 0.12 / 0.179 = 1.49x | 75700 / 158000 = 2.09x | 760 / 3060 = 4.03x | 5 / 4 = 0.80x | 11 / 34.5 = 3.14x |
+| fix-sort-diagnosis | 0.172 / 0.196 = 1.14x | 139000 / 174000 = 1.26x | 2190 / 4020 = 1.83x | 8 / 4 = 0.50x | 35 / 44.5 = 1.27x |
+| large-find-callers | 0.176 / 0.0754 = 0.43x | 112000 / 87200 = 0.78x | 1280 / 1050 = 0.83x | 6 / 4 = 0.67x | 17 / 10.5 = 0.62x |
+| large-rename-option | 0.164 / 0.0782 = 0.48x | 122000 / 90800 = 0.74x | 1470 / 886 = 0.60x | 7 / 5 = 0.71x | 23 / 12 = 0.52x |
+| small-dead-export | 0.129 / 0.0845 = 0.66x | 95100 / 133000 = 1.40x | 923 / 1210 = 1.31x | 8 / 11 = 1.38x | 11 / 12.5 = 1.14x |
+| small-default-param | 0.118 / 0.0792 = 0.67x | 74700 / 130000 = 1.75x | 796 / 1000 = 1.26x | 7 / 10 = 1.43x | 11 / 11.5 = 1.05x |
+| small-docs-update | 0.155 / 0.0986 = 0.63x | 98700 / 141000 = 1.43x | 1810 / 1990 = 1.10x | 11 / 14 = 1.27x | 18 / 17 = 0.94x |
+| small-importer-skip | 0.158 / 0.0882 = 0.56x | 118000 / 135000 = 1.14x | 1770 / 1430 = 0.81x | 9 / 10 = 1.11x | 21 / 14 = 0.67x |
+| small-quote-style | 0.0999 / 0.0801 = 0.80x | 54800 / 130000 = 2.37x | 505 / 1100 = 2.18x | 3 / 9.5 = 3.17x | 8 / 11 = 1.38x |
+| small-rename | 0.118 / 0.0869 = 0.74x | 93200 / 133000 = 1.43x | 656 / 1470 = 2.24x | 5 / 12 = 2.40x | 10 / 14.5 = 1.45x |
+| small-typo-message | 0.12 / 0.0842 = 0.70x | 93700 / 132000 = 1.41x | 684 / 1260 = 1.84x | 5 / 11.5 = 2.30x | 14 / 12.5 = 0.89x |
+| geometric mean | 0.67x [0.60, 0.77] n=18 | 1.32x [1.16, 1.51] n=18 | 1.31x [1.08, 1.62] n=18 | 1.37x [1.08, 1.75] n=18 | 0.97x [0.82, 1.18] n=18 |
 
 MET
 
-How this table was made: all 18 bossy cases ran in one `--arm bossy --jobs 4` run (3 runs per case, so the time column is less exact) against the 2026-12-06 bare Opus 5.5 high baseline (13 cases from the `--jobs 1` run and 5 cases from the `--jobs 3` or `4` runs of the same day). Both large tasks save cost (`large-find-callers` 58% saved, `large-rename-option` 49% saved); the two losses are `fix-pagination-bug` (45% more) and `fix-sort-diagnosis` (9% more), where bossy routes unknown-cause failures to an Opus worker.
+How this table was made: all 18 bossy cases ran twice, each time in one `--arm bossy --jobs 4` run (3 runs per case, so the time column is less exact), against the 2026-12-06 bare Opus 5.5 high baseline (13 cases from the `--jobs 1` run and 5 cases from the `--jobs 3` or `4` runs of the same day). Both large tasks save cost (`large-find-callers` 58% saved, `large-rename-option` 48% saved); the two losses are `fix-pagination-bug` (48% more) and `fix-sort-diagnosis` (9% more), where bossy routes unknown-cause failures to an Opus worker.

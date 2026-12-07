@@ -1,7 +1,7 @@
 ---
 description: "Cost case: a rename across 12 source files and the tests."
 max_turns: 25
-tags: [cost]
+tags: [cost, bare]
 allowed_tools: [Read, Glob, Grep, Edit, Write, Bash]
 ---
 

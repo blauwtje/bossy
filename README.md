@@ -7,7 +7,7 @@
 
 # Bossy make Claude Code boss the cheap workers
 
-**The cow boss sends every task to the cheapest tier that can do it.**
+**More tokens, cheaper models, lower cost than Opus alone.** A Claude Code plugin for people who pay for Opus: the cow boss sends every task to the cheapest tier that can do it.
 
 ### *"Sit down, Senior. That's an Intern job."*
 
@@ -15,9 +15,9 @@
 [![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-C2410C?style=flat-square)](#install)
 
-<img src="site/bench-savings.svg" alt="bossy against Claude on Opus 5.5 high, 18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 100% against 89%" width="720">
+<img src="site/bench-savings.svg" alt="bossy against Claude on Opus 5.5 high, 18 coding tasks, bossy 6, Claude 3 runs each: cost 32% lower, runs passing every check 98% against 89%" width="720">
 
-<sub>18 coding tasks, 3 runs each, Opus 5.5 high · <a href="#numbers">Numbers</a> · <a href="evals-cost/">Benchmark</a></sub>
+<sub>Baseline: Claude Code alone on Opus 5.5 high, 18 coding tasks, bossy 6, Claude 3 runs each. · <a href="#numbers">Numbers</a> · <a href="evals-cost/">Benchmark</a></sub>
 
 <img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
 
@@ -59,9 +59,11 @@ Senior (Opus) checks the diff with fresh eyes. `PASS`.
 /plugin install bossy@blauwtje
 ```
 
-Restart Claude Code, then run `/bossy:orchestrate <request>`.
+Restart Claude Code, then run `/bossy:orchestrate <request>`. The boss then runs on Sonnet 5.5, effort high, for that one request. This is the route the benchmark measured.
 
-Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+. To use it in every session, start with `claude --agent bossy:orchestrator` or set `"agent": "bossy:orchestrator"` in your settings.
+To use it in every session, start with `claude --agent bossy:orchestrator` or set `"agent": "bossy:orchestrator"` in your settings. The boss then runs on Opus 5.5, effort medium, for every message. This route is not benchmarked.
+
+Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 
 <details>
 <summary>Update or uninstall</summary>
@@ -89,18 +91,19 @@ It installs no hooks and leaves your repo and model settings alone. Each worker 
 
 ## Numbers
 
-Measured against Claude Code alone on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices, 2026-12-06.
+Measured against Claude Code alone on Opus 5.5 high: 18 coding tasks, bossy 6, Claude 3 runs each, list prices, 2026-12-06 and 2026-12-07.
 
 | Metric | Result |
 |---|---|
 | Cost | 32% cheaper |
-| Runs passing every check | 100% vs 89% |
-| Opus 5.5 high tokens | 92% fewer |
-| Total tokens | 28% more (fresh worker sessions; time is level within noise) |
-| Larger tasks (2 cases) | 58% less on a 120-module question, 49% less on a 12-file rename |
-| Unknown-cause bug fixes (2 cases) | 9% and 45% more (bossy sends unknown failures to Opus) |
+| Runs passing every check | 98% vs 89% |
+| Cost per passing run | 38% less |
+| Opus 5.5 high tokens | 91% fewer |
+| Total tokens | 29% more (fresh worker sessions; time is level within noise) |
+| Larger tasks (2 cases) | 58% less on a 120-module question, 48% less on a 12-file rename |
+| Unknown-cause bug fixes (2 cases) | 9% and 48% more (bossy sends unknown failures to Opus) |
 
-Large refactors and other starting models are not measured yet. Full per-task table, method, limits, and rerun command: [evals-cost/](evals-cost/).
+Already on Sonnet 5.5? bossy costs 64% more (it handles 68% more tokens), but proves every change with a test run. Of bare Opus's 6 failed runs, 5 had no passing test run and 1 had wrong code; bossy failed 2 of 108, both leaving double quotes in one small task. Large refactors and other starts are not measured yet. Full per-task table, method, limits, and rerun command: [evals-cost/](evals-cost/).
 
 ## Commands
 

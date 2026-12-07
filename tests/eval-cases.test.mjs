@@ -66,6 +66,13 @@ test('at least 16 cases are measured, so the table is not 4 small tasks', () => 
   assert.ok(bare.length >= 16, 'evals-cost holds ' + bare.length + ' cases; add cases until it holds 16 (see evals-cost/README.md)');
 });
 
+test('the bare tag is in the prompt.md tags of every plain case and of no -orchestrate case', () => {
+  for (const name of folders) {
+    const tags = frontmatter(read(path.join(CASES, name, 'prompt.md'))).fields.tags ?? '';
+    assert.equal(/\bbare\b/.test(tags), !name.endsWith(SUFFIX), name + ' prompt.md has tags: ' + tags);
+  }
+});
+
 test('every case.yaml and grader header in evals-cost quotes its scalars as YAML requires', () => {
   const bad = [];
   for (const name of folders) {

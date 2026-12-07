@@ -1,7 +1,7 @@
 ---
 description: "Cost case: a larger request."
 max_turns: 15
-tags: [cost]
+tags: [cost, bare]
 allowed_tools: [Read, Glob, Grep, Edit, Write, Bash]
 ---
 

@@ -8,14 +8,23 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Added
+- `npm run bench -- --arm bare` runs only the bare cases, tagged `bare`, for a cheaper baseline such as bare Sonnet 5.5 medium; the eval still runs each with bossy loaded, so 108 agent runs give 54 used.
+- `node scripts/bench.mjs report` names each arm's start model and effort when they differ, and prints the cost per passing run in percent: bossy 40% less than bare Opus 5.5 high.
+- `evals-cost/RESULTS.md`, the README and the site pool two bossy runs, 6 per case against 3 bare: bossy passes 106 of 108 (98%) against 48 of 54, costs 32% less and 38% less per passing run; the second run cost 1.006x the first, 95% interval [0.981, 1.032].
+- `npm run bench -- --arm bossy --skill-effort` leaves `CLAUDE_CODE_EFFORT_LEVEL` unset, so the skill and the orchestrator set effort; `RESULTS.md` and `evals-cost/README.md` name the bench's effort override as a limit.
+- `node scripts/bench.mjs report` writes `bare 3, bossy 6 runs per case` when the arms pooled different run counts, and the `bench-numbers` check reads it.
+- `evals-cost/RESULTS-sonnet.md` compares bossy with bare Sonnet 5.5 medium on all 18 cases: bossy costs 64% more and passes 54 of 54 runs against 31 of 54; the README Numbers section, `site/llms.txt` and `evals-cost/README.md` replace the 4-case Sonnet figure with it, and both result files say why each baseline's runs failed.
 - Cost cases `large-find-callers` (a question over about 120 modules) and `large-rename-option` (a rename across 12 files), 18 cases in all; `npm run bench` also prints per case the median bossy/bare ratio and the geometric mean with a 95% bootstrap interval.
 - Check `scripts/checks/bench-numbers.mjs` in `npm run check` verifying `README.md`, `site/index.html`, `site/llms.txt`, `site/bench-savings.svg`, `site/demo.svg` and `evals-cost/README.md` against `evals-cost/RESULTS.md`.
 
 ### Changed
+- The README opens with "More tokens, cheaper models, lower cost than Opus alone.", names the Opus 5.5 high baseline and the bare Sonnet result, and says which lead route runs which model and which one the benchmark measured; `site/llms.txt` and `site/index.html` name the same baseline.
 - The README and site show the benchmark as one chart of bossy against Claude, with their icons (cost as the percent lower, passing runs as a percent), `site/bench-savings.svg`, and the README links the benchmark folder for the result per task and the limits, which moved to `evals-cost/README.md`.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- `node scripts/bench.mjs report` on a usage.json with one arm names that arm, counts its cases and passes, and gives one line for the missing arm instead of "0 cases".
+- The 3.0.0 entries name `bossy:` instead of the old `exo:` prefix.
 - `find-and-answer` grades the written answer instead of a test run, which a read-only task never makes, so it no longer fails in both arms.
 - `README.md` no longer attributes `small-rename`'s 27% saving to the unmeasured dark-mode example, and `README.md` and `site/llms.txt` no longer claim a 5% time saving whose 95% CI crosses 1.0x.
 
@@ -34,16 +43,16 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `evals-cost/README.md` explains the 8 cost cases, how to rerun them with `claude plugin eval --eval-dir evals-cost` and `scripts/cost-report.mjs`, and the limits; the README links it under `## Reproduce`.
 - Plugin keywords, and marketplace homepage, category and tags, for search in the plugin marketplaces.
 - The README shows a logo above the title and an animated terminal demo under the number table, where bossy does a rename itself and hands a feature to the Intern (Haiku), Engineer (Sonnet) and Senior (Opus), both as SVG files under `assets/`.
-- `scripts/cost-report.mjs` prints per cost case the bare and `/exo:orchestrate` mean cost, min, max and grader passes, and `MET` only when the orchestrate arm costs at most 0.8x bare, its max stays below the bare min and no grader passes less often.
-- Each `evals-cost` case has an `-orchestrate` sibling whose prompt starts with `/exo:orchestrate`, the cost report's bossy arm.
-- The skill `orchestrate` starts the orchestrator's lead loop in the open session as `/exo:orchestrate`, without `claude --agent`; it adds no description to a session, and eval case `orchestrate-band` scores WITH 1.00 against W/OUT 0.50 over 3 runs each.
+- `scripts/cost-report.mjs` prints per cost case the bare and `/bossy:orchestrate` mean cost, min, max and grader passes, and `MET` only when the orchestrate arm costs at most 0.8x bare, its max stays below the bare min and no grader passes less often.
+- Each `evals-cost` case has an `-orchestrate` sibling whose prompt starts with `/bossy:orchestrate`, the cost report's bossy arm.
+- The skill `orchestrate` starts the orchestrator's lead loop in the open session as `/bossy:orchestrate`, without `claude --agent`; it adds no description to a session, and eval case `orchestrate-band` scores WITH 1.00 against W/OUT 0.50 over 3 runs each.
 - `scripts/hidden-tests.mjs` runs a capability case's hidden tests on a workspace (`run`), scores a kept `claude plugin eval` run per arm with a keep-or-calibrate verdict (`score`), and checks the suite's shape, including that each capability case's hidden tests fail on the bare scaffold and pass on its `reference.patch` (`check`).
 - Two capability eval cases graded by hidden tests the agent never sees: `build-late-fees` (a plain late-fees request over three commands) and `build-unrunnable-plan` (a five-task plan with three defects).
 - The `checker` fails an added comment line outside the `CODE.md` exceptions and names a changed file over 300 lines on a `Noticed:` line.
 - A `SECURITY.md` that asks for private reports through GitHub's "Report a vulnerability" form.
 - A social preview image, `assets/social-preview.png` with its SVG source, showing the cow boss, the wordmark and the tagline.
-- A still image in the README of a real `/exo:diagnose` run rendered like the Claude Code CLI, where the test fails, the fix lands, the tests pass and the fix is committed.
-- An eval case `orchestrator-band` that fails when the `orchestrator` investigates a band 2 log question itself instead of sending it to a worker; a helper plugin in the case starts the session as `exo:orchestrator` through its `settings.json` `agent` key.
+- A still image in the README of a real `/bossy:diagnose` run rendered like the Claude Code CLI, where the test fails, the fix lands, the tests pass and the fix is committed.
+- An eval case `orchestrator-band` that fails when the `orchestrator` investigates a band 2 log question itself instead of sending it to a worker; a helper plugin in the case starts the session as `bossy:orchestrator` through its `settings.json` `agent` key.
 - A test that fails when the ladder in `scripts/route-memory.mjs` differs from the steps under `## Escalate` in the `orchestrator`.
 - Five eval cases taken from real exo corrections: `build-dependent-tests`, `build-plan-committed`, `build-file-outside-plan`, `spec-one-question` and `diagnose-broad-fix`; all but `build-dependent-tests` failed in their first run.
 
@@ -63,8 +72,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The plugin is renamed from `exo` to `bossy`: plugin id `bossy@blauwtje`, agent prefix `bossy:`, `BOSSY_ROUTE_MEMORY`, scratch path `${TMPDIR:-/tmp}/bossy/` and the repository URL, with no alias for the old name.
 - The `orchestrator` band flag for size is "touches over 3 files or 40 lines", the same bound as the small-diff checker skip, so the lead does a small known edit itself: `small-rename` bossy mean $0.1442 -> $0.0731 against bare $0.1277 over 3 runs each, and all four cost cases meet 0.8x.
 - The `orchestrator` commits each passing task itself when its plan has a `Commit check:` or the request asks for commits: `build-dependent-tests` now commits in 3 of 3 runs, as bare does.
-- `/exo:orchestrate` sends each worker with `run_in_background: false`, so the lead keeps Sonnet after a worker returns: summed bossy mean $0.615 -> $0.397 over 3 runs each.
-- `/exo:orchestrate` runs its lead on Sonnet (`model: sonnet`): the four cost cases fall from a summed bossy mean of $0.865 to $0.615 over 3 runs each, with the same grader passes.
+- `/bossy:orchestrate` sends each worker with `run_in_background: false`, so the lead keeps Sonnet after a worker returns: summed bossy mean $0.615 -> $0.397 over 3 runs each.
+- `/bossy:orchestrate` runs its lead on Sonnet (`model: sonnet`): the four cost cases fall from a summed bossy mean of $0.865 to $0.615 over 3 runs each, with the same grader passes.
 - `BASE.md` and `CODE.md` move to `rules/` at the plugin root, read by `spec` and `build` through `${CLAUDE_SKILL_DIR}/../../rules/`; `BASE.md` no longer names `diagnose`, `rules/` holds no `SKILL.md`, and the plugin-shape check fails a `${CLAUDE_SKILL_DIR}` path that does not exist.
 - The plugin description names skills for specs and proof-first builds and agents that route each task to the cheapest model that passes, no longer diagnosis.
 - Every eval case carries the tag `regression` or `capability`; the `tune` and `daily` tags are gone.
@@ -79,7 +88,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `## The standard` in `CONTRIBUTING.md` holds ten points every change to exo is reviewed against.
 - Four text checks became one table-driven `text-rules` check, and `scripts/lib/markdown.mjs` is inlined, so `scripts/` holds 27 files.
 - The `orchestrator` skips the checker when the change since the run's start is at most 3 files and 40 insertions plus deletions and crosses no security boundary or stored format, and then runs every task proof and the callers' tests itself; on `build-dependent-tests` the cost fell from $0.591 to $0.224 (mean of 2 runs).
-- `exo:build` no longer runs its own `code-review` and fix pass; it points to `/ship`, which reviews the diff before the push, and `BASE.md` allows a review in `/ship`. On `build-unrunnable-plan` (WITH, 3 runs each, hidden tests 1.00 before and after) the mean cost per run fell from $1.32 to $0.84 and the time from 272 s to 168 s; the review and its fixes had been $0.43 to $0.53 of each run.
+- `bossy:build` no longer runs its own `code-review` and fix pass; it points to `/ship`, which reviews the diff before the push, and `BASE.md` allows a review in `/ship`. On `build-unrunnable-plan` (WITH, 3 runs each, hidden tests 1.00 before and after) the mean cost per run fell from $1.32 to $0.84 and the time from 272 s to 168 s; the review and its fixes had been $0.43 to $0.53 of each run.
 - Agents run the tests of the changed code and of the code that calls it, never the whole suite CI runs; a change that nothing running reads (docs, rule text, comments) gets no test run, checker or review, and a commit check takes seconds.
 - The `SKILL.md` file name is written in one file, `scripts/lib/repository.mjs`, and checks build the path with `skillFile`.
 - `route-memory record --usage <transcript>` stores the dollar cost of the worker's transcript (each message counted once, priced per family for input, cache write, cache read and output), and `pick` ranks good pairs by that cost per pass instead of ladder order, steps down only to try an untested cheaper pair, ranks by cost only when every good pair has one, else by ladder order, and prints one line such as `sonnet high split`; with `--usage` it reads the model, effort and tokens from the transcript, so `--model`, `--effort` and `--tokens` are needed only without one.
@@ -94,7 +103,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `researcher` fetches many items of one kind in bulk: one list query for small fields, then large bodies in parallel to files, instead of one call per item.
 - A question to the user gives two or three options that span the trade-off, not only the likeliest, and recommends the winner after weighing them.
 - The `orchestrator` takes every routing choice from `scripts/route-memory.mjs`: an append-only outcome log with a model-fail, brief-fail or env-fail cause, and a `pick` that falls back from kind, domain and band to kind and band to kind, needs 2 passes before a pair is good, and tells it to split a task over 100k tokens; rows in the old `MEMORY.md` table are no longer read.
-- The README says that `"agent": "exo:orchestrator"` in your settings makes plain `claude` start the orchestrator.
+- The README says that `"agent": "bossy:orchestrator"` in your settings makes plain `claude` start the orchestrator.
 - `spec` asks one open decision per message, so the user answers one question at a time; the `spec-one-question` eval case now passes 3 of 3 runs.
 - `watch` transcribes the audio only with `whisper-ctranslate2` (faster-whisper), one video at a time, from uv's tool folder, asks before `uv tool install` and stops when the user declines, no longer uses captions, `whisper-cli` or `openai-whisper`, and stops on any HTTP 429.
 - `watch` transcribes with `--device mps` on an Apple Silicon Mac, 3.4 times faster than the CPU default on a 6-minute talk.
@@ -133,7 +142,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - BASE has every session work in a worktree from `EnterWorktree` and commit each step that passes, so work no longer sits uncommitted in the main checkout or in a folder next to the repo; the `orchestrator` holds `EnterWorktree`.
 - The `build-plan-trailer` eval case loads again, and its red-first grader is a free `regex` over the whole transcript instead of an `llm` judge that sees only the first and last 12 messages.
 - The `diagnose-broad-fix` eval case grades the breadth of the fix with an `llm` judge that reads `src/classify.js`, instead of a regex that failed broad fixes such as `[A-Za-z]*Tests?`; with the plugin it passes 1 of 3 runs, without it 3 of 3.
-- Instruction files no longer conflict: `CODE.md` reads the diff before the last check, the orchestrator retries per `## Escalate`, `BASE.md` lets a skill skip the review for a small diff, `exo:diagnose` reviews at the same size as `exo:build`, and the adhd style and orchestrator descriptions say when to use them.
+- Instruction files no longer conflict: `CODE.md` reads the diff before the last check, the orchestrator retries per `## Escalate`, `BASE.md` lets a skill skip the review for a small diff, `bossy:diagnose` reviews at the same size as `bossy:build`, and the adhd style and orchestrator descriptions say when to use them.
 
 ## 2.0.0 - 2026-11-30
 

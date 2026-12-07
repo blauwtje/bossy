@@ -13,7 +13,7 @@ const RATIO_COLUMNS = ['Case', 'Cost', 'Total tokens', 'Output tokens', 'Turns',
 const RATIO_TITLE = 'Median of runs per case, bare / bossy = bossy-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)';
 const BOOTSTRAPS = 10000;
 const REPORT_USAGE = 'usage: node scripts/bench.mjs report <usage.json>... [--markdown <file>]';
-const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--arm both|bossy] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--dry-run] [--yes]';
+const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--arm both|bossy|bare] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--skill-effort] [--dry-run] [--yes]';
 const DEFAULTS = { model: 'claude-opus-5-5', effort: 'high', runs: '3', jobs: '1', arm: 'both', case: null, 'eval-dir': 'evals-cost', 'max-cost-usd': '25' };
 
 function fail(message) {
@@ -22,12 +22,13 @@ function fail(message) {
 }
 
 function parseArgs(argv) {
-  const options = { ...DEFAULTS, dryRun: false, yes: false };
+  const options = { ...DEFAULTS, dryRun: false, yes: false, skillEffort: false };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
     const name = flag.startsWith('--') ? flag.slice(2) : null;
     if (name === 'dry-run') options.dryRun = true;
     else if (name === 'yes') options.yes = true;
+    else if (name === 'skill-effort') options.skillEffort = true;
     else if (name !== null && Object.hasOwn(DEFAULTS, name)) {
       const value = argv[index + 1];
       if (value === undefined || value.startsWith('-')) fail(`${flag} needs a value that does not start with a dash\n${USAGE}`);
@@ -37,7 +38,9 @@ function parseArgs(argv) {
   }
   if (!/^[1-9]\d*$/.test(options.runs)) fail(`--runs must be a whole number above 0\n${USAGE}`);
   if (!/^[1-8]$/.test(options.jobs)) fail(`--jobs must be a whole number from 1 to 8\n${USAGE}`);
-  if (!/^(both|bossy)$/.test(options.arm)) fail(`--arm must be both or bossy\n${USAGE}`);
+  if (!/^(both|bossy|bare)$/.test(options.arm)) fail(`--arm must be both, bossy or bare\n${USAGE}`);
+  if (options.skillEffort && options.arm !== 'bossy') fail(`--skill-effort needs --arm bossy, because the bare arm has no skill to set effort\n${USAGE}`);
+  if (options.skillEffort) options.effort = 'skill';
   const cap = Number(options['max-cost-usd']);
   if (!/^\d+(\.\d+)?$/.test(options['max-cost-usd']) || !(cap > 0)) fail(`--max-cost-usd must be a number above 0\n${USAGE}`);
   return options;
@@ -50,11 +53,11 @@ function globPattern(glob) {
 
 const caseGlob = (options) => (options.arm === 'bossy' ? (options.case === null ? `*${SUFFIX}` : options.case.endsWith(SUFFIX) ? options.case : `${options.case}${SUFFIX}`) : options.case);
 
-function findCases(evalDir, glob) {
+function findCases(evalDir, glob, plainOnly = false) {
   const root = path.resolve(evalDir);
   if (!fs.existsSync(root)) fail(`no eval dir ${evalDir}`);
   const pattern = glob === null ? null : globPattern(glob);
-  const cases = fs.readdirSync(root).filter((name) => fs.existsSync(path.join(root, name, 'case.yaml'))).filter((name) => pattern === null || pattern.test(name)).sort();
+  const cases = fs.readdirSync(root).filter((name) => fs.existsSync(path.join(root, name, 'case.yaml'))).filter((name) => pattern === null || pattern.test(name)).filter((name) => !plainOnly || !name.endsWith(SUFFIX)).sort();
   if (cases.length === 0) fail(`no case in ${evalDir} matches ${glob ?? '*'}`);
   return cases;
 }
@@ -65,6 +68,7 @@ function evalArgs(options, outputDir) {
     '--model', options.model, '--allow-tools', 'Bash', 'Edit', 'Write', 'Agent', 'Skill',
     '--output-dir', outputDir, '--runs', options.runs, '-j', options.jobs, '--max-cost-usd', options['max-cost-usd'],
     ...(options.arm === 'bossy' ? ['--ablation', 'none'] : []),
+    ...(options.arm === 'bare' ? ['--tag', 'bare'] : []),
     ...(caseGlob(options) === null ? [] : ['--case', caseGlob(options)])
   ];
 }
@@ -73,13 +77,14 @@ function printPlan(options, cases) {
   const runs = Number(options.runs);
   const arms = options.arm === 'bossy' ? 1 : 2;
   const total = cases.length * arms * runs;
-  console.log(`Start: ${options.model} ${options.effort} in ${arms === 1 ? 'the bossy arm only' : 'both arms'}`);
+  const scope = { both: 'both arms', bossy: 'the bossy arm only', bare: 'the bare arm only' }[options.arm];
+  console.log(`Start: ${options.model} ${options.effort} in ${scope}`);
   const pairs = [...new Set(cases.map((name) => (name.endsWith(SUFFIX) ? name.slice(0, -SUFFIX.length) : name)))];
   console.log(`Pairs in ${options['eval-dir']}: ${pairs.join(', ')} (${cases.length} case folders)`);
   console.log(`${cases.length} cases x ${arms} arm${arms === 1 ? '' : 's'} x ${runs} runs = ${total} agent runs, ${arms === 1 ? total : total / 2} used by the report`);
   console.log(`Jobs: ${options.jobs} at once`);
   console.log(`Cost cap: --max-cost-usd ${options['max-cost-usd']} (the eval stops there and reports partial results)`);
-  console.log(`Command: CLAUDE_CODE_EFFORT_LEVEL=${options.effort} claude ${evalArgs(options, `${options['eval-dir']}/results/<UTC time>-${options.model}-${options.effort}`).join(' ')}`);
+  console.log(`Command: ${options.skillEffort ? '' : `CLAUDE_CODE_EFFORT_LEVEL=${options.effort} `}claude ${evalArgs(options, `${options['eval-dir']}/results/<UTC time>-${options.model}-${options.effort}`).join(' ')}`);
   console.log('Add --yes to run it: it costs model usage on your account.');
 }
 
@@ -162,7 +167,9 @@ function claudeVersion() {
 function runBench(options) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const outputDir = path.resolve(options['eval-dir'], 'results', `${stamp}-${options.model}-${options.effort}`);
-  const evalRun = spawnSync('claude', evalArgs(options, outputDir), { stdio: 'inherit', env: { ...process.env, CLAUDE_CODE_EFFORT_LEVEL: options.effort } });
+  const env = { ...process.env, CLAUDE_CODE_EFFORT_LEVEL: options.effort };
+  if (options.skillEffort) delete env.CLAUDE_CODE_EFFORT_LEVEL;
+  const evalRun = spawnSync('claude', evalArgs(options, outputDir), { stdio: 'inherit', env });
   if (evalRun.error) fail(`cannot start claude: ${evalRun.error.message}`);
   const aggregatePath = path.join(outputDir, 'aggregate-result.json');
   if (!fs.existsSync(aggregatePath)) fail(`the eval exited ${evalRun.status} and wrote no ${aggregatePath}`);
@@ -177,7 +184,7 @@ function runBench(options) {
       if (run.tracePath && usage.note === 'no trace') badTraces.add(run.tracePath);
     }
   }
-  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), jobs: Number(options.jobs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases: findCases(options['eval-dir'], caseGlob(options)), evalStatus: evalRun.status };
+  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), jobs: Number(options.jobs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases: findCases(options['eval-dir'], caseGlob(options), options.arm === 'bare'), evalStatus: evalRun.status };
   const usagePath = path.join(outputDir, 'usage.json');
   fs.writeFileSync(usagePath, `${JSON.stringify({ meta, runs }, null, 2)}\n`);
   console.log(`wrote ${usagePath}`);
@@ -193,6 +200,11 @@ const unique = (values) => [...new Set(values)].join(', ');
 const savedPercent = (bare, bossy) => {
   if (!present(bare) || !present(bossy)) return undefined;
   return bare === 0 ? null : Math.round((1 - bossy / bare) * 100);
+};
+const costPerPassingRun = (runs) => {
+  const passing = runs.filter((run) => run.passed).length;
+  const total = sum(runs.map((run) => run.costUsd));
+  return passing === 0 || total === null ? null : total / passing;
 };
 const saved = (percent) => {
   if (percent === undefined) return 'no data';
@@ -228,7 +240,7 @@ function readUsage(files) {
     }
     if (!Array.isArray(usage.runs) || (usage.runs.length === 0 && !usage.meta?.cases?.length)) fail(`${file} has no runs`);
     runs.push(...usage.runs);
-    metas.push(usage.meta ?? {});
+    metas.push({ ...usage.meta, arms: new Set(usage.runs.map((run) => run.arm)) });
   }
   return { runs, metas };
 }
@@ -355,8 +367,18 @@ function printReport(argv) {
   const failures = [];
   const rows = [];
   const complete = [];
+  const armsPresent = [...new Set(runs.map((run) => run.arm))];
+  const onlyArm = armsPresent.length === 1 ? armsPresent[0] : null;
+  const covered = [];
 
   for (const { base, bare, bossy } of pairs) {
+    if (onlyArm) {
+      const own = onlyArm === 'bare' ? bare : bossy;
+      if (own.length > 0) covered.push(own);
+      const passed = `${own.filter((run) => run.passed).length} of ${own.length}`;
+      rows.push([base, 'no runs', 'no runs', 'no runs', 'no runs', onlyArm === 'bare' ? passed : 'no runs', onlyArm === 'bossy' ? passed : 'no runs', 'no runs']);
+      continue;
+    }
     if (bare.length === 0) failures.push(`${base}: no bare runs (case ${base})${stopped}`);
     if (bossy.length === 0) failures.push(`${base}: no bossy runs (case ${base}${SUFFIX})${stopped}`);
     if (bare.length === 0 || bossy.length === 0) {
@@ -370,6 +392,11 @@ function printReport(argv) {
     if (passes.bossy * passes.bareRuns < passes.bare * passes.bossyRuns) {
       failures.push(`${base}: bossy passes ${passes.bossy} of ${passes.bossyRuns} against ${passes.bare} of ${passes.bareRuns} bare`);
     }
+  }
+
+  if (onlyArm) {
+    const missing = onlyArm === 'bare' ? 'bossy' : 'bare';
+    failures.push(`no ${missing} runs in these files: pair them with a ${missing} usage.json`);
   }
 
   if (complete.length > 0) {
@@ -394,22 +421,42 @@ function printReport(argv) {
     if (reply > MAX_REPLY_TOKENS) failures.push(`largest worker reply is ${reply} tokens, above ${MAX_REPLY_TOKENS}`);
   }
 
-  const runsPerArm = [...new Set(complete.flatMap((entry) => [entry.bare.length, entry.bossy.length]))].sort((a, b) => a - b).join(', ');
+  const startOf = (arm) => {
+    const own = metas.filter((meta) => meta.arms.has(arm));
+    return own.length === 0 ? null : `${unique(own.map((meta) => meta.startModel))} ${unique(own.map((meta) => meta.effort))}`;
+  };
+  const [bareStart, bossyStart] = [startOf('bare'), startOf('bossy')];
+  const start = onlyArm
+    ? `${startOf(onlyArm)} in the ${onlyArm} arm only.`
+    : bareStart !== null && bossyStart !== null && bareStart !== bossyStart
+    ? `bare ${bareStart}, bossy ${bossyStart}.`
+    : `${unique(metas.map((meta) => meta.startModel))} ${unique(metas.map((meta) => meta.effort))} in both arms.`;
+  let perPassingRun = null;
+  if (complete.length > 0) {
+    const percent = savedPercent(costPerPassingRun(complete.flatMap((entry) => entry.bare)), costPerPassingRun(complete.flatMap((entry) => entry.bossy)));
+    perPassingRun = typeof percent === 'number' ? `Cost per passing run: bossy ${Math.abs(percent)}% ${percent < 0 ? 'more' : 'less'} than bare` : 'Cost per passing run: no data';
+  }
+  const sideLengths = onlyArm ? covered.map((own) => own.length) : complete.flatMap((entry) => [entry.bare.length, entry.bossy.length]);
+  const runsPerArm = [...new Set(sideLengths)].sort((a, b) => a - b).join(', ');
+  const [bareRuns, bossyRuns] = ['bare', 'bossy'].map((arm) => [...new Set(complete.map((entry) => entry[arm].length))]);
+  const runsText = bareRuns.length === 1 && bossyRuns.length === 1 && bareRuns[0] !== bossyRuns[0] ? `bare ${bareRuns[0]}, bossy ${bossyRuns[0]} runs per case` : `${runsPerArm} runs per arm`;
+  const leads = onlyArm ? covered.flat() : complete.flatMap((entry) => entry.bossy);
   const header = [
-    `Start: ${unique(metas.map((meta) => meta.startModel))} ${unique(metas.map((meta) => meta.effort))} in both arms.`,
-    `bossy lead: ${unique(complete.flatMap((entry) => entry.bossy.map((run) => run.leadModel)))}.`,
-    `${complete.length} cases, ${runsPerArm} runs per arm, ${unique(metas.map((meta) => meta.date))}, claude ${unique(metas.map((meta) => meta.claudeVersion))}`
+    `Start: ${start}`,
+    ...(onlyArm === 'bare' ? [] : [`bossy lead: ${unique(leads.map((run) => run.leadModel))}.`]),
+    `${onlyArm ? covered.length : complete.length} cases, ${runsText}, ${unique(metas.map((meta) => meta.date))}, claude ${unique(metas.map((meta) => meta.claudeVersion))}`
   ].join(' ');
   const verdict = failures.length === 0 ? ['MET'] : ['NOT MET', ...failures];
 
   console.log(header);
   const ratios = complete.length > 0 ? ratioRows(complete) : null;
   console.log(plainTable(rows));
+  if (perPassingRun) console.log(`\n${perPassingRun}`);
   if (ratios) console.log(`\n${RATIO_TITLE}\n${plainTable(ratios, RATIO_COLUMNS)}\n`);
   for (const line of verdict) console.log(line);
 
   if (markdown) {
-    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(rows)}\n\n${ratios ? `${RATIO_TITLE}\n\n${markdownTable(ratios, RATIO_COLUMNS)}\n\n` : ''}${[verdict[0], ...failures.map((line) => `- ${line}`)].join('\n\n')}\n`);
+    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(rows)}\n\n${perPassingRun ? `${perPassingRun}\n\n` : ''}${ratios ? `${RATIO_TITLE}\n\n${markdownTable(ratios, RATIO_COLUMNS)}\n\n` : ''}${[verdict[0], ...failures.map((line) => `- ${line}`)].join('\n\n')}\n`);
     console.log(`wrote ${markdown}`);
   }
 
@@ -423,7 +470,7 @@ if (command === 'report') {
   const sub = command === 'run' ? rest : process.argv.slice(2);
   const options = parseArgs(sub);
   if (command === 'run') options.yes = true;
-  const cases = findCases(options['eval-dir'], caseGlob(options));
+  const cases = findCases(options['eval-dir'], caseGlob(options), options.arm === 'bare');
   if (options.yes && !options.dryRun) runBench(options);
   else printPlan(options, cases);
 }
