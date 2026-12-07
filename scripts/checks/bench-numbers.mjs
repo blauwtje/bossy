@@ -37,6 +37,15 @@ function parseTableRows(lines) {
   return rows;
 }
 
+function parseCaseRows(rows) {
+  return [...rows.entries()].filter(([name, cells]) => name !== 'pooled' && cells.length >= 8).map(([, cells]) => cells);
+}
+
+function isFullPass(cell) {
+  const [passed, total] = cell.split(' of ').map(Number);
+  return total > 0 && passed === total;
+}
+
 function parseResults(text) {
   const header = /(\d+)\s+cases,\s+(?:(\d+)\s+runs per arm|bare (\d+), bossy (\d+) runs per case)/.exec(text);
   if (!header) return null;
@@ -52,9 +61,17 @@ function parseResults(text) {
   if (!costPerPassing) return null;
   const sonnet = /bossy cost (\d+)% more and handled (\d+)% more tokens/.exec(text);
   const sonnetPassing = /in all (\d+) runs whose case checks for one/.exec(text);
-  if (!sonnet || !sonnetPassing) return null;
+  const sonnetMissed = /bare Sonnet missed only that check in (\d+) of (\d+) runs/.exec(text);
+  if (!sonnet || !sonnetPassing || !sonnetMissed) return null;
+  const caseRows = parseCaseRows(rows);
   const values = {
     cases: Number(header[1]),
+    cheaperTasks: caseRows.filter((cells) => parsePercent(cells[4], 'saved') !== null).length,
+    fullPassTasks: caseRows.filter((cells) => isFullPass(cells[6])).length,
+    noWorkerTasks: caseRows.filter((cells) => cells[7] === '0').length,
+    quoteStylePasses: rows.get('small-quote-style')?.[6] ?? null,
+    sonnetMissedRuns: sonnetMissed[1],
+    sonnetBareRuns: sonnetMissed[2],
     bareRuns: Number(header[2] ?? header[3]),
     runsEach: header[2] ? `${header[2]} runs each` : `bossy ${header[4]}, Claude ${header[3]} runs each`,
     tokensMore: parsePercent(pooled[1], 'more'),
@@ -122,9 +139,14 @@ function checkReadme(text, expected) {
     { pattern: /<h3>(\d+)% vs (\d+)%<\/h3>runs passing every check/g, expected: [expected.bossyPassPct, expected.barePassPct], label: 'hero pass rates' },
     { pattern: /Claude Code alone · \$(\d+\.\d{2})</g, expected: [expected.largeFindBareCost], label: 'before/after bare cost' },
     { pattern: /bossy · \$(\d+\.\d{2})</g, expected: [expected.largeFindBossyCost], label: 'before/after bossy cost' },
-    { pattern: /<h3>(\d+)% fewer<\/h3>Opus tokens/g, expected: [expected.seniorSaved], label: 'hero Opus tokens saved' },
+    { pattern: /<h3>(\d+) of (\d+)<\/h3>tasks cheaper/g, expected: [expected.cheaperTasks, expected.cases], label: 'hero cheaper tasks' },
+    { pattern: /(\d+)% fewer Opus tokens/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },
+    { pattern: /Every check passed on (\d+) of (\d+) tasks/g, expected: [expected.fullPassTasks, expected.cases], label: 'tasks passing every check' },
+    { pattern: /(\d+) of (\d+) tasks needed no worker/g, expected: [expected.noWorkerTasks, expected.cases], label: 'tasks without a worker' },
+    { pattern: /small-quote-style passed (\d+ of \d+)/g, expected: [expected.quoteStylePasses], label: 'small-quote-style passes' },
+    { pattern: /in (\d+) of (\d+) runs\. bossy showed/g, expected: [expected.sonnetMissedRuns, expected.sonnetBareRuns], label: 'bare Sonnet missed runs' },
     { pattern: /<h3>(\d+)% less<\/h3>per passing run/g, expected: [expected.costPerPassingLess], label: 'hero cost per passing run' },
-    { pattern: /(\d+)% cheaper on a 120-module question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
+    { pattern: /large-find-callers: (\d+)% cheaper/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
     { pattern: /(\d+)% more total tokens than Opus/g, expected: [expected.tokensMore], label: 'total tokens more' },
     { pattern: /bossy costs (\d+)% more/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
     { pattern: /(\d+)% more tokens than bare Sonnet 5\.5/g, expected: [expected.sonnetTokensMore], label: 'Sonnet tokens more' },

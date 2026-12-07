@@ -12,12 +12,13 @@ function makeResults(timeCi = '[0.78, 1.15]') {
 | fix-sort-diagnosis | 34% more | 35% saved | 16% more | 9% more | 2 of 3 | 3 of 3 | 630 |
 | large-find-callers | 31% saved | 100% saved | 36% saved | 58% saved | 3 of 3 | 3 of 3 | 0 |
 | large-rename-option | 14% saved | 100% saved | 44% saved | 49% saved | 3 of 3 | 3 of 3 | 0 |
+| small-quote-style | 53% more | 100% saved | 16% more | 31% saved | 0 of 3 | 2 of 3 | 0 |
 | small-rename | 42% more | 100% saved | 26% more | 27% saved | 3 of 3 | 3 of 3 | 0 |
 | pooled | 28% more | 92% saved | 5% saved | 32% saved | 48 of 54 | 54 of 54 | 708 |
 
 Cost per passing run: bossy 38% less than bare
 
-Against bare Sonnet 5.5 medium (RESULTS-sonnet.md, 3 runs per arm): bossy cost 64% more and handled 68% more tokens. Over both pooled bossy runs above, bossy showed a passing test run after the edit in all 90 runs whose case checks for one (15 cases).
+Against bare Sonnet 5.5 medium (RESULTS-sonnet.md, 3 runs per arm): bossy cost 64% more and handled 68% more tokens. Over both pooled bossy runs above, bossy showed a passing test run after the edit in all 90 runs whose case checks for one (15 cases); bare Sonnet missed only that check in 20 of 54 runs.
 
 | Case | Cost | Total tokens | Output tokens | Turns | Time |
 | --- | --- | --- | --- | --- | --- |
@@ -39,13 +40,17 @@ function makeFixture(overrides = {}) {
       '<td align="center" width="25%"><h3>38% less</h3>per passing run</td>',
       '<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 27% cheaper than Claude on this task, then hands it off" width="640">',
       'bossy vs Claude Code alone, both starting on Opus 5.5 high: 18 coding tasks, 3 runs each, list prices (2026-12-06).',
-      '<td align="center" width="25%"><h3>92% fewer</h3>Opus tokens</td>',
-      '| 58% cheaper on a 120-module question | 9% and 45% more on unknown-cause bugs (sent to Opus) |',
+      '<td align="center" width="25%"><h3>4 of 18</h3>tasks cheaper</td>',
+      '**92% fewer Opus tokens** over all 18 tasks.',
+      'Most jobs stay with the boss: 4 of 18 tasks needed no worker.',
+      'The before/after above is large-find-callers: 58% cheaper (dollars are the median per run).',
+      'Bare Sonnet costs less. But it showed no passing test run after its edit in 20 of 54 runs. bossy showed one in all 90 checked runs.',
+      '| Every check passed on 5 of 18 tasks | 9% and 45% more on unknown-cause bugs (sent to Opus) |',
       '| 49% cheaper on a 12-file rename | 68% more tokens than bare Sonnet 5.5 |',
       '| | 28% more total tokens than Opus, but cheaper ones |',
       'Already on Sonnet 5.5? There bossy costs 64% more, and buys you a passing test after its changes in all 90 checked runs.',
       '- bare Opus: 6 of 54 (5 no passing test run, 1 wrong code)',
-      '- bossy: 0 of 54 (none)'
+      '- bossy: 0 of 54 (small-quote-style passed 2 of 3: double quotes left)'
     ].join('\n'),
     'site/index.html': [
       '<meta name="description" content="It was 32% cheaper than Claude Code alone on 18 eval cases.">',
@@ -84,10 +89,15 @@ test('passes when all targets match evals-cost/RESULTS.md', () => {
 const DRIFT = {
   'drifted README hero cost tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>32% cheaper</h3>', '<h3>35% cheaper</h3>') }, /README\.md:.*hero cost saved says 35 instead of 32/],
   'drifted README hero pass tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>100% vs 89%</h3>', '<h3>100% vs 80%</h3>') }, /README\.md:.*hero pass rates says 100, 80 instead of 100, 89/],
-  'drifted README large-task row': [{ 'README.md': makeFixture()['README.md'].replace('58% cheaper on a 120-module question', '60% cheaper on a 120-module question') }, /README\.md:.*large-find-callers saving says 60 instead of 58/],
+  'drifted README large-task footnote': [{ 'README.md': makeFixture()['README.md'].replace('large-find-callers: 58% cheaper', 'large-find-callers: 60% cheaper') }, /README\.md:.*large-find-callers saving says 60 instead of 58/],
+  'drifted README hero cheaper tasks': [{ 'README.md': makeFixture()['README.md'].replace('<h3>4 of 18</h3>', '<h3>5 of 18</h3>') }, /README\.md:.*hero cheaper tasks says 5, 18 instead of 4, 18/],
+  'drifted README tasks passing every check': [{ 'README.md': makeFixture()['README.md'].replace('Every check passed on 5 of 18', 'Every check passed on 6 of 18') }, /README\.md:.*tasks passing every check says 6, 18 instead of 5, 18/],
+  'drifted README tasks without a worker': [{ 'README.md': makeFixture()['README.md'].replace('4 of 18 tasks needed no worker', '9 of 18 tasks needed no worker') }, /README\.md:.*tasks without a worker says 9, 18 instead of 4, 18/],
+  'drifted README small-quote-style passes': [{ 'README.md': makeFixture()['README.md'].replace('small-quote-style passed 2 of 3', 'small-quote-style passed 3 of 3') }, /README\.md:.*small-quote-style passes says 3 of 3 instead of 2 of 3/],
+  'drifted README bare Sonnet missed runs': [{ 'README.md': makeFixture()['README.md'].replace('edit in 20 of 54 runs', 'edit in 10 of 54 runs') }, /README\.md:.*bare Sonnet missed runs says 10, 54 instead of 20, 54/],
   'drifted README before/after bare cost': [{ 'README.md': makeFixture()['README.md'].replace('Claude Code alone · $0.18', 'Claude Code alone · $0.19') }, /README\.md:.*before\/after bare cost says 0\.19 instead of 0\.18/],
   'drifted README before/after bossy cost': [{ 'README.md': makeFixture()['README.md'].replace('bossy · $0.08', 'bossy · $0.07') }, /README\.md:.*before\/after bossy cost says 0\.07 instead of 0\.08/],
-  'drifted README hero Opus tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>92% fewer</h3>Opus tokens', '<h3>90% fewer</h3>Opus tokens') }, /README\.md:.*hero Opus tokens saved says 90 instead of 92/],
+  'drifted README Opus tokens saved': [{ 'README.md': makeFixture()['README.md'].replace('**92% fewer Opus tokens**', '**90% fewer Opus tokens**') }, /README\.md:.*Opus tokens saved says 90 instead of 92/],
   'drifted README hero per-passing-run tile': [{ 'README.md': makeFixture()['README.md'].replace('<h3>38% less</h3>per passing run', '<h3>40% less</h3>per passing run') }, /README\.md:.*hero cost per passing run says 40 instead of 38/],
   'drifted README task count': [{ 'README.md': makeFixture()['README.md'].replace('<sub>18 tasks, 3 runs each', '<sub>16 tasks, 3 runs each') }, /README\.md:.*task count says 16 instead of 18/],
   'drifted README bare failed runs': [{ 'README.md': makeFixture()['README.md'].replace('bare Opus: 6 of 54', 'bare Opus: 5 of 54') }, /README\.md:.*bare failed runs says 5, 54 instead of 6, 54/],

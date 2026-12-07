@@ -7,18 +7,19 @@
 
 # Sit down, Senior. That's an Intern job.
 
-**Claude Code pays Opus prices for every step. bossy hands the easy steps to cheaper models.**
+**bossy runs the job on cheaper models and calls Opus only when it must.**
 
 [![quality](https://github.com/blauwtje/bossy/actions/workflows/quality.yml/badge.svg)](https://github.com/blauwtje/bossy/actions/workflows/quality.yml)
+[![release](https://img.shields.io/github/v/release/blauwtje/bossy?style=flat-square&color=111111)](https://github.com/blauwtje/bossy/releases)
 [![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-C2410C?style=flat-square)](#install-in-30-seconds)
 
 <table>
 <tr>
 <td align="center" width="25%"><h3>32% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, bossy 6, Claude 3 runs each</sub></td>
-<td align="center" width="25%"><h3>98% vs 89%</h3>runs passing every check</td>
-<td align="center" width="25%"><h3>91% fewer</h3>Opus tokens</td>
-<td align="center" width="25%"><h3>38% less</h3>per passing run</td>
+<td align="center" width="25%"><h3>98% vs 89%</h3>runs passing every check, bossy vs Claude</td>
+<td align="center" width="25%"><h3>16 of 18</h3>tasks cheaper than Claude</td>
+<td align="center" width="25%"><h3>38% less</h3>per passing run than Claude</td>
 </tr>
 </table>
 
@@ -36,7 +37,7 @@
 <tr>
 <td valign="top">
 
-> Opus searches 120 modules for every caller.
+> Opus reads 120 modules to find every caller.
 
 </td>
 <td valign="top">
@@ -47,7 +48,7 @@
 </tr>
 </table>
 
-**Same answer. "You don't send the Senior to find a file."**
+**On this task, both pass every check. "You don't send the Senior to find a file."**
 
 ## Install in 30 seconds
 
@@ -80,16 +81,21 @@ Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 | Junior | Sonnet | Building it, and proving it works | *"Junior, build it. Prove it."* |
 | Senior | Opus | Hard bugs, security, big checks | *"Fine. Call the Senior."* |
 
+- Small fix: the boss does it.
+- Bigger job: the cheapest worker that fits.
+- A check fails: one tier up.
+
+Most jobs stay with the boss: 15 of 18 tasks needed no worker.
+
 <details>
 <summary>The rules in full</summary>
 
-- Small known fix (up to 40 lines, no security or data-loss risk): the boss does it. No worker, no checker.
+- A small fix is up to 40 lines, with no security or data-loss risk. It gets no worker and no checker.
 - Everything else gets a runnable check.
-- Work starts on the cheapest model that fits, and moves up one tier only when a check fails.
 - Past verdicts go to a local log at `~/.claude/agent-memory/orchestrator/`. Delete it to reset.
 - Each worker gets a short brief in a fresh context.
 - The cow-boss voice stays in chat. Code, commits and errors stay normal.
-- Full routing table and escalation rules: [agents/orchestrator.md](agents/orchestrator.md).
+- Full routing and escalation rules: [agents/orchestrator.md](agents/orchestrator.md).
 
 </details>
 
@@ -97,31 +103,32 @@ Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 
 <sub>Measured at list prices on 2026-12-06 and 2026-12-07. Next runs are pre-registered in [#131](https://github.com/blauwtje/bossy/issues/131).</sub>
 
-**Built for Opus users.** Already on Sonnet 5.5? There bossy costs 64% more, and buys you a passing test after its changes in all 90 checked runs.
+| Where bossy wins | Where it costs more |
+|---|---|
+| Every check passed on 17 of 18 tasks | 9% and 48% more on the two unknown-cause bugs (sent to Opus) |
+| 48% cheaper on a 12-file rename | 29% more total tokens than Opus, 68% more tokens than bare Sonnet 5.5 |
+
+**Built for Opus users.** On Sonnet 5.5, bossy costs 64% more. [Why use it anyway?](#faq)
 
 <details>
 <summary>All numbers, failures and limits</summary>
 
-| Where bossy wins | Where it loses |
-|---|---|
-| 58% cheaper on a 120-module question | 9% and 48% more on unknown-cause bugs (sent to Opus) |
-| 48% cheaper on a 12-file rename | 68% more tokens than bare Sonnet 5.5 |
-| | 29% more total tokens than Opus, but cheaper ones |
+**91% fewer Opus tokens** over all 18 tasks.
 
 **Failed runs**
 - bare Opus: 6 of 54 (5 no passing test run, 1 wrong code)
-- bossy: 2 of 108 (double quotes left in one small task)
+- bossy: 2 of 108 (small-quote-style passed 4 of 6: double quotes left)
 
 **Not measured yet:** large refactors, other start models.
 
-<sub>Before/after cost: median per run of large-find-callers. Full table, method and rerun command: [evals-cost/](evals-cost/).</sub>
+<sub>The before/after above is large-find-callers: 58% cheaper (dollars are the median per run). Full table, method and rerun command: [evals-cost/](evals-cost/).</sub>
 
 </details>
 
 <details>
 <summary>Use it in every session</summary>
 
-Start with `claude --agent bossy:orchestrator` or set `"agent": "bossy:orchestrator"` in your settings. The boss then runs on Opus 5.5, effort medium, for every message. This route is not benchmarked.
+Start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings. The boss then runs on Opus 5.5, effort medium. This route is not benchmarked.
 
 </details>
 
@@ -130,7 +137,7 @@ Start with `claude --agent bossy:orchestrator` or set `"agent": "bossy:orchestra
 
 | Command or agent | What it does |
 |---|---|
-| `/bossy:orchestrate <request>` ([skill](skills/orchestrate/SKILL.md)) | Plans and runs one request, the boss on Sonnet 5.5, effort high; the route the benchmark measured |
+| `/bossy:orchestrate <request>` ([skill](skills/orchestrate/SKILL.md)) | Plans and runs one request. The boss runs on Sonnet 5.5, effort high, as in the benchmark |
 | `/bossy:spec <request>` ([skill](skills/spec/SKILL.md)) | Turns a request into decisions and tasks with runnable checks |
 | `/bossy:build <plan>` ([skill](skills/build/SKILL.md)) | Runs a plan task by task, seeing each check fail then pass |
 | [orchestrator](agents/orchestrator.md) | Splits work and picks tiers |
@@ -143,8 +150,14 @@ Start with `claude --agent bossy:orchestrator` or set `"agent": "bossy:orchestra
 <details id="faq">
 <summary>FAQ</summary>
 
-**Does it make tiny edits slower or pricier?**
-No, small known fixes stay with the boss (see [How it works](#how-it-works)). *"Not on my watch."*
+**Why not just use Sonnet?**
+Bare Sonnet costs less. But it showed no passing test after its edit in 20 of 54 runs. bossy showed one in all 90 checked runs.
+
+**Is the benchmark fair?**
+Both arms get the same tasks and graders. Tasks, graders, per-case results and the rerun command are in [evals-cost/](evals-cost/).
+
+**Does it make tiny edits pricier?**
+No. Small known fixes stay with the boss. *"Not on my watch."*
 
 **Why "bossy"?**
 It takes your request, splits it up, and tells three models what to do. Have you met it?
@@ -167,7 +180,7 @@ Uninstall with `/plugin uninstall bossy@blauwtje`.
 
 <div align="center">
 
-**Install it, leave a star, get back to work.**
+**Install it. Get back to work.**
 
 <sub>[MIT](LICENSE) · [Contributing](CONTRIBUTING.md) (`npm run check`) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)</sub>
 
