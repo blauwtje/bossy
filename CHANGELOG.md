@@ -8,9 +8,12 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- `rules/CODE.md` carries a `paths:` list, so Claude Code loads it only when a source file is read; always-loaded rule text drops by 358 words.
+- The README says to start `/bossy:orchestrate` in a fresh session and lists a start from a long session as not measured.
 - The README hero cell says "46% cheaper per passing run" instead of "46% less", so it names what is less.
 
 ### Added
+- `route-memory.mjs record --usage` stores `turns`, and `pick` adds `split` when the mean turns of earlier runs of that kind reach 80% of the builder `maxTurns`.
 - `node scripts/cover.mjs <plan> --base <ref>` prints `NO RULE <path>` for each changed file outside `*.md` that no task's `Files:` lists and exits 1; the build skill runs it after the last task, before the Success criterion.
 - `npm run check` refuses a README or site claim of pass rates side by side unless at least 6 tasks differ and the exact sign test gives p below 0.05, and refuses a cost saving whose 95% interval upper end is 1.0x or more; the README, site and llms.txt now give pass counts (54 of 54, 48 of 54) and say too few tasks differ to call it a difference.
 - `npm run bench -- --keep-traces` also saves each run's workspace changes since the scaffold commit as `traces/<case>-<n>.diff`, so two runs' changes can be compared by size and content.
