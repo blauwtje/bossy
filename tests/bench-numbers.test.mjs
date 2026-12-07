@@ -250,3 +250,25 @@ test('fails on a cost-saving claim when the cost 95% interval upper end is 1.0x 
   assert.equal(result.ok, false);
   assert.match(result.detail, /README\.md:.*claims a cost saving while evals-cost\/RESULTS\.md cost 95% interval upper end is 1x/);
 });
+
+test('fails when a case pass cell is not in the "N of M" form', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': makeResults().replace('| 2 of 3 | 3 of 3 | 630 |', '| 2/3 | 3 of 3 | 630 |')
+  }));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /evals-cost\/RESULTS\.md/);
+});
+
+test('fails on "too few to call a difference" once the sign test shows one', () => {
+  const sixDiffer = (text) => text.replaceAll('2 of 18 tasks differ', '6 of 18 tasks differ');
+  const fixture = makeFixture();
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': SIX_WINS,
+    'README.md': sixDiffer(fixture['README.md']),
+    'site/llms.txt': sixDiffer(fixture['site/llms.txt']),
+    'site/bench-savings.svg': sixDiffer(fixture['site/bench-savings.svg'])
+  }));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /README\.md:.*too few to call a difference/);
+  assert.match(result.detail, /site\/index\.html:.*too few tasks differ to call a difference/);
+});

@@ -16,6 +16,7 @@ const BAR_FULL_WIDTH = 210;
 const BAR_TOLERANCE = 0.1;
 const MIN_DECISIVE_CASES = 6;
 const SIGN_TEST_LIMIT = 0.05;
+const NO_DIFFERENCE_CLAIM = /too few (?:tasks differ )?to call a difference/g;
 const SIDE_BY_SIDE_PASS_RATES = [
   /\b\d+%\s+(?:vs\.?|against|versus)\s+\d+%/g,
   /bossy \d+% \([^)]*\), Claude Code alone \d+%/g
@@ -55,10 +56,13 @@ function isFullPass(cell) {
   return total > 0 && passed === total;
 }
 
+const PASS_CELL = /^(\d+) of (\d+)$/;
+
 function comparePassRates(bareCell, bossyCell) {
-  const [barePassed, bareRuns] = bareCell.split(' of ').map(Number);
-  const [bossyPassed, bossyRuns] = bossyCell.split(' of ').map(Number);
-  return Math.sign(bossyPassed * bareRuns - barePassed * bossyRuns);
+  const bare = PASS_CELL.exec(bareCell);
+  const bossy = PASS_CELL.exec(bossyCell);
+  if (!bare || !bossy) return null;
+  return Math.sign(Number(bossy[1]) * Number(bare[2]) - Number(bare[1]) * Number(bossy[2]));
 }
 
 function parseResults(text) {
@@ -76,6 +80,7 @@ function parseResults(text) {
   const costPerPassing = /^Cost per passing run: bossy (\d+)% less than bare$/m.exec(text);
   if (!costPerPassing) return null;
   const caseRows = parseCaseRows(rows);
+  const passComparisons = caseRows.map((cells) => comparePassRates(cells[5], cells[6]));
   const values = {
     cases: Number(header[1]),
     cheaperTasks: caseRows.filter((cells) => parsePercent(cells[4], 'saved') !== null).length,
@@ -98,8 +103,8 @@ function parseResults(text) {
     fixPagination: parsePercent(rows.get('fix-pagination-bug')?.[4] ?? '', 'more'),
     largeFindBareCost: Number(largeFindCost[1]).toFixed(2),
     largeFindBossyCost: Number(largeFindCost[2]).toFixed(2),
-    passWins: caseRows.filter((cells) => comparePassRates(cells[5], cells[6]) > 0).length,
-    passLosses: caseRows.filter((cells) => comparePassRates(cells[5], cells[6]) < 0).length,
+    passWins: passComparisons.includes(null) ? null : passComparisons.filter((sign) => sign > 0).length,
+    passLosses: passComparisons.includes(null) ? null : passComparisons.filter((sign) => sign < 0).length,
     costUpper: Number(costCi[2]),
     timeCrossesOne: Number(timeCi[1]) <= 1 && Number(timeCi[2]) >= 1
   };
@@ -194,7 +199,11 @@ function checkClaims(text, expected) {
   const errors = [];
   const decisiveCases = expected.passWins + expected.passLosses;
   const pValue = signTest(expected.passWins, expected.passLosses);
-  if (decisiveCases < MIN_DECISIVE_CASES || pValue >= SIGN_TEST_LIMIT) {
+  const isDifferenceShown = decisiveCases >= MIN_DECISIVE_CASES && pValue < SIGN_TEST_LIMIT;
+  for (const claim of text.matchAll(NO_DIFFERENCE_CLAIM)) {
+    if (isDifferenceShown) errors.push(`"${claim[0]}" contradicts ${RESULTS_FILE}: ${decisiveCases} decisive cases, sign test p = ${pValue}`);
+  }
+  if (!isDifferenceShown) {
     const reason = decisiveCases < MIN_DECISIVE_CASES
       ? `${decisiveCases} decisive cases, at least ${MIN_DECISIVE_CASES} needed`
       : `sign test p = ${pValue}, below ${SIGN_TEST_LIMIT} needed`;

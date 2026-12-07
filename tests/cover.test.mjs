@@ -28,7 +28,7 @@ const write = (file, text = 'x\n') => {
   mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
   writeFileSync(path.join(repo, file), text);
 };
-const cover = () => spawnSync(process.execPath, [COVER, planPath, '--base', 'base'], { cwd: repo, encoding: 'utf8' });
+const cover = (folder = '') => spawnSync(process.execPath, [COVER, planPath, '--base', 'base'], { cwd: path.join(repo, folder), encoding: 'utf8' });
 
 before(() => {
   repo = mkdtempSync(path.join(tmpdir(), 'cover-'));
@@ -74,5 +74,18 @@ test('uncommitted and untracked files that no task lists get NO RULE, committed 
     'NO RULE src/ignored.mjs',
     'NO RULE src/other.mjs',
     'NO RULE src/untracked.mjs'
+  ]);
+});
+
+test('paths stay repo-relative and unquoted when run from a subfolder', () => {
+  write('lib/café.mjs');
+  write('tools/x.mjs');
+  const run = cover('src');
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.deepEqual(run.stdout.trim().split('\n').sort(), [
+    'NO RULE src/ignored.mjs',
+    'NO RULE src/other.mjs',
+    'NO RULE src/untracked.mjs',
+    'NO RULE tools/x.mjs'
   ]);
 });

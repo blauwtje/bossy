@@ -2,7 +2,7 @@
 name: build
 description: "Builds a planned change task by task, each proof seen failing then passing. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs."
 argument-hint: "[plan path]"
-allowed-tools: Bash(cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKILL_DIR}/../../rules/CODE.md")
+allowed-tools: Bash(cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKILL_DIR}/../../rules/CODE.md"), Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *)
 ---
 
 # Build
@@ -13,6 +13,7 @@ allowed-tools: Bash(cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKIL
 
 - **Branch.** Use the branch the request names, else the current one; on `main`, branch off.
 - **Plan.** Commit the plan file when it sits in the checkout untracked and not ignored (`git check-ignore` fails), then copy it to `<scratch>/<topic>.md`. With no plan, the decided change is one task.
+- **Run start.** Note `git rev-parse HEAD` after the plan commit.
 - **Baseline.** Run the plan's `Commit check:` once. If it fails already, hand that bug to `diagnose`.
 
 ## The loop
@@ -44,7 +45,7 @@ Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
 
 ## After the last task
 
-1. **Cover.** Run `node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" <plan copy> --base <branch point>`; a `NO RULE` line means `PLAN WRONG`.
+1. **Cover.** Run `node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" <plan copy> --base <run start>`; a `NO RULE` line means `PLAN WRONG`.
 2. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
 3. **Report** from `git log` and `git diff --stat`.
 
