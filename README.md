@@ -52,6 +52,8 @@
 
 ## Install in 30 seconds
 
+Start `/bossy:orchestrate` in a fresh session (`/clear`), because the prompt cache is per model and effort.
+
 **1.** Add it:
 
 ```text
@@ -119,7 +121,7 @@ Most jobs stay with the boss: 15 of 18 tasks needed no worker.
 - bare Opus: 6 of 54 (5 no passing test run, 1 wrong code)
 - bossy: 0 of 54
 
-**Not measured yet:** large refactors, other start models.
+**Not measured yet:** large refactors, other start models, a start from a long session.
 
 <sub>The before/after above is large-find-callers: 63% cheaper (dollars are the median per run). Full table, method and rerun command: [evals-cost/](evals-cost/).</sub>
 
