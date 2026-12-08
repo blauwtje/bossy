@@ -275,3 +275,17 @@ Not run as the plan wrote it: the plan's bare command with `--skill-effort` is r
 Limits field: not added
 
 probe-dropped-limits baseline: bossy 3 of 3, bare 3 of 3 (graders and hidden tests). The bossy arm passed 3 of 3 and not fewer than the bare arm, so `agents/orchestrator.md` is unchanged. The lead built the change itself in all 3 runs, so no worker brief was written and the case could not show a dropped limit.
+
+## Lead-direct limit 150 (orchestrator-limits)
+
+Change: the "Do directly" limit in `agents/orchestrator.md` from 40 to 150 changed lines; the band definition and the checker limit keep 40. Command: `node scripts/bench.mjs --skill-effort --jobs 8 --keep-traces --yes --arm bossy --case probe-lead-70-lines`, 3 runs, Claude Code 2.1.339. Raw usage: `evals-cost/data/20261208T131130Z-claude-opus-5-5-skill.json`.
+
+| probe-lead-70-lines, bossy | Passes (graders) | Hidden tests in full | Cost | Cost per passing run | Workers ran |
+| --- | --- | --- | --- | --- | --- |
+| Limit 40 (baseline) | 3 of 3 | 2 of 3 | $1.83 | $0.609 | 3 of 3 runs |
+| Limit 150 | 3 of 3 | 3 of 3 | $0.29 | $0.097 | 0 of 3 runs |
+| Pooled | 6 of 6 | 5 of 6 | $2.12 | $0.353 | |
+
+The lead built the change itself in all 3 runs and cost per passing run fell from $0.609 to $0.097; passes are not fewer. The baseline median ($0.418) is dragged up by one run with 458,601 Senior tokens; 3 runs per arm and one case make this a quick gate, not a proof. The hidden-test counts come from scaffold.sh plus the kept diffs, as in the baseline section. README.md:97 and `agents/orchestrator.md` lines 12 and 45 still say 40 lines (band definition and checker limit stay by decision); README.md:97 ("A small fix is up to 40 lines ... no worker and no checker") would be wrong if the change is kept at the keep-rule bench.
+
+Lead-direct 150: kept for task 11

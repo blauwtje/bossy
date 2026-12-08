@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- The orchestrator does known band 1 work directly up to 150 changed lines instead of 40; the checker limit stays 40 (provisional until the keep-rule bench).
 - The bench skips `probe-*` cases unless `--case` names them, and they never count as tuning cases.
 - The README says when to set `promptCacheTtl` to `1h` and what a 1-hour cache write costs.
 - `build` shortens its parallel-tasks section from 7 lines to 2, keeping only what the model cannot guess.
