@@ -289,3 +289,26 @@ Change: the "Do directly" limit in `agents/orchestrator.md` from 40 to 150 chang
 The lead built the change itself in all 3 runs and cost per passing run fell from $0.609 to $0.097; passes are not fewer. The baseline median ($0.418) is dragged up by one run with 458,601 Senior tokens; 3 runs per arm and one case make this a quick gate, not a proof. The hidden-test counts come from scaffold.sh plus the kept diffs, as in the baseline section. README.md:97 and `agents/orchestrator.md` lines 12 and 45 still say 40 lines (band definition and checker limit stay by decision); README.md:97 ("A small fix is up to 40 lines ... no worker and no checker") would be wrong if the change is kept at the keep-rule bench.
 
 Lead-direct 150: kept for task 11
+
+## Keep rule (orchestrator-limits)
+
+Changes tested together: the 150-line direct limit and the state-file line (the Limits field was not added). Command: `node scripts/bench.mjs --skill-effort --jobs 8 --keep-traces --yes --arm bossy` on the 18 tuning cases, then the same with `--case 'heldout-*'`, 3 runs each, Claude Code 2.1.339 (run C2 ran on 2.1.337). Raw usage: tuning `evals-cost/data/20261208T131253Z-claude-opus-5-5-skill.json`, held-out `evals-cost/data/20261208T131428Z-claude-opus-5-5-skill.json`.
+
+| Set | Passes (graders) | Cost | Cost per passing run | Against |
+| --- | --- | --- | --- | --- |
+| Tuning, run C2 | 54 of 54 | $4.84 | $0.0897 | baseline |
+| Tuning, both changes | 51 of 54 | $4.76 | $0.0934 | 1.041x of C2, 95% bootstrap interval [0.98, 1.14] (cases resampled, 10000 resamples, own seed, not the seed of the report tool) |
+| Held-out, baseline | 18 of 18 | $1.48 | $0.0820 | baseline |
+| Held-out, both changes | 18 of 18 | $1.48 | $0.0821 | same passes, same cost |
+
+Hidden tests on the held-out set (scaffold plus kept diffs, as in the baseline section): 15 of 18 runs pass them all in both runs; heldout-free-returns again holds none in full.
+
+Failed runs on the tuning set: build-dependent-tests runs 1 and 2 never committed (grader `committed`), extract-helper run 1 had no passing test run after the edit (grader `tests-pass`). All three cases change 40 lines or fewer and no run wrote `state.md` or ran a worker, so the changed text was not exercised in these runs; I found no cause in the changed text. A rerun of the two cases, 3 runs each with the same two changes, passed 6 of 6 (`evals-cost/data/20261208T131554Z-claude-opus-5-5-skill.json`, `evals-cost/data/20261208T131613Z-claude-opus-5-5-skill.json`), so the 3 failures may be noise; run C2's own failures in earlier runs (an uncommitted run) are of the same kind. The rerun does not change the keep rule's result.
+
+Rule applied as written: a case passed in a smaller share of runs (build-dependent-tests 1 of 3 against 3 of 3, extract-helper 2 of 3 against 3 of 3) and nothing improved on the 18 tuning cases, so neither change is kept. The held-out upper bound was not computed.
+
+- 150-line direct limit: reverted.
+- State-file line: reverted.
+- Limits field: not added (no change to keep).
+
+The 150-line limit looked cheaper on probe-lead-70-lines ($0.097 against $0.609 per passing run, 3 runs each); that case does not count toward the keep rule. 3 runs per case cannot tell a real loss of under 3% from noise.
