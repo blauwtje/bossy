@@ -23,6 +23,7 @@ const CHOICES = {
 const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
 const LEVELS = [['kind', 'domain', 'band'], ['kind', 'band'], ['kind']];
 const CHECKER = 'Check the finished work';
+const DIAGNOSE = 'Diagnose an unknown failure or decide an architecture';
 const MIN_SAMPLES = 2;
 const HAIKU_LONG_CONTEXT = 100000;
 const HAIKU_LONG_MULTIPLIER = 5;
@@ -174,7 +175,7 @@ function pick(kind, domain, band) {
   validate({ kind, domain, band }, ['kind', 'domain', 'band']);
   const oldest = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
   const recent = readLog().filter((entry) => entry.date >= oldest);
-  const counted = recent.filter((entry) => ['pass', 'model-fail'].includes(entry.outcome));
+  const counted = kind === DIAGNOSE ? [] : recent.filter((entry) => ['pass', 'model-fail'].includes(entry.outcome));
   const meanTurns = average(recent.filter((entry) => entry.kind === kind).map((entry) => entry.turns).filter((count) => count !== undefined));
   const isNearTurnLimit = meanTurns !== null && meanTurns >= SPLIT_TURN_SHARE * builderMaxTurns();
   const query = { kind, domain, band: Number(band) };

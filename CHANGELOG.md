@@ -75,6 +75,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The 3.0.0 entries name `bossy:` instead of the old `exo:` prefix.
 - `find-and-answer` grades the written answer instead of a test run, which a read-only task never makes, so it no longer fails in both arms.
 - `README.md` no longer attributes `small-rename`'s 27% saving to the unmeasured dark-mode example, and `README.md` and `site/llms.txt` no longer claim a 5% time saving whose 95% CI crosses 1.0x.
+- `route-memory.mjs pick` always returns `opus high` for a diagnosis, so learned sonnet passes no longer lower it.
 
 ## 3.0.0 - 2026-12-06
 

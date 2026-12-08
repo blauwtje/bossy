@@ -10,6 +10,7 @@ const run = scriptRunner('scripts/route-memory.mjs');
 
 const CHECK = 'Check the finished work';
 const FIND = 'Find a file or a fact';
+const DIAGNOSE = 'Diagnose an unknown failure or decide an architecture';
 
 const keep = (text) => text;
 
@@ -133,6 +134,7 @@ const PICKS = {
     [[at('opus/medium', 'pass', { count: 3 })], 'sonnet high']
   ],
   'Check the finished work keeps a good pair above its default': [[[at('opus/high', 'pass', { ...UP, kind: CHECK })], 'opus high', [CHECK]]],
+  'Diagnose never takes a learned pair, so 3 sonnet/high passes still give its Route default': [[[at('sonnet/high', 'pass', { count: 3, kind: DIAGNOSE })], 'opus high', [DIAGNOSE]]],
   'a too-weak pair sends the pick one step above its highest too-weak pair': [
     [[at('haiku/medium', 'model-fail')], 'haiku high'],
     [[at('haiku/high', 'model-fail')], 'sonnet medium'],
