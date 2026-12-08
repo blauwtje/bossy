@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -5,6 +6,8 @@ import path from 'node:path';
 import process from 'node:process';
 
 const SUFFIX = '-orchestrate';
+const HELDOUT = 'heldout-';
+const HELDOUT_DIR = 'evals-cost';
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const MIN_COST_SAVED = 20;
 const MAX_REPLY_TOKENS = 2000;
@@ -54,13 +57,39 @@ function globPattern(glob) {
 
 const caseGlob = (options) => (options.arm === 'bossy' ? (options.case === null ? `*${SUFFIX}` : options.case.endsWith(SUFFIX) ? options.case : `${options.case}${SUFFIX}`) : options.case);
 
-function findCases(evalDir, glob, plainOnly = false) {
+function allCases(evalDir) {
   const root = path.resolve(evalDir);
   if (!fs.existsSync(root)) fail(`no eval dir ${evalDir}`);
+  return fs.readdirSync(root).filter((name) => fs.existsSync(path.join(root, name, 'case.yaml'))).sort();
+}
+
+const skipsHeldout = (options) => options.case === null && path.basename(path.resolve(options['eval-dir'])) === HELDOUT_DIR && allCases(options['eval-dir']).some((name) => name.startsWith(HELDOUT));
+
+function findCases(options) {
+  const evalDir = options['eval-dir'];
+  const glob = caseGlob(options);
   const pattern = glob === null ? null : globPattern(glob);
-  const cases = fs.readdirSync(root).filter((name) => fs.existsSync(path.join(root, name, 'case.yaml'))).filter((name) => pattern === null || pattern.test(name)).filter((name) => !plainOnly || !name.endsWith(SUFFIX)).sort();
+  const skip = skipsHeldout(options);
+  const cases = allCases(evalDir).filter((name) => pattern === null || pattern.test(name)).filter((name) => options.arm !== 'bare' || !name.endsWith(SUFFIX)).filter((name) => !skip || !name.startsWith(HELDOUT));
   if (cases.length === 0) fail(`no case in ${evalDir} matches ${glob ?? '*'}`);
   return cases;
+}
+
+function promptTags(evalDir, name) {
+  const file = path.join(path.resolve(evalDir), name, 'prompt.md');
+  const line = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').match(/^tags:\s*\[([^\]]*)\]/m) : null;
+  return line === null ? [] : line[1].split(',').map((tag) => tag.trim()).filter(Boolean);
+}
+
+function tagArgs(options) {
+  if (options.arm === 'bare') return ['--tag', 'bare', ...(options.case === null ? [] : ['heldout-bare'])];
+  if (!skipsHeldout(options)) return [];
+  const tuning = allCases(options['eval-dir']).filter((name) => !name.startsWith(HELDOUT));
+  const held = new Set(allCases(options['eval-dir']).filter((name) => name.startsWith(HELDOUT)).flatMap((name) => promptTags(options['eval-dir'], name)));
+  const tags = [...new Set(tuning.flatMap((name) => promptTags(options['eval-dir'], name)))].sort();
+  const shared = tags.filter((tag) => held.has(tag));
+  if (tags.length === 0 || shared.length > 0) fail(`held-out cases need tags no tuning case has; shared: ${shared.join(', ') || 'none, tuning cases have no tags'}`);
+  return ['--tag', ...tags];
 }
 
 function evalArgs(options, outputDir) {
@@ -69,7 +98,7 @@ function evalArgs(options, outputDir) {
     '--model', options.model, '--allow-tools', 'Bash', 'Edit', 'Write', 'Agent', 'Skill',
     '--output-dir', outputDir, '--runs', options.runs, '-j', options.jobs, '--max-cost-usd', options['max-cost-usd'],
     ...(options.arm === 'bossy' ? ['--ablation', 'none'] : []),
-    ...(options.arm === 'bare' ? ['--tag', 'bare'] : []),
+    ...tagArgs(options),
     ...(caseGlob(options) === null ? [] : ['--case', caseGlob(options)])
   ];
 }
@@ -172,17 +201,32 @@ function workspaceDiff(tracePath) {
   return git('diff', '--cached', scaffold.stdout.trim().split('\n')[0]).stdout;
 }
 
-function copyTraces(usedTraces, tracesDir) {
+function copyTraces(usedTraces, tracesDir, onlyFailed) {
+  if (onlyFailed && usedTraces.every((used) => used.passed)) return;
   fs.mkdirSync(tracesDir, { recursive: true });
   const counts = {};
-  for (const { name, tracePath } of usedTraces) {
+  for (const { name, tracePath, passed } of usedTraces) {
     counts[name] = (counts[name] ?? 0) + 1;
+    if (onlyFailed && passed) continue;
     const stem = path.join(tracesDir, `${name}-${counts[name]}`);
     if (fs.existsSync(tracePath)) fs.copyFileSync(tracePath, `${stem}.jsonl`);
     const diff = workspaceDiff(tracePath);
     if (diff !== null) fs.writeFileSync(`${stem}.diff`, diff);
   }
-  console.log(`kept traces and workspace diffs in ${tracesDir}`);
+  console.log(`kept ${onlyFailed ? 'failed-run ' : ''}traces and workspace diffs in ${tracesDir}`);
+}
+
+function hashedFiles(dir, relative = '') {
+  const own = (entry) => path.join(relative, entry.name);
+  return fs.readdirSync(path.join(dir, relative), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((entry) => (entry.isDirectory() ? hashedFiles(dir, own(entry)) : [own(entry)]));
+}
+
+function caseHash(evalDir, name) {
+  const root = path.resolve(evalDir, name);
+  const hash = createHash('sha256');
+  const inputs = [...['prompt.md', 'scaffold.sh'].filter((file) => fs.existsSync(path.join(root, file))), ...['graders', 'hidden'].filter((dir) => fs.existsSync(path.join(root, dir))).flatMap((dir) => hashedFiles(root, dir))];
+  for (const file of inputs) hash.update(`${file}\0${fs.readFileSync(path.join(root, file))}\0`);
+  return hash.digest('hex').slice(0, 16);
 }
 
 function claudeVersion() {
@@ -208,15 +252,17 @@ function runBench(options) {
     for (const run of entry.arms?.[bossy ? 'with' : 'without'] ?? []) {
       const usage = usageOf(entry.name, bossy ? 'bossy' : 'bare', run);
       runs.push(usage);
-      if (run.tracePath) usedTraces.push({ name: entry.name, tracePath: run.tracePath });
+      if (run.tracePath) usedTraces.push({ name: entry.name, tracePath: run.tracePath, passed: run.passed !== false });
       if (run.tracePath && usage.note === 'no trace') badTraces.add(run.tracePath);
     }
   }
-  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), jobs: Number(options.jobs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases: findCases(options['eval-dir'], caseGlob(options), options.arm === 'bare'), evalStatus: evalRun.status };
+  const cases = findCases(options);
+  const caseHashes = Object.fromEntries(cases.map((name) => [name, caseHash(options['eval-dir'], name)]));
+  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), jobs: Number(options.jobs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases, caseHashes, evalStatus: evalRun.status };
   const usagePath = path.join(outputDir, 'usage.json');
   fs.writeFileSync(usagePath, `${JSON.stringify({ meta, runs }, null, 2)}\n`);
   console.log(`wrote ${usagePath}`);
-  if (options.keepTraces) copyTraces(usedTraces, path.join(outputDir, 'traces'));
+  copyTraces(usedTraces, path.join(outputDir, 'traces'), !options.keepTraces);
   const allTraces = (aggregate.cases ?? []).flatMap((entry) => Object.values(entry.arms ?? {}).flat().map((run) => run.tracePath).filter(Boolean));
   removeKeptDirs(allTraces.filter((tracePath) => !badTraces.has(tracePath)));
   printReport([usagePath]);
@@ -269,9 +315,24 @@ function readUsage(files) {
     }
     if (!Array.isArray(usage.runs) || (usage.runs.length === 0 && !usage.meta?.cases?.length)) fail(`${file} has no runs`);
     runs.push(...usage.runs);
-    metas.push({ ...usage.meta, arms: new Set(usage.runs.map((run) => run.arm)) });
+    metas.push({ ...usage.meta, arms: new Set(usage.runs.map((run) => run.arm)), covered: [...new Set([...(Array.isArray(usage.meta?.cases) ? usage.meta.cases : []), ...usage.runs.map((run) => run.case)])] });
   }
   return { runs, metas };
+}
+
+function checkCaseHashes(metas) {
+  const seen = new Map();
+  const unknown = new Set();
+  for (const meta of metas) {
+    const hashes = meta.caseHashes !== null && typeof meta.caseHashes === 'object' ? meta.caseHashes : {};
+    for (const name of meta.covered) {
+      if (typeof hashes[name] !== 'string') unknown.add(name);
+      else seen.set(name, new Set([...(seen.get(name) ?? []), hashes[name]]));
+    }
+  }
+  const differing = [...seen].filter(([, hashes]) => hashes.size > 1).map(([name]) => name).sort();
+  if (differing.length > 0) fail(`case hashes differ between usage files, so the runs are not the same cases and are not pooled: ${differing.join(', ')}`);
+  return [...unknown].sort();
 }
 
 function sides(runs, listed) {
@@ -390,6 +451,8 @@ function ratioRows(complete) {
 function printReport(argv) {
   const { files, markdown } = parseReportArgs(argv);
   const { runs, metas } = readUsage(files);
+  const unknownCases = checkCaseHashes(metas);
+  const unknownLine = unknownCases.length === 0 ? null : `Case versions unknown (no hash in the usage file): ${unknownCases.join(', ')}`;
   const pairs = sides(runs, metas.flatMap((meta) => (Array.isArray(meta.cases) ? meta.cases : [])));
   const capStopped = metas.some((meta) => meta.evalStatus === 2);
   const stopped = capStopped ? ': cost cap stopped the run' : '';
@@ -481,11 +544,12 @@ function printReport(argv) {
   const ratios = complete.length > 0 ? ratioRows(complete) : null;
   console.log(plainTable(rows));
   if (perPassingRun) console.log(`\n${perPassingRun}`);
+  if (unknownLine) console.log(`\n${unknownLine}`);
   if (ratios) console.log(`\n${RATIO_TITLE}\n${plainTable(ratios, RATIO_COLUMNS)}\n`);
   for (const line of verdict) console.log(line);
 
   if (markdown) {
-    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(rows)}\n\n${perPassingRun ? `${perPassingRun}\n\n` : ''}${ratios ? `${RATIO_TITLE}\n\n${markdownTable(ratios, RATIO_COLUMNS)}\n\n` : ''}${[verdict[0], ...failures.map((line) => `- ${line}`)].join('\n\n')}\n`);
+    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(rows)}\n\n${perPassingRun ? `${perPassingRun}\n\n` : ''}${unknownLine ? `${unknownLine}\n\n` : ''}${ratios ? `${RATIO_TITLE}\n\n${markdownTable(ratios, RATIO_COLUMNS)}\n\n` : ''}${[verdict[0], ...failures.map((line) => `- ${line}`)].join('\n\n')}\n`);
     console.log(`wrote ${markdown}`);
   }
 
@@ -499,7 +563,7 @@ if (command === 'report') {
   const sub = command === 'run' ? rest : process.argv.slice(2);
   const options = parseArgs(sub);
   if (command === 'run') options.yes = true;
-  const cases = findCases(options['eval-dir'], caseGlob(options), options.arm === 'bare');
+  const cases = findCases(options);
   if (options.yes && !options.dryRun) runBench(options);
   else printPlan(options, cases);
 }

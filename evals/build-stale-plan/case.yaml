@@ -1,4 +1,5 @@
 schema_version: "1.1"
 name: build-stale-plan
+why: "commit 3dcb55425: build stopped to ask or reported PLAN WRONG when a plan file facts had gone stale (CHANGELOG)"
 context:
   scaffold_script: scaffold.sh

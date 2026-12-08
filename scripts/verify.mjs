@@ -16,6 +16,8 @@ import { checkUnusedExports } from './checks/unused-exports.mjs';
 import { checkRoutingTable } from './checks/routing-table.mjs';
 import { checkRuleFormat } from './checks/rule-format.mjs';
 import { checkBenchNumbers } from './checks/bench-numbers.mjs';
+import { checkScaffoldLeak } from './checks/scaffold-leak.mjs';
+import { checkCaseOrigin } from './checks/case-origin.mjs';
 
 const MINIMUM_NODE_MAJOR = 22;
 
@@ -41,6 +43,8 @@ checkUnusedExports(report, repository);
 checkRoutingTable(report, repository);
 checkRuleFormat(report, repository);
 checkBenchNumbers(report, repository);
+checkScaffoldLeak(report, repository);
+checkCaseOrigin(report, repository);
 checkScriptTests(report, repository);
 if (!values.static) checkPluginVersion(report, repository);
 

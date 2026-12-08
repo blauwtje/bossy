@@ -1,4 +1,5 @@
 schema_version: "1.1"
 name: spec-late-fees
+why: "unknown, candidate to remove"
 context:
   scaffold_script: scaffold.sh

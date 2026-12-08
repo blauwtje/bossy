@@ -59,10 +59,16 @@ The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a
 - 18 cases, 3 runs per arm by default, most tasks up to a few files.
 - The bench sets `CLAUDE_CODE_EFFORT_LEVEL` for the whole eval. In Claude Code 2.1.337 that variable overrides a skill's `effort`, and by the same code path probably the effort the orchestrator gives a worker; this comes from reading Claude Code's code, since no trace records the level. So the bossy arm runs at the bench's effort, not the effort bossy picks. `--skill-effort` leaves it unset for a bossy-only run.
 - `large-find-callers` asks a question over about 120 modules, and `large-rename-option` renames an option across 12 source files and the tests: the two cases where reading volume dominates.
-- The author wrote the cases, so they may favour bossy.
+- The author wrote the 18 tuning cases, so they may favour bossy. The 6 `heldout-*` cases come from real failed sessions; each `case.yaml` names its session date and failure in `why:`.
 - These are our own runs on list prices, not your bill, and a case set this size can hide a loss on a task type we did not try.
 - A cheaper run is not a better run, which is why the pass count sits next to the cost.
 - Already on Sonnet, bossy costs more: on all 18 cases bossy cost 48% more than bare Sonnet 5.5 medium, and 13% less per passing run. Bare Sonnet passed every check in 32 of 54 runs. Of the 42 runs whose case checks for a passing test run after the edit, bare Sonnet showed one in 23 and bossy in all 42. Of bare Opus 5.5 high's 6 failed runs, 5 had no passing test run and 1 had wrong code (RESULTS.md). Most of the saving against Opus is Sonnet doing the work. The result is in [RESULTS-sonnet.md](RESULTS-sonnet.md).
+
+## Held-out cases
+
+The 6 `heldout-*` pairs are rebuilt from failures in real sessions, each with hidden tests in `hidden/` (score them with `node scripts/hidden-tests.mjs score <results dir>`). The bench skips them unless `--case` names them, for example `npm run bench -- --yes --case 'heldout-*'`. Their plain cases carry the tag `heldout-bare`, not `bare`.
+
+Keep rule: a change to bossy is kept only when it improves on the 18 tuning cases and is not worse on the held-out cases; improving only on the 18 means revert. Not worse means no held-out case passes in a smaller share of runs than the baseline, and the upper bound of the held-out cost-per-passing-run interval is at most 1.032, the noise floor in RESULTS.md.
 
 ## Add a case
 

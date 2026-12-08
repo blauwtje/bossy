@@ -143,6 +143,48 @@ test('a glob that matches no case fails with a message', () => {
   assert.match(result.stderr, /no case/);
 });
 
+function heldoutProject(evalDir = 'evals-cost') {
+  const setup = project();
+  const prompt = (tags) => `---\ndescription: "case"\ntags: [${tags}]\n---\n\nDo it.\n`;
+  const files = {};
+  for (const name of CASES) files[`${evalDir}/${name}/prompt.md`] = prompt(name.endsWith('-orchestrate') ? 'cost' : 'cost, bare');
+  files[`${evalDir}/build-dependent-tests/prompt.md`] = prompt('regression, bare');
+  for (const name of ['heldout-parse', 'heldout-parse-orchestrate', 'build-dependent-tests', ...CASES]) files[`${evalDir}/${name}/case.yaml`] = `schema_version: "1.1"\nname: ${name}\n`;
+  files[`${evalDir}/heldout-parse/prompt.md`] = prompt('heldout, heldout-bare');
+  files[`${evalDir}/heldout-parse-orchestrate/prompt.md`] = prompt('heldout');
+  writeFiles(setup.root, files);
+  return setup;
+}
+
+const evalFlags = (setup) => JSON.parse(fs.readFileSync(setup.log, 'utf8')).args.join(' ');
+
+test('without --case the bench skips heldout-* cases in evals-cost in the plan and the eval, and runs them when --case names them', () => {
+  const setup = heldoutProject();
+  const plan = bench(setup, ['--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.doesNotMatch(plan.stdout, /heldout/);
+  assert.match(plan.stdout, /5 cases x 2 arms/);
+  bench(setup, ['--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare cost regression$/);
+  bench(setup, ['--arm', 'bossy', '--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare cost regression --case \*-orchestrate$/);
+  bench(setup, ['--arm', 'bare', '--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare$/);
+  const named = bench(setup, ['--case', 'heldout-*', '--dry-run']);
+  assert.match(named.stdout, /Pairs in evals-cost: heldout-parse \(2 case folders\)/);
+  bench(setup, ['--case', 'heldout-*', '--yes', '--runs', '1']);
+  assert.doesNotMatch(evalFlags(setup), /--tag/);
+  bench(setup, ['--arm', 'bare', '--case', 'heldout-parse', '--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare heldout-bare --case heldout-parse$/);
+});
+
+test('heldout-* cases in another eval dir are not skipped', () => {
+  const setup = heldoutProject('evals');
+  const plan = bench(setup, ['--eval-dir', 'evals', '--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.match(plan.stdout, /heldout-parse/);
+});
+
 test('options that are unknown, inherited, valueless or dash-led fail with exit 2', () => {
   for (const args of [['--fast'], ['--toString'], ['--constructor', 'x'], ['--model', '--yes'], ['--model'], ['--runs', '0'], ['--jobs', '0'], ['--jobs', '9'], ['--jobs', 'x'], ['--max-cost-usd', '0'], ['--max-cost-usd', 'abc'], ['--max-cost-usd', '-3']]) {
     const result = bench(project(), args);
@@ -300,6 +342,37 @@ test('--keep-traces saves each run\'s workspace changes since the scaffold commi
   assert.match(diff, /^\+export const added = true;$/m);
   const made = JSON.parse(fs.readFileSync(setup.made, 'utf8'));
   assert.deepEqual(made.filter((dir) => fs.existsSync(dir)), []);
+});
+
+function failedVariant(setup, failIndex) {
+  const aggregate = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'aggregate-result.json'), 'utf8'));
+  if (failIndex !== null) {
+    aggregate.cases[1].arms.with[0].passed = false;
+    aggregate.cases[1].arms.with[0].score = 0;
+  }
+  const variant = path.join(setup.root, 'variant.json');
+  fs.writeFileSync(variant, JSON.stringify(aggregate));
+  return variant;
+}
+
+test('without --keep-traces a failed run keeps its trace and workspace diff and a passed run leaves nothing', () => {
+  const setup = project();
+  const result = bench(setup, ['--yes', '--case', 'small-rename*'], failedVariant(setup, 0), 0, { FAKE_WORKSPACE: '1' });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  const traces = path.join(call.args[call.args.indexOf('--output-dir') + 1], 'traces');
+  assert.deepEqual(fs.readdirSync(traces).sort(), ['small-rename-orchestrate-1.diff', 'small-rename-orchestrate-1.jsonl']);
+  assert.match(fs.readFileSync(path.join(traces, 'small-rename-orchestrate-1.diff'), 'utf8'), /^\+export const added = true;$/m);
+  const made = JSON.parse(fs.readFileSync(setup.made, 'utf8'));
+  assert.deepEqual(made.filter((dir) => fs.existsSync(dir)), []);
+});
+
+test('without --keep-traces and with every run passed, no traces dir is written', () => {
+  const setup = project();
+  const result = bench(setup, ['--yes', '--case', 'small-rename*'], failedVariant(setup, null), 0, { FAKE_WORKSPACE: '1' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  assert.equal(fs.existsSync(path.join(call.args[call.args.indexOf('--output-dir') + 1], 'traces')), false);
 });
 
 const META = { startModel: 'claude-opus-5-5', effort: 'high', runs: 3, date: '2026-12-06', claudeVersion: '9.9.9' };
@@ -513,4 +586,52 @@ test('--skill-effort leaves CLAUDE_CODE_EFFORT_LEVEL unset for the bossy arm and
 test('the header names each arm\'s runs per case when bossy pooled more runs than bare', () => {
   const result = report([usage(pair('a', [{ cost: 1 }], [{ cost: 0.5 }, { cost: 0.5 }]))]);
   assert.match(result.stdout, /^Start: .* 1 cases, bare 1, bossy 2 runs per case, /m);
+});
+
+function hashesOf(setup, files) {
+  writeFiles(setup.root, files);
+  const result = bench(setup, ['--yes', '--case', 'small-rename*', '--runs', '1']);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const [output] = fs.readdirSync(path.join(setup.root, 'evals-cost/results'));
+  return JSON.parse(fs.readFileSync(path.join(setup.root, 'evals-cost/results', output, 'usage.json'), 'utf8')).meta.caseHashes;
+}
+
+test('the run meta holds a hash per case that changes with its prompt, scaffold, grader or hidden test and not with other files', () => {
+  const files = { 'evals-cost/small-rename/prompt.md': 'Rename it.\n', 'evals-cost/small-rename/scaffold.sh': 'echo a\n', 'evals-cost/small-rename/graders/g.md': 'one\n', 'evals-cost/small-rename-orchestrate/prompt.md': 'Rename it.\n' };
+  const base = hashesOf(project(), files);
+  assert.deepEqual(Object.keys(base).sort(), ['small-rename', 'small-rename-orchestrate']);
+  assert.match(base['small-rename'], /^[0-9a-f]{16}$/);
+  assert.notEqual(base['small-rename'], base['small-rename-orchestrate']);
+  assert.deepEqual(hashesOf(project(), { ...files, 'evals-cost/small-rename/solution.sh': 'echo fix\n' }), base);
+  for (const change of [{ 'evals-cost/small-rename/prompt.md': 'Rename it now.\n' }, { 'evals-cost/small-rename/scaffold.sh': 'echo b\n' }, { 'evals-cost/small-rename/graders/g.md': 'two\n' }, { 'evals-cost/small-rename/hidden/a.test.mjs': 'x\n' }]) {
+    const changed = hashesOf(project(), { ...files, ...change });
+    assert.notEqual(changed['small-rename'], base['small-rename'], JSON.stringify(Object.keys(change)));
+    assert.equal(changed['small-rename-orchestrate'], base['small-rename-orchestrate']);
+  }
+});
+
+test('report refuses to pool runs whose case hashes differ, names the cases and prints no table', () => {
+  const hashed = (hashes) => usage(pair('a', [{}], [{}]).concat(pair('b', [{}], [{}])), { ...META, caseHashes: hashes });
+  const result = report([
+    hashed({ a: 'aaaa', 'a-orchestrate': 'a2', b: 'bbbb', 'b-orchestrate': 'b2' }),
+    hashed({ a: 'aaaa', 'a-orchestrate': 'a3', b: 'bb99', 'b-orchestrate': 'b2' })
+  ]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /case hashes differ/);
+  assert.match(result.stderr, /\ba-orchestrate\b/);
+  assert.match(result.stderr, /\bb\b/);
+  assert.doesNotMatch(result.stderr, /^a$/m);
+  assert.equal(result.stdout, '');
+});
+
+test('report pools runs with equal hashes and shows runs without a hash as unknown', () => {
+  const same = report([
+    usage(pair('a', [{}], [{ cost: 0.5 }]), { ...META, caseHashes: { a: 'aaaa', 'a-orchestrate': 'a2' } }),
+    usage(pair('a', [{}], [{ cost: 0.5 }]), { ...META, caseHashes: { a: 'aaaa', 'a-orchestrate': 'a2' } })
+  ]);
+  assert.equal(same.status, 0, same.stderr);
+  assert.doesNotMatch(same.stdout, /unknown/);
+  const legacy = report([usage(pair('a', [{}], [{ cost: 0.5 }]), { ...META, caseHashes: { a: 'aaaa', 'a-orchestrate': 'a2' } }), usage(pair('a', [{}], [{ cost: 0.5 }]))]);
+  assert.equal(legacy.status, 0, legacy.stderr);
+  assert.match(legacy.stdout, /^Case versions unknown \(no hash in the usage file\): a, a-orchestrate$/m);
 });

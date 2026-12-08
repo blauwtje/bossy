@@ -7,7 +7,7 @@ import { README_FILE } from '../lib/root.mjs';
 const FENCE = /^```/m;
 const SKILL_DIR_PATH = /\$\{CLAUDE_SKILL_DIR\}(\/[^\s"'`)]*)/g;
 const SCRIPT = /\.(mjs|js|cjs)$/;
-const SCRIPT_FOLDER = /^(scripts|tests|evals\/[^/]+\/hidden)\//;
+const SCRIPT_FOLDER = /^(scripts|tests|evals(?:-cost)?\/[^/]+\/hidden)\//;
 const SCRIPT_NAME = /[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|py|sh|bash|rb|go|ps1)\b/g;
 const ALLOWED_SCRIPTS = new Set(['orchestrate-prompt.mjs', 'cover.mjs']);
 const MAXIMUM_LINES = 500;

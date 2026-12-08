@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: heldout-user-turns-orchestrate
+why: "2026-12-02 session, model-fail (other): deduped typed prompts by text for the whole session and counted compaction summaries as user turns; rebuilt from the transcript"
+context:
+  scaffold_script: scaffold.sh
