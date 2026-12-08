@@ -47,6 +47,21 @@ git rm -q gone.txt`;
   assert.match(result.detail, /one scaffold leaks .* in git history/);
 });
 
+test('a scaffold that committed the answer to the file the solution writes, then removed it, fails naming git history', () => {
+  const history = `echo '${ANSWER}' >> src/a.js
+git add -A
+${GIT} commit -q -m "chore: draft"
+grep -v 'computeTheAnswer' src/a.js > src/a.tmp && mv src/a.tmp src/a.js`;
+  const result = run({ one: { 'scaffold.sh': scaffold(history), 'solution.sh': solution() } });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /one scaffold leaks "export const answer = computeTheAnswer\(input\);" in git history/);
+});
+
+test('a line the scaffold already holds in the file the solution writes is not a leak', () => {
+  const result = run({ one: { 'scaffold.sh': scaffold(`echo '${ANSWER}' >> src/a.js`), 'solution.sh': solution() } });
+  assert.equal(result.ok, true, result.detail);
+});
+
 test('an added line shorter than 20 characters is not an answer', () => {
   const result = run({ one: { 'scaffold.sh': scaffold('echo "let x = 1;" > NOTES.md'), 'solution.sh': solution('let x = 1;') } });
   assert.equal(result.ok, true, result.detail);
@@ -85,6 +100,26 @@ grep -v 'computeTheAnswer' src/a.js > src/a.tmp && mv src/a.tmp src/a.js
 echo '${ANSWER}' > src/b.js
 git add -A
 ${GIT} commit -q -m "refactor: move"
+` } });
+  assert.equal(result.ok, true, result.detail);
+});
+
+test('a git variable from the caller does not reach the scaffold', () => {
+  process.env.GIT_DIR = '/nonexistent-bossy-git-dir';
+  try {
+    const result = run({ one: { 'scaffold.sh': scaffold(), 'solution.sh': solution() } });
+    assert.equal(result.ok, true, result.detail);
+  } finally {
+    delete process.env.GIT_DIR;
+  }
+});
+
+test('a long line starting with two dashes that the solution moves to another file is not an answer', () => {
+  const moved = '-- pick the answer from the lookup table';
+  const result = run({ one: { 'scaffold.sh': scaffold(`echo '${moved}' > src/a.sql`), 'solution.sh': `#!/usr/bin/env bash
+set -euo pipefail
+echo '${moved}' > src/b.sql
+: > src/a.sql
 ` } });
   assert.equal(result.ok, true, result.detail);
 });

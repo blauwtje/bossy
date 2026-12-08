@@ -4,11 +4,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 const SUFFIX = '-orchestrate';
 const SKIPPED = [{ prefix: 'heldout-', bare: 'heldout-bare' }, { prefix: 'probe-', bare: 'probe-bare' }];
 const isSkipped = (name) => SKIPPED.some(({ prefix }) => name.startsWith(prefix));
 const HELDOUT_DIR = 'evals-cost';
+const HIDDEN_TESTS = fileURLToPath(new URL('./hidden-tests.mjs', import.meta.url));
+const HIDDEN_COUNT = /^hidden (\d+)\/(\d+)$/m;
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const MIN_COST_SAVED = 20;
 const MAX_REPLY_TOKENS = 2000;
@@ -156,7 +159,7 @@ function maxReplyTokens(events) {
 }
 
 function usageOf(name, arm, run) {
-  const base = { case: name, arm, passed: run.passed, score: run.score, seconds: run.durationSeconds, costUsd: run.costUsd };
+  const base = { case: name, arm, passed: run.passed, hidden: null, score: run.score, seconds: run.durationSeconds, costUsd: run.costUsd };
   let trace;
   try {
     trace = readTrace(run.tracePath);
@@ -190,11 +193,26 @@ function removeKeptDirs(tracePaths) {
   }
 }
 
-function workspaceDiff(tracePath) {
+function openWorkspace(tracePath) {
   const sealed = path.join(path.dirname(path.dirname(tracePath)), 'sealed');
   if (!fs.existsSync(sealed)) return null;
   openAll(sealed);
-  const workspace = path.join(sealed, 'home', 'cwd');
+  return path.join(sealed, 'home', 'cwd');
+}
+
+function withHiddenResult(usage, caseDir, tracePath) {
+  if (!fs.existsSync(path.join(caseDir, 'hidden'))) return usage;
+  const workspace = tracePath ? openWorkspace(tracePath) : null;
+  if (workspace === null || !fs.existsSync(workspace)) return { ...usage, passed: false, note: usage.note ?? 'hidden tests not run: no workspace' };
+  const ran = spawnSync(process.execPath, [HIDDEN_TESTS, 'run', caseDir, workspace], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const count = HIDDEN_COUNT.exec(ran.stdout ?? '');
+  if (!count) return { ...usage, passed: false, note: usage.note ?? `hidden tests not run: no test count (exit ${ran.status ?? ran.signal})` };
+  return { ...usage, passed: usage.passed === true && count[1] === count[2], hidden: `${count[1]}/${count[2]}` };
+}
+
+function workspaceDiff(tracePath) {
+  const workspace = openWorkspace(tracePath);
+  if (workspace === null) return null;
   const git = (...args) => spawnSync('git', ['-C', workspace, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const scaffold = git('rev-list', '--max-parents=0', 'HEAD');
   if (scaffold.status !== 0) return null;
@@ -240,6 +258,8 @@ function runBench(options) {
   const outputDir = path.resolve(options['eval-dir'], 'results', `${stamp}-${options.model}-${options.effort}`);
   const env = { ...process.env, CLAUDE_CODE_EFFORT_LEVEL: options.effort };
   if (options.skillEffort) delete env.CLAUDE_CODE_EFFORT_LEVEL;
+  const cases = findCases(options);
+  const caseHashes = Object.fromEntries(cases.map((name) => [name, caseHash(options['eval-dir'], name)]));
   const evalRun = spawnSync('claude', evalArgs(options, outputDir), { stdio: 'inherit', env });
   if (evalRun.error) fail(`cannot start claude: ${evalRun.error.message}`);
   const aggregatePath = path.join(outputDir, 'aggregate-result.json');
@@ -251,14 +271,12 @@ function runBench(options) {
   for (const entry of aggregate.cases ?? []) {
     const bossy = entry.name.endsWith(SUFFIX);
     for (const run of entry.arms?.[bossy ? 'with' : 'without'] ?? []) {
-      const usage = usageOf(entry.name, bossy ? 'bossy' : 'bare', run);
+      const usage = withHiddenResult(usageOf(entry.name, bossy ? 'bossy' : 'bare', run), path.resolve(options['eval-dir'], entry.name), run.tracePath);
       runs.push(usage);
-      if (run.tracePath) usedTraces.push({ name: entry.name, tracePath: run.tracePath, passed: run.passed !== false });
+      if (run.tracePath) usedTraces.push({ name: entry.name, tracePath: run.tracePath, passed: usage.passed === true });
       if (run.tracePath && usage.note === 'no trace') badTraces.add(run.tracePath);
     }
   }
-  const cases = findCases(options);
-  const caseHashes = Object.fromEntries(cases.map((name) => [name, caseHash(options['eval-dir'], name)]));
   const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), jobs: Number(options.jobs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases, caseHashes, evalStatus: evalRun.status };
   const usagePath = path.join(outputDir, 'usage.json');
   fs.writeFileSync(usagePath, `${JSON.stringify({ meta, runs }, null, 2)}\n`);

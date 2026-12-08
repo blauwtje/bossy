@@ -12,6 +12,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The README says when to set `promptCacheTtl` to `1h` and what a 1-hour cache write costs.
 - `build` shortens its parallel-tasks section from 7 lines to 2, keeping only what the model cannot guess.
 - `build` no longer sends a failing baseline or a second failed proof to `diagnose`, which a bossy-only install lacks; it reports `BLOCKED`.
+- The scaffold-leak check runs git without the caller's `GIT_*` variables, and reads a diff line as a file header only before its first `@@`, so a moved line starting with `-- ` is not an answer.
+- `npm run bench` hashes each case before the eval starts, and a run whose hidden tests print no count names the runner's exit status.
+- `npm run bench` runs a case's `hidden/` tests on each run's workspace and counts a run as passed only when the eval passed and every hidden test passes; `usage.json` shows `hidden: "<passed>/<total>"` (`null` without `hidden/`). The `comparator-fixed` text grader is replaced by a behaviour test (`hidden/tie-order.test.mjs`), so a correct fix that keeps `? 1 : -1` now passes.
+- `npm run check` fails a scaffold that commits the answer into the file the solution changes and then reverts it; a line the scaffold still holds in that file is no leak.
+- `npm run bench` keeps the trace and workspace diff of every run whose `passed` is not `true`, so a run with `passed` missing or `null` no longer counts as passed.
 - `rules/CODE.md` carries a `paths:` list, so Claude Code loads it only when a source file is read; always-loaded rule text drops by 358 words.
 - The README says to start `/bossy:orchestrate` in a fresh session and lists a start from a long session as not measured.
 - The README hero cell says "46% cheaper per passing run" instead of "46% less", so it names what is less.

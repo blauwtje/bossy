@@ -320,8 +320,8 @@ test('--yes runs the eval with the pinned model and effort and writes usage.json
   assert.equal(usage.meta.claudeVersion, '9.9.9');
   assert.match(usage.meta.date, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(usage.runs, [
-    { case: 'small-rename', arm: 'bare', passed: true, score: 1, seconds: 40, costUsd: 0.5, tokens: { input: 100, output: 900, cacheRead: 8000, cacheWrite: 1000, total: 10000 }, seniorTokens: 10000, leadModel: 'claude-opus-5-5', maxReplyTokens: 0, turns: 5 },
-    { case: 'small-rename-orchestrate', arm: 'bossy', passed: true, score: 1, seconds: 30, costUsd: 0.3, tokens: { input: 60, output: 790, cacheRead: 4500, cacheWrite: 750, total: 6100 }, seniorTokens: 1950, leadModel: 'claude-sonnet-5-5', maxReplyTokens: 1001, turns: 7 }
+    { case: 'small-rename', arm: 'bare', passed: true, hidden: null, score: 1, seconds: 40, costUsd: 0.5, tokens: { input: 100, output: 900, cacheRead: 8000, cacheWrite: 1000, total: 10000 }, seniorTokens: 10000, leadModel: 'claude-opus-5-5', maxReplyTokens: 0, turns: 5 },
+    { case: 'small-rename-orchestrate', arm: 'bossy', passed: true, hidden: null, score: 1, seconds: 30, costUsd: 0.3, tokens: { input: 60, output: 790, cacheRead: 4500, cacheWrite: 750, total: 6100 }, seniorTokens: 1950, leadModel: 'claude-sonnet-5-5', maxReplyTokens: 1001, turns: 7 }
   ]);
   assert.match(result.stdout, /bossy lead: claude-sonnet-5-5/);
   assert.match(result.stdout, /^MET$/m);
@@ -390,6 +390,50 @@ test('without --keep-traces a failed run keeps its trace and workspace diff and 
   assert.match(fs.readFileSync(path.join(traces, 'small-rename-orchestrate-1.diff'), 'utf8'), /^\+export const added = true;$/m);
   const made = JSON.parse(fs.readFileSync(setup.made, 'utf8'));
   assert.deepEqual(made.filter((dir) => fs.existsSync(dir)), []);
+});
+
+test('without --keep-traces a run whose passed is missing or null keeps its trace and workspace diff', () => {
+  const setup = project();
+  const aggregate = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'aggregate-result.json'), 'utf8'));
+  delete aggregate.cases[0].arms.without[0].passed;
+  aggregate.cases[1].arms.with[0].passed = null;
+  const variant = path.join(setup.root, 'variant.json');
+  fs.writeFileSync(variant, JSON.stringify(aggregate));
+  const result = bench(setup, ['--yes', '--case', 'small-rename*'], variant, 0, { FAKE_WORKSPACE: '1' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  const traces = path.join(call.args[call.args.indexOf('--output-dir') + 1], 'traces');
+  assert.deepEqual(fs.readdirSync(traces).sort(), ['small-rename-1.diff', 'small-rename-1.jsonl', 'small-rename-orchestrate-1.diff', 'small-rename-orchestrate-1.jsonl']);
+});
+
+const HIDDEN_TOTAL = (total) => `import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { test } from 'node:test';
+test('cart total', () => assert.match(fs.readFileSync('cart.js', 'utf8'), /total = ${total};/));
+`;
+
+test('a run the eval passed counts as passed only when its hidden tests all pass: the failing one keeps trace and diff, and usage.json holds the hidden count', () => {
+  const setup = project();
+  writeFiles(setup.root, { 'evals-cost/small-rename/hidden/total.test.mjs': HIDDEN_TOTAL(2), 'evals-cost/small-rename-orchestrate/hidden/total.test.mjs': HIDDEN_TOTAL(3) });
+  const result = bench(setup, ['--yes', '--case', 'small-rename*'], undefined, 0, { FAKE_WORKSPACE: '1' });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  const output = call.args[call.args.indexOf('--output-dir') + 1];
+  const { runs } = JSON.parse(fs.readFileSync(path.join(output, 'usage.json'), 'utf8'));
+  assert.deepEqual(runs.map(({ case: name, passed, hidden }) => [name, passed, hidden]), [['small-rename', true, '1/1'], ['small-rename-orchestrate', false, '0/1']]);
+  assert.deepEqual(fs.readdirSync(path.join(output, 'traces')).sort(), ['small-rename-orchestrate-1.diff', 'small-rename-orchestrate-1.jsonl']);
+});
+
+test('a run with hidden tests and no workspace is stored as failed with a note and keeps its trace', () => {
+  const setup = project();
+  writeFiles(setup.root, { 'evals-cost/small-rename/hidden/total.test.mjs': HIDDEN_TOTAL(2) });
+  const result = bench(setup, ['--yes', '--case', 'small-rename', '--arm', 'bare']);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  const output = call.args[call.args.indexOf('--output-dir') + 1];
+  const [only] = JSON.parse(fs.readFileSync(path.join(output, 'usage.json'), 'utf8')).runs;
+  assert.deepEqual([only.passed, only.hidden, only.note], [false, null, 'hidden tests not run: no workspace']);
+  assert.deepEqual(fs.readdirSync(path.join(output, 'traces')), ['small-rename-1.jsonl']);
 });
 
 test('without --keep-traces and with every run passed, no traces dir is written', () => {

@@ -62,6 +62,13 @@ function shell(script, cwd) {
   assert.equal(result.status, 0, script + ' exited ' + result.status + ': ' + result.stderr + result.stdout);
 }
 
+function hiddenCounts(dir, repo) {
+  const result = spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/hidden-tests.mjs'), 'run', dir, repo], { encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
+  const [, passed, total] = /^hidden (\d+)\/(\d+)$/m.exec(result.stdout) ?? [];
+  assert.ok(total, 'hidden tests of ' + dir + ' printed no count: ' + result.stdout + result.stderr);
+  return { passed: Number(passed), total: Number(total) };
+}
+
 test('at least 16 cases are measured, so the table is not 4 small tasks', () => {
   assert.ok(bare.length >= 16, 'evals-cost holds ' + bare.length + ' cases; add cases until it holds 16 (see evals-cost/README.md)');
 });
@@ -120,13 +127,19 @@ for (const name of bare) {
     assert.ok(files.length >= 2, 'at least 2 file graders');
     const repo = tempDir('bossy-case-');
     shell(path.join(dir, 'scaffold.sh'), repo);
-    assert.ok(files.some((grader) => !passes(grader, repo)), 'every file grader already passes on the untouched repo, so the case proves nothing');
+    const hiddenDir = path.join(dir, 'hidden');
+    const hidden = fs.existsSync(hiddenDir) ? hiddenCounts(dir, repo) : null;
+    assert.ok(files.some((grader) => !passes(grader, repo)) || (hidden && hidden.passed < hidden.total), 'every file grader already passes on the untouched repo, so the case proves nothing');
     shell(path.join(dir, 'solution.sh'), repo);
     for (const grader of graders.filter((item) => item.trace)) {
       const named = (grader.raw.replaceAll('\\.', '.').match(/[\w./-]+\.(?:js|mjs|md)/g) ?? []).filter((token) => token.includes('/'));
       for (const token of named) assert.ok(fs.existsSync(path.join(repo, token)), 'trace grader ' + grader.name + ' names ' + token + ', which the solved repo does not have');
     }
     for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
+    if (hidden) {
+      const solved = hiddenCounts(dir, repo);
+      assert.equal(solved.passed, solved.total, 'the hidden tests fail after solution.sh');
+    }
     const tests = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
     assert.equal(tests.status, 0, 'npm test fails after solution.sh: ' + tests.stdout + tests.stderr);
   });

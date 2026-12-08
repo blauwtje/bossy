@@ -11,7 +11,8 @@ const MAX_BUFFER = 256 * 1024 * 1024;
 const DIFF_BODY = /^[-+ ]/;
 
 function run(command, args, cwd) {
-  return spawnSync(command, args, { cwd, encoding: 'utf8', timeout: STEP_TIMEOUT_MS, maxBuffer: MAX_BUFFER });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  return spawnSync(command, args, { cwd, env, encoding: 'utf8', timeout: STEP_TIMEOUT_MS, maxBuffer: MAX_BUFFER });
 }
 
 function failure(result) {
@@ -36,9 +37,12 @@ function answerOf(workspace, before) {
   const added = new Map();
   const removed = new Set();
   let target = null;
+  let isHeader = false;
   for (const line of diff.split('\n')) {
-    if (line.startsWith('+++ ')) target = line.startsWith('+++ b/') ? line.slice(6) : null;
-    else if (line.startsWith('-') && !line.startsWith('--- ')) removed.add(line.slice(1).trim());
+    if (line.startsWith('diff --git ')) isHeader = true;
+    else if (line.startsWith('@@')) isHeader = false;
+    else if (isHeader) target = line.startsWith('+++ ') ? (line.startsWith('+++ b/') ? line.slice(6) : null) : target;
+    else if (line.startsWith('-')) removed.add(line.slice(1).trim());
     else if (line.startsWith('+') && target) added.set(line.slice(1).trim(), new Set([...(added.get(line.slice(1).trim()) ?? []), target]));
   }
   return [...added].filter(([line]) => line.length >= MIN_ANSWER_LINE && !removed.has(line));
@@ -46,6 +50,7 @@ function answerOf(workspace, before) {
 
 function leaksOf(scaffolded, answer) {
   const places = new Map();
+  const scaffoldLines = new Map();
   const note = (line, file, place) => {
     if (!places.has(line)) places.set(line, []);
     places.get(line).push({ file, place });
@@ -54,16 +59,20 @@ function leaksOf(scaffolded, answer) {
     const text = fs.readFileSync(file, 'latin1');
     if (text.includes('\0')) continue;
     const name = posix(path.relative(scaffolded, file));
+    scaffoldLines.set(name, new Set(trimmedLines(text)));
     for (const line of trimmedLines(text)) note(line, name, `file ${name}`);
   }
   const history = run('git', ['log', '-p', '--all', '--no-color'], scaffolded).stdout ?? '';
   let current = null;
+  let isHeader = false;
   for (const line of history.split('\n')) {
-    if (line.startsWith('+++ ') || line.startsWith('--- ')) current = /^[-+]{3} [ab]\/(.*)$/.exec(line)?.[1] ?? current;
+    if (line.startsWith('diff --git ')) isHeader = true;
+    else if (line.startsWith('@@')) isHeader = false;
+    else if (isHeader) current = /^[-+]{3} [ab]\/(.*)$/.exec(line)?.[1] ?? current;
     else if (DIFF_BODY.test(line)) note(line.slice(1).trim(), current, 'git history');
   }
   return answer.flatMap(([line, receivers]) => {
-    const found = (places.get(line) ?? []).find((entry) => !receivers.has(entry.file));
+    const found = (places.get(line) ?? []).find((entry) => !(receivers.has(entry.file) && scaffoldLines.get(entry.file)?.has(line)));
     return found ? [{ line, place: found.place }] : [];
   });
 }
