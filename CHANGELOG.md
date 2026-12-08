@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- The README says when to set `promptCacheTtl` to `1h` and what a 1-hour cache write costs.
 - `build` shortens its parallel-tasks section from 7 lines to 2, keeping only what the model cannot guess.
 - `build` no longer sends a failing baseline or a second failed proof to `diagnose`, which a bossy-only install lacks; it reports `BLOCKED`.
 - `rules/CODE.md` carries a `paths:` list, so Claude Code loads it only when a source file is read; always-loaded rule text drops by 358 words.
