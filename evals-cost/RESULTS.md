@@ -269,3 +269,9 @@ Graders: 18 of 18 runs pass; cost $1.48, **$0.0820 per passing run**. Hidden tes
 - probe-lead-70-lines (bossy arm only, so no bare comparison): graders 3 of 3; hidden tests 5 of 6 in run 1, 6 of 6 in runs 2 and 3. A worker ran in all 3 runs (largest reply 413, 810 and 776 tokens); runs cost $0.200, $1.208 and $0.418, the two dearest with Senior tokens 458,601 and 89,912.
 
 Not run as the plan wrote it: the plan's bare command with `--skill-effort` is refused by the bench ("--skill-effort needs --arm bossy"), so the bare run used `--jobs 8 --keep-traces --yes --arm bare --case probe-dropped-limits`. `hidden-tests.mjs score` could not read the kept workspaces: the `/private/tmp/e-*` directories the bench keeps were gone after the run. The hidden-test counts above come from scaffold.sh plus the kept `traces/*.diff` of each run, run with the case's `hidden/*.test.mjs`; no `hidden-scores.json` was written.
+
+## Limits field (orchestrator-limits)
+
+Limits field: not added
+
+probe-dropped-limits baseline: bossy 3 of 3, bare 3 of 3 (graders and hidden tests). The bossy arm passed 3 of 3 and not fewer than the bare arm, so `agents/orchestrator.md` is unchanged. The lead built the change itself in all 3 runs, so no worker brief was written and the case could not show a dropped limit.
