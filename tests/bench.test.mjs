@@ -175,7 +175,32 @@ test('without --case the bench skips heldout-* cases in evals-cost in the plan a
   bench(setup, ['--case', 'heldout-*', '--yes', '--runs', '1']);
   assert.doesNotMatch(evalFlags(setup), /--tag/);
   bench(setup, ['--arm', 'bare', '--case', 'heldout-parse', '--yes', '--runs', '1']);
-  assert.match(evalFlags(setup), /--tag bare heldout-bare --case heldout-parse$/);
+  assert.match(evalFlags(setup), /--tag bare heldout-bare probe-bare --case heldout-parse$/);
+});
+
+function probeProject() {
+  const setup = heldoutProject();
+  const prompt = (tags) => `---\ndescription: "case"\ntags: [${tags}]\n---\n\nDo it.\n`;
+  const files = {};
+  for (const name of ['probe-x', 'probe-x-orchestrate']) files[`evals-cost/${name}/case.yaml`] = `schema_version: "1.1"\nname: ${name}\n`;
+  files['evals-cost/probe-x/prompt.md'] = prompt('probe, probe-bare');
+  files['evals-cost/probe-x-orchestrate/prompt.md'] = prompt('probe');
+  writeFiles(setup.root, files);
+  return setup;
+}
+
+test('without --case the bench lists no probe-* case and keeps probe tags out of the tuning tags, and --arm bare --case adds probe-bare', () => {
+  const setup = probeProject();
+  const plan = bench(setup, ['--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.doesNotMatch(plan.stdout, /probe/);
+  assert.match(plan.stdout, /5 cases x 2 arms/);
+  bench(setup, ['--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare cost regression$/);
+  const named = bench(setup, ['--case', 'probe-*', '--dry-run']);
+  assert.match(named.stdout, /Pairs in evals-cost: probe-x \(2 case folders\)/);
+  bench(setup, ['--arm', 'bare', '--case', 'probe-x', '--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare heldout-bare probe-bare --case probe-x$/);
 });
 
 test('heldout-* cases in another eval dir are not skipped', () => {

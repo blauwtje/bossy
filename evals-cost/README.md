@@ -68,6 +68,8 @@ The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a
 
 The 6 `heldout-*` pairs are rebuilt from failures in real sessions, each with hidden tests in `hidden/` (score them with `node scripts/hidden-tests.mjs score <results dir>`). The bench skips them unless `--case` names them, for example `npm run bench -- --yes --case 'heldout-*'`. Their plain cases carry the tag `heldout-bare`, not `bare`.
 
+`probe-*` pairs are one-off checks of a single rule. The bench skips them like the held-out cases, unless `--case` names them, their plain cases carry the tag `probe-bare`, and they never count toward the keep rule.
+
 Keep rule: a change to bossy is kept only when it improves on the 18 tuning cases and is not worse on the held-out cases; improving only on the 18 means revert. Not worse means no held-out case passes in a smaller share of runs than the baseline, and the upper bound of the held-out cost-per-passing-run interval is at most 1.032, the noise floor in RESULTS.md.
 
 ## Add a case
