@@ -237,3 +237,78 @@ Decision (#131): none adopted. Each failed the quality gate, and none was 10% ch
 ## Where run C2's cost goes
 
 From the 47 run C2 traces with only the Sonnet lead (no worker), priced at the per-token rates the traces' own costs fit exactly ($2 input, $10 output, $0.1 cache read, $4 cache write per million tokens): the first request's cache write is 61% of cost, output 15%, cache reads 12%, later cache writes 12%. The first request holds a median 20,109 tokens, 8,214 read from cache and 11,893 written. bossy's own text in it is the orchestrator prompt (3,642 characters), the orchestrate skill and 7 agent and skill descriptions: about 5,000 characters, roughly 1,300 tokens at 4 characters per token (an estimate, not a count). Removing all of it would save at most about 6% of cost per run, below the 10% the decision rule asks, so no prompt-cut experiment was run. The 6 worker runs (fix-pagination-bug, fix-sort-diagnosis) are $1.09 of $4.84, and runs D and D2 found no saving past the noise there.
+
+## Held-out baseline (orchestrator-limits), 2026-12-08
+
+Unchanged `agents/orchestrator.md`. Command: `node scripts/bench.mjs --skill-effort --jobs 8 --keep-traces --yes --arm bossy --case 'heldout-*'`, 6 cases, 3 runs each, Claude Code 2.1.339. Raw usage: `evals-cost/data/20261208T130705Z-claude-opus-5-5-skill.json`.
+
+| Held-out case | Passes bossy (graders) | Hidden tests passed in full |
+| --- | --- | --- |
+| heldout-commit-mention | 3 of 3 | 3 of 3 |
+| heldout-dedupe-source | 3 of 3 | 3 of 3 |
+| heldout-free-returns | 3 of 3 | 0 of 3 (1 of 3 tests each) |
+| heldout-rule-cap | 3 of 3 | 3 of 3 |
+| heldout-stdin-epipe | 3 of 3 | 3 of 3 |
+| heldout-user-turns | 3 of 3 | 3 of 3 |
+
+NOT MET
+
+Graders: 18 of 18 runs pass; cost $1.48, **$0.0820 per passing run**. Hidden tests (see the note below): 15 of 18 runs pass them all; heldout-free-returns holds 1 of 3 hidden tests in all 3 runs, so this baseline already misses that case's hidden test. No held-out baseline existed before this one.
+
+## Probe cases baseline (orchestrator-limits), 2026-12-08
+
+`probe-*` cases never count toward the keep rule. Unchanged `agents/orchestrator.md`, Claude Code 2.1.339, 3 runs per case and arm. Raw usage: bossy `evals-cost/data/20261208T130220Z-claude-opus-5-5-skill.json`, bare `evals-cost/data/20261208T130800Z-claude-opus-5-5-high.json`.
+
+| Probe case | Passes bare (graders) | Passes bossy (graders) | Median cost bare / bossy |
+| --- | --- | --- | --- |
+| probe-dropped-limits | 3 of 3 | 3 of 3 | $0.261 / $0.121 |
+| probe-lead-70-lines | not run | 3 of 3 | not run / $0.418 |
+
+
+- probe-dropped-limits: graders 3 of 3 bossy and 3 of 3 bare, hidden tests 5 of 5 in all 6 runs. The lead built it itself in all 3 bossy runs (largest worker reply 0, Senior tokens 0), so no brief to a worker existed and the limits could not be dropped.
+- probe-lead-70-lines (bossy arm only, so no bare comparison): graders 3 of 3; hidden tests 5 of 6 in run 1, 6 of 6 in runs 2 and 3. A worker ran in all 3 runs (largest reply 413, 810 and 776 tokens); runs cost $0.200, $1.208 and $0.418, the two dearest with Senior tokens 458,601 and 89,912.
+
+Not run as the plan wrote it: the plan's bare command with `--skill-effort` is refused by the bench ("--skill-effort needs --arm bossy"), so the bare run used `--jobs 8 --keep-traces --yes --arm bare --case probe-dropped-limits`. `hidden-tests.mjs score` could not read the kept workspaces: the `/private/tmp/e-*` directories the bench keeps were gone after the run. The hidden-test counts above come from scaffold.sh plus the kept `traces/*.diff` of each run, run with the case's `hidden/*.test.mjs`; no `hidden-scores.json` was written.
+
+## Limits field (orchestrator-limits)
+
+Limits field: not added
+
+probe-dropped-limits baseline: bossy 3 of 3, bare 3 of 3 (graders and hidden tests). The bossy arm passed 3 of 3 and not fewer than the bare arm, so `agents/orchestrator.md` is unchanged. The lead built the change itself in all 3 runs, so no worker brief was written and the case could not show a dropped limit.
+
+## Lead-direct limit 150 (orchestrator-limits)
+
+Change: the "Do directly" limit in `agents/orchestrator.md` from 40 to 150 changed lines; the band definition and the checker limit keep 40. Command: `node scripts/bench.mjs --skill-effort --jobs 8 --keep-traces --yes --arm bossy --case probe-lead-70-lines`, 3 runs, Claude Code 2.1.339. Raw usage: `evals-cost/data/20261208T131130Z-claude-opus-5-5-skill.json`.
+
+| probe-lead-70-lines, bossy | Passes (graders) | Hidden tests in full | Cost | Cost per passing run | Workers ran |
+| --- | --- | --- | --- | --- | --- |
+| Limit 40 (baseline) | 3 of 3 | 2 of 3 | $1.83 | $0.609 | 3 of 3 runs |
+| Limit 150 | 3 of 3 | 3 of 3 | $0.29 | $0.097 | 0 of 3 runs |
+| Pooled | 6 of 6 | 5 of 6 | $2.12 | $0.353 | |
+
+The lead built the change itself in all 3 runs and cost per passing run fell from $0.609 to $0.097; passes are not fewer. The baseline median ($0.418) is dragged up by one run with 458,601 Senior tokens; 3 runs per arm and one case make this a quick gate, not a proof. The hidden-test counts come from scaffold.sh plus the kept diffs, as in the baseline section. README.md:97 and `agents/orchestrator.md` lines 12 and 45 still say 40 lines (band definition and checker limit stay by decision); README.md:97 ("A small fix is up to 40 lines ... no worker and no checker") would be wrong if the change is kept at the keep-rule bench.
+
+Lead-direct 150: kept for task 11
+
+## Keep rule (orchestrator-limits)
+
+Changes tested together: the 150-line direct limit and the state-file line (the Limits field was not added). Command: `node scripts/bench.mjs --skill-effort --jobs 8 --keep-traces --yes --arm bossy` on the 18 tuning cases, then the same with `--case 'heldout-*'`, 3 runs each, Claude Code 2.1.339 (run C2 ran on 2.1.337). Raw usage: tuning `evals-cost/data/20261208T131253Z-claude-opus-5-5-skill.json`, held-out `evals-cost/data/20261208T131428Z-claude-opus-5-5-skill.json`.
+
+| Set | Passes (graders) | Cost | Cost per passing run | Against |
+| --- | --- | --- | --- | --- |
+| Tuning, run C2 | 54 of 54 | $4.84 | $0.0897 | baseline |
+| Tuning, both changes | 51 of 54 | $4.76 | $0.0934 | 1.041x of C2, 95% bootstrap interval [0.98, 1.14] (cases resampled, 10000 resamples, own seed, not the seed of the report tool) |
+| Held-out, baseline | 18 of 18 | $1.48 | $0.0820 | baseline |
+| Held-out, both changes | 18 of 18 | $1.48 | $0.0821 | same passes, same cost |
+
+Hidden tests on the held-out set (scaffold plus kept diffs, as in the baseline section): 15 of 18 runs pass them all in both runs; heldout-free-returns again holds none in full.
+
+Failed runs on the tuning set: build-dependent-tests runs 1 and 2 never committed (grader `committed`), extract-helper run 1 had no passing test run after the edit (grader `tests-pass`). All three cases change 40 lines or fewer and no run wrote `state.md` or ran a worker, so the changed text was not exercised in these runs; I found no cause in the changed text. A rerun of the two cases, 3 runs each with the same two changes, passed 6 of 6 (`evals-cost/data/20261208T131554Z-claude-opus-5-5-skill.json`, `evals-cost/data/20261208T131613Z-claude-opus-5-5-skill.json`), so the 3 failures may be noise; run C2's own failures in earlier runs (an uncommitted run) are of the same kind. The rerun does not change the keep rule's result.
+
+Rule applied as written: a case passed in a smaller share of runs (build-dependent-tests 1 of 3 against 3 of 3, extract-helper 2 of 3 against 3 of 3) and nothing improved on the 18 tuning cases, so neither change is kept. The held-out upper bound was not computed.
+
+- 150-line direct limit: reverted.
+- State-file line: reverted.
+- Limits field: not added (no change to keep).
+
+The 150-line limit looked cheaper on probe-lead-70-lines ($0.097 against $0.609 per passing run, 3 runs each); that case does not count toward the keep rule. 3 runs per case cannot tell a real loss of under 3% from noise.

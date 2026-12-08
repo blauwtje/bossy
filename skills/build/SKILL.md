@@ -14,7 +14,7 @@ allowed-tools: Bash(cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKIL
 - **Branch.** Use the branch the request names, else the current one; on `main`, branch off.
 - **Plan.** Commit the plan file when it sits in the checkout untracked and not ignored (`git check-ignore` fails), then copy it to `<scratch>/<topic>.md`. With no plan, the decided change is one task.
 - **Run start.** Note `git rev-parse HEAD` after the plan commit.
-- **Baseline.** Run the plan's `Commit check:` once. If it fails already, hand that bug to `diagnose`.
+- **Baseline.** Run the plan's `Commit check:` once. If it fails already, report `BLOCKED` with the failing lines and stop the run.
 
 ## The loop
 
@@ -31,17 +31,12 @@ Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n
 | `BLOCKED` | Report the reason, stop that task, and go on with independent tasks. |
 | `NEEDS ANSWER` | Ask the user, then resend the task. |
 | `PLAN WRONG` | Note it in the plan and hand it to `spec`. |
-| A failed proof | Give a fresh `bossy:builder` the failing lines with `model: opus` and `effort: medium`, at `opus high` when the task already ran on Opus, or on the task's model when input was missing. A second failure goes to `diagnose`. |
+| A failed proof | Give a fresh `bossy:builder` the failing lines with `model: opus` and `effort: medium`, at `opus high` when the task already ran on Opus, or on the task's model when input was missing. A second failure ends that task as `BLOCKED`, with the failing lines in the report. |
 
 ## Parallel tasks
 
-Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
-
-1. Per task, run `git worktree add <scratch>/wt-<n> -b <topic>-<n>` from the run branch. Install the dependencies there when the proof needs them, and run red there.
-2. Send each task to its own fresh `bossy:builder` in one message, with its worktree as checkout.
-3. For each `DONE`, run the proof and the commit check there, then commit.
-4. On the run branch, `git cherry-pick` each commit and run the commit check. On a conflict, run `git cherry-pick --abort` and rebuild that task alone.
-5. Run `git worktree remove` and `git branch -D` for each.
+Ready tasks sharing no path in `Files:` run up to 5 at once, each in its own worktree (`git worktree add <scratch>/wt-<n> -b <topic>-<n>`) with its own fresh `bossy:builder`, which commits there once its proof and the commit check pass.
+Cherry-pick each commit onto the run branch and run the commit check; on a conflict, run `git cherry-pick --abort` and rebuild that task alone. Then run `git worktree remove` and `git branch -D` for each.
 
 ## After the last task
 

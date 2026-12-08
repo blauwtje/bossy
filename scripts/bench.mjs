@@ -6,7 +6,8 @@ import path from 'node:path';
 import process from 'node:process';
 
 const SUFFIX = '-orchestrate';
-const HELDOUT = 'heldout-';
+const SKIPPED = [{ prefix: 'heldout-', bare: 'heldout-bare' }, { prefix: 'probe-', bare: 'probe-bare' }];
+const isSkipped = (name) => SKIPPED.some(({ prefix }) => name.startsWith(prefix));
 const HELDOUT_DIR = 'evals-cost';
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const MIN_COST_SAVED = 20;
@@ -63,14 +64,14 @@ function allCases(evalDir) {
   return fs.readdirSync(root).filter((name) => fs.existsSync(path.join(root, name, 'case.yaml'))).sort();
 }
 
-const skipsHeldout = (options) => options.case === null && path.basename(path.resolve(options['eval-dir'])) === HELDOUT_DIR && allCases(options['eval-dir']).some((name) => name.startsWith(HELDOUT));
+const skipsHeldout = (options) => options.case === null && path.basename(path.resolve(options['eval-dir'])) === HELDOUT_DIR && allCases(options['eval-dir']).some(isSkipped);
 
 function findCases(options) {
   const evalDir = options['eval-dir'];
   const glob = caseGlob(options);
   const pattern = glob === null ? null : globPattern(glob);
   const skip = skipsHeldout(options);
-  const cases = allCases(evalDir).filter((name) => pattern === null || pattern.test(name)).filter((name) => options.arm !== 'bare' || !name.endsWith(SUFFIX)).filter((name) => !skip || !name.startsWith(HELDOUT));
+  const cases = allCases(evalDir).filter((name) => pattern === null || pattern.test(name)).filter((name) => options.arm !== 'bare' || !name.endsWith(SUFFIX)).filter((name) => !skip || !isSkipped(name));
   if (cases.length === 0) fail(`no case in ${evalDir} matches ${glob ?? '*'}`);
   return cases;
 }
@@ -82,10 +83,10 @@ function promptTags(evalDir, name) {
 }
 
 function tagArgs(options) {
-  if (options.arm === 'bare') return ['--tag', 'bare', ...(options.case === null ? [] : ['heldout-bare'])];
+  if (options.arm === 'bare') return ['--tag', 'bare', ...(options.case === null ? [] : SKIPPED.map(({ bare }) => bare))];
   if (!skipsHeldout(options)) return [];
-  const tuning = allCases(options['eval-dir']).filter((name) => !name.startsWith(HELDOUT));
-  const held = new Set(allCases(options['eval-dir']).filter((name) => name.startsWith(HELDOUT)).flatMap((name) => promptTags(options['eval-dir'], name)));
+  const tuning = allCases(options['eval-dir']).filter((name) => !isSkipped(name));
+  const held = new Set(allCases(options['eval-dir']).filter(isSkipped).flatMap((name) => promptTags(options['eval-dir'], name)));
   const tags = [...new Set(tuning.flatMap((name) => promptTags(options['eval-dir'], name)))].sort();
   const shared = tags.filter((tag) => held.has(tag));
   if (tags.length === 0 || shared.length > 0) fail(`held-out cases need tags no tuning case has; shared: ${shared.join(', ') || 'none, tuning cases have no tags'}`);

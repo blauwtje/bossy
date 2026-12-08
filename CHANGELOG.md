@@ -8,11 +8,17 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- The bench skips `probe-*` cases unless `--case` names them, and they never count as tuning cases.
+- The README says when to set `promptCacheTtl` to `1h` and what a 1-hour cache write costs.
+- `build` shortens its parallel-tasks section from 7 lines to 2, keeping only what the model cannot guess.
+- `build` no longer sends a failing baseline or a second failed proof to `diagnose`, which a bossy-only install lacks; it reports `BLOCKED`.
 - `rules/CODE.md` carries a `paths:` list, so Claude Code loads it only when a source file is read; always-loaded rule text drops by 358 words.
 - The README says to start `/bossy:orchestrate` in a fresh session and lists a start from a long session as not measured.
 - The README hero cell says "46% cheaper per passing run" instead of "46% less", so it names what is less.
 
 ### Added
+- Probe case `probe-lead-70-lines` (with its `-orchestrate` sibling): a known feature of about 70 changed lines over 3 files, so the lead can be measured against a builder on band 1 work over 40 lines.
+- Probe case `probe-dropped-limits` (with its `-orchestrate` sibling): the user says in passing not to touch `src/config.js` and not to push, on a change large enough to split; graders check both limits held.
 - `bench` keeps the trace and workspace diff of every failed run without `--keep-traces`.
 - `bench report` refuses to pool runs whose case hashes differ and names the cases; runs without a hash show as unknown.
 - The `scaffold leak` check fails a scaffold that holds the answer its `solution.sh` adds.

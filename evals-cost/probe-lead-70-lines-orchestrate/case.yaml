@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: probe-lead-70-lines-orchestrate
+why: "synthetic, no failure on record: measures lead-direct against builder for known band 1 work over 40 lines"
+context:
+  scaffold_script: scaffold.sh
