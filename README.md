@@ -52,7 +52,7 @@
 
 ## Install in 30 seconds
 
-Start `/bossy:orchestrate` in a fresh session (`/clear`), because the prompt cache is per model and effort.
+Start `/bossy:orchestrate` in a fresh session (`/clear`), because each model, and on most models each effort level, has its own prompt cache, so a switch makes the next request read the whole history uncached.
 
 With an API key or a cloud provider, set `promptCacheTtl` and `subagentPromptCacheTtl` to `1h` in settings (Claude Code v2.1.242 or newer); a 1-hour cache write costs 2 times base input instead of 1.25 times. A subscription already gives the main conversation 1 hour within plan usage.
 
