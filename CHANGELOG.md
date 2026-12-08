@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- `build` no longer sends a failing baseline or a second failed proof to `diagnose`, which a bossy-only install lacks; it reports `BLOCKED`.
 - `rules/CODE.md` carries a `paths:` list, so Claude Code loads it only when a source file is read; always-loaded rule text drops by 358 words.
 - The README says to start `/bossy:orchestrate` in a fresh session and lists a start from a long session as not measured.
 - The README hero cell says "46% cheaper per passing run" instead of "46% less", so it names what is less.
