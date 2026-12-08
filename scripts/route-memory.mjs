@@ -185,12 +185,41 @@ function pick(kind, domain, band) {
   return `${routeDefaults().get(kind).replace('/', ' ')}${isNearTurnLimit ? ' split' : ''}`;
 }
 
+function isoWeek(date) {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7));
+  const week = Math.ceil(((day - Date.UTC(day.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+  return `${day.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+function report() {
+  const groups = new Map();
+  for (const entry of readLog()) {
+    if (typeof entry.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) continue;
+    const key = `${isoWeek(entry.date)}\t${entry.model}`;
+    groups.set(key, [...(groups.get(key) ?? []), entry]);
+  }
+  if (groups.size === 0) return 'no entries';
+  const rows = [...groups.keys()].sort().map((key) => {
+    const entries = groups.get(key);
+    const passes = entries.filter((entry) => entry.outcome === 'pass').length;
+    const costs = entries.map((entry) => entry.cost).filter((dollars) => typeof dollars === 'number');
+    const mean = average(costs);
+    const cost = mean === null ? 'no cost data' : `$${mean.toFixed(2)}`;
+    return [...key.split('\t'), String(entries.length), `${passes} of ${entries.length} (${Math.round((passes / entries.length) * 100)}%)`, `${cost} (${costs.length})`];
+  });
+  const table = [['week', 'model', 'runs', 'pass rate', 'cost (n)'], ...rows];
+  const widths = table[0].map((_, index) => Math.max(...table.map((cells) => cells[index].length)));
+  return table.map((cells) => cells.map((cell, index) => cell.padEnd(widths[index])).join('  ').trimEnd()).join('\n');
+}
+
 try {
   const [command, ...args] = process.argv.slice(2);
   const options = Object.fromEntries([...RECORDED, 'cause', 'tokens', 'usage'].map((name) => [name, { type: 'string' }]));
   if (command === 'record') record(parseArgs({ args, options }).values);
   else if (command === 'pick') console.log(pick(...args));
-  else throw new Error(`command ${command} is not one of: record, pick`);
+  else if (command === 'report') console.log(report());
+  else throw new Error(`command ${command} is not one of: record, pick, report`);
 } catch (error) {
   console.error(error.message);
   process.exit(1);
