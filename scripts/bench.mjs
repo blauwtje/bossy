@@ -172,17 +172,19 @@ function workspaceDiff(tracePath) {
   return git('diff', '--cached', scaffold.stdout.trim().split('\n')[0]).stdout;
 }
 
-function copyTraces(usedTraces, tracesDir) {
+function copyTraces(usedTraces, tracesDir, onlyFailed) {
+  if (onlyFailed && usedTraces.every((used) => used.passed)) return;
   fs.mkdirSync(tracesDir, { recursive: true });
   const counts = {};
-  for (const { name, tracePath } of usedTraces) {
+  for (const { name, tracePath, passed } of usedTraces) {
     counts[name] = (counts[name] ?? 0) + 1;
+    if (onlyFailed && passed) continue;
     const stem = path.join(tracesDir, `${name}-${counts[name]}`);
     if (fs.existsSync(tracePath)) fs.copyFileSync(tracePath, `${stem}.jsonl`);
     const diff = workspaceDiff(tracePath);
     if (diff !== null) fs.writeFileSync(`${stem}.diff`, diff);
   }
-  console.log(`kept traces and workspace diffs in ${tracesDir}`);
+  console.log(`kept ${onlyFailed ? 'failed-run ' : ''}traces and workspace diffs in ${tracesDir}`);
 }
 
 function claudeVersion() {
@@ -208,7 +210,7 @@ function runBench(options) {
     for (const run of entry.arms?.[bossy ? 'with' : 'without'] ?? []) {
       const usage = usageOf(entry.name, bossy ? 'bossy' : 'bare', run);
       runs.push(usage);
-      if (run.tracePath) usedTraces.push({ name: entry.name, tracePath: run.tracePath });
+      if (run.tracePath) usedTraces.push({ name: entry.name, tracePath: run.tracePath, passed: run.passed !== false });
       if (run.tracePath && usage.note === 'no trace') badTraces.add(run.tracePath);
     }
   }
@@ -216,7 +218,7 @@ function runBench(options) {
   const usagePath = path.join(outputDir, 'usage.json');
   fs.writeFileSync(usagePath, `${JSON.stringify({ meta, runs }, null, 2)}\n`);
   console.log(`wrote ${usagePath}`);
-  if (options.keepTraces) copyTraces(usedTraces, path.join(outputDir, 'traces'));
+  copyTraces(usedTraces, path.join(outputDir, 'traces'), !options.keepTraces);
   const allTraces = (aggregate.cases ?? []).flatMap((entry) => Object.values(entry.arms ?? {}).flat().map((run) => run.tracePath).filter(Boolean));
   removeKeptDirs(allTraces.filter((tracePath) => !badTraces.has(tracePath)));
   printReport([usagePath]);

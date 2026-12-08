@@ -302,6 +302,37 @@ test('--keep-traces saves each run\'s workspace changes since the scaffold commi
   assert.deepEqual(made.filter((dir) => fs.existsSync(dir)), []);
 });
 
+function failedVariant(setup, failIndex) {
+  const aggregate = JSON.parse(fs.readFileSync(path.join(FIXTURES, 'aggregate-result.json'), 'utf8'));
+  if (failIndex !== null) {
+    aggregate.cases[1].arms.with[0].passed = false;
+    aggregate.cases[1].arms.with[0].score = 0;
+  }
+  const variant = path.join(setup.root, 'variant.json');
+  fs.writeFileSync(variant, JSON.stringify(aggregate));
+  return variant;
+}
+
+test('without --keep-traces a failed run keeps its trace and workspace diff and a passed run leaves nothing', () => {
+  const setup = project();
+  const result = bench(setup, ['--yes', '--case', 'small-rename*'], failedVariant(setup, 0), 0, { FAKE_WORKSPACE: '1' });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  const traces = path.join(call.args[call.args.indexOf('--output-dir') + 1], 'traces');
+  assert.deepEqual(fs.readdirSync(traces).sort(), ['small-rename-orchestrate-1.diff', 'small-rename-orchestrate-1.jsonl']);
+  assert.match(fs.readFileSync(path.join(traces, 'small-rename-orchestrate-1.diff'), 'utf8'), /^\+export const added = true;$/m);
+  const made = JSON.parse(fs.readFileSync(setup.made, 'utf8'));
+  assert.deepEqual(made.filter((dir) => fs.existsSync(dir)), []);
+});
+
+test('without --keep-traces and with every run passed, no traces dir is written', () => {
+  const setup = project();
+  const result = bench(setup, ['--yes', '--case', 'small-rename*'], failedVariant(setup, null), 0, { FAKE_WORKSPACE: '1' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  assert.equal(fs.existsSync(path.join(call.args[call.args.indexOf('--output-dir') + 1], 'traces')), false);
+});
+
 const META = { startModel: 'claude-opus-5-5', effort: 'high', runs: 3, date: '2026-12-06', claudeVersion: '9.9.9' };
 
 const run = (name, arm, { cost = 1, seconds = 100, total = 1000, senior = total, passed = true, reply = 0, lead, output = 0, turns = 5 } = {}) => ({
