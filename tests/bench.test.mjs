@@ -143,6 +143,48 @@ test('a glob that matches no case fails with a message', () => {
   assert.match(result.stderr, /no case/);
 });
 
+function heldoutProject(evalDir = 'evals-cost') {
+  const setup = project();
+  const prompt = (tags) => `---\ndescription: "case"\ntags: [${tags}]\n---\n\nDo it.\n`;
+  const files = {};
+  for (const name of CASES) files[`${evalDir}/${name}/prompt.md`] = prompt(name.endsWith('-orchestrate') ? 'cost' : 'cost, bare');
+  files[`${evalDir}/build-dependent-tests/prompt.md`] = prompt('regression, bare');
+  for (const name of ['heldout-parse', 'heldout-parse-orchestrate', 'build-dependent-tests', ...CASES]) files[`${evalDir}/${name}/case.yaml`] = `schema_version: "1.1"\nname: ${name}\n`;
+  files[`${evalDir}/heldout-parse/prompt.md`] = prompt('heldout, heldout-bare');
+  files[`${evalDir}/heldout-parse-orchestrate/prompt.md`] = prompt('heldout');
+  writeFiles(setup.root, files);
+  return setup;
+}
+
+const evalFlags = (setup) => JSON.parse(fs.readFileSync(setup.log, 'utf8')).args.join(' ');
+
+test('without --case the bench skips heldout-* cases in evals-cost in the plan and the eval, and runs them when --case names them', () => {
+  const setup = heldoutProject();
+  const plan = bench(setup, ['--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.doesNotMatch(plan.stdout, /heldout/);
+  assert.match(plan.stdout, /5 cases x 2 arms/);
+  bench(setup, ['--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare cost regression$/);
+  bench(setup, ['--arm', 'bossy', '--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare cost regression --case \*-orchestrate$/);
+  bench(setup, ['--arm', 'bare', '--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare$/);
+  const named = bench(setup, ['--case', 'heldout-*', '--dry-run']);
+  assert.match(named.stdout, /Pairs in evals-cost: heldout-parse \(2 case folders\)/);
+  bench(setup, ['--case', 'heldout-*', '--yes', '--runs', '1']);
+  assert.doesNotMatch(evalFlags(setup), /--tag/);
+  bench(setup, ['--arm', 'bare', '--case', 'heldout-parse', '--yes', '--runs', '1']);
+  assert.match(evalFlags(setup), /--tag bare heldout-bare --case heldout-parse$/);
+});
+
+test('heldout-* cases in another eval dir are not skipped', () => {
+  const setup = heldoutProject('evals');
+  const plan = bench(setup, ['--eval-dir', 'evals', '--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.match(plan.stdout, /heldout-parse/);
+});
+
 test('options that are unknown, inherited, valueless or dash-led fail with exit 2', () => {
   for (const args of [['--fast'], ['--toString'], ['--constructor', 'x'], ['--model', '--yes'], ['--model'], ['--runs', '0'], ['--jobs', '0'], ['--jobs', '9'], ['--jobs', 'x'], ['--max-cost-usd', '0'], ['--max-cost-usd', 'abc'], ['--max-cost-usd', '-3']]) {
     const result = bench(project(), args);

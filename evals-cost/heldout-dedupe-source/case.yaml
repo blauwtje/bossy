@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: heldout-dedupe-source
+why: "2026-12-02 session, model-fail (backend): dedupe merged distinct openings from one source that share title, company and town; rebuilt from the transcript"
+context:
+  scaffold_script: scaffold.sh

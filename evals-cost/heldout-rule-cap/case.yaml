@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: heldout-rule-cap
+why: "2026-12-03 session, model-fail (security): applyChange merged learned style rules without the 12-rule cap; rebuilt from the transcript"
+context:
+  scaffold_script: scaffold.sh

@@ -6,6 +6,8 @@ import path from 'node:path';
 import process from 'node:process';
 
 const SUFFIX = '-orchestrate';
+const HELDOUT = 'heldout-';
+const HELDOUT_DIR = 'evals-cost';
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const MIN_COST_SAVED = 20;
 const MAX_REPLY_TOKENS = 2000;
@@ -55,13 +57,40 @@ function globPattern(glob) {
 
 const caseGlob = (options) => (options.arm === 'bossy' ? (options.case === null ? `*${SUFFIX}` : options.case.endsWith(SUFFIX) ? options.case : `${options.case}${SUFFIX}`) : options.case);
 
-function findCases(evalDir, glob, plainOnly = false) {
+function allCases(evalDir) {
   const root = path.resolve(evalDir);
   if (!fs.existsSync(root)) fail(`no eval dir ${evalDir}`);
+  return fs.readdirSync(root).filter((name) => fs.existsSync(path.join(root, name, 'case.yaml'))).sort();
+}
+
+const skipsHeldout = (options) => options.case === null && path.basename(path.resolve(options['eval-dir'])) === HELDOUT_DIR && allCases(options['eval-dir']).some((name) => name.startsWith(HELDOUT));
+
+function findCases(options) {
+  const evalDir = options['eval-dir'];
+  const glob = caseGlob(options);
   const pattern = glob === null ? null : globPattern(glob);
-  const cases = fs.readdirSync(root).filter((name) => fs.existsSync(path.join(root, name, 'case.yaml'))).filter((name) => pattern === null || pattern.test(name)).filter((name) => !plainOnly || !name.endsWith(SUFFIX)).sort();
+  const skip = skipsHeldout(options);
+  const cases = allCases(evalDir).filter((name) => pattern === null || pattern.test(name)).filter((name) => options.arm !== 'bare' || !name.endsWith(SUFFIX)).filter((name) => !skip || !name.startsWith(HELDOUT));
   if (cases.length === 0) fail(`no case in ${evalDir} matches ${glob ?? '*'}`);
   return cases;
+}
+
+function promptTags(evalDir, name) {
+  const file = path.join(path.resolve(evalDir), name, 'prompt.md');
+  const line = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').match(/^tags:\s*\[([^\]]*)\]/m) : null;
+  return line === null ? [] : line[1].split(',').map((tag) => tag.trim()).filter(Boolean);
+}
+
+// claude plugin eval matches --case with * and ? only and ORs repeated tags, so the bench skips held-out cases by naming the tuning cases' tags.
+function tagArgs(options) {
+  if (options.arm === 'bare') return ['--tag', 'bare', ...(options.case === null ? [] : ['heldout-bare'])];
+  if (!skipsHeldout(options)) return [];
+  const tuning = allCases(options['eval-dir']).filter((name) => !name.startsWith(HELDOUT));
+  const held = new Set(allCases(options['eval-dir']).filter((name) => name.startsWith(HELDOUT)).flatMap((name) => promptTags(options['eval-dir'], name)));
+  const tags = [...new Set(tuning.flatMap((name) => promptTags(options['eval-dir'], name)))].sort();
+  const shared = tags.filter((tag) => held.has(tag));
+  if (tags.length === 0 || shared.length > 0) fail(`held-out cases need tags no tuning case has; shared: ${shared.join(', ') || 'none, tuning cases have no tags'}`);
+  return ['--tag', ...tags];
 }
 
 function evalArgs(options, outputDir) {
@@ -70,7 +99,7 @@ function evalArgs(options, outputDir) {
     '--model', options.model, '--allow-tools', 'Bash', 'Edit', 'Write', 'Agent', 'Skill',
     '--output-dir', outputDir, '--runs', options.runs, '-j', options.jobs, '--max-cost-usd', options['max-cost-usd'],
     ...(options.arm === 'bossy' ? ['--ablation', 'none'] : []),
-    ...(options.arm === 'bare' ? ['--tag', 'bare'] : []),
+    ...tagArgs(options),
     ...(caseGlob(options) === null ? [] : ['--case', caseGlob(options)])
   ];
 }
@@ -229,7 +258,7 @@ function runBench(options) {
       if (run.tracePath && usage.note === 'no trace') badTraces.add(run.tracePath);
     }
   }
-  const cases = findCases(options['eval-dir'], caseGlob(options), options.arm === 'bare');
+  const cases = findCases(options);
   const caseHashes = Object.fromEntries(cases.map((name) => [name, caseHash(options['eval-dir'], name)]));
   const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), jobs: Number(options.jobs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases, caseHashes, evalStatus: evalRun.status };
   const usagePath = path.join(outputDir, 'usage.json');
@@ -537,7 +566,7 @@ if (command === 'report') {
   const sub = command === 'run' ? rest : process.argv.slice(2);
   const options = parseArgs(sub);
   if (command === 'run') options.yes = true;
-  const cases = findCases(options['eval-dir'], caseGlob(options), options.arm === 'bare');
+  const cases = findCases(options);
   if (options.yes && !options.dryRun) runBench(options);
   else printPlan(options, cases);
 }
