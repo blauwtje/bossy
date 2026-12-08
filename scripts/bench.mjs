@@ -81,7 +81,6 @@ function promptTags(evalDir, name) {
   return line === null ? [] : line[1].split(',').map((tag) => tag.trim()).filter(Boolean);
 }
 
-// claude plugin eval matches --case with * and ? only and ORs repeated tags, so the bench skips held-out cases by naming the tuning cases' tags.
 function tagArgs(options) {
   if (options.arm === 'bare') return ['--tag', 'bare', ...(options.case === null ? [] : ['heldout-bare'])];
   if (!skipsHeldout(options)) return [];
@@ -222,7 +221,6 @@ function hashedFiles(dir, relative = '') {
   return fs.readdirSync(path.join(dir, relative), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((entry) => (entry.isDirectory() ? hashedFiles(dir, own(entry)) : [own(entry)]));
 }
 
-// A case's hash covers what the model reads or is graded by: prompt, scaffold, graders and hidden tests.
 function caseHash(evalDir, name) {
   const root = path.resolve(evalDir, name);
   const hash = createHash('sha256');
@@ -322,7 +320,6 @@ function readUsage(files) {
   return { runs, metas };
 }
 
-// Runs pool only when each case has one hash across files; a file with no hash for a case leaves it unknown.
 function checkCaseHashes(metas) {
   const seen = new Map();
   const unknown = new Set();

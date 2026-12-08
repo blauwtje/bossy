@@ -30,8 +30,6 @@ function workspaceFiles(directory) {
 const trimmedLines = (text) => text.split('\n').map((line) => line.trim());
 const posix = (file) => file.split(path.sep).join('/');
 
-// The answer is what solution.sh adds. A line it also removes was only moved or re-indented, so it is no answer;
-// a line may sit in the file that receives it, so only other files and history count as a leak.
 function answerOf(workspace, before) {
   run('git', ['add', '-A'], workspace);
   const diff = run('git', ['diff', '--no-color', '--unified=0', before], workspace).stdout ?? '';

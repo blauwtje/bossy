@@ -4,7 +4,6 @@ const CASE = /^evals(?:-cost)?\/[^/]+\/case\.yaml$/;
 const ORIGIN = /^why:[ \t]*(.*)$/m;
 const QUOTED = /^(["'])(.*)\1$/;
 
-// The origin sits in case.yaml, not prompt.md, because the model reads prompt.md.
 function originOf(text) {
   const raw = ORIGIN.exec(text)?.[1].trim() ?? '';
   return (QUOTED.exec(raw)?.[2] ?? raw).trim();
