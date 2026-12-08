@@ -545,3 +545,51 @@ test('the header names each arm\'s runs per case when bossy pooled more runs tha
   const result = report([usage(pair('a', [{ cost: 1 }], [{ cost: 0.5 }, { cost: 0.5 }]))]);
   assert.match(result.stdout, /^Start: .* 1 cases, bare 1, bossy 2 runs per case, /m);
 });
+
+function hashesOf(setup, files) {
+  writeFiles(setup.root, files);
+  const result = bench(setup, ['--yes', '--case', 'small-rename*', '--runs', '1']);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const [output] = fs.readdirSync(path.join(setup.root, 'evals-cost/results'));
+  return JSON.parse(fs.readFileSync(path.join(setup.root, 'evals-cost/results', output, 'usage.json'), 'utf8')).meta.caseHashes;
+}
+
+test('the run meta holds a hash per case that changes with its prompt, scaffold, grader or hidden test and not with other files', () => {
+  const files = { 'evals-cost/small-rename/prompt.md': 'Rename it.\n', 'evals-cost/small-rename/scaffold.sh': 'echo a\n', 'evals-cost/small-rename/graders/g.md': 'one\n', 'evals-cost/small-rename-orchestrate/prompt.md': 'Rename it.\n' };
+  const base = hashesOf(project(), files);
+  assert.deepEqual(Object.keys(base).sort(), ['small-rename', 'small-rename-orchestrate']);
+  assert.match(base['small-rename'], /^[0-9a-f]{16}$/);
+  assert.notEqual(base['small-rename'], base['small-rename-orchestrate']);
+  assert.deepEqual(hashesOf(project(), { ...files, 'evals-cost/small-rename/solution.sh': 'echo fix\n' }), base);
+  for (const change of [{ 'evals-cost/small-rename/prompt.md': 'Rename it now.\n' }, { 'evals-cost/small-rename/scaffold.sh': 'echo b\n' }, { 'evals-cost/small-rename/graders/g.md': 'two\n' }, { 'evals-cost/small-rename/hidden/a.test.mjs': 'x\n' }]) {
+    const changed = hashesOf(project(), { ...files, ...change });
+    assert.notEqual(changed['small-rename'], base['small-rename'], JSON.stringify(Object.keys(change)));
+    assert.equal(changed['small-rename-orchestrate'], base['small-rename-orchestrate']);
+  }
+});
+
+test('report refuses to pool runs whose case hashes differ, names the cases and prints no table', () => {
+  const hashed = (hashes) => usage(pair('a', [{}], [{}]).concat(pair('b', [{}], [{}])), { ...META, caseHashes: hashes });
+  const result = report([
+    hashed({ a: 'aaaa', 'a-orchestrate': 'a2', b: 'bbbb', 'b-orchestrate': 'b2' }),
+    hashed({ a: 'aaaa', 'a-orchestrate': 'a3', b: 'bb99', 'b-orchestrate': 'b2' })
+  ]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /case hashes differ/);
+  assert.match(result.stderr, /\ba-orchestrate\b/);
+  assert.match(result.stderr, /\bb\b/);
+  assert.doesNotMatch(result.stderr, /^a$/m);
+  assert.equal(result.stdout, '');
+});
+
+test('report pools runs with equal hashes and shows runs without a hash as unknown', () => {
+  const same = report([
+    usage(pair('a', [{}], [{ cost: 0.5 }]), { ...META, caseHashes: { a: 'aaaa', 'a-orchestrate': 'a2' } }),
+    usage(pair('a', [{}], [{ cost: 0.5 }]), { ...META, caseHashes: { a: 'aaaa', 'a-orchestrate': 'a2' } })
+  ]);
+  assert.equal(same.status, 0, same.stderr);
+  assert.doesNotMatch(same.stdout, /unknown/);
+  const legacy = report([usage(pair('a', [{}], [{ cost: 0.5 }]), { ...META, caseHashes: { a: 'aaaa', 'a-orchestrate': 'a2' } }), usage(pair('a', [{}], [{ cost: 0.5 }]))]);
+  assert.equal(legacy.status, 0, legacy.stderr);
+  assert.match(legacy.stdout, /^Case versions unknown \(no hash in the usage file\): a, a-orchestrate$/m);
+});

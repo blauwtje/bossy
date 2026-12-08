@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -187,6 +188,20 @@ function copyTraces(usedTraces, tracesDir, onlyFailed) {
   console.log(`kept ${onlyFailed ? 'failed-run ' : ''}traces and workspace diffs in ${tracesDir}`);
 }
 
+function hashedFiles(dir, relative = '') {
+  const own = (entry) => path.join(relative, entry.name);
+  return fs.readdirSync(path.join(dir, relative), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((entry) => (entry.isDirectory() ? hashedFiles(dir, own(entry)) : [own(entry)]));
+}
+
+// A case's hash covers what the model reads or is graded by: prompt, scaffold, graders and hidden tests.
+function caseHash(evalDir, name) {
+  const root = path.resolve(evalDir, name);
+  const hash = createHash('sha256');
+  const inputs = [...['prompt.md', 'scaffold.sh'].filter((file) => fs.existsSync(path.join(root, file))), ...['graders', 'hidden'].filter((dir) => fs.existsSync(path.join(root, dir))).flatMap((dir) => hashedFiles(root, dir))];
+  for (const file of inputs) hash.update(`${file}\0${fs.readFileSync(path.join(root, file))}\0`);
+  return hash.digest('hex').slice(0, 16);
+}
+
 function claudeVersion() {
   const result = spawnSync('claude', ['--version'], { encoding: 'utf8' });
   return result.status === 0 ? result.stdout.trim().split(/\s+/)[0] : 'unknown';
@@ -214,7 +229,9 @@ function runBench(options) {
       if (run.tracePath && usage.note === 'no trace') badTraces.add(run.tracePath);
     }
   }
-  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), jobs: Number(options.jobs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases: findCases(options['eval-dir'], caseGlob(options), options.arm === 'bare'), evalStatus: evalRun.status };
+  const cases = findCases(options['eval-dir'], caseGlob(options), options.arm === 'bare');
+  const caseHashes = Object.fromEntries(cases.map((name) => [name, caseHash(options['eval-dir'], name)]));
+  const meta = { startModel: options.model, effort: options.effort, runs: Number(options.runs), jobs: Number(options.jobs), date: new Date().toISOString().slice(0, 10), claudeVersion: claudeVersion(), cases, caseHashes, evalStatus: evalRun.status };
   const usagePath = path.join(outputDir, 'usage.json');
   fs.writeFileSync(usagePath, `${JSON.stringify({ meta, runs }, null, 2)}\n`);
   console.log(`wrote ${usagePath}`);
@@ -271,9 +288,25 @@ function readUsage(files) {
     }
     if (!Array.isArray(usage.runs) || (usage.runs.length === 0 && !usage.meta?.cases?.length)) fail(`${file} has no runs`);
     runs.push(...usage.runs);
-    metas.push({ ...usage.meta, arms: new Set(usage.runs.map((run) => run.arm)) });
+    metas.push({ ...usage.meta, arms: new Set(usage.runs.map((run) => run.arm)), covered: [...new Set([...(Array.isArray(usage.meta?.cases) ? usage.meta.cases : []), ...usage.runs.map((run) => run.case)])] });
   }
   return { runs, metas };
+}
+
+// Runs pool only when each case has one hash across files; a file with no hash for a case leaves it unknown.
+function checkCaseHashes(metas) {
+  const seen = new Map();
+  const unknown = new Set();
+  for (const meta of metas) {
+    const hashes = meta.caseHashes !== null && typeof meta.caseHashes === 'object' ? meta.caseHashes : {};
+    for (const name of meta.covered) {
+      if (typeof hashes[name] !== 'string') unknown.add(name);
+      else seen.set(name, new Set([...(seen.get(name) ?? []), hashes[name]]));
+    }
+  }
+  const differing = [...seen].filter(([, hashes]) => hashes.size > 1).map(([name]) => name).sort();
+  if (differing.length > 0) fail(`case hashes differ between usage files, so the runs are not the same cases and are not pooled: ${differing.join(', ')}`);
+  return [...unknown].sort();
 }
 
 function sides(runs, listed) {
@@ -392,6 +425,8 @@ function ratioRows(complete) {
 function printReport(argv) {
   const { files, markdown } = parseReportArgs(argv);
   const { runs, metas } = readUsage(files);
+  const unknownCases = checkCaseHashes(metas);
+  const unknownLine = unknownCases.length === 0 ? null : `Case versions unknown (no hash in the usage file): ${unknownCases.join(', ')}`;
   const pairs = sides(runs, metas.flatMap((meta) => (Array.isArray(meta.cases) ? meta.cases : [])));
   const capStopped = metas.some((meta) => meta.evalStatus === 2);
   const stopped = capStopped ? ': cost cap stopped the run' : '';
@@ -483,11 +518,12 @@ function printReport(argv) {
   const ratios = complete.length > 0 ? ratioRows(complete) : null;
   console.log(plainTable(rows));
   if (perPassingRun) console.log(`\n${perPassingRun}`);
+  if (unknownLine) console.log(`\n${unknownLine}`);
   if (ratios) console.log(`\n${RATIO_TITLE}\n${plainTable(ratios, RATIO_COLUMNS)}\n`);
   for (const line of verdict) console.log(line);
 
   if (markdown) {
-    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(rows)}\n\n${perPassingRun ? `${perPassingRun}\n\n` : ''}${ratios ? `${RATIO_TITLE}\n\n${markdownTable(ratios, RATIO_COLUMNS)}\n\n` : ''}${[verdict[0], ...failures.map((line) => `- ${line}`)].join('\n\n')}\n`);
+    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(rows)}\n\n${perPassingRun ? `${perPassingRun}\n\n` : ''}${unknownLine ? `${unknownLine}\n\n` : ''}${ratios ? `${RATIO_TITLE}\n\n${markdownTable(ratios, RATIO_COLUMNS)}\n\n` : ''}${[verdict[0], ...failures.map((line) => `- ${line}`)].join('\n\n')}\n`);
     console.log(`wrote ${markdown}`);
   }
 
