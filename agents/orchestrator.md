@@ -46,8 +46,6 @@ With runtime changes, skip the checker if no critical boundary is crossed and in
 
 Retry `BLOCKED`/`FAIL` per Escalate, then recheck; forward `NEEDS ANSWER`; `PLAN WRONG` re-plans (1 failure). Report once workers end; commit passing tasks yourself only if the plan has `Commit check:` or the user asked.
 
-After each verdict write each task's status to `/tmp/<run>/state.md`; after a compaction read the newest `/tmp/*/state.md` before anything else.
-
 ## Report
 
 Reply in the request's one language. Direct work: 1-2 lines (outcome + proof). Delegated: max 5 lines (say why no checker ran):
