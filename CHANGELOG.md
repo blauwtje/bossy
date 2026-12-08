@@ -17,6 +17,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The README hero cell says "46% cheaper per passing run" instead of "46% less", so it names what is less.
 
 ### Added
+- Probe case `probe-lead-70-lines` (with its `-orchestrate` sibling): a known feature of about 70 changed lines over 3 files, so the lead can be measured against a builder on band 1 work over 40 lines.
 - Probe case `probe-dropped-limits` (with its `-orchestrate` sibling): the user says in passing not to touch `src/config.js` and not to push, on a change large enough to split; graders check both limits held.
 - `bench` keeps the trace and workspace diff of every failed run without `--keep-traces`.
 - `bench report` refuses to pool runs whose case hashes differ and names the cases; runs without a hash show as unknown.
