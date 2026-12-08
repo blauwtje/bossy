@@ -35,13 +35,8 @@ Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n
 
 ## Parallel tasks
 
-Ready tasks sharing no path in `Files:` run up to 5 at once; others run singly.
-
-1. Per task, run `git worktree add <scratch>/wt-<n> -b <topic>-<n>` from the run branch. Install the dependencies there when the proof needs them, and run red there.
-2. Send each task to its own fresh `bossy:builder` in one message, with its worktree as checkout.
-3. For each `DONE`, run the proof and the commit check there, then commit.
-4. On the run branch, `git cherry-pick` each commit and run the commit check. On a conflict, run `git cherry-pick --abort` and rebuild that task alone.
-5. Run `git worktree remove` and `git branch -D` for each.
+Ready tasks sharing no path in `Files:` run up to 5 at once, each in its own worktree (`git worktree add <scratch>/wt-<n> -b <topic>-<n>`) with its own fresh `bossy:builder`, which commits there once its proof and the commit check pass.
+Cherry-pick each commit onto the run branch and run the commit check; on a conflict, run `git cherry-pick --abort` and rebuild that task alone. Then run `git worktree remove` and `git branch -D` for each.
 
 ## After the last task
 
