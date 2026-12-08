@@ -1,3 +1,7 @@
+---
+paths:
+  - "**/*.{js,mjs,cjs,ts,tsx,jsx,py,rs,go,sh,java,kt,swift,rb,php,c,h,cpp,cs}"
+---
 # Code
 
 **Write the least code the next reader understands in one pass.** Lint and formatter decide style.

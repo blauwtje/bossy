@@ -11,18 +11,24 @@ const run = scriptRunner('scripts/route-memory.mjs');
 const CHECK = 'Check the finished work';
 const FIND = 'Find a file or a fact';
 
-function runWithOrchestrator(change, ...args) {
+const keep = (text) => text;
+
+function runWithAgents({ orchestrator = keep, builder = keep }, log, ...args) {
   const root = tempDir('route-memory-root-');
   fs.mkdirSync(path.join(root, 'scripts/lib'), { recursive: true });
   fs.mkdirSync(path.join(root, 'agents'));
   for (const file of ['scripts/route-memory.mjs', 'scripts/lib/root.mjs']) fs.copyFileSync(path.join(REPOSITORY_ROOT, file), path.join(root, file));
-  fs.writeFileSync(path.join(root, 'agents/orchestrator.md'), change(fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents/orchestrator.md'), 'utf8')));
-  return spawnSync(process.execPath, [path.join(root, 'scripts/route-memory.mjs'), ...args], { encoding: 'utf8', env: { ...process.env, BOSSY_ROUTE_MEMORY: newLog() } });
+  for (const [name, change] of [['orchestrator', orchestrator], ['builder', builder]]) {
+    fs.writeFileSync(path.join(root, `agents/${name}.md`), change(fs.readFileSync(path.join(REPOSITORY_ROOT, `agents/${name}.md`), 'utf8')));
+  }
+  return spawnSync(process.execPath, [path.join(root, 'scripts/route-memory.mjs'), ...args], { encoding: 'utf8', env: { ...process.env, BOSSY_ROUTE_MEMORY: log } });
 }
 
-function seed(log, { kind = BUILD, domain = 'backend', band = 2, pair, outcome, tokens = 1000, cost, count = 1, daysAgo = 0 }) {
+const runWithOrchestrator = (change, ...args) => runWithAgents({ orchestrator: change }, newLog(), ...args);
+
+function seed(log, { kind = BUILD, domain = 'backend', band = 2, pair, outcome, tokens = 1000, cost, turns, count = 1, daysAgo = 0 }) {
   const [model, effort] = pair.split('/');
-  const entry = { date: isoDay(daysAgo), kind, domain, band, model, effort, outcome, cause: outcome === 'pass' ? '' : 'seeded', tokens: tokens || undefined, cost };
+  const entry = { date: isoDay(daysAgo), kind, domain, band, model, effort, outcome, cause: outcome === 'pass' ? '' : 'seeded', tokens: tokens || undefined, cost, turns };
   fs.mkdirSync(path.dirname(log), { recursive: true });
   fs.appendFileSync(log, `${JSON.stringify(entry)}\n`.repeat(count));
 }
@@ -155,6 +161,16 @@ const PICKS = {
   'haiku splits above 80000 tokens to stay below its 100k price step': [
     [[at('haiku/high', 'pass', { ...UP, tokens: 80000 }), at('haiku/medium', 'model-fail')], 'haiku high'],
     [[at('haiku/high', 'pass', { tokens: 85000 })], 'haiku high split']
+  ],
+  'split when runs of the kind, of any outcome, take at least 80% of the builder maxTurns on average': [
+    [[at('sonnet/high', 'brief-fail', { count: 3, turns: 55 })], 'sonnet high split'],
+    [[at('opus/high', 'pass', { ...UP, turns: 48, kind: CHECK }), at('opus/high', 'env-fail', { turns: 48, kind: CHECK })], 'opus high split', [CHECK]]
+  ],
+  'a mean of 20 turns gives no split': [[[at('sonnet/high', 'brief-fail', { count: 3, turns: 20 })], 'sonnet high']],
+  'turns of another kind give no split': [[[at('sonnet/high', 'brief-fail', { count: 3, turns: 55, kind: FIND })], 'sonnet high']],
+  'rows without turns are left out of the turn mean': [
+    [[at('sonnet/high', 'brief-fail', { count: 3 })], 'sonnet high'],
+    [[at('sonnet/high', 'brief-fail', { turns: 55 })], 'sonnet high split']
   ]
 };
 
@@ -177,4 +193,11 @@ test('pick skips a cut-off line and a JSON line that is no entry, with one warni
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), 'opus medium');
   assert.deepEqual(result.stderr.trim().split('\n').map((warning) => warning.match(/line (\d+)/)[1]), ['2', '3', '4']);
+});
+test('the turn limit that decides split is the maxTurns of the builder agent', () => {
+  const log = newLog();
+  seed(log, at('sonnet/high', 'brief-fail', { count: 3, turns: 55 }));
+  const result = runWithAgents({ builder: (text) => text.replace(/^maxTurns: \d+$/m, 'maxTurns: 100') }, log, 'pick', BUILD, 'backend', '2');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), 'sonnet high');
 });

@@ -81,6 +81,13 @@ test('record --usage stores the cost of each message once, and a --model or --ef
   assert.deepEqual([line.model, line.effort], ['haiku', 'low']);
 });
 
+test('record --usage stores turns as the count of unique message ids', () => {
+  const log = newLog();
+  const usage = transcript(turn('msg_1', { input_tokens: 1 }), turn('msg_1', { input_tokens: 1 }), turn('msg_2', { input_tokens: 1 }), effortBlob('high'), turn('msg_3', { input_tokens: 1 }));
+  assert.equal(run(log, 'record', ...recordArgs({ usage })).status, 0);
+  assert.equal(readLines(log)[0].turns, 3);
+});
+
 test('record --usage without --model and --effort takes the family of the last message model and the last effort', () => {
   const log = newLog();
   const usage = transcript(turn('msg_1', { input_tokens: 1000000 }, 'claude-haiku-4-5'), effortBlob('low'), turn('msg_2', { input_tokens: 1000000 }, 'claude-sonnet-5'), effortBlob('medium'));
