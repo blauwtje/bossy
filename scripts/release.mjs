@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { gitResult, gitText } from '#git';
-import { CHANGELOG_FILE, findReleaseHeading, nextVersion, readChangelog, releaseHeadingText, releaseLevel, sectionBody, UNRELEASED_HEADING } from './lib/changelog.mjs';
+import { CHANGELOG_FILE, duplicateSubheadings, findReleaseHeading, nextVersion, readChangelog, releaseHeadingText, releaseLevel, sectionBody, UNRELEASED_HEADING } from './lib/changelog.mjs';
 import { MANIFEST_FILES, PACKAGE_FILE, PLUGIN_FILE, readJson, ROOT } from './lib/root.mjs';
 
 const USAGE = 'usage: release.mjs bump [auto|patch|minor|major] | notes [version] | start <summary> | tag <version> | title <version> [summary]';
@@ -19,6 +19,11 @@ const BRANCH_MERGE = /^Merge branch '([^']+)'/;
 function refuse(message) {
   console.error(message);
   process.exit(1);
+}
+
+function refuseDuplicates(body, section) {
+  const [heading] = duplicateSubheadings(body);
+  if (heading !== undefined) refuse(`${CHANGELOG_FILE} has "${heading}" twice under "${section}": merge them into one before releasing`);
 }
 
 function bump(requested = 'auto') {
@@ -112,6 +117,7 @@ function notes(requested) {
   }
 
   const body = sectionBody(changelog, heading);
+  refuseDuplicates(body, heading);
   const subsections = new Map();
   for (const block of body.split(/^(?=### )/m)) {
     const match = block.match(/^### (.+)\n([\s\S]*)$/);
@@ -139,7 +145,9 @@ function checkSummary(summary) {
 
 function start(summary = '') {
   checkSummary(summary.trim());
-  if (!sectionBody(readChangelog(ROOT), UNRELEASED_HEADING)) refuse('CHANGELOG.md records nothing under ## Unreleased, so there is nothing to release');
+  const unreleased = sectionBody(readChangelog(ROOT), UNRELEASED_HEADING);
+  if (!unreleased) refuse('CHANGELOG.md records nothing under ## Unreleased, so there is nothing to release');
+  refuseDuplicates(unreleased, UNRELEASED_HEADING);
 }
 
 function tag(version) {

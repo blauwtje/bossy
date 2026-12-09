@@ -174,6 +174,20 @@ test('start refuses a summary over 60 characters or with a newline, and start an
   assert.equal(release(root, 'title', '1.1.0', padded).status, 0);
 });
 
+test('start refuses a duplicate subheading under Unreleased and names it', () => {
+  const run = release(guardCheckout('## Unreleased\n\n### Added\n- one\n\n### Fixed\n- two\n\n### Added\n- three\n\n## 1.0.0 - 2026-01-01\n'), 'start', '');
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /"### Added" twice under "## Unreleased"/);
+});
+
+test('notes refuse a duplicate subheading in the release section instead of dropping entries', () => {
+  const root = releasedCheckout();
+  writeFiles(root, { 'CHANGELOG.md': '# Changelog\n\n## Unreleased\n\n## 1.1.0 - 2026-02-02\n\n### Fixed\n- the zebra bug\n\n### Fixed\n- the lost bug\n\n## 1.0.0 - 2026-01-01\n\n### Added\n- first\n' });
+  const run = release(root, 'notes', '1.1.0');
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /"### Fixed" twice under "## 1\.1\.0 - 2026-02-02"/);
+});
+
 test('tag refuses an existing tag and passes a new one', () => {
   const root = guardCheckout(FULL);
   const taken = release(root, 'tag', '1.0.0');

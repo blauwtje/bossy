@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { CHANGELOG_FILE, findReleaseHeading, hasHeading, isVersion, parseVersion, releaseHeadingText, sectionBody, UNRELEASED_HEADING } from '../lib/changelog.mjs';
+import { CHANGELOG_FILE, duplicateSubheadings, findReleaseHeading, hasHeading, isVersion, parseVersion, releaseHeadingText, sectionBody, UNRELEASED_HEADING } from '../lib/changelog.mjs';
 import { MANIFEST_FILES, MARKETPLACE_FILE, PACKAGE_FILE, PLUGIN_FILE, readJson } from '../lib/root.mjs';
 import { gitResult } from '#git';
 
@@ -86,12 +86,22 @@ function baseVerdict(repository, declared) {
   return unreleasedVerdict(repository, changelog, declared);
 }
 
+function duplicateVerdict(repository) {
+  const changelogFile = repository.join(CHANGELOG_FILE);
+  if (!fs.existsSync(changelogFile)) return undefined;
+  const changelog = repository.text(changelogFile);
+  if (!hasHeading(changelog, UNRELEASED_HEADING)) return undefined;
+  const [heading] = duplicateSubheadings(sectionBody(changelog, UNRELEASED_HEADING));
+  if (heading === undefined) return undefined;
+  return ['FAIL', `${CHANGELOG_FILE} has "${heading}" twice under ${UNRELEASED_HEADING}: merge them into one, because a release would drop entries`];
+}
+
 function pluginVersionVerdict(repository) {
   const loaded = loadManifests(repository);
   if (loaded.verdict) return loaded.verdict;
   const disagreement = disagreementVerdict(loaded.manifests);
   if (disagreement) return disagreement;
-  return baseVerdict(repository, loaded.manifests.plugin.version);
+  return duplicateVerdict(repository) ?? baseVerdict(repository, loaded.manifests.plugin.version);
 }
 
 export function checkPluginVersion(report, repository) {

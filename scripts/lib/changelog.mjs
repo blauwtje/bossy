@@ -33,6 +33,18 @@ export function sectionBody(changelog, heading) {
   return lines.slice(start + 1, end).join('\n').trim();
 }
 
+export function duplicateSubheadings(body) {
+  const seen = new Set();
+  const duplicates = new Set();
+  for (const line of splitLines(body)) {
+    if (!line.startsWith('### ')) continue;
+    const heading = line.trimEnd();
+    if (seen.has(heading)) duplicates.add(heading);
+    seen.add(heading);
+  }
+  return [...duplicates];
+}
+
 export function releaseHeadingText(version, date) {
   return `## ${version} - ${date}`;
 }

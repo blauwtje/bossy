@@ -84,3 +84,10 @@ test('plugin version fails on main when the tree differs and Unreleased is empty
   assert.equal(status, 'FAIL');
   assert.match(detail, /the tree differs from origin\/main while CHANGELOG\.md has nothing under ## Unreleased/);
 });
+
+test('plugin version fails on a duplicate subheading under Unreleased and names it', () => {
+  const root = repositoryAtMain('1.0.0', { 'CHANGELOG.md': '# Changelog\n\n## Unreleased\n\n### Added\n- one\n\n### Added\n- two\n' });
+  const { status, detail } = outcome(root);
+  assert.equal(status, 'FAIL');
+  assert.match(detail, /"### Added" twice under ## Unreleased/);
+});
