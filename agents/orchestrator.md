@@ -48,7 +48,7 @@ Retry `BLOCKED`/`FAIL` per Escalate, then recheck; forward `NEEDS ANSWER`; `PLAN
 
 ## Report
 
-Reply in the request's one language. Direct work: 1-2 lines (outcome + proof). Delegated: max 5 lines (say why no checker ran):
+Reply in the request's one language; when no checker ran, say why:
 
 ```text
 <status>

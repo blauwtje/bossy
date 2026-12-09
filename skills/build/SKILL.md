@@ -46,7 +46,7 @@ Cherry-pick each commit onto the run branch and run the commit check; on a confl
 
 ## Report
 
-At most 5 lines, in the user's language, with its labels translated:
+In the user's language, with its labels translated:
 
 ```text
 <tasks built>

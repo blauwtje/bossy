@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- `orchestrate` and `build` no longer fix the length of their report; the output style sets it, and the report keeps status, proof, who worked and what did not run.
 - The README states the cache limit as the Claude Code docs do: each model has its own cache, and on most models each effort level too.
 - The bench skips `probe-*` cases unless `--case` names them, and they never count as tuning cases.
 - The README says when to set `promptCacheTtl` to `1h` and what a 1-hour cache write costs.
@@ -70,6 +71,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- The scaffold-leak check runs git with `maintenance.auto=false`, so a commit no longer detaches a background repack that writes into the temp workspace while the check removes it (`ENOTEMPTY`).
 - `README.md` and `evals-cost/README.md` no longer say bossy proves every change with a test run; they say it ran a passing test after its changes in all 90 checked runs (15 cases, both bossy runs).
 - `node scripts/bench.mjs report` on a usage.json with one arm names that arm, counts its cases and passes, and gives one line for the missing arm instead of "0 cases".
 - The 3.0.0 entries name `bossy:` instead of the old `exo:` prefix.

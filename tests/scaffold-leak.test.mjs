@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { checkScaffoldLeak } from '../scripts/checks/scaffold-leak.mjs';
 import { checkOutcome } from './check-outcome.mjs';
@@ -122,4 +125,14 @@ echo '${moved}' > src/b.sql
 : > src/a.sql
 ` } });
   assert.equal(result.ok, true, result.detail);
+});
+
+test('git starts no background maintenance that writes into the workspace while the check removes it', () => {
+  const trace = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'scaffold-trace-')), 'trace.json');
+  const result = run({ one: { 'scaffold.sh': scaffold(`git config maintenance.geometric-repack.auto -1
+GIT_TRACE2_EVENT="${trace}"; export GIT_TRACE2_EVENT`), 'solution.sh': solution() } });
+  assert.equal(result.ok, true, result.detail);
+  const events = fs.readFileSync(trace, 'utf8');
+  assert.equal(events.includes('"commit"'), true, 'the trace holds no git commit');
+  assert.equal(events.includes('"maintenance","run"'), false, 'git commit started a detached "git maintenance run"');
 });

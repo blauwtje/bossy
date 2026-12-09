@@ -10,8 +10,10 @@ const STEP_TIMEOUT_MS = 120_000;
 const MAX_BUFFER = 256 * 1024 * 1024;
 const DIFF_BODY = /^[-+ ]/;
 
+const NO_AUTO_MAINTENANCE = { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'maintenance.auto', GIT_CONFIG_VALUE_0: 'false' };
+
 function run(command, args, cwd) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  const env = { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))), ...NO_AUTO_MAINTENANCE };
   return spawnSync(command, args, { cwd, env, encoding: 'utf8', timeout: STEP_TIMEOUT_MS, maxBuffer: MAX_BUFFER });
 }
 
