@@ -20,7 +20,7 @@ if (args[0] === '--version') {
   console.log('9.9.9 (Claude Code)');
   process.exit(0);
 }
-fs.writeFileSync(process.env.FAKE_LOG, JSON.stringify({ args, effort: process.env.CLAUDE_CODE_EFFORT_LEVEL, cwd: process.cwd() }));
+fs.writeFileSync(process.env.FAKE_LOG, JSON.stringify({ args, effort: process.env.CLAUDE_CODE_EFFORT_LEVEL, routeMemory: process.env.BOSSY_ROUTE_MEMORY, cwd: process.cwd() }));
 const output = args[args.indexOf('--output-dir') + 1];
 const aggregate = JSON.parse(fs.readFileSync(process.env.FAKE_AGGREGATE, 'utf8'));
 const made = [];
@@ -650,6 +650,16 @@ test('--skill-effort leaves CLAUDE_CODE_EFFORT_LEVEL unset for the bossy arm and
   assert.equal(JSON.parse(fs.readFileSync(path.join(output, 'usage.json'), 'utf8')).meta.effort, 'skill');
   assert.equal(bench(setup, ['--skill-effort', '--dry-run']).status, 2);
   assert.equal(bench(setup, ['--arm', 'bare', '--skill-effort', '--dry-run']).status, 2);
+});
+
+test('each run sets BOSSY_ROUTE_MEMORY to route-memory.jsonl in its own output dir, over an inherited value', () => {
+  const setup = project();
+  const inherited = path.join(setup.root, 'real-outcomes.jsonl');
+  const result = bench(setup, ['--yes', '--case', 'small-rename*', '--runs', '1'], undefined, 0, { BOSSY_ROUTE_MEMORY: inherited });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const call = JSON.parse(fs.readFileSync(setup.log, 'utf8'));
+  const output = call.args[call.args.indexOf('--output-dir') + 1];
+  assert.equal(call.routeMemory, path.join(output, 'route-memory.jsonl'));
 });
 
 test('the header names each arm\'s runs per case when bossy pooled more runs than bare', () => {

@@ -23,6 +23,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run bench` keeps the trace and workspace diff of every run whose `passed` is not `true`, so a run with `passed` missing or `null` no longer counts as passed.
 - The README says to start `/bossy:orchestrate` in a fresh session and lists a start from a long session as not measured.
 - The README hero cell says "46% cheaper per passing run" instead of "46% less", so it names what is less.
+- `scripts/route-memory.mjs` `pick` counts a pair as too weak only from 2 model-fails, so one failed try no longer shuts a pair out for 90 days.
+- `npm run bench` sets `BOSSY_ROUTE_MEMORY` to `route-memory.jsonl` in the run's output folder, so each bench run starts with an empty route log of its own.
 
 ### Added
 - A `PreToolUse` hook in `hooks/hooks.json` lowers a subagent's foreground Bash `timeout` above 120 s to 120 s, so a hanging check moves to the background after 2 minutes and the subagent goes on, instead of waiting up to 10; main-session calls are left alone, and `npm run check` fails when either plugin hook is no longer wired.
@@ -85,6 +87,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `find-and-answer` grades the written answer instead of a test run, which a read-only task never makes, so it no longer fails in both arms.
 - `README.md` no longer attributes `small-rename`'s 27% saving to the unmeasured dark-mode example, and `README.md` and `site/llms.txt` no longer claim a 5% time saving whose 95% CI crosses 1.0x.
 - `route-memory.mjs pick` always returns `opus high` for a diagnosis, so learned sonnet passes no longer lower it.
+- `scripts/route-memory.mjs` `pick` no longer starts `Check the finished work` below its Route default when a weaker pair failed and no pair is proven good.
 
 ## 3.0.0 - 2026-12-06
 

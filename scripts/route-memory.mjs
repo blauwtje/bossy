@@ -159,7 +159,7 @@ function stats(entries, pair) {
   const mean = average(runs.map((entry) => entry.tokens).filter((count) => count !== undefined));
   const meanCost = average(runs.map((entry) => entry.cost).filter((dollars) => dollars !== undefined));
   const cost = meanCost === null ? null : (meanCost * runs.length) / passes;
-  return { passes, mean, cost, isGood: passes >= MIN_SAMPLES && passes > fails, isTooWeak: fails >= 1 && fails >= passes };
+  return { passes, mean, cost, isGood: passes >= MIN_SAMPLES && passes > fails, isTooWeak: fails >= MIN_SAMPLES && fails >= passes };
 }
 
 function choose(entries, kind) {
@@ -174,7 +174,8 @@ function choose(entries, kind) {
     return result(stepsDown ? lower : anchor, anchor);
   }
   const weakest = LADDER.filter((pair) => pairs.get(pair).isTooWeak).at(-1);
-  return weakest && result(LADDER[Math.min(LADDER.indexOf(weakest) + 1, LADDER.length - 1)], weakest);
+  const floor = kind === CHECKER ? LADDER.indexOf(routeDefaults().get(kind)) : 0;
+  return weakest && result(LADDER[Math.max(Math.min(LADDER.indexOf(weakest) + 1, LADDER.length - 1), floor)], weakest);
 }
 
 function meanTurnsFor(recent, kind, bandNumber) {

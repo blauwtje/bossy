@@ -73,7 +73,7 @@ test('the ladder is the steps listed under ## Escalate of the orchestrator', () 
   assert.equal(steps.length, 8);
   steps.forEach((step, index) => {
     const log = newLog();
-    seed(log, { pair: step.replace(' ', '/'), outcome: 'model-fail' });
+    seed(log, { pair: step.replace(' ', '/'), outcome: 'model-fail', count: 2 });
     assert.equal(pick(log), steps[Math.min(index + 1, steps.length - 1)]);
   });
 });
@@ -91,24 +91,24 @@ const PICKS = {
   '1 pass is not enough': [[[at('opus/xhigh', 'pass')], 'sonnet high']],
   '2 passes on two different pairs make no pair good': [[[at('opus/xhigh', 'pass'), at('haiku/low', 'pass')], 'sonnet high']],
   'a pair with 2 passes and 2 model-fails is not good': [[[at('opus/high', 'pass', UP), at('opus/high', 'model-fail', UP)], 'opus xhigh']],
-  'the lower step is skipped when that pair is too-weak': [[[at('opus/medium', 'pass', UP), at('sonnet/high', 'model-fail')], 'opus medium']],
+  'the lower step is skipped when that pair is too-weak': [[[at('opus/medium', 'pass', UP), at('sonnet/high', 'model-fail', UP)], 'opus medium']],
   'a lower pair with 1 pass is still explored': [[[at('opus/high', 'pass', UP), at('opus/medium', 'pass')], 'opus medium']],
   'the lowest rung has no step lower': [[[at('haiku/low', 'pass', UP)], 'haiku low']],
   'cost per pass ranks above the ladder, so more tokens at a lower cost wins': [
-    [[at('opus/high', 'pass', { ...UP, tokens: 90000, cost: 0.1 }), at('sonnet/high', 'pass', { ...UP, tokens: 20000, cost: 0.5 }), at('opus/medium', 'model-fail')], 'opus high']
+    [[at('opus/high', 'pass', { ...UP, tokens: 90000, cost: 0.1 }), at('sonnet/high', 'pass', { ...UP, tokens: 20000, cost: 0.5 }), at('opus/medium', 'model-fail', UP)], 'opus high']
   ],
-  'split follows the mean tokens, whatever the cost': [[[at('opus/high', 'pass', { ...UP, tokens: 150000, cost: 0.01 }), at('opus/medium', 'model-fail')], 'opus high split']],
+  'split follows the mean tokens, whatever the cost': [[[at('opus/high', 'pass', { ...UP, tokens: 150000, cost: 0.01 }), at('opus/medium', 'model-fail', UP)], 'opus high split']],
   'a dearer rung that is cheaper per pass beats a lower good pair': [
     [[at('sonnet/high', 'pass', { ...UP, tokens: 100000, cost: 0.4 }), at('opus/medium', 'pass', { ...UP, cost: 0.2 })], 'opus medium']
   ],
   'the same cost per pass keeps the lower rung': [
-    [[at('sonnet/high', 'pass', { ...UP, cost: 0.2 }), at('opus/high', 'pass', { ...UP, cost: 0.2 }), at('sonnet/medium', 'model-fail')], 'sonnet high']
+    [[at('sonnet/high', 'pass', { ...UP, cost: 0.2 }), at('opus/high', 'pass', { ...UP, cost: 0.2 }), at('sonnet/medium', 'model-fail', UP)], 'sonnet high']
   ],
   'model-fail cost counts in the cost per pass': [
     [[at('sonnet/high', 'pass', { count: 3, cost: 0.01 }), at('sonnet/high', 'model-fail', { ...UP, cost: 0.05 }), at('opus/medium', 'pass', { ...UP, cost: 0.02 })], 'opus medium']
   ],
   'cost per pass divides the cost of every run by the passes only': [
-    [[at('sonnet/high', 'pass', { count: 4, cost: 0.01 }), at('sonnet/high', 'model-fail', { cost: 0.01 }), at('opus/medium', 'pass', { ...UP, cost: 0.02 }), at('sonnet/medium', 'model-fail')], 'sonnet high']
+    [[at('sonnet/high', 'pass', { count: 4, cost: 0.01 }), at('sonnet/high', 'model-fail', { cost: 0.01 }), at('opus/medium', 'pass', { ...UP, cost: 0.02 }), at('sonnet/medium', 'model-fail', UP)], 'sonnet high']
   ],
   'an attempt without cost takes the mean of the pair': [
     [[at('sonnet/high', 'pass', { ...UP, cost: 0.04 }), at('sonnet/high', 'pass', { tokens: 0 }), at('opus/medium', 'pass', { ...UP, cost: 0.03 })], 'opus medium']
@@ -117,7 +117,7 @@ const PICKS = {
     [[at('haiku/medium', 'pass', { ...UP, tokens: 0 }), at('opus/xhigh', 'pass', { ...UP, cost: 50 })], 'haiku low']
   ],
   'costs that are all unknown fall back to ladder order': [
-    [[at('opus/high', 'pass', { ...UP, tokens: 0 }), at('sonnet/high', 'pass', { ...UP, tokens: 0 }), at('sonnet/medium', 'model-fail')], 'sonnet high']
+    [[at('opus/high', 'pass', { ...UP, tokens: 0 }), at('sonnet/high', 'pass', { ...UP, tokens: 0 }), at('sonnet/medium', 'model-fail', UP)], 'sonnet high']
   ],
   'no good pair at kind+domain+band falls back to kind+band, where one pass is skipped': [
     [[at('opus/high', 'pass', { ...UP, domain: 'data' }), at('haiku/low', 'pass')], 'opus medium']
@@ -136,9 +136,16 @@ const PICKS = {
   'Check the finished work keeps a good pair above its default': [[[at('opus/high', 'pass', { ...UP, kind: CHECK })], 'opus high', [CHECK]]],
   'Diagnose never takes a learned pair, so 3 sonnet/high passes still give its Route default': [[[at('sonnet/high', 'pass', { count: 3, kind: DIAGNOSE })], 'opus high', [DIAGNOSE]]],
   'a too-weak pair sends the pick one step above its highest too-weak pair': [
-    [[at('haiku/medium', 'model-fail')], 'haiku high'],
-    [[at('haiku/high', 'model-fail')], 'sonnet medium'],
-    [[at('sonnet/medium', 'model-fail'), at('sonnet/medium', 'pass')], 'sonnet high']
+    [[at('haiku/medium', 'model-fail', UP)], 'haiku high'],
+    [[at('haiku/high', 'model-fail', UP)], 'sonnet medium'],
+    [[at('sonnet/medium', 'model-fail', UP), at('sonnet/medium', 'pass')], 'sonnet high']
+  ],
+  'a too-weak pair never sends the Check pick below its Route default': [
+    [[at('haiku/low', 'model-fail', { ...UP, kind: CHECK })], 'opus medium', [CHECK]]
+  ],
+  'a pair is too weak only from 2 model-fails': [
+    [[at('sonnet/high', 'model-fail')], 'sonnet high'],
+    [[at('sonnet/high', 'model-fail')], 'opus medium']
   ],
   'stepping up caps at opus/xhigh': [[[at('opus/xhigh', 'model-fail', UP)], 'opus xhigh']],
   'a too-weak pair above the default still sets the start': [[[at('sonnet/medium', 'model-fail', { ...UP, kind: FIND })], 'sonnet high', [FIND]]],
@@ -151,17 +158,17 @@ const PICKS = {
     [[at('opus/high', 'pass', { ...UP, daysAgo: 89 })], 'opus medium']
   ],
   'split needs a mean of more than 100000 tokens per attempt': [
-    [[at('sonnet/high', 'pass', { tokens: 60000 }), at('sonnet/high', 'pass', { tokens: 140000 }), at('sonnet/medium', 'model-fail')], 'sonnet high'],
+    [[at('sonnet/high', 'pass', { tokens: 60000 }), at('sonnet/high', 'pass', { tokens: 140000 }), at('sonnet/medium', 'model-fail', UP)], 'sonnet high'],
     [[at('sonnet/high', 'pass', { tokens: 160000 })], 'sonnet high split']
   ],
   'model-fail tokens count in the mean that decides split': [
-    [[at('sonnet/high', 'pass', { ...UP, tokens: 50000 }), at('sonnet/high', 'model-fail', { tokens: 900000 }), at('sonnet/medium', 'model-fail')], 'sonnet high split']
+    [[at('sonnet/high', 'pass', { ...UP, tokens: 50000 }), at('sonnet/high', 'model-fail', { tokens: 900000 }), at('sonnet/medium', 'model-fail', UP)], 'sonnet high split']
   ],
   'a step down with no data of its own takes split from the anchor pair': [
     [[at('opus/high', 'pass', { ...UP, tokens: 150000 }), at('opus/medium', 'pass', { tokens: 0 })], 'opus medium split']
   ],
   'haiku splits above 80000 tokens to stay below its 100k price step': [
-    [[at('haiku/high', 'pass', { ...UP, tokens: 80000 }), at('haiku/medium', 'model-fail')], 'haiku high'],
+    [[at('haiku/high', 'pass', { ...UP, tokens: 80000 }), at('haiku/medium', 'model-fail', UP)], 'haiku high'],
     [[at('haiku/high', 'pass', { tokens: 85000 })], 'haiku high split']
   ],
   'split when runs of the kind, of any outcome, take at least 80% of the builder maxTurns on average': [

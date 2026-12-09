@@ -256,7 +256,7 @@ function claudeVersion() {
 function runBench(options) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const outputDir = path.resolve(options['eval-dir'], 'results', `${stamp}-${options.model}-${options.effort}`);
-  const env = { ...process.env, CLAUDE_CODE_EFFORT_LEVEL: options.effort };
+  const env = { ...process.env, CLAUDE_CODE_EFFORT_LEVEL: options.effort, BOSSY_ROUTE_MEMORY: path.join(outputDir, 'route-memory.jsonl') };
   if (options.skillEffort) delete env.CLAUDE_CODE_EFFORT_LEVEL;
   const cases = findCases(options);
   const caseHashes = Object.fromEntries(cases.map((name) => [name, caseHash(options['eval-dir'], name)]));
