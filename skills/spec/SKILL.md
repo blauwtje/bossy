@@ -22,17 +22,16 @@ Give a verdict, `go`, `clarify` or `stop`, and the likeliest failure. `clarify` 
 
 Read the code with `rg`. For over three tasks, send one `bossy:researcher` (`Sources: repo`) per code area and one (`Sources: docs` or `web`) for outside facts, in parallel; keep only claims labelled measured. Keep notes in `<scratch>/<topic>-notes.md`.
 
-The rest is for the user: what done looks like, data touched, architecture, trade-offs. For design options, set criteria first, score two or three sketches, and let the user pick.
+The rest is for the user: what done looks like, data touched, architecture, trade-offs. Before an unfamiliar architecture or library choice, check 2-3 similar patterns or projects without copying anything. For design options, set criteria first, score two or three sketches, and let the user pick.
 
 ## Ask
 
-Ask one open decision per message, in this shape, so the user answers with an option letter:
+Ask one open decision per message, with `(Recommended)` on the best option:
 
 ```markdown
 **Which delimiter should the CSV export use?**
-- **(A) Semicolon**: opens right in Dutch Excel; other tools need a setting.
-- **(B) Comma**: the standard; breaks in Dutch Excel.
-Recommended: A, because the users work in Dutch Excel.
+- **Semicolon (Recommended):** opens right in Dutch Excel; other tools need a setting.
+- **Comma:** the standard; breaks in Dutch Excel.
 ```
 
 A second "I don't know" goes under `## Open points` and blocks dependent tasks.

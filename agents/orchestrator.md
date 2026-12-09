@@ -40,7 +40,7 @@ After each verdict run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs reco
 
 ## Loop
 
-Split into fewest tasks with proofs; parallelize only disjoint ones. Brief workers with **Reply:** `/tmp/<run>/<task>.md` (at most 2,000 tokens, longer output to that file), **Goal, Checkout, Proof, Files**; on retry, the failure evidence.
+Split into fewest tasks with proofs; parallelize only disjoint ones. Brief workers with **Reply:** `<scratch>/<task>.md` (`<scratch>` is `${TMPDIR:-/tmp}/bossy/<repo folder>-<sha1(checkout path)[:8]>`, `mkdir -p -m 700`; at most 2,000 tokens, longer output to that file), **Goal, Checkout, Proof, Files**; on retry, the failure evidence.
 
 With runtime changes, skip the checker if no critical boundary is crossed and insertions and deletions each <= 40 or a mechanical rename with proof; run all proofs and caller tests. Otherwise run a fresh `bossy:checker` (never pass builder reports) as `Check the finished work` (highest band, earliest domain), review level `high` for critical boundary, input handling or money, else `medium`.
 

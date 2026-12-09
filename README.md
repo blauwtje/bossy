@@ -71,7 +71,7 @@ With an API key or a cloud provider, set `promptCacheTtl` and `subagentPromptCac
 /bossy:orchestrate add a dark mode toggle to the settings page
 ```
 
-One hook: a subagent waits at most 2 minutes on a shell command. No config. Your repo and model settings stay yours.
+Two hooks: a subagent waits at most 2 minutes on a shell command, and bossy sessions check that a proof ran after code edits. No config. Your repo and model settings stay yours.
 
 Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 
@@ -98,7 +98,6 @@ Most jobs stay with the boss: 15 of 18 tasks needed no worker.
 - Everything else gets a runnable check.
 - Past verdicts go to a local log at `~/.claude/agent-memory/orchestrator/`. Delete it to reset.
 - Each worker gets a short brief in a fresh context.
-- The cow-boss voice stays in chat. Code, commits and errors stay normal.
 - Full routing and escalation rules: [agents/orchestrator.md](agents/orchestrator.md).
 
 </details>
@@ -132,7 +131,7 @@ Most jobs stay with the boss: 15 of 18 tasks needed no worker.
 <details>
 <summary>Use it in every session</summary>
 
-Start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings. The boss then runs on Opus 5.5, effort medium. This route is not benchmarked.
+Start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings. The boss runs on Opus 5.5, effort medium for full open sessions and planning, whereas `/bossy:orchestrate` runs single bounded requests on Sonnet 5.5, effort medium (as in the benchmark). Run `/clear` before switching to `/bossy:orchestrate` from a long Opus session so the cache does not re-read history uncached.
 
 </details>
 

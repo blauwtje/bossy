@@ -9,8 +9,8 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 ## Codemap
 
 - `agents/`: the four routing agents, `orchestrator`, `builder`, `checker` and `researcher`.
-- `skills/`: `spec`, `build` and `orchestrate`. `rules/`: `rules/BASE.md` and `rules/CODE.md`, which `build` loads; `spec` carries its own short rules.
-- `scripts/`: `verify.mjs`, which runs `checks/`, and `lib/` helpers.
+- `skills/`: `spec`, `build` and `orchestrate`.
+- `hooks/` and `scripts/`: `hooks/hooks.json` registers plugin-wide lifecycle hooks (`scripts/hooks/cap-subagent-timeout.mjs` and `scripts/hooks/stop-proof.mjs`); `verify.mjs` runs `checks/` and `lib/` helpers.
 - `route-memory.mjs` keeps the orchestrator's outcome log. `hidden-tests.mjs` runs an eval case's hidden tests. `release.mjs` holds the release steps `bump`, `notes`, `start`, `tag` and `title`.
 - `tests/`, `evals/` and `evals-cost/`: the tests and the eval cases; eval runs write to the ignored `evals/results/`.
 - `docs/`: gitignored; plans and research notes.
@@ -27,7 +27,7 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 ## The standard
 
 - **Mechanics, checked.** The checks in `scripts/checks/` fail an agent, README or script that breaks the shape, size or frontmatter rules, and name the rule.
-- **Check before text.** Encode a rule as a check in `scripts/checks/`, a test or a script first, and delete its text. Lauren Tan: "If the fix is structural, only use the structural fix. The instruction is the symptom."
+- **Check before text.** Encode a rule as a check in `scripts/checks/`, a plugin hook in `hooks/hooks.json` (`scripts/hooks/`), a test or a script first, and delete its text. Lauren Tan: "If the fix is structural, only use the structural fix. The instruction is the symptom." (Plugin skill frontmatter forbids `hooks:` so hooks stay centralized in `hooks/hooks.json`.)
 - **A message says the fix.** A failing check says what to do instead. OpenAI: "why" and "how to fix" in every message.
 - **Text earns its place.** Rule text that stays proves its worth with an eval with and without it. Lauren Tan: "prove empirically what text actually earns its context window".
 - **A repeated correction becomes a check.** When a correction repeats, make it a check or a design choice, not one more line of text.

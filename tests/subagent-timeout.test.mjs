@@ -67,11 +67,18 @@ test('broken or empty input ends quietly without blocking', () => {
   }
 });
 
-const hooksFile = (command, matcher = 'Bash') => JSON.stringify({
-  hooks: { PreToolUse: [{ matcher, hooks: [{ type: 'command', command, timeout: 10 }] }] }
-});
 const GOOD_COMMAND = 'node "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/cap-subagent-timeout.mjs"';
-const SCRIPT_FILE = { 'scripts/hooks/cap-subagent-timeout.mjs': '// hook\n' };
+const GOOD_STOP_COMMAND = 'node "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/stop-proof.mjs"';
+const hooksFile = (command, matcher = 'Bash', stopCommand = GOOD_STOP_COMMAND) => JSON.stringify({
+  hooks: {
+    PreToolUse: [{ matcher, hooks: [{ type: 'command', command, timeout: 10 }] }],
+    ...(stopCommand ? { Stop: [{ hooks: [{ type: 'command', command: stopCommand, timeout: 15 }] }] } : {})
+  }
+});
+const SCRIPT_FILE = {
+  'scripts/hooks/cap-subagent-timeout.mjs': '// hook\n',
+  'scripts/hooks/stop-proof.mjs': '// hook\n'
+};
 const checkHooks = (files) => checkOutcome(checkPluginHooks, files);
 
 test('a hooks file that wires the cap to an existing script passes', () => {
@@ -109,5 +116,13 @@ test('a hooks file without the Bash cap hook, or running it by a relative path, 
     const result = checkHooks({ 'hooks/hooks.json': hooks, ...SCRIPT_FILE });
     assert.equal(result.ok, false);
     assert.match(result.detail, /no PreToolUse Bash hook runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/cap-subagent-timeout\.mjs/);
+  }
+});
+
+test('a hooks file without the Stop proof hook, or running it by a relative path, fails', () => {
+  for (const hooks of [hooksFile(GOOD_COMMAND, 'Bash', null), hooksFile(GOOD_COMMAND, 'Bash', 'node scripts/hooks/stop-proof.mjs')]) {
+    const result = checkHooks({ 'hooks/hooks.json': hooks, ...SCRIPT_FILE });
+    assert.equal(result.ok, false);
+    assert.match(result.detail, /no Stop hook runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/stop-proof\.mjs/);
   }
 });

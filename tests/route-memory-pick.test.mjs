@@ -14,12 +14,12 @@ const DIAGNOSE = 'Diagnose an unknown failure or decide an architecture';
 
 const keep = (text) => text;
 
-function runWithAgents({ orchestrator = keep, builder = keep }, log, ...args) {
+function runWithAgents({ orchestrator = keep, builder = keep, researcher = keep, checker = keep }, log, ...args) {
   const root = tempDir('route-memory-root-');
   fs.mkdirSync(path.join(root, 'scripts/lib'), { recursive: true });
   fs.mkdirSync(path.join(root, 'agents'));
   for (const file of ['scripts/route-memory.mjs', 'scripts/lib/root.mjs']) fs.copyFileSync(path.join(REPOSITORY_ROOT, file), path.join(root, file));
-  for (const [name, change] of [['orchestrator', orchestrator], ['builder', builder]]) {
+  for (const [name, change] of [['orchestrator', orchestrator], ['builder', builder], ['researcher', researcher], ['checker', checker]]) {
     fs.writeFileSync(path.join(root, `agents/${name}.md`), change(fs.readFileSync(path.join(REPOSITORY_ROOT, `agents/${name}.md`), 'utf8')));
   }
   return spawnSync(process.execPath, [path.join(root, 'scripts/route-memory.mjs'), ...args], { encoding: 'utf8', env: { ...process.env, BOSSY_ROUTE_MEMORY: log } });
@@ -202,4 +202,24 @@ test('the turn limit that decides split is the maxTurns of the builder agent', (
   const result = runWithAgents({ builder: (text) => text.replace(/^maxTurns: \d+$/m, 'maxTurns: 100') }, log, 'pick', BUILD, 'backend', '2');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), 'sonnet high');
+});
+
+test('split uses researcher and checker maxTurns (24/30 and 32/40) and isolates turn samples per band', () => {
+  const researcherLog = newLog();
+  seed(researcherLog, at('haiku/medium', 'pass', { count: 3, kind: FIND, band: 1, turns: 24 }));
+  assert.equal(pick(researcherLog, FIND, 'backend', 1), 'haiku low split');
+
+  const checkerLog = newLog();
+  seed(checkerLog, at('opus/medium', 'pass', { count: 3, kind: CHECK, band: 2, turns: 32 }));
+  assert.equal(pick(checkerLog, CHECK, 'backend', 2), 'opus medium split');
+
+  const bandLog = newLog();
+  seed(bandLog, at('sonnet/high', 'brief-fail', { count: 3, band: 3, turns: 55 }));
+  seed(bandLog, at('sonnet/high', 'brief-fail', { count: 3, band: 1, turns: 10 }));
+  assert.equal(pick(bandLog, BUILD, 'backend', 1), 'sonnet high');
+  assert.equal(pick(bandLog, BUILD, 'backend', 3), 'sonnet high split');
+
+  const fallbackLog = newLog();
+  seed(fallbackLog, at('sonnet/high', 'brief-fail', { count: 3, band: 3, turns: 55 }));
+  assert.equal(pick(fallbackLog, BUILD, 'backend', 1), 'sonnet high split');
 });

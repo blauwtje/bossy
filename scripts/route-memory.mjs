@@ -6,7 +6,11 @@ import { ROOT } from './lib/root.mjs';
 
 const LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
 const ORCHESTRATOR = path.join(ROOT, 'agents/orchestrator.md');
-const BUILDER = path.join(ROOT, 'agents/builder.md');
+const RESEARCHER_KINDS = new Set([
+  'Find a file or a fact',
+  'Read and summarise many files',
+  'Answer from the web or docs'
+]);
 const LADDER = ['haiku/low', 'haiku/medium', 'haiku/high', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
 const PRICE = {
   haiku: { input: 0.1, write: 0.125, write1h: 0.2, read: 0.01, output: 0.5 },
@@ -47,9 +51,11 @@ function routeDefaults() {
   return new Map(rows.map(([, kind, model, effort]) => [kind, `${model}/${effort}`]));
 }
 
-function builderMaxTurns() {
-  const limit = fs.readFileSync(BUILDER, 'utf8').split(/^---[ \t]*\r?$/m)[1]?.match(/^maxTurns:[ \t]*(\d+)[ \t]*\r?$/m)?.[1];
-  if (!limit) throw new Error(`${BUILDER} has no maxTurns in its frontmatter`);
+function agentMaxTurns(kind) {
+  const fileName = RESEARCHER_KINDS.has(kind) ? 'researcher.md' : (kind === CHECKER ? 'checker.md' : 'builder.md');
+  const agentPath = path.join(ROOT, 'agents', fileName);
+  const limit = fs.readFileSync(agentPath, 'utf8').split(/^---[ \t]*\r?$/m)[1]?.match(/^maxTurns:[ \t]*(\d+)[ \t]*\r?$/m)?.[1];
+  if (!limit) throw new Error(`${agentPath} has no maxTurns in its frontmatter`);
   return Number(limit);
 }
 
@@ -171,14 +177,21 @@ function choose(entries, kind) {
   return weakest && result(LADDER[Math.min(LADDER.indexOf(weakest) + 1, LADDER.length - 1)], weakest);
 }
 
+function meanTurnsFor(recent, kind, bandNumber) {
+  const byKind = recent.filter((entry) => entry.kind === kind && entry.turns !== undefined);
+  const byBand = byKind.filter((entry) => entry.band === bandNumber);
+  return average((byBand.length > 0 ? byBand : byKind).map((entry) => entry.turns));
+}
+
 function pick(kind, domain, band) {
   validate({ kind, domain, band }, ['kind', 'domain', 'band']);
+  const bandNumber = Number(band);
   const oldest = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
   const recent = readLog().filter((entry) => entry.date >= oldest);
   const counted = kind === DIAGNOSE ? [] : recent.filter((entry) => ['pass', 'model-fail'].includes(entry.outcome));
-  const meanTurns = average(recent.filter((entry) => entry.kind === kind).map((entry) => entry.turns).filter((count) => count !== undefined));
-  const isNearTurnLimit = meanTurns !== null && meanTurns >= SPLIT_TURN_SHARE * builderMaxTurns();
-  const query = { kind, domain, band: Number(band) };
+  const meanTurns = meanTurnsFor(recent, kind, bandNumber);
+  const isNearTurnLimit = meanTurns !== null && meanTurns >= SPLIT_TURN_SHARE * agentMaxTurns(kind);
+  const query = { kind, domain, band: bandNumber };
   for (const keys of LEVELS) {
     const chosen = choose(counted.filter((entry) => keys.every((key) => entry[key] === query[key])), kind);
     if (chosen) return `${chosen.pair.replace('/', ' ')}${chosen.mean > splitLimit(chosen.pair) || isNearTurnLimit ? ' split' : ''}`;

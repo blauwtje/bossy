@@ -2,7 +2,7 @@
 name: build
 description: "Builds a planned change task by task, each proof seen failing then passing. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs."
 argument-hint: "[plan path]"
-allowed-tools: Bash(cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKILL_DIR}/../../rules/CODE.md"), Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *)
 ---
 
 # Build
@@ -57,4 +57,11 @@ In the user's language, with its labels translated:
 
 Next: tell the user to type `/ship`, which reviews the diff, unless they ruled out a push.
 
-!`cat "${CLAUDE_SKILL_DIR}/../../rules/BASE.md" "${CLAUDE_SKILL_DIR}/../../rules/CODE.md"`
+## Rules
+
+- Never weaken, skip or delete a test to get green; report one that looks wrong.
+- Report, never retry, a hanging check; rerun a passed check only after the code it covers changed.
+- Make the smallest change that fixes the task; report, not fix, other problems.
+- A denial or failed pre-check ends the step: report it.
+- Write to the user in the request's one language, never mixed; keep code and names.
+- `<scratch>` is `${TMPDIR:-/tmp}/bossy/<repo folder>-<sha1(checkout path)[:8]>`. Make it with `mkdir -p -m 700` and write it double-quoted.

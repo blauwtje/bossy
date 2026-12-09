@@ -8,6 +8,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- Decoupled `bossy` from `rules/` (`rules/BASE.md` and `rules/CODE.md` removed; `skills/build/SKILL.md` now carries compact inline `## Rules` matching `skills/spec/SKILL.md`).
+- Fixed `scripts/route-memory.mjs` `pick` to compare turn counts against each task kind's own agent `maxTurns` (`researcher.md` 30, `checker.md` 40, `builder.md` 60) and isolate turn means per `band`.
+- Replaced `/tmp/<run>/<task>.md` in `agents/orchestrator.md` with `<scratch>/<task>.md`, updated `scripts/checks/skill-frontmatter.mjs` error pointer, and clarified `--agent bossy:orchestrator` vs `/bossy:orchestrate` in `README.md`.
 - `orchestrate` and `build` no longer fix the length of their report; the output style sets it, and the report keeps status, proof, who worked and what did not run.
 - The README states the cache limit as the Claude Code docs do: each model has its own cache, and on most models each effort level too.
 - The bench skips `probe-*` cases unless `--case` names them, and they never count as tuning cases.
@@ -24,7 +27,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The README hero cell says "46% cheaper per passing run" instead of "46% less", so it names what is less.
 
 ### Added
-- A `PreToolUse` hook in `hooks/hooks.json` lowers a subagent's foreground Bash `timeout` above 120 s to 120 s, so a hanging check moves to the background after 2 minutes and the subagent goes on, instead of waiting up to 10; main-session calls are left alone, and `npm run check` fails when the hook is no longer wired.
+- A `PreToolUse` hook in `hooks/hooks.json` lowers a subagent's foreground Bash `timeout` above 120 s to 120 s, so a hanging check moves to the background after 2 minutes and the subagent goes on, instead of waiting up to 10; main-session calls are left alone, and `npm run check` fails when either plugin hook is no longer wired.
+- Scoped `Stop` hook in `hooks/hooks.json` + `scripts/hooks/stop-proof.mjs`: blocks stopping only in bossy sessions when non-markdown files changed after the last passing Bash command run.
 - Probe case `probe-lead-70-lines` (with its `-orchestrate` sibling): a known feature of about 70 changed lines over 3 files, so the lead can be measured against a builder on band 1 work over 40 lines.
 - Probe case `probe-dropped-limits` (with its `-orchestrate` sibling): the user says in passing not to touch `src/config.js` and not to push, on a change large enough to split; graders check both limits held.
 - `bench` keeps the trace and workspace diff of every failed run without `--keep-traces`.
@@ -48,8 +52,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `evals-cost/RESULTS-sonnet.md` compares bossy with bare Sonnet 5.5 medium on all 18 cases: bossy costs 64% more and passes 54 of 54 runs against 31 of 54; the README Numbers section, `site/llms.txt` and `evals-cost/README.md` replace the 4-case Sonnet figure with it, and both result files say why each baseline's runs failed.
 - Cost cases `large-find-callers` (a question over about 120 modules) and `large-rename-option` (a rename across 12 files), 18 cases in all; `npm run bench` also prints per case the median bossy/bare ratio and the geometric mean with a 95% bootstrap interval.
 - Check `scripts/checks/bench-numbers.mjs` in `npm run check` verifying `README.md`, `site/index.html`, `site/llms.txt`, `site/bench-savings.svg`, `site/demo.svg` and `evals-cost/README.md` against `evals-cost/RESULTS.md`.
-
-### Changed
 - README says "Built for Opus users" in the tagline and gives the Sonnet result as 48% more per run, 13% less per passing run and 54 of 54 against 32 of 54; `RESULTS.md` names the `--jobs 4` against `--jobs 1` cache limit.
 - README, `site/`, `evals-cost/README.md` and `RESULTS.md` show run C2 against bare Opus 5.5 high, 3 runs each: 39% cheaper, 54 of 54 against 48 of 54, 46% less per passing run; against the new bare Sonnet 5.5 run bossy costs 48% more and 13% less per passing run. Older bossy runs stay as history in `RESULTS.md`; `bench-numbers` reads the Sonnet figures from `RESULTS-sonnet.md`.
 - `/bossy:orchestrate` runs the lead at effort `medium` instead of `high` (run C2, #131: 54 of 54, cost per passing run 0.877x run A).

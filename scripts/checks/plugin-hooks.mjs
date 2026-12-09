@@ -3,6 +3,7 @@ import { assertNoProblems } from '../lib/report.mjs';
 
 const HOOKS_FILE = 'hooks/hooks.json';
 const CAP_SCRIPT = 'scripts/hooks/cap-subagent-timeout.mjs';
+const STOP_SCRIPT = 'scripts/hooks/stop-proof.mjs';
 const PLUGIN_PATH = /\$\{CLAUDE_PLUGIN_ROOT\}"?\/([^\s"']+)/g;
 
 function commandHooks(config) {
@@ -38,9 +39,17 @@ function hookProblems(repository) {
     .map((target) => `${HOOKS_FILE} names \${CLAUDE_PLUGIN_ROOT}/${target}, which does not exist`);
   const capped = hooks.some(({ event, matcher, text }) => event === 'PreToolUse' && runsOnBash(matcher) && pluginTargets(text).includes(CAP_SCRIPT));
   if (!capped) problems.push(`${HOOKS_FILE}: no PreToolUse Bash hook runs \${CLAUDE_PLUGIN_ROOT}/${CAP_SCRIPT}`);
+  const proofGated = hooks.some(({ event, text }) => event === 'Stop' && pluginTargets(text).includes(STOP_SCRIPT));
+  if (!proofGated) problems.push(`${HOOKS_FILE}: no Stop hook runs \${CLAUDE_PLUGIN_ROOT}/${STOP_SCRIPT}`);
   return problems;
 }
 
 export function checkPluginHooks(report, repository) {
-  assertNoProblems(report, hookProblems(repository), 1, 'plugin hooks', `${HOOKS_FILE} exists, names only existing scripts and runs ${CAP_SCRIPT} on PreToolUse Bash`);
+  assertNoProblems(
+    report,
+    hookProblems(repository),
+    1,
+    'plugin hooks',
+    `${HOOKS_FILE} exists, names only existing scripts and runs ${CAP_SCRIPT} on PreToolUse Bash and ${STOP_SCRIPT} on Stop`
+  );
 }
