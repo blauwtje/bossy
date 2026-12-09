@@ -31,7 +31,10 @@ function inspectBlock(block, entryType, state) {
   if (block?.type === 'tool_use') {
     state.uses.set(block.id, block.name);
     if (EDIT_TOOLS.has(block.name) || block.name === 'Bash') state.hadEditOrBash = true;
-    if (EDIT_TOOLS.has(block.name)) state.lastEditSeq = state.seq;
+    if (!EDIT_TOOLS.has(block.name)) return;
+    state.lastEditSeq = state.seq;
+    const edited = block.input?.file_path ?? block.input?.notebook_path;
+    if (typeof edited === 'string' && edited) state.editedPaths.add(edited);
     return;
   }
   if (block?.type !== 'tool_result') return;
@@ -42,7 +45,7 @@ function inspectBlock(block, entryType, state) {
 
 function parseTranscript(file) {
   const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
-  const state = { isBossy: false, hadEditOrBash: false, uses: new Map(), lastEditSeq: -1, lastPass: null, seq: 0, entryMs: null };
+  const state = { isBossy: false, hadEditOrBash: false, uses: new Map(), lastEditSeq: -1, editedPaths: new Set(), lastPass: null, seq: 0, entryMs: null };
   for (let i = 0; i < lines.length; i += 1) {
     let entry;
     try { entry = JSON.parse(lines[i]); } catch { continue; }
@@ -64,9 +67,12 @@ function gitTopLevel(cwd) {
   }
 }
 
-function dirtyCodeFiles(cwd) {
-  const repoRoot = gitTopLevel(cwd);
-  if (!repoRoot) return [];
+function sessionRepoRoots(cwd, editedPaths) {
+  const dirs = new Set([cwd, ...[...editedPaths].map((file) => path.dirname(path.resolve(cwd, file)))]);
+  return new Set([...dirs].map(gitTopLevel).filter(Boolean));
+}
+
+function dirtyCodeFiles(repoRoot) {
   let raw;
   try {
     raw = execFileSync('git', ['-C', repoRoot, 'status', '--porcelain', '--untracked-files=all', '-z'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -106,13 +112,13 @@ function main() {
   const trace = parseTranscript(event.transcript_path);
   if (!trace.isBossy || !trace.hadEditOrBash) return;
 
-  const files = dirtyCodeFiles(event.cwd);
+  const files = [...sessionRepoRoots(event.cwd, trace.editedPaths)].flatMap(dirtyCodeFiles);
   if (files.length === 0) return;
 
   const newest = newestChangedFile(files);
-  const editedAfterPass = trace.lastPass === null
-    || trace.lastEditSeq > trace.lastPass.seq
-    || (trace.lastPass.ms !== null && newest.mtimeMs > trace.lastPass.ms + MTIME_CUSHION_MS);
+  const editedAfterPass = (trace.lastPass === null && trace.lastEditSeq >= 0)
+    || (trace.lastPass !== null && trace.lastEditSeq > trace.lastPass.seq)
+    || (trace.lastPass !== null && trace.lastPass.ms !== null && newest.mtimeMs > trace.lastPass.ms + MTIME_CUSHION_MS);
   if (!editedAfterPass) return;
 
   process.stderr.write(

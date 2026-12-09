@@ -180,6 +180,36 @@ test('start refuses a duplicate subheading under Unreleased and names it', () =>
   assert.match(run.stderr, /"### Added" twice under "## Unreleased"/);
 });
 
+test('start refuses an entry above the first subheading and names it', () => {
+  const run = release(guardCheckout('## Unreleased\n\n- stray entry outside a subheading\n\n### Fixed\n- a fix\n\n## 1.0.0 - 2026-01-01\n'), 'start', '');
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /"- stray entry outside a subheading" above the first subheading under "## Unreleased"/);
+});
+
+test('start passes a section of entries with no subheading', () => {
+  assert.equal(release(guardCheckout('## Unreleased\n\n- a change\n\n## 1.0.0 - 2026-01-01\n'), 'start', '').status, 0);
+});
+
+test('start and bump refuse an Unreleased with a subheading and no entry', () => {
+  const start = release(guardCheckout('## Unreleased\n\n### Added\n\n## 1.0.0 - 2026-01-01\n'), 'start', '');
+  assert.notEqual(start.status, 0);
+  assert.match(start.stderr, /nothing under ## Unreleased/);
+  const root = bumpCheckout('1.2.3', '1.2.3', '### Added\n');
+  const bump = release(root, 'bump', 'auto');
+  assert.notEqual(bump.status, 0);
+  assert.match(bump.stderr, /no entry under "## Unreleased"/);
+  assert.equal(packageVersion(root), '1.2.3');
+});
+
+test('bump auto reads a heading with trailing spaces as its section', () => {
+  for (const [entries, expected] of [['### Removed \n- gone\n', '2.0.0'], ['### Added \n- new\n', '1.3.0']]) {
+    const root = bumpCheckout('1.2.3', '1.2.3', entries);
+    const run = release(root, 'bump', 'auto');
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(packageVersion(root), expected);
+  }
+});
+
 test('notes refuse a duplicate subheading in the release section instead of dropping entries', () => {
   const root = releasedCheckout();
   writeFiles(root, { 'CHANGELOG.md': '# Changelog\n\n## Unreleased\n\n## 1.1.0 - 2026-02-02\n\n### Fixed\n- the zebra bug\n\n### Fixed\n- the lost bug\n\n## 1.0.0 - 2026-01-01\n\n### Added\n- first\n' });

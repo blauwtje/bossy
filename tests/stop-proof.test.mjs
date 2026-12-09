@@ -167,3 +167,49 @@ test('handles non-string transcript_path safely and blocks deleted tracked code 
   assert.equal(res.status, 2, res.stderr);
   assert.match(res.stderr, /app\.js/);
 });
+
+test('blocks when the session edited a dirty file in a worktree the cwd repo ignores', () => {
+  const repo = makeGitRepo();
+  fs.writeFileSync(path.join(repo, '.gitignore'), '.claude/*\n');
+  execFileSync('git', ['-C', repo, 'add', '.gitignore'], { stdio: 'ignore' });
+  execFileSync('git', ['-C', repo, 'commit', '-q', '-m', 'ignore'], { stdio: 'ignore' });
+  const worktree = path.join(repo, '.claude', 'worktrees', 'w');
+  execFileSync('git', ['-C', repo, 'worktree', 'add', '-q', worktree], { stdio: 'ignore' });
+  const target = path.join(worktree, 'app.js');
+  fs.writeFileSync(target, 'export const x = 5;\n');
+  const base = Date.now() - 20000;
+  const transcript = writeTranscript([
+    bossySkillEntry(base),
+    { type: 'assistant', timestamp: new Date(base + 2000).toISOString(), message: { role: 'assistant', content: [{ type: 'tool_use', id: 'e1', name: 'Edit', input: { file_path: target } }] } }
+  ]);
+
+  const res = runStopProof(repo, transcript);
+  assert.equal(res.status, 2, res.stderr);
+  assert.match(res.stderr, /app\.js/);
+});
+
+test('passes when the session made no edit and only a failing Bash run, even with user changes in the repo', () => {
+  const repo = makeGitRepo();
+  fs.writeFileSync(path.join(repo, 'app.js'), 'export const x = 7;\n');
+  const base = Date.now() - 20000;
+  const transcript = writeTranscript([bossySkillEntry(base), ...bashEntries(base + 1000, 'b1', true)]);
+
+  const res = runStopProof(repo, transcript);
+  assert.equal(res.status, 0, res.stderr);
+});
+
+test('passes when the session only read a dirty file in another repo', () => {
+  const repo = makeGitRepo();
+  const other = makeGitRepo();
+  const dirty = path.join(other, 'app.js');
+  fs.writeFileSync(dirty, 'export const x = 3;\n');
+  const base = Date.now() - 20000;
+  const transcript = writeTranscript([
+    bossySkillEntry(base),
+    { type: 'assistant', timestamp: new Date(base + 1000).toISOString(), message: { role: 'assistant', content: [{ type: 'tool_use', id: 'e1', name: 'Edit', input: { file_path: path.join(repo, 'README.md') } }] } },
+    { type: 'assistant', timestamp: new Date(base + 2000).toISOString(), message: { role: 'assistant', content: [{ type: 'tool_use', id: 'r1', name: 'Read', input: { file_path: dirty } }] } }
+  ]);
+
+  const res = runStopProof(repo, transcript);
+  assert.equal(res.status, 0, res.stderr);
+});

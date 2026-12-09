@@ -9,7 +9,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 - Decoupled `bossy` from `rules/` (`rules/BASE.md` and `rules/CODE.md` removed; `skills/build/SKILL.md` now carries compact inline `## Rules` matching `skills/spec/SKILL.md`).
-- Fixed `scripts/route-memory.mjs` `pick` to compare turn counts against each task kind's own agent `maxTurns` (`researcher.md` 30, `checker.md` 40, `builder.md` 60) and isolate turn means per `band`.
 - Replaced `/tmp/<run>/<task>.md` in `agents/orchestrator.md` with `<scratch>/<task>.md`, updated `scripts/checks/skill-frontmatter.mjs` error pointer, and clarified `--agent bossy:orchestrator` vs `/bossy:orchestrate` in `README.md`.
 - `orchestrate` and `build` no longer fix the length of their report; the output style sets it, and the report keeps status, proof, who worked and what did not run.
 - The README states the cache limit as the Claude Code docs do: each model has its own cache, and on most models each effort level too.
@@ -22,7 +21,6 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run bench` runs a case's `hidden/` tests on each run's workspace and counts a run as passed only when the eval passed and every hidden test passes; `usage.json` shows `hidden: "<passed>/<total>"` (`null` without `hidden/`). The `comparator-fixed` text grader is replaced by a behaviour test (`hidden/tie-order.test.mjs`), so a correct fix that keeps `? 1 : -1` now passes.
 - `npm run check` fails a scaffold that commits the answer into the file the solution changes and then reverts it; a line the scaffold still holds in that file is no leak.
 - `npm run bench` keeps the trace and workspace diff of every run whose `passed` is not `true`, so a run with `passed` missing or `null` no longer counts as passed.
-- `rules/CODE.md` carries a `paths:` list, so Claude Code loads it only when a source file is read; always-loaded rule text drops by 358 words.
 - The README says to start `/bossy:orchestrate` in a fresh session and lists a start from a long session as not measured.
 - The README hero cell says "46% cheaper per passing run" instead of "46% less", so it names what is less.
 
@@ -74,6 +72,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- `scripts/route-memory.mjs` `pick` compares turn counts against each task kind's own agent `maxTurns` (`researcher.md` 30, `checker.md` 40, `builder.md` 60) and isolates turn means per `band`.
+- The `Stop` hook also checks the git repo of each file the session edited, so an unproven edit in a worktree the session folder ignores (such as `.claude/worktrees/`) blocks the stop like one in the session folder.
+- The `Stop` hook no longer blocks a session that made no edit when its only command run failed and the repo already held uncommitted code.
+- `release.mjs` `start` refuses an entry above the first `###` subheading under `## Unreleased` (`notes` used to drop it), and `start` and `bump` refuse a section with a subheading but no entry.
+- A `### Removed` or `### Added` heading with trailing whitespace sets the release level like one without (it used to release as a patch).
 - `release.mjs` `start` and `notes` refuse a duplicate `###` subheading in one section (it used to drop the earlier entries), and `npm run check` fails on one under `## Unreleased`, naming the heading.
 - The scaffold-leak check runs git with `maintenance.auto=false`, so a commit no longer detaches a background repack that writes into the temp workspace while the check removes it (`ENOTEMPTY`).
 - `README.md` and `evals-cost/README.md` no longer say bossy proves every change with a test run; they say it ran a passing test after its changes in all 90 checked runs (15 cases, both bossy runs).

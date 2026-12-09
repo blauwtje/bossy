@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { gitResult, gitText } from '#git';
-import { CHANGELOG_FILE, duplicateSubheadings, findReleaseHeading, nextVersion, readChangelog, releaseHeadingText, releaseLevel, sectionBody, UNRELEASED_HEADING } from './lib/changelog.mjs';
+import { CHANGELOG_FILE, duplicateSubheadings, entryAboveSubheadings, findReleaseHeading, hasEntry, nextVersion, readChangelog, releaseHeadingText, releaseLevel, sectionBody, UNRELEASED_HEADING } from './lib/changelog.mjs';
 import { MANIFEST_FILES, PACKAGE_FILE, PLUGIN_FILE, readJson, ROOT } from './lib/root.mjs';
 
 const USAGE = 'usage: release.mjs bump [auto|patch|minor|major] | notes [version] | start <summary> | tag <version> | title <version> [summary]';
@@ -26,13 +26,18 @@ function refuseDuplicates(body, section) {
   if (heading !== undefined) refuse(`${CHANGELOG_FILE} has "${heading}" twice under "${section}": merge them into one before releasing`);
 }
 
+function refuseStrayEntry(body, section) {
+  const entry = entryAboveSubheadings(body);
+  if (entry !== undefined) refuse(`${CHANGELOG_FILE} has "${entry}" above the first subheading under "${section}": move it under a subheading before releasing`);
+}
+
 function bump(requested = 'auto') {
   if (!RELEASES.includes(requested)) refuse(`unknown release ${requested}; expected one of ${RELEASES.join(', ')}`);
 
   const current = readJson(ROOT, PLUGIN_FILE).version;
   const changelog = readChangelog(ROOT);
   const unreleased = sectionBody(changelog, UNRELEASED_HEADING);
-  if (unreleased === '') refuse(`${CHANGELOG_FILE} holds no entry under "${UNRELEASED_HEADING}": nothing to release`);
+  if (!hasEntry(unreleased)) refuse(`${CHANGELOG_FILE} holds no entry under "${UNRELEASED_HEADING}": nothing to release`);
 
   const release = requested === 'auto' ? releaseLevel(unreleased, current) : requested;
   const next = nextVersion(current, release);
@@ -146,8 +151,9 @@ function checkSummary(summary) {
 function start(summary = '') {
   checkSummary(summary.trim());
   const unreleased = sectionBody(readChangelog(ROOT), UNRELEASED_HEADING);
-  if (!unreleased) refuse('CHANGELOG.md records nothing under ## Unreleased, so there is nothing to release');
+  if (!hasEntry(unreleased)) refuse('CHANGELOG.md records nothing under ## Unreleased, so there is nothing to release');
   refuseDuplicates(unreleased, UNRELEASED_HEADING);
+  refuseStrayEntry(unreleased, UNRELEASED_HEADING);
 }
 
 function tag(version) {
