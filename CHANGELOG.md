@@ -8,6 +8,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- `diff-scope` also picks Playwright specs that visit the route of a page importing a changed UI file, and runs them with `--reporter=line`.
 - `checker` runs the `verify` commands of the lead's diff-scope file and reviews only the scope's files, hunks and direct callers; `orchestrator` writes that file and runs one simplify pass when it flags one.
 - `build` runs each task's proof only and the commit check once per wave, and after the last task runs the diff-scope `verify` commands, a simplify pass when flagged, then those commands again.
 - `spec` groups tasks into waves on disjoint files and gives small UI edits one task with a typecheck plus one targeted check as proof; it no longer runs each proof, as `build`'s Red does.
@@ -30,6 +31,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run bench` sets `BOSSY_ROUTE_MEMORY` to `route-memory.jsonl` in the run's output folder, so each bench run starts with an empty route log of its own.
 
 ### Added
+- `scripts/run-proof.mjs` runs a proof with a 60 s timeout and prints one line on a pass, or the failing lines and a log path on a fail; `build`, `builder` and `checker` run proofs through it.
 - `scripts/diff-scope.mjs` reads `git diff` and prints, without a model, each changed file's category, critical boundaries, the related unit-test commands, the Playwright specs a ui or api change touches (none otherwise), a review level and whether a simplify pass is due.
 - A `PreToolUse` hook in `hooks/hooks.json` lowers a subagent's foreground Bash `timeout` above 120 s to 120 s, so a hanging check moves to the background after 2 minutes and the subagent goes on, instead of waiting up to 10; main-session calls are left alone, and `npm run check` fails when either plugin hook is no longer wired.
 - Scoped `Stop` hook in `hooks/hooks.json` + `scripts/hooks/stop-proof.mjs`: blocks stopping only in bossy sessions when non-markdown files changed after the last passing Bash command run.

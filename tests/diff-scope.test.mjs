@@ -95,9 +95,33 @@ test('a ui change selects only the spec that visits its route', () => {
   writeFiles(root, { 'app/checkout/page.tsx': 'export default function Page() { return 1; }\n' });
   const result = scope(root);
   assert.deepEqual(result.e2e.specs, ['e2e/checkout.spec.ts']);
-  assert.equal(result.e2e.command, 'npx playwright test e2e/checkout.spec.ts');
+  assert.equal(result.e2e.command, 'npx playwright test e2e/checkout.spec.ts --reporter=line');
   assert.deepEqual(result.tests.files, []);
   assert.equal(result.verify.at(-1), result.e2e.command);
+});
+
+const CALLER_FILES = {
+  'package.json': packageJson({ devDependencies: { '@playwright/test': '1.0.0' } }),
+  'playwright.config.ts': 'export default {};\n',
+  'components/StatusBadge.tsx': 'export const StatusBadge = () => null;\n',
+  'app/dashboard/page.tsx': "import { StatusBadge } from '../../components/StatusBadge';\nexport default () => StatusBadge;\n",
+  'e2e/dashboard.spec.ts': "import { test } from '@playwright/test';\ntest('d', async ({ page }) => { await page.goto('/dashboard'); });\n"
+};
+
+test('a spec that visits the route of a direct caller covers the changed component', () => {
+  const root = repoWith(CALLER_FILES);
+  writeFiles(root, { 'components/StatusBadge.tsx': 'export const StatusBadge = () => 1;\n' });
+  const result = scope(root);
+  assert.deepEqual(result.e2e.specs, ['e2e/dashboard.spec.ts']);
+  assert.equal(result.e2e.command, 'npx playwright test e2e/dashboard.spec.ts --reporter=line');
+});
+
+test('a changed component whose caller page no spec visits gets no Playwright command', () => {
+  const root = repoWith({ ...CALLER_FILES, 'e2e/dashboard.spec.ts': CALLER_FILES['e2e/dashboard.spec.ts'].replace('/dashboard', '/other') });
+  writeFiles(root, { 'components/StatusBadge.tsx': 'export const StatusBadge = () => 1;\n' });
+  const result = scope(root);
+  assert.deepEqual(result.e2e.specs, []);
+  assert.equal(result.e2e.command, null);
 });
 
 test('a logic-only change runs no spec and a repo without config says so', () => {

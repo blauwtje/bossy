@@ -285,16 +285,19 @@ function isSpecFor(context, spec, entries) {
   });
 }
 
-function e2eOf(context, allSpecs) {
+function e2eOf(context, allSpecs, callers) {
   const config = context.config;
   if (config === null) return { specs: [], command: null, reason: 'no Playwright config' };
   const uiApi = context.files.filter((file) => file.category === 'ui' || file.category === 'api').map(entryOf);
   const changed = new Set(context.files.filter((file) => file.status !== 'D').map((file) => file.path));
   const configChanged = context.files.some((file) => PLAYWRIGHT_CONFIG.test(path.posix.basename(file.path)));
-  const matching = uiApi.length > 0 ? allSpecs.filter((spec) => isSpecFor(context, spec, uiApi)) : [];
+  const uiEntries = uiApi.filter((entry) => entry.category === 'ui');
+  const callerRoutes = callers.filter((file) => referencedEntries(context, file, uiEntries).length > 0).map(routeOf).filter((route) => route !== null);
+  const visitsCaller = (spec) => callerRoutes.some((route) => visitsRoute(textOfFile(context, spec), route));
+  const matching = uiApi.length > 0 ? allSpecs.filter((spec) => isSpecFor(context, spec, uiApi) || visitsCaller(spec)) : [];
   const specs = configChanged ? allSpecs : unique([...allSpecs.filter((spec) => changed.has(spec)), ...matching]).sort();
   const flag = config.includes('/') ? ` --config ${quote(config)}` : '';
-  const command = specs.length > 0 ? `npx playwright test ${joined(specs)}${flag}` : null;
+  const command = specs.length > 0 ? `npx playwright test ${joined(specs)} --reporter=line${flag}` : null;
   if (configChanged) return { specs, command, reason: 'Playwright config changed, so every spec runs' };
   if (specs.length > 0) return { specs, command, reason: `${specs.length} specs changed or cover ${uiApi.length} ui/api files` };
   if (uiApi.length === 0) return { specs, command, reason: 'no ui or api change' };
@@ -320,7 +323,7 @@ export function scopeOf(root, base) {
   const related = relatedFiles(context, wantsSpecs);
   const tests = testsOf(context, related.tests);
   const typecheck = typecheckOf(context, context.manifest);
-  const e2e = e2eOf(context, related.specs);
+  const e2e = e2eOf(context, related.specs, related.callers);
   const reviewFiles = files.filter((file) => file.category !== 'docs').map((file) => file.path);
   const boundaries = boundariesOf(files);
   const isDocsOnly = reviewFiles.length === 0;

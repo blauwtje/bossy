@@ -2,7 +2,7 @@
 name: build
 description: "Builds a planned change task by task, each proof seen failing then passing. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs."
 argument-hint: "[plan path]"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/diff-scope.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/diff-scope.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/run-proof.mjs" *)
 ---
 
 # Build
@@ -61,7 +61,7 @@ Next: tell the user to type `/ship`, which reviews the diff, unless they ruled o
 ## Rules
 
 - Never weaken, skip or delete a test to get green; report one that looks wrong.
-- Report, never retry, a hanging check; rerun a passed check only after the code it covers changed.
+- Run each proof and check as `node "${CLAUDE_SKILL_DIR}/../../scripts/run-proof.mjs" [--timeout <s>] -- <command>` (60 s default); report, never retry, a hanging check (`TIMEOUT`); rerun a passed check only after the code it covers changed.
 - Make the smallest change that fixes the task; report, not fix, other problems.
 - A denial or failed pre-check ends the step: report it.
 - Write to the user in the request's one language, never mixed; keep code and names.

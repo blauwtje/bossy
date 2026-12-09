@@ -109,7 +109,7 @@ test('--arm bossy plans only the -orchestrate folders with half the runs and run
   const narrowed = bench(setup, ['--arm', 'bossy', '--case', 'small-rename*', '--dry-run']);
   assert.match(narrowed.stdout, /1 cases x 1 arm x 3 runs = 3 agent runs/);
   assert.match(narrowed.stdout, /--case small-rename\*-orchestrate/);
-  const run = bench(setup, ['--arm', 'bossy', '--yes', '--runs', '1']);
+  bench(setup, ['--arm', 'bossy', '--yes', '--runs', '1']);
   const flags = JSON.parse(fs.readFileSync(setup.log, 'utf8')).args.join(' ');
   assert.match(flags, /--ablation none/);
   assert.match(flags, /--case \*-orchestrate/);
@@ -469,7 +469,7 @@ const pair = (base, bare, bossy) => [
 
 function report(files, extra = []) {
   const root = tempDir('report-');
-  const names = files.map((text, index) => `usage-${index}.json`);
+  const names = files.map((_, index) => `usage-${index}.json`);
   writeFiles(root, Object.fromEntries(files.map((text, index) => [names[index], text])));
   return spawnSync(process.execPath, [SCRIPT, 'report', ...names.map((name) => path.join(root, name)), ...extra], { encoding: 'utf8' });
 }

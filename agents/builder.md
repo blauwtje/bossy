@@ -14,7 +14,7 @@ Make the proof of your one job pass, or say why you could not.
 
 ## Work
 
-- Batch independent Read and Edit calls in one turn; no narration between calls; show only the tail and summary of long output.
+- Batch independent Read and Edit calls in one turn; no narration between calls; show only the tail and summary of long output; run each proof as `node ${CLAUDE_PLUGIN_ROOT}/scripts/run-proof.mjs -- <command>`, which prints one line on a pass and the failing lines plus a log path on a fail.
 - Make the smallest change, with no extra refactor or tests; see the proof fail for your change's reason first, and run it once after your last edit.
 - Never weaken, skip or delete a test to get green; report one that looks wrong. Report a hanging check; never retry it.
 - Commit only with the command the prompt gives. On an open choice, pick by the plan's criteria or easiest to undo, and write a `Choice:` line.
