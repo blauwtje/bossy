@@ -71,7 +71,7 @@ With an API key or a cloud provider, set `promptCacheTtl` and `subagentPromptCac
 /bossy:orchestrate add a dark mode toggle to the settings page
 ```
 
-No hooks. No config. Your repo and model settings stay yours.
+One hook: a subagent waits at most 2 minutes on a shell command. No config. Your repo and model settings stay yours.
 
 Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 

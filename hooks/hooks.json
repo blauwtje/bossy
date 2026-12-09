@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hooks/cap-subagent-timeout.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

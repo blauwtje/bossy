@@ -18,6 +18,7 @@ import { checkRuleFormat } from './checks/rule-format.mjs';
 import { checkBenchNumbers } from './checks/bench-numbers.mjs';
 import { checkScaffoldLeak } from './checks/scaffold-leak.mjs';
 import { checkCaseOrigin } from './checks/case-origin.mjs';
+import { checkPluginHooks } from './checks/plugin-hooks.mjs';
 
 const MINIMUM_NODE_MAJOR = 22;
 
@@ -45,6 +46,7 @@ checkRuleFormat(report, repository);
 checkBenchNumbers(report, repository);
 checkScaffoldLeak(report, repository);
 checkCaseOrigin(report, repository);
+checkPluginHooks(report, repository);
 checkScriptTests(report, repository);
 if (!values.static) checkPluginVersion(report, repository);
 
