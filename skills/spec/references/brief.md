@@ -9,9 +9,9 @@
 - **Facts:** each with `path:line` or URL.
 - **Acceptance:** what the user sees.
 - **Manual checks:** what only a person can check.
-- **Plan basis:** `Repository:`, `Branch:` and `Commit check:` (passes before each commit, and takes seconds: lint, typecheck, compile or the task's test file, never a suite CI runs).
+- **Plan basis:** `Repository:`, `Branch:` and `Commit check:` (passes at the end of each wave, and takes seconds: lint, typecheck, compile or the task's test file, never a suite CI runs).
 - **Success criterion:** one command proving the whole change.
-- **Tasks:** in build order.
+- **Tasks:** in build order: shared types or contracts first, then tasks with disjoint `Files:`, which build runs as one wave. Small edits to one screen or component are one task; its `Proof:` is the typecheck plus one targeted check of the touched route or component, or one Playwright spec (`npx playwright test <spec>`), never a DOM unit test or the whole E2E suite.
 - **Open points** and **Log**, when any.
 
 ## A task

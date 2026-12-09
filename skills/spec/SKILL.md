@@ -38,7 +38,7 @@ A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 
 ## Write the brief
 
-Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). See each proof fail once. For over three tasks, a fresh `bossy:researcher` (`Sources: brief`, the plan path) reads it as a builder who cannot ask; put its questions to the user the same way.
+Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). For over three tasks, a fresh `bossy:researcher` (`Sources: brief`, the plan path) reads it as a builder who cannot ask; put its questions to the user the same way.
 
 ## Hand off
 

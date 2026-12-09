@@ -1,0 +1,252 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import { test } from 'node:test';
+import { REPOSITORY_ROOT, tempDir, writeFiles } from './harness.mjs';
+
+const SCRIPT = path.join(REPOSITORY_ROOT, 'scripts/diff-scope.mjs');
+const NODE_TEST_SCRIPT = 'node --import ./tests/clean-run-env.mjs --test --test-concurrency=2 "tests/*.test.mjs"';
+
+const git = (root, ...args) => execFileSync('git', ['-c', 'user.name=Jane Doe', '-c', 'user.email=user@example.com', ...args], { cwd: root, encoding: 'utf8' });
+const packageJson = (extra) => JSON.stringify({ name: 'demo', ...extra }, null, 2);
+const lines = (count) => Array.from({ length: count }, (_, index) => `export const value${index} = ${index};`).join('\n') + '\n';
+
+function repoWith(files) {
+  const root = tempDir('diff-scope-');
+  writeFiles(root, files);
+  git(root, 'init', '-q');
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'init');
+  return root;
+}
+
+function run(root, ...args) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: root, encoding: 'utf8' });
+}
+
+function scope(root, ...args) {
+  const result = run(root, '--json', ...args);
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
+test('a docs-only diff needs no verification and no review', () => {
+  const root = repoWith({ 'README.md': 'one\n', 'src/a.mjs': 'export const a = 1;\n' });
+  writeFiles(root, { 'README.md': 'two\n' });
+  const result = scope(root);
+  assert.deepEqual(result.verify, []);
+  assert.equal(result.review.level, 'none');
+  assert.deepEqual(result.e2e.specs, []);
+  assert.deepEqual(result.categories.docs, ['README.md']);
+});
+
+test('node --test repo selects only the test that imports the changed file and keeps the script flags', () => {
+  const root = repoWith({
+    'package.json': packageJson({ scripts: { test: NODE_TEST_SCRIPT } }),
+    'src/a.mjs': 'export const a = 1;\n',
+    'src/b.mjs': 'export const b = 1;\n',
+    'tests/a.test.mjs': "import { a } from '../src/a.mjs';\n",
+    'tests/b.test.mjs': "import { b } from '../src/b.mjs';\n"
+  });
+  writeFiles(root, { 'src/a.mjs': 'export const a = 2;\n' });
+  const result = scope(root);
+  assert.equal(result.tests.runner, 'node');
+  assert.deepEqual(result.tests.files, ['tests/a.test.mjs']);
+  assert.deepEqual(result.tests.commands, ['node --import ./tests/clean-run-env.mjs --test --test-concurrency=2 tests/a.test.mjs']);
+  assert.deepEqual(result.verify, result.tests.commands);
+});
+
+test('a caller is listed and a changed package.json runs the full test command', () => {
+  const root = repoWith({
+    'package.json': packageJson({ scripts: { test: NODE_TEST_SCRIPT } }),
+    'src/a.mjs': 'export const a = 1;\n',
+    'src/use.mjs': "import { a } from './a.mjs';\n"
+  });
+  writeFiles(root, { 'src/a.mjs': 'export const a = 2;\n' });
+  assert.deepEqual(scope(root).callers, ['src/use.mjs']);
+  writeFiles(root, { 'package.json': packageJson({ scripts: { test: NODE_TEST_SCRIPT }, private: true }) });
+  assert.deepEqual(scope(root).tests.commands, ['npm test']);
+});
+
+test('vitest repo runs vitest related with the changed file and its test', () => {
+  const root = repoWith({
+    'package.json': packageJson({ devDependencies: { vitest: '^3.0.0' }, scripts: { test: 'vitest' } }),
+    'src/a.ts': 'export const a = 1;\n',
+    'src/a.test.ts': "import { a } from './a';\n"
+  });
+  writeFiles(root, { 'src/a.ts': 'export const a = 2;\n' });
+  const result = scope(root);
+  assert.equal(result.tests.runner, 'vitest');
+  assert.deepEqual(result.tests.commands, ['npx vitest related --run src/a.ts src/a.test.ts']);
+});
+
+const PLAYWRIGHT_FILES = {
+  'playwright.config.ts': 'export default {};\n',
+  'app/checkout/page.tsx': 'export default function Page() { return null; }\n',
+  'src/util.ts': 'export const util = 1;\n',
+  'e2e/checkout.spec.ts': "import { test } from '@playwright/test';\ntest('x', async ({ page }) => { await page.goto('/checkout'); });\n",
+  'e2e/home.spec.ts': "import { test } from '@playwright/test';\ntest('y', async ({ page }) => { await page.goto('/'); });\n"
+};
+
+test('a ui change selects only the spec that visits its route', () => {
+  const root = repoWith(PLAYWRIGHT_FILES);
+  writeFiles(root, { 'app/checkout/page.tsx': 'export default function Page() { return 1; }\n' });
+  const result = scope(root);
+  assert.deepEqual(result.e2e.specs, ['e2e/checkout.spec.ts']);
+  assert.equal(result.e2e.command, 'npx playwright test e2e/checkout.spec.ts');
+  assert.deepEqual(result.tests.files, []);
+  assert.equal(result.verify.at(-1), result.e2e.command);
+});
+
+test('a logic-only change runs no spec and a repo without config says so', () => {
+  const root = repoWith(PLAYWRIGHT_FILES);
+  writeFiles(root, { 'src/util.ts': 'export const util = 2;\n' });
+  const result = scope(root);
+  assert.deepEqual(result.e2e.specs, []);
+  assert.equal(result.e2e.reason, 'no ui or api change');
+  const bare = repoWith({ 'src/util.ts': 'export const util = 1;\n' });
+  writeFiles(bare, { 'src/util.ts': 'export const util = 2;\n' });
+  assert.equal(scope(bare).e2e.reason, 'no Playwright config');
+});
+
+test('a ui change that no spec covers says so', () => {
+  const root = repoWith(PLAYWRIGHT_FILES);
+  writeFiles(root, { 'app/settings/page.tsx': 'export default function Page() { return null; }\n' });
+  const result = scope(root);
+  assert.deepEqual(result.e2e.specs, []);
+  assert.equal(result.e2e.reason, 'no spec covers 1 ui/api files: typecheck plus one targeted check');
+});
+
+test('a change under an auth path is a boundary and raises review to high', () => {
+  const root = repoWith({ 'src/auth/session.ts': 'export const s = 1;\n', 'src/other.ts': 'export const o = 1;\n' });
+  writeFiles(root, { 'src/auth/session.ts': 'export const s = 2;\n' });
+  const result = scope(root);
+  assert.deepEqual(result.boundaries, [{ path: 'src/auth/session.ts', kind: 'auth' }]);
+  assert.equal(result.review.level, 'high');
+  writeFiles(root, { 'src/auth/session.ts': 'export const s = 1;\n', 'src/other.ts': 'export const o = 2;\n' });
+  assert.equal(scope(root).review.level, 'medium');
+});
+
+test('simplify runs on more than 40 added lines or on a new code file only', () => {
+  const root = repoWith({ 'src/big.ts': 'export const x = 1;\n' });
+  writeFiles(root, { 'src/big.ts': lines(45) });
+  assert.equal(scope(root).simplify.run, true);
+  writeFiles(root, { 'src/big.ts': 'export const x = 1;\nexport const y = 2;\nexport const z = 3;\n' });
+  assert.equal(scope(root).simplify.run, false);
+  assert.match(scope(root).simplify.reason, /2 added code lines, no new code file/);
+  writeFiles(root, { 'src/big.ts': 'export const x = 1;\n', 'src/fresh.ts': 'export const f = 1;\n' });
+  assert.equal(scope(root).simplify.run, true);
+});
+
+test('an untracked file is counted and a deleted file never appears in a command', () => {
+  const root = repoWith({
+    'package.json': packageJson({ devDependencies: { vitest: '^3.0.0' } }),
+    'src/gone.ts': 'export const g = 1;\n',
+    'src/keep.ts': 'export const k = 1;\n'
+  });
+  rmSync(path.join(root, 'src/gone.ts'));
+  writeFiles(root, { 'src/new.ts': 'export const n = 1;\nexport const m = 2;\n' });
+  const result = scope(root);
+  const byPath = Object.fromEntries(result.files.map((file) => [file.path, file]));
+  assert.equal(byPath['src/new.ts'].status, 'A');
+  assert.equal(byPath['src/new.ts'].added, 2);
+  assert.equal(byPath['src/gone.ts'].status, 'D');
+  assert.equal(result.verify.some((command) => command.includes('gone')), false);
+  assert.ok(result.verify.some((command) => command.includes('src/new.ts')));
+});
+
+test('--base picks up committed changes', () => {
+  const root = repoWith({ 'src/a.mjs': 'export const a = 1;\n' });
+  const first = git(root, 'rev-parse', 'HEAD').trim();
+  writeFiles(root, { 'src/a.mjs': 'export const a = 2;\n' });
+  git(root, 'commit', '-q', '-am', 'second');
+  assert.deepEqual(scope(root).files, []);
+  assert.deepEqual(scope(root, '--base', first).files.map((file) => file.path), ['src/a.mjs']);
+});
+
+test('a bad flag, an unknown ref and a directory outside git all exit 2 with one line', () => {
+  const root = repoWith({ 'src/a.mjs': 'export const a = 1;\n' });
+  for (const result of [run(root, '--nope'), run(root, '--base', 'no-such-ref'), run(tempDir('plain-'))]) {
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr.trim().split('\n').length, 1);
+  }
+});
+
+test('pytest and go commands name only the related test files and changed directories', () => {
+  const python = repoWith({
+    'pyproject.toml': '[project]\nname = "demo"\n',
+    'src/pkg/a.py': 'X = 1\n',
+    'src/pkg/b.py': 'Y = 1\n',
+    'tests/test_a.py': 'from pkg.a import X\n',
+    'tests/test_b.py': 'from pkg.b import Y\n'
+  });
+  writeFiles(python, { 'src/pkg/a.py': 'X = 2\n' });
+  const pytest = scope(python);
+  assert.equal(pytest.tests.runner, 'pytest');
+  assert.deepEqual(pytest.tests.commands, ['pytest tests/test_a.py']);
+  const golang = repoWith({ 'go.mod': 'module demo\n', 'pkg/a/a.go': 'package a\n', 'pkg/b/b.go': 'package b\n' });
+  writeFiles(golang, { 'pkg/a/a.go': 'package a\n\nvar X = 1\n', 'pkg/b/b_test.go': 'package b\n' });
+  const result = scope(golang);
+  assert.equal(result.tests.runner, 'go');
+  assert.deepEqual(result.tests.commands, ['go test ./pkg/a ./pkg/b']);
+});
+
+test('typecheck uses the package script first and tsc when only tsconfig exists', () => {
+  const withTsconfig = repoWith({ 'tsconfig.json': '{}\n', 'src/a.ts': 'export const a = 1;\n' });
+  writeFiles(withTsconfig, { 'src/a.ts': 'export const a = 2;\n' });
+  assert.equal(scope(withTsconfig).typecheck, 'npx tsc --noEmit');
+  const withScript = repoWith({
+    'package.json': packageJson({ scripts: { typecheck: 'tsc -b' } }),
+    'tsconfig.json': '{}\n',
+    'src/a.ts': 'export const a = 1;\n'
+  });
+  writeFiles(withScript, { 'src/a.ts': 'export const a = 2;\n' });
+  const result = scope(withScript);
+  assert.equal(result.typecheck, 'npm run typecheck');
+  assert.equal(result.verify[0], 'npm run typecheck');
+  const plain = repoWith({ 'src/a.ts': 'export const a = 1;\n' });
+  writeFiles(plain, { 'src/a.ts': 'export const a = 2;\n' });
+  assert.equal(scope(plain).typecheck, null);
+});
+
+test('the text form prints one line per section', () => {
+  const root = repoWith({ 'src/a.mjs': 'export const a = 1;\n', 'README.md': 'x\n' });
+  writeFiles(root, { 'src/a.mjs': 'export const a = 2;\n' });
+  const result = run(root);
+  assert.equal(result.status, 0);
+  const text = result.stdout.split('\n');
+  assert.equal(text[0], 'base HEAD: 1 files (logic 1)');
+  for (const prefix of ['boundaries:', 'verify:', 'e2e:', 'review:', 'simplify:']) assert.ok(text.some((line) => line.startsWith(prefix)), prefix);
+});
+
+test('markdown under a spec folder is docs, and a new image is no reason to simplify', () => {
+  const root = repoWith({ 'skills/spec/SKILL.md': 'one\n', 'src/a.mjs': 'export const a = 1;\n' });
+  writeFiles(root, { 'skills/spec/SKILL.md': 'two\n', 'assets/logo.png': 'png\n' });
+  const result = scope(root);
+  assert.deepEqual(result.categories.docs, ['skills/spec/SKILL.md']);
+  assert.equal(result.simplify.run, false);
+});
+
+test('a boundary needs a whole word, also in camelCase names', () => {
+  const root = repoWith({ 'skills/author/run.mjs': 'export const a = 1;\n', 'src/AuthProvider.tsx': 'export const b = 1;\n' });
+  writeFiles(root, { 'skills/author/run.mjs': 'export const a = 2;\n', 'src/AuthProvider.tsx': 'export const b = 2;\n' });
+  assert.deepEqual(scope(root).boundaries, [{ path: 'src/AuthProvider.tsx', kind: 'auth' }]);
+});
+
+test('a package imports alias and a caller test both select tests', () => {
+  const root = repoWith({
+    'package.json': packageJson({ imports: { '#git': './lib/git.mjs' }, scripts: { test: NODE_TEST_SCRIPT } }),
+    'lib/git.mjs': 'export const git = 1;\n',
+    'src/use.mjs': "import { git } from '#git';\n",
+    'tests/git.test.mjs': "import { git } from '#git';\n",
+    'tests/use.test.mjs': "import '../src/use.mjs';\n",
+    'tests/other.test.mjs': "import '../src/other.mjs';\n"
+  });
+  writeFiles(root, { 'lib/git.mjs': 'export const git = 2;\n' });
+  const result = scope(root);
+  assert.deepEqual(result.callers, ['src/use.mjs']);
+  assert.deepEqual(result.tests.files, ['tests/git.test.mjs', 'tests/use.test.mjs']);
+});

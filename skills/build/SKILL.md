@@ -2,7 +2,7 @@
 name: build
 description: "Builds a planned change task by task, each proof seen failing then passing. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs."
 argument-hint: "[plan path]"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/diff-scope.mjs" *)
 ---
 
 # Build
@@ -22,7 +22,7 @@ Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n
 
 1. **Red.** Run the `Proof:`. It must fail, unless the task says `Red: none`. A proof that passes already means a wrong plan, so send it to `spec`; only a refactor passes before and after.
 2. **Build.** Do a one-file task yourself. Send a larger one to a fresh `bossy:builder` with the plan copy, task number, checkout and a `<scratch>` report path; it does not commit. A `Model:` field sets its `model` and `effort`. `Files:` and the plan's facts about the code are a guide. When only the code moved, build the Acceptance where the code now is, red then green, and name the change in the report.
-3. **Green.** Run the proof and the commit check yourself. Both pass: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
+3. **Green.** Run the proof yourself. It passes: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name. The commit check runs once every task of the wave has landed, before the next wave starts.
 
 ## When stuck
 
@@ -33,16 +33,17 @@ Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n
 | `PLAN WRONG` | Note it in the plan and hand it to `spec`. |
 | A failed proof | Give a fresh `bossy:builder` the failing lines with `model: opus` and `effort: medium`, at `opus high` when the task already ran on Opus, or on the task's model when input was missing. A second failure ends that task as `BLOCKED`, with the failing lines in the report. |
 
-## Parallel tasks
+## Waves
 
-Ready tasks sharing no path in `Files:` run up to 5 at once, each in its own worktree (`git worktree add <scratch>/wt-<n> -b <topic>-<n>`) with its own fresh `bossy:builder`, which commits there once its proof and the commit check pass.
-Cherry-pick each commit onto the run branch and run the commit check; on a conflict, run `git cherry-pick --abort` and rebuild that task alone. Then run `git worktree remove` and `git branch -D` for each.
+The ready tasks form a wave. Ones sharing no path in `Files:` run up to 5 at once, each in its own worktree (`git worktree add <scratch>/wt-<n> -b <topic>-<n>`) with its own fresh `bossy:builder`, which commits there once its proof passes.
+Cherry-pick each commit onto the run branch; on a conflict, run `git cherry-pick --abort` and rebuild that task alone. Then run the commit check once for the wave; when it fails, run it at each wave commit to find the task, which then follows "A failed proof". Then run `git worktree remove` and `git branch -D` for each.
 
 ## After the last task
 
 1. **Cover.** Run `node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" <plan copy> --base <run start>`; a `NO RULE` line means `PLAN WRONG`.
-2. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
-3. **Report** from `git log` and `git diff --stat`.
+2. **Scope.** Run `node "${CLAUDE_SKILL_DIR}/../../scripts/diff-scope.mjs" --base <run start>` and run its verify commands once. When it says `simplify: yes`, one fresh `bossy:builder` (the lead for a one-file diff) removes duplication, needless complexity and dead paths inside the diff only; rerun those verify commands once.
+3. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
+4. **Report** from `git log` and `git diff --stat`.
 
 ## Report
 
