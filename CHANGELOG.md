@@ -9,8 +9,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Fixed
 
-- `npm run check` refuses a per-passing-run saving in `site/llms.txt` under the same rule as the README hero, attributing each claim to the arm its line, paragraph or heading names, and `llms.txt` no longer claims the non-significant Sonnet savings.
-- `stop-proof` counts only commits the reflog shows were made in this repo, so files a `git pull` or merge brings in no longer block a stop, even from your own commits; without a readable reflog it falls back to the committer identity and says so.
+- `npm run check` refuses a per-passing-run saving in `site/llms.txt` under the same rule as the README hero, attributing each claim to the arm its sentence, line, paragraph or heading names and matching "per passing run" in any case, hyphenated or wrapped over two lines, and `llms.txt` no longer claims the non-significant Sonnet savings.
+- `stop-proof` counts only commits the reflog shows were made in this repo, so files a `git pull` or merge brings in no longer block a stop, even from your own commits; without a readable reflog it falls back to the committer identity and says so. A `git pull --rebase` can still block a stop, because it replays your unpushed commits as local ones.
 
 ## 3.1.2 - 2026-12-10
 

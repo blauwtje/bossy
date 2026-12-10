@@ -554,7 +554,11 @@ const LLMS_ATTRIBUTION = {
   'a bare bullet after a blank line under the hooks-only lead': [`${PASSIVE_LEAD}\n\n- 22% less per passing run.`, /"22% less per passing run" for Sonnet 5\.5 medium \+ hooks only rests on/],
   '"N% lower cost per passing run"': [`${PASSIVE_LEAD}\n- 22% lower cost per passing run.`, /"22% lower cost per passing run" for Sonnet 5\.5 medium \+ hooks only rests on/],
   '"cost per passing run N% less"': [`${PASSIVE_LEAD}\n- Cost per passing run 22% less.`, /"per passing run 22% less" for Sonnet 5\.5 medium \+ hooks only rests on/],
-  '"N% savings per passing run"': [`${PASSIVE_LEAD}\n- 22% savings per passing run.`, /"22% savings per passing run" for Sonnet 5\.5 medium \+ hooks only rests on/]
+  '"N% savings per passing run"': [`${PASSIVE_LEAD}\n- 22% savings per passing run.`, /"22% savings per passing run" for Sonnet 5\.5 medium \+ hooks only rests on/],
+  'a claim whose own sentence names another arm than the rest of its line': ['- Already on Sonnet: bossy cost 64% more than bare Sonnet 5.5 medium and 13% less per passing run. Hooks-only mode is listed apart.', /"13% less per passing run" for Sonnet 5\.5 medium \+ \/bossy:orchestrate rests on/],
+  '"Per passing run: N% less"': [`${PASSIVE_LEAD}\n- Per passing run: 22% less.`, /"Per passing run: 22% less" for Sonnet 5\.5 medium \+ hooks only rests on/],
+  '"N% less per-passing-run cost"': [`${PASSIVE_LEAD}\n- 22% less per-passing-run cost.`, /"22% less per-passing-run" for Sonnet 5\.5 medium \+ hooks only rests on/],
+  'a claim wrapped across two lines': [`${PASSIVE_LEAD} 22% less\nper passing run.`, /"22% less per passing run" for Sonnet 5\.5 medium \+ hooks only rests on/]
 };
 
 for (const [label, [line, pattern]] of Object.entries(LLMS_ATTRIBUTION)) {

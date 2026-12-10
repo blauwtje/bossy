@@ -27,7 +27,7 @@ const HERO_CELL = /<td[^>]*><h3>([\s\S]*?)<\/td>/g;
 const PER_PASSING_SAVING = /^(\d+% (?:cheaper|less))<\/h3>[\s\S]*?per passing run/;
 const SENTENCE = /(?:[^.!?\n]|[.!?](?=\S))+/g;
 const PROSE_SAVING = /\d+% (?:less|lower|cheaper|savings?)\b/g;
-const PER_PASSING_RUN = 'per passing run';
+const PER_PASSING_RUN = /per[ -]passing[ -]run/i;
 const RUNS_EACH = /(bossy \d+, Claude \d+ runs each|\d+ runs each)/g;
 const HOOKS_ONLY = /hooks[ -]only|\bpassive\b/i;
 const namesOpus = (text) => /\bOpus\b/.test(text);
@@ -338,19 +338,29 @@ function blockScopes(lines, at) {
 }
 
 function proseSavingClaims(sentence) {
-  const runAt = sentence.indexOf(PER_PASSING_RUN);
-  if (runAt < 0) return [];
+  const run = PER_PASSING_RUN.exec(sentence);
+  if (!run) return [];
   return [...sentence.matchAll(PROSE_SAVING)].map((saving) => {
-    const start = Math.min(saving.index, runAt);
-    const end = Math.max(saving.index + saving[0].length, runAt + PER_PASSING_RUN.length);
+    const start = Math.min(saving.index, run.index);
+    const end = Math.max(saving.index + saving[0].length, run.index + run[0].length);
     return sentence.slice(start, end);
   });
 }
 
+const startsBlock = (line) => line.trim() === '' || /^\s*(?:[-*>#]|\d+\.)/.test(line);
+
+function unwrappedLines(text) {
+  return text.split('\n').reduce((lines, line) => {
+    const previous = lines.at(-1);
+    if (previous === undefined || startsBlock(line) || previous.trim() === '' || previous.startsWith('#')) return [...lines, line];
+    return [...lines.slice(0, -1), `${previous} ${line.trim()}`];
+  }, []);
+}
+
 function checkPerPassingProse(text, expected) {
-  const lines = text.split('\n');
-  return lines.flatMap((line, at) => [...line.matchAll(SENTENCE)].flatMap(([sentence]) => proseSavingClaims(sentence))
-    .flatMap((claim) => unshownPerPassingSavings(claim, blockScopes(lines, at), expected).map((error) => `${error}; remove the claim`)));
+  const lines = unwrappedLines(text);
+  return lines.flatMap((line, at) => [...line.matchAll(SENTENCE)].flatMap(([sentence]) => proseSavingClaims(sentence)
+    .flatMap((claim) => unshownPerPassingSavings(claim, [sentence, ...blockScopes(lines, at)], expected).map((error) => `${error}; remove the claim`))));
 }
 
 function checkZeroOpusTokens(text, expected) {

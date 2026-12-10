@@ -12,6 +12,7 @@ const DELEGATE_MARKER = 'route work only to bossy:builder';
 const ORCHESTRATOR_AGENT = 'bossy:orchestrator';
 const BUILDER_AGENT = 'bossy:builder';
 const WINDOW_CUSHION_MS = 1000;
+const MAX_GIT_OUTPUT_BYTES = 256 * 1024 * 1024;
 const NON_EDITING_COMMAND = /^(git|cd|ls|cat|head|tail|wc|rg|grep|find|sed -n|pwd|echo|which)(\s|$)/;
 const REDIRECT = />(?!&|\s*\/dev\/null)/;
 const BOM = String.fromCharCode(0xfeff);
@@ -90,7 +91,7 @@ function parseTranscript(text) {
 
 function gitText(cwd, args) {
   try {
-    return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', maxBuffer: MAX_GIT_OUTPUT_BYTES, stdio: ['ignore', 'pipe', 'ignore'] });
   } catch {
     return '';
   }

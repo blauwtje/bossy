@@ -485,6 +485,15 @@ test('without a readable reflog only the local committer\'s commits are blamed, 
   }
 });
 
+test('a fast-forward pull of my own commits is not blamed when the reflog prints more than 1 MiB', () => {
+  const local = pulledRepo('me@example.com');
+  git(local, 'branch', 'busy');
+  const head = execFileSync('git', ['-C', local, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  const entry = `${head} ${head} Jane Doe <me@example.com> 1700000000 +0000\treset: moving to ${'x'.repeat(200)}\n`;
+  fs.appendFileSync(path.join(local, '.git', 'logs', 'refs', 'heads', 'busy'), entry.repeat(6000));
+  assertPasses(runStopProof(local, pullWindow()));
+});
+
 test('a blamed edit with a readable reflog carries no committer note', () => {
   const repo = repoBeforeSession();
   touch(path.join(repo, 'app.js'), BASE + 2000);
