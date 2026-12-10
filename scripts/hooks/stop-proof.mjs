@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { runHook } from '../lib/hook-io.mjs';
+import { isProofCall, segmentsOf, SHELL_SEPARATOR } from '../lib/proof-command.mjs';
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'REPL']);
@@ -11,17 +12,10 @@ const ORCHESTRATOR_AGENT = 'bossy:orchestrator';
 const BUILDER_AGENT = 'bossy:builder';
 const WINDOW_CUSHION_MS = 1000;
 const NON_EDITING_COMMAND = /^(git|cd|ls|cat|head|tail|wc|rg|grep|find|sed -n|pwd|echo|which)(\s|$)/;
-const SHELL_SEPARATOR = /&&|\|\||;|\||\r?\n/;
-const SCRIPT_SEPARATOR = /&&|\|\||;|\||\r?\n|[`'"]|\$\(/;
 const REDIRECT = />(?!&|\s*\/dev\/null)/;
-const RUNNER_PREFIX = String.raw`(?:\w+=\S*\s+)*(?:(?:npx|bunx|pnpm exec|pnpm dlx|yarn|uv run|poetry run|bundle exec|time)\s+)?`;
-const PROOF_RUNNER = String.raw`(?:node\b[^\n]*?(?:\s--test\b|run-proof\.mjs|verify\.mjs)|(?:npm|pnpm|yarn|bun)(?: run)? (?:test|check|build|typecheck|lint|verify)\b|(?:vitest|jest|mocha|pytest|tsc|rspec|phpunit)\b|playwright test\b|go (?:test|build|vet)\b|cargo (?:test|build|check|clippy)\b|make (?:test|check)\b|python3? -m (?:pytest|unittest)\b|deno test\b|dotnet (?:test|build)\b|mvn\b|(?:\.\/)?gradlew?\b)`;
-const PROOF_COMMAND = new RegExp(`^${RUNNER_PREFIX}${PROOF_RUNNER}`);
 
 const isCodeFile = (file) => !file.toLowerCase().endsWith('.md');
-const segmentsOf = (command, separator) => command.split(separator).map((segment) => segment.trim());
 const isNonEditing = (command) => segmentsOf(command, SHELL_SEPARATOR).every((segment) => NON_EDITING_COMMAND.test(segment) && !REDIRECT.test(segment));
-const isProof = (call) => segmentsOf(call.command, call.isBash ? SHELL_SEPARATOR : SCRIPT_SEPARATOR).some((segment) => PROOF_COMMAND.test(segment));
 const isWithin = (ms, window) => ms >= window.fromMs - WINDOW_CUSHION_MS && ms <= window.toMs + WINDOW_CUSHION_MS;
 
 function isBossyBlock(block, entryType) {
@@ -46,7 +40,7 @@ function readToolUse(block, at, trace) {
 function readToolResult(block, at, trace) {
   const call = trace.calls.get(block.tool_use_id);
   if (!call) return;
-  if (block.is_error !== true && !call.isBackground && isProof(call)) trace.proofSeqs.push(at.seq);
+  if (block.is_error !== true && isProofCall(call)) trace.proofSeqs.push(at.seq);
   if (call.isBash && isNonEditing(call.command)) return;
   if (call.at.ms !== null && at.ms !== null) trace.windows.push({ seq: call.at.seq, fromMs: call.at.ms, toMs: at.ms });
 }

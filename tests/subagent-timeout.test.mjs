@@ -76,16 +76,19 @@ test('broken or empty input ends quietly without blocking', () => {
 const execHook = (script, timeout) => ({ type: 'command', command: 'node', args: [`\${CLAUDE_PLUGIN_ROOT}/${script}`], timeout, onFailure: 'continue' });
 const CAP_HOOK = execHook('scripts/hooks/cap-subagent-timeout.mjs', 10);
 const STOP_HOOK = execHook('scripts/hooks/stop-proof.mjs', 15);
-const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK, subagentStopHook = STOP_HOOK } = {}) => JSON.stringify({
+const SESSION_HOOK = execHook('scripts/hooks/session-context.mjs', 5);
+const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK, subagentStopHook = STOP_HOOK, sessionHook = SESSION_HOOK, sessionMatcher = 'startup|compact|clear' } = {}) => JSON.stringify({
   hooks: {
     PreToolUse: [{ matcher, hooks: [capHook] }],
+    ...(sessionHook ? { SessionStart: [{ matcher: sessionMatcher, hooks: [sessionHook] }] } : {}),
     ...(stopHook ? { Stop: [{ hooks: [stopHook] }] } : {}),
     ...(subagentStopHook ? { SubagentStop: [{ hooks: [subagentStopHook] }] } : {})
   }
 });
 const SCRIPT_FILE = {
   'scripts/hooks/cap-subagent-timeout.mjs': '// hook\n',
-  'scripts/hooks/stop-proof.mjs': '// hook\n'
+  'scripts/hooks/stop-proof.mjs': '// hook\n',
+  'scripts/hooks/session-context.mjs': '// hook\n'
 };
 const checkHooks = (files) => checkOutcome(checkPluginHooks, files);
 
@@ -141,6 +144,16 @@ test('a hooks file without the Bash cap hook, or running it by a relative path, 
     assert.equal(result.ok, false);
     assert.match(result.detail, /no PreToolUse Bash hook runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/cap-subagent-timeout\.mjs/);
   }
+});
+
+test('a hooks file without the repo map on SessionStart startup, compact and clear fails', () => {
+  for (const hooks of [hooksFile({ sessionHook: null }), hooksFile({ sessionMatcher: 'startup' }), hooksFile({ sessionMatcher: 'startup|clear' })]) {
+    const result = checkHooks({ 'hooks/hooks.json': hooks, ...SCRIPT_FILE });
+    assert.equal(result.ok, false);
+    assert.match(result.detail, /no SessionStart hook for startup, compact and clear runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/session-context\.mjs/);
+  }
+  const result = checkHooks({ 'hooks/hooks.json': hooksFile({ sessionMatcher: '' }), ...SCRIPT_FILE });
+  assert.equal(result.ok, true, result.detail);
 });
 
 test('a hooks file without the proof gate on Stop or on SubagentStop fails', () => {

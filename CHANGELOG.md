@@ -35,6 +35,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run bench` sets `BOSSY_ROUTE_MEMORY` to `route-memory.jsonl` in the run's output folder, so each bench run starts with an empty route log of its own.
 
 ### Added
+- `SessionStart` hook `session-context` gives a session in a git repo with 10 or more code files a map of up to 2,000 characters: exported symbols by file from `HEAD` (shared source folders first) and the test command, cached by repository and `HEAD` so it stays byte-identical; after compaction it adds the uncommitted diff stat and the last proof result (`BOSSY_REPO_MAP=0` turns it off).
 - `diff-scope` prints a `checker: skip (<reason>)` or `checker: run <level> (<reason>)` line and writes its JSON with `--out <file>`; `orchestrator` follows that line instead of reading the scope file.
 - `route-memory pick --why` explains the pick: the level used, counted outcomes per pair and the band's mean turns against the split limit.
 - `run-proof` summarizes Playwright `flaky`/`skipped` counts and `go test` packages on a pass.

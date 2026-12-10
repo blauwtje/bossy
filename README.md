@@ -71,7 +71,7 @@ With an API key or a cloud provider, set `promptCacheTtl` and `subagentPromptCac
 /bossy:orchestrate add a dark mode toggle to the settings page
 ```
 
-Two hooks: a subagent waits at most 2 minutes on a shell command, and every session in a git repo, plus each `bossy:builder`, must pass a test, check or build after its last code change before it stops (`BOSSY_ALWAYS_ON=0` keeps that to bossy sessions). No config. Your repo and model settings stay yours.
+Three hooks: a session in a git repo with 10 or more code files starts with a map of its exported symbols and test command (`BOSSY_REPO_MAP=0` turns it off), a subagent waits at most 2 minutes on a shell command, and every session in a git repo, plus each `bossy:builder`, must pass a test, check or build after its last code change before it stops (`BOSSY_ALWAYS_ON=0` keeps that to bossy sessions). No config. Your repo and model settings stay yours.
 
 Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 
