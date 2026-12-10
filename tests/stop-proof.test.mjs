@@ -234,3 +234,10 @@ test('SubagentStop checks the transcript of a bossy:builder only', () => {
   assertBlocks(runStopProof(repo, lead, subagent('bossy:builder')));
   assertPasses(runStopProof(repo, lead, subagent('bossy:researcher')));
 });
+
+test('a session that only edited markdown passes, even with a code file changed before the session', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE - 3_600_000);
+  touch(path.join(repo, 'README.md'), BASE + 2000, '# Demo, edited\n');
+  assertPasses(runStopProof(repo, writeTranscript([bossySkill(), edit(BASE + 2000, path.join(repo, 'README.md'))])));
+});
