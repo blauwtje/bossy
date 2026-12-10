@@ -13,6 +13,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `stop-proof` counts only commits the reflog shows were made in this repo, so files a `git pull` or merge brings in no longer block a stop, even from your own commits; without a readable reflog it falls back to the committer identity and says so. A `git pull --rebase` can still block a stop, because it replays your unpushed commits as local ones.
 - `stop-proof` blames a file only when its content differs from the content at the last passing proof (stored by the new `PostToolUse` hook `proof-snapshot`) or from the commit before the session, so a `git merge --abort`, `reset`, `checkout`, `switch`, `stash` or an aborted rebase or cherry-pick that ends at proven content no longer blocks a stop.
 - The `dependent-fixed` grader of `build-dependent-tests` also accepts the `run-proof.mjs` summary (`PASS 0.1s tests 2, pass 2, fail 0`), so a session that runs its tests through `run-proof.mjs` no longer fails the case.
+- The `spec-late-fees` case grades its final message with four `regex` graders instead of the `llm` judge, which labelled 8 of 10 hand-labelled transcripts right and failed 2 of 5 right messages.
 - `evals-cost/README.md` calls the passive arm the passive arm, and says it measures the always-on hooks plus any skill the session picks itself.
 
 ### Changed
