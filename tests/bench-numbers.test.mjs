@@ -35,7 +35,16 @@ const SONNET_RESULTS = `Start: bare claude-sonnet-5-5 medium, bossy claude-opus-
 
 Cost per passing run: bossy 13% less than bare
 
-Failed runs: Of the 42 runs whose case checks for a passing test run after the edit (14 cases), bare Sonnet showed one in 23 and bossy in all 42.
+Failed runs: Of the 42 runs whose case checks for a passing test run after the edit (14 cases), bare Sonnet showed one in 23 and bossy in 42.
+
+## Passive arm
+
+| Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes passive | Largest worker reply |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| small-rename | 87% more | n/a | 85% more | 24% more | 0 of 3 | 3 of 3 | 0 |
+| pooled | 24% more | n/a | 19% more | 11% more | 36 of 54 | 51 of 54 | 0 |
+
+Cost per passing run: passive 22% less than bare
 `;
 
 function makeFixture(overrides = {}) {
@@ -55,13 +64,14 @@ function makeFixture(overrides = {}) {
       '**92% fewer Opus tokens** over all 18 tasks.',
       'Most jobs stay with the boss: 4 of 18 tasks needed no worker.',
       'The before/after above is large-find-callers: 58% cheaper (dollars are the median per run).',
-      'Bare Sonnet passed every check in 32 of 54 runs. It showed a passing test after its edit in 23 of 42 checked runs; bossy showed one in all 42. Per passing run, bossy costs 13% less per passing run than bare Sonnet.',
+      'Bare Sonnet passed every check in 32 of 54 runs. It showed a passing test after its edit in 23 of 42 checked runs; bossy showed one in 42. Per passing run, bossy costs 13% less per passing run than bare Sonnet.',
       '| Every check passed on 5 of 18 tasks | 9% and 45% more on unknown-cause bugs (sent to Opus) |',
       '| 49% cheaper on a 12-file rename | 68% more tokens than bare Sonnet 5.5 |',
       '| | 28% more total tokens than Opus, but cheaper ones |',
       'Already on Sonnet 5.5? There bossy costs 64% more.',
       '- bare Opus: 6 of 54 (5 no passing test run, 1 wrong code)',
-      '- bossy: 0 of 54'
+      '- bossy: 0 of 54',
+      'Passive mode on bare Sonnet: 51 of 54 runs passed every check against 36 of 54, 22% less per passing run.'
     ].join('\n'),
     'site/index.html': [
       '<meta name="description" content="It was 32% cheaper than Claude Code alone on 18 eval cases.">',
@@ -120,8 +130,11 @@ const DRIFT = {
   'drifted README bossy failed runs': [{ 'README.md': makeFixture()['README.md'].replace('bossy: 0 of 54', 'bossy: 1 of 54') }, /README\.md:.*bossy failed runs says 1, 54 instead of 0, 54/],
   'drifted README Sonnet cost': [{ 'README.md': makeFixture()['README.md'].replace('There bossy costs 64% more', 'There bossy costs 60% more') }, /README\.md:.*Sonnet cost more says 60 instead of 64/],
   'drifted README Sonnet tokens': [{ 'README.md': makeFixture()['README.md'].replace('68% more tokens than', '70% more tokens than') }, /README\.md:.*Sonnet tokens more says 70 instead of 68/],
-  'drifted README Sonnet passing runs': [{ 'README.md': makeFixture()['README.md'].replace('bossy showed one in all 42', 'bossy showed one in all 40') }, /README\.md:.*Sonnet passing-test runs says 40 instead of 42/],
+  'drifted README Sonnet passing runs': [{ 'README.md': makeFixture()['README.md'].replace('bossy showed one in 42', 'bossy showed one in 40') }, /README\.md:.*Sonnet passing-test runs says 40 instead of 42/],
   'drifted site/index.html meta': [{ 'site/index.html': makeFixture()['site/index.html'].replace('32% cheaper than Claude Code alone on 18 eval cases', '37% cheaper than Claude Code alone on 18 eval cases') }, /site\/index\.html:.*37, 18 instead of 32, 18/],
+  'drifted README passive passes': [{ 'README.md': makeFixture()['README.md'].replace('51 of 54 runs passed', '50 of 54 runs passed') }, /README\.md:.*passive Sonnet says 50 of 54, 36 of 54, 22 instead of 51 of 54, 36 of 54, 22/],
+  'drifted README passive cost per passing run': [{ 'README.md': makeFixture()['README.md'].replace('36 of 54, 22% less', '36 of 54, 20% less') }, /README\.md:.*passive Sonnet says 51 of 54, 36 of 54, 20 instead of 51 of 54, 36 of 54, 22/],
+  'README unknown-bug costs in the wrong direction': [{ 'README.md': makeFixture()['README.md'].replace('9% and 45% more', '9% and 45% less') }, /README\.md:.*unknown-bug costs say 9% less, 45% less instead of 9% more, 45% more/],
   'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('Claude Code alone 48 of 54', 'Claude Code alone 46 of 54') }, /site\/llms\.txt:.*pass counts says 54 of 54, 46 of 54 instead of 54 of 54, 48 of 54/],
   'drifted site/llms.txt Sonnet cost': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('64% more than bare', '60% more than bare') }, /site\/llms\.txt:.*Sonnet cost more says 60 instead of 64/],
   'drifted evals-cost/README.md Sonnet cost': [{ 'evals-cost/README.md': makeFixture()['evals-cost/README.md'].replace('64% more than bare', '60% more than bare') }, /evals-cost\/README\.md:.*Sonnet cost more says 60 instead of 64/],
@@ -197,6 +210,37 @@ test('fails when bossy pooled more runs than bare but a target names one run cou
   }));
   assert.equal(result.ok, false);
   assert.match(result.detail, /README\.md:.*3 runs each instead of bossy 6, Claude 3 runs each/);
+});
+
+test('passes when both unknown-cause bug cases cost less and the targets say so', () => {
+  const cheaperBugs = (text) => text.replace('9% and 45% more', '9% and 45% less');
+  const fixture = makeFixture();
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': makeResults()
+      .replace('| 45% more | 3 of 3 | 3 of 3 | 708 |', '| 45% saved | 3 of 3 | 3 of 3 | 708 |')
+      .replace('| 9% more | 2 of 3 | 3 of 3 | 630 |', '| 9% saved | 2 of 3 | 3 of 3 | 630 |'),
+    'README.md': cheaperBugs(fixture['README.md']).replace('<h3>4 of 18</h3>', '<h3>6 of 18</h3>'),
+    'site/llms.txt': cheaperBugs(fixture['site/llms.txt'])
+  }));
+  assert.equal(result.ok, true, result.detail);
+});
+
+test('reads unknown-cause bug costs that go in different directions', () => {
+  const fixture = makeFixture();
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS.md': makeResults().replace('| 9% more | 2 of 3 | 3 of 3 | 630 |', '| 9% saved | 2 of 3 | 3 of 3 | 630 |'),
+    'README.md': fixture['README.md'].replace('9% and 45% more', '9% less and 45% more').replace('<h3>4 of 18</h3>', '<h3>5 of 18</h3>'),
+    'site/llms.txt': fixture['site/llms.txt'].replace('9% and 45% more', '9% less and 45% more')
+  }));
+  assert.equal(result.ok, true, result.detail);
+});
+
+test('fails when evals-cost/RESULTS-sonnet.md has no passive arm section', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS-sonnet.md': SONNET_RESULTS.slice(0, SONNET_RESULTS.indexOf('## Passive arm'))
+  }));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /evals-cost\/RESULTS-sonnet\.md missing or not parsed/);
 });
 
 const PASS_RATE_CLAIMS = {

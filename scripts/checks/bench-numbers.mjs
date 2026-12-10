@@ -22,6 +22,7 @@ const SIDE_BY_SIDE_PASS_RATES = [
   /bossy \d+% \([^)]*\), Claude Code alone \d+%/g
 ];
 const COST_SAVING_CLAIM = /<h3>\d+% cheaper<\/h3>|^- \d+% cheaper\.$|cost \d+% lower|\d+% cheaper than Claude Code alone on \d+ eval cases/m;
+const PASSIVE_HEADING = '## Passive arm';
 const RUNS_EACH = /(bossy \d+, Claude \d+ runs each|\d+ runs each)/g;
 
 function parsePassPercent(cell) {
@@ -34,6 +35,15 @@ function parsePercent(cell, suffix) {
   const match = new RegExp(`^(\\d+)%\\s+${suffix}$`).exec(cell);
   return match ? Number(match[1]) : null;
 }
+
+function parseSignedCost(cell) {
+  const more = parsePercent(cell, 'more');
+  if (more !== null) return more;
+  const saved = parsePercent(cell, 'saved');
+  return saved === null ? null : -saved;
+}
+
+const describeCost = (signed) => `${Math.abs(signed)}% ${signed < 0 ? 'less' : 'more'}`;
 
 function parseTableRows(lines) {
   const rows = new Map();
@@ -99,8 +109,8 @@ function parseResults(text) {
     smallRename: parsePercent(rows.get('small-rename')?.[4] ?? '', 'saved'),
     largeFind: parsePercent(rows.get('large-find-callers')?.[4] ?? '', 'saved'),
     largeRename: parsePercent(rows.get('large-rename-option')?.[4] ?? '', 'saved'),
-    fixSort: parsePercent(rows.get('fix-sort-diagnosis')?.[4] ?? '', 'more'),
-    fixPagination: parsePercent(rows.get('fix-pagination-bug')?.[4] ?? '', 'more'),
+    fixSort: parseSignedCost(rows.get('fix-sort-diagnosis')?.[4] ?? ''),
+    fixPagination: parseSignedCost(rows.get('fix-pagination-bug')?.[4] ?? ''),
     largeFindBareCost: Number(largeFindCost[1]).toFixed(2),
     largeFindBossyCost: Number(largeFindCost[2]).toFixed(2),
     passWins: passComparisons.includes(null) ? null : passComparisons.filter((sign) => sign > 0).length,
@@ -113,11 +123,22 @@ function parseResults(text) {
   return values;
 }
 
+function parsePassiveSection(text) {
+  const start = text.indexOf(PASSIVE_HEADING);
+  if (start < 0) return null;
+  const section = text.slice(start);
+  const pooled = parseTableRows(section.split('\n')).get('pooled');
+  const costPerPassing = /^Cost per passing run: passive (\d+)% less than bare$/m.exec(section);
+  if (!pooled || pooled.length < 7 || !costPerPassing) return null;
+  return { passiveBarePasses: pooled[5], passivePasses: pooled[6], passiveCostPerPassingLess: Number(costPerPassing[1]) };
+}
+
 function parseSonnetResults(text) {
   const pooled = parseTableRows(text.split('\n')).get('pooled');
   const costPerPassing = /^Cost per passing run: bossy (\d+)% less than bare$/m.exec(text);
-  const testRuns = /Of the (\d+) runs whose case checks for a passing test run after the edit \(\d+ cases\), bare Sonnet showed one in (\d+) and bossy in all (\d+)\./.exec(text);
-  if (!pooled || pooled.length < 7 || !costPerPassing || !testRuns) return null;
+  const testRuns = /Of the (\d+) runs whose case checks for a passing test run after the edit \(\d+ cases\), bare Sonnet showed one in (\d+) and bossy in (\d+)\./.exec(text);
+  const passive = parsePassiveSection(text);
+  if (!pooled || pooled.length < 7 || !costPerPassing || !testRuns || !passive) return null;
   const values = {
     sonnetCostMore: parsePercent(pooled[4], 'more'),
     sonnetTokensMore: parsePercent(pooled[1], 'more'),
@@ -125,7 +146,8 @@ function parseSonnetResults(text) {
     sonnetCostPerPassingLess: Number(costPerPassing[1]),
     sonnetTestRuns: Number(testRuns[1]),
     sonnetBareTestRuns: Number(testRuns[2]),
-    sonnetBossyTestRuns: Number(testRuns[3])
+    sonnetBossyTestRuns: Number(testRuns[3]),
+    ...passive
   };
   return Object.values(values).some((entry) => entry === null) ? null : values;
 }
@@ -154,11 +176,14 @@ function failedRuns(passes) {
 }
 
 function checkUnknownBugPair(text, expectedPair) {
-  const match = /(?:cost |\| )(\d+)% and (\d+)% more/.exec(text);
-  if (!match) return [`missing unknown-bug costs (expected ${expectedPair.join('%, ')}%)`];
-  const actual = [Number(match[1]), Number(match[2])].sort((left, right) => left - right);
-  if (actual[0] === expectedPair[0] && actual[1] === expectedPair[1]) return [];
-  return [`unknown-bug costs say ${actual.join('%, ')}% instead of ${expectedPair.join('%, ')}%`];
+  const expected = expectedPair.map(describeCost).join(', ');
+  const match = /(?:cost |\| )(\d+)%(?: (more|less))? and (\d+)% (more|less)/.exec(text);
+  if (!match) return [`missing unknown-bug costs (expected ${expected})`];
+  const sign = (word) => (word === 'less' ? -1 : 1);
+  const actual = [sign(match[2] ?? match[4]) * Number(match[1]), sign(match[4]) * Number(match[3])];
+  const [low, high] = [...actual].sort((left, right) => left - right);
+  if (low === expectedPair[0] && high === expectedPair[1]) return [];
+  return [`unknown-bug costs say ${actual.map(describeCost).join(', ')} instead of ${expected}`];
 }
 
 function checkReadme(text, expected) {
@@ -183,9 +208,10 @@ function checkReadme(text, expected) {
     { pattern: /(\d+)% more total tokens than Opus/g, expected: [expected.tokensMore], label: 'total tokens more' },
     { pattern: /bossy costs (\d+)% more/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
     { pattern: /(\d+)% more tokens than bare Sonnet 5\.5/g, expected: [expected.sonnetTokensMore], label: 'Sonnet tokens more' },
-    { pattern: /bossy showed one in all (\d+)\b/g, expected: [expected.sonnetBossyTestRuns], label: 'Sonnet passing-test runs' },
+    { pattern: /bossy showed one in (\d+)\b/g, expected: [expected.sonnetBossyTestRuns], label: 'Sonnet passing-test runs' },
     { pattern: /bare Opus: (\d+) of (\d+) \(/g, expected: failedRuns(expected.barePasses), label: 'bare failed runs' },
     { pattern: /bossy: (\d+) of (\d+)\b/g, expected: failedRuns(expected.bossyPasses), label: 'bossy failed runs' },
+    { pattern: /Passive mode on bare Sonnet: (\d+ of \d+) runs passed every check against (\d+ of \d+), (\d+)% less per passing run/g, expected: [expected.passivePasses, expected.passiveBarePasses, expected.passiveCostPerPassingLess], label: 'passive Sonnet' },
     { pattern: /(\d+)% cheaper on a 12-file rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
   ]);
   errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
@@ -312,7 +338,7 @@ export function checkBenchNumbers(report, repository) {
   const sonnet = fs.existsSync(sonnetPath) ? parseSonnetResults(repository.text(sonnetPath)) : null;
   if (!results || !sonnet) {
     const problem = results
-      ? `${SONNET_FILE} missing or not parsed: check its pooled row, cost per passing run line and passing-test-run line`
+      ? `${SONNET_FILE} missing or not parsed: check its pooled row, cost per passing run line, passing-test-run line and ${PASSIVE_HEADING} section`
       : `${RESULTS_FILE} could not be parsed: check header, pooled row, case rows, cost per passing run line and geometric mean row`;
     assertNoProblems(report, [problem], targets.length + 1, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
     return;
