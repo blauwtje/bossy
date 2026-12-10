@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { gitResult, gitText } from '#git';
+import { quoteWord } from './shell-quote.mjs';
 
 const CATEGORY_NAMES = ['ui', 'api', 'logic', 'test', 'config', 'docs'];
 const CATEGORY_RULES = [
@@ -15,7 +16,14 @@ const BOUNDARY_RULES = [
   ['secrets', /^(?:secrets?|credentials?|env)$/],
   ['stored-format', /^(?:migrations?|schemas?|sql|prisma)$/],
   ['money', /^(?:payments?|billing|stripe|invoices?)$/],
-  ['security', /^(?:security|csrf|cors|crypto|sanitize[rs]?)$/]
+  ['security', /^(?:security|csrf|cors|crypto|sanitize[rs]?)$/],
+  ['input', /^(?:inputs?|parsers?|validat(?:e|es|ion|ors?))$/]
+];
+const PACKAGE_MANAGERS = [
+  { lockfiles: ['pnpm-lock.yaml'], run: 'pnpm run', test: 'pnpm test', exec: 'pnpm exec' },
+  { lockfiles: ['yarn.lock'], run: 'yarn run', test: 'yarn test', exec: 'yarn' },
+  { lockfiles: ['bun.lock', 'bun.lockb'], run: 'bun run', test: 'bun run test', exec: 'bunx' },
+  { lockfiles: [], run: 'npm run', test: 'npm test', exec: 'npx' }
 ];
 const WORD_SPLIT = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/;
 
@@ -43,7 +51,7 @@ const categoryOf = (file) => CATEGORY_RULES.find(([, pattern]) => pattern.test(f
 const isTestName = (file) => TEST_NAME.test(file);
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const unique = (items) => [...new Set(items)];
-const quote = (file) => (/^[\w@%+=:,./-]+$/.test(file) ? file : `'${file.replaceAll("'", "'\\''")}'`);
+const quote = (file) => (/^[\w@%+=:,./-]+$/.test(file) ? file : quoteWord(file, false));
 const joined = (files) => files.map(quote).join(' ');
 const moduleKey = (target) => target.replace(KNOWN_EXTENSION, '').replace(/\/$/, '').replace(/(?:^|\/)index$/, '').replace(/^\.$/, '');
 const testStem = (file) => path.posix.parse(file).name.replace(/\.(?:test|spec|e2e)$/, '').replace(/^test_/, '').replace(/_test$/, '');
@@ -220,8 +228,10 @@ function nodeTestCommand(script) {
   return step.split(/\s+/).filter((token) => token !== '' && !token.includes('*')).join(' ');
 }
 
-function jsCommand(runner, manifest, related, sources, isFullRun) {
-  const fullRuns = { node: 'npm test', npm: 'npm test', vitest: 'npx vitest --run', jest: 'npx jest' };
+const packageManagerOf = (context) => PACKAGE_MANAGERS.find(({ lockfiles }) => lockfiles.length === 0 || lockfiles.some((lockfile) => context.listing.has(lockfile)));
+
+function jsCommand(runner, { manifest, packageManager: { test, exec } }, related, sources, isFullRun) {
+  const fullRuns = { node: test, npm: test, vitest: `${exec} vitest --run`, jest: `${exec} jest` };
   const tests = related.filter((file) => CODE_FILE.test(file));
   const files = runner === 'vitest' || runner === 'jest' ? unique([...sources, ...tests]) : tests;
   if (runner === null) return null;
@@ -229,9 +239,9 @@ function jsCommand(runner, manifest, related, sources, isFullRun) {
   if (files.length === 0) return null;
   const commands = {
     node: () => `${nodeTestCommand(manifest.scripts.test)} ${joined(tests)}`,
-    npm: () => 'npm test',
-    vitest: () => `npx vitest related --run ${joined(files)}`,
-    jest: () => `npx jest --findRelatedTests ${joined(files)}`
+    npm: () => test,
+    vitest: () => `${exec} vitest related --run ${joined(files)}`,
+    jest: () => `${exec} jest --findRelatedTests ${joined(files)}`
   };
   return commands[runner]();
 }
@@ -245,7 +255,7 @@ function testsOf(context, related) {
   const goDirectories = unique(live.filter((file) => file.path.endsWith('.go')).map((file) => path.posix.dirname(file.path))).sort();
   const pythonTests = related.filter((file) => file.endsWith('.py'));
   const found = [
-    [jsRunner, jsCommand(jsRunner, manifest, related, sources, fullRunFile !== undefined)],
+    [jsRunner, jsCommand(jsRunner, context, related, sources, fullRunFile !== undefined)],
     ['pytest', pythonTests.length > 0 ? `pytest ${joined(pythonTests)}` : null],
     ['go', goDirectories.length > 0 ? `go test ${goDirectories.map((directory) => (directory === '.' ? '.' : `./${directory}`)).join(' ')}` : null],
     ['cargo', live.some((file) => file.path.endsWith('.rs')) && context.listing.has('Cargo.toml') ? 'cargo test' : null]
@@ -261,8 +271,8 @@ function testsOf(context, related) {
 
 function typecheckOf(context, manifest) {
   if (!context.files.some((file) => file.category !== 'docs' && TYPED_FILE.test(file.path))) return null;
-  if (manifest.scripts?.typecheck) return 'npm run typecheck';
-  return context.listing.has('tsconfig.json') ? 'npx tsc --noEmit' : null;
+  if (manifest.scripts?.typecheck) return `${context.packageManager.run} typecheck`;
+  return context.listing.has('tsconfig.json') ? `${context.packageManager.exec} tsc --noEmit` : null;
 }
 
 function routeOf(file) {
@@ -318,7 +328,7 @@ function e2eOf(context, allSpecs, callers) {
   const matching = uiApi.length > 0 ? allSpecs.filter((spec) => isSpecFor(context, spec, uiApi) || visitsCaller(spec)) : [];
   const specs = allSpecsFile ? allSpecs : unique([...allSpecs.filter((spec) => changed.has(spec)), ...matching]).sort();
   const flag = config.includes('/') ? ` --config ${quote(config)}` : '';
-  const command = specs.length > 0 ? `npx playwright test ${joined(specs)} --reporter=line${flag}` : null;
+  const command = specs.length > 0 ? `${context.packageManager.exec} playwright test ${joined(specs)} --reporter=line${flag}` : null;
   if (allSpecsFile) return { specs, command, reason: PLAYWRIGHT_CONFIG.test(path.posix.basename(allSpecsFile.path)) ? 'Playwright config changed, so every spec runs' : `${allSpecsFile.path} changed, so every spec runs` };
   if (specs.length > 0) return { specs, command, reason: `${specs.length} specs changed or cover ${uiApi.length} ui/api files` };
   if (uiApi.length === 0) return { specs, command, reason: 'no ui or api change' };
@@ -336,8 +346,9 @@ function simplifyOf(files) {
 }
 
 function checkerOf(files, boundaries, review, callers) {
-  const added = files.reduce((sum, file) => sum + file.added, 0);
-  const deleted = files.reduce((sum, file) => sum + file.deleted, 0);
+  const source = files.filter((file) => SOURCE_FILE.test(file.path));
+  const added = source.reduce((sum, file) => sum + file.added, 0);
+  const deleted = source.reduce((sum, file) => sum + file.deleted, 0);
   const size = `+${added} -${deleted} lines`;
   if (review.level === 'none') return { run: false, level: null, reason: 'docs only' };
   if (boundaries.length > 0) return { run: true, level: 'high', reason: `boundary ${boundaries[0].kind} ${boundaries[0].path}` };
@@ -352,6 +363,7 @@ export function scopeOf(root, base) {
   const context = gather(root, base);
   context.config = playwrightConfig(context);
   context.manifest = readPackage(context);
+  context.packageManager = packageManagerOf(context);
   const { files } = context;
   const wantsSpecs = files.some((file) => file.category === 'ui' || file.category === 'api' || file.category === 'test' || runsAllSpecs(file.path));
   const related = relatedFiles(context, wantsSpecs);

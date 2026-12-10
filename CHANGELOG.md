@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- `diff-scope` runs tests, typecheck and Playwright through the package manager its lockfile names (`pnpm`, `yarn`, `bun`, else `npm`), sizes the checker by source lines only, and treats paths with `input`, `parser`, `validate` or `validation` words as an input boundary.
+- `bench` takes `--arm passive`, which runs the plain prompts with bossy loaded, and `report` pairs those runs with a saved bare `usage.json` by case name.
 - `orchestrator` splits unknown-cause diagnosis: an ordinary unknown failure starts on `sonnet/high` and moves to `opus/high` after a `model-fail` or at a critical boundary, while critical-boundary and architecture work stays on `opus/high`; the `routing table` check fails when a kind `route-memory` names has no row.
 - `orchestrator`, `builder` and `checker` quote `${CLAUDE_PLUGIN_ROOT}` script paths, so a plugin root with spaces works.
 - `stop-proof` runs in every session in a git repo (`BOSSY_ALWAYS_ON=0` keeps it to bossy sessions) and on `SubagentStop` for `bossy:builder`, and counts only a passing test, check, build, typecheck or `run-proof` run as proof.
@@ -95,6 +97,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- `cover` keeps a task's `Files:` after a `####` subheading, reads CRLF plans and file lists over 1 MB, and refuses a `--base` that starts with a dash.
+- `build` no longer points to a `/ship` command that bossy does not have.
 - `route-memory record` reads Bedrock and Vertex model ids, falls back to the Route default effort when the transcript has no effort, and locks each append so parallel records never interleave.
 - `stop-proof` also catches an edit the session already committed, a file changed only by a Bash or REPL call, a CRLF transcript and a BOM before the hook input; `git` commands neither prove nor count as edits, and a change no session call made is not blamed; proof must start a command (`node --import … --test`, `CI=1 npm test`, `bundle exec rspec` count, `grep jest` and `echo npm test` do not), and a read-only command that redirects into a file counts as an edit.
 - `run-proof` keeps at most the last 8 MiB of output, shows 2 lines around each failing line, and on Windows quotes for `cmd.exe` and ends the process tree with `taskkill /T /F`.

@@ -56,7 +56,7 @@ In the user's language, with its labels translated:
 <what was not run>
 ```
 
-Next: tell the user to type `/ship`, which reviews the diff, unless they ruled out a push.
+Next: tell the user the commits are on the run branch and nothing was pushed.
 
 ## Rules
 

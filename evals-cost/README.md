@@ -22,7 +22,7 @@ This prints the plan only: start model and effort, the cases, the number of agen
 npm run bench -- --yes
 ```
 
-Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--jobs` (1 to 8 runs at once, default 1), `--arm both|bossy|bare` (default `both`; `bossy` runs only the `-orchestrate` folders with `--ablation none`; `bare` runs only the cases tagged `bare` and keeps their runs without the plugin), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 25), `--skill-effort` (only with `--arm bossy`: leaves `CLAUDE_CODE_EFFORT_LEVEL` unset so the skill and the orchestrator set effort, and records effort `skill`), `--keep-traces` (copies each used run's `trace.jsonl` to `traces/<case>-<n>.jsonl` and its workspace changes since the scaffold commit to `traces/<case>-<n>.diff` in the results folder before the temp dirs are removed), `--dry-run`.
+Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--jobs` (1 to 8 runs at once, default 1), `--arm both|bossy|bare|passive` (default `both`; `bossy` runs only the `-orchestrate` folders with `--ablation none`; `bare` runs only the cases tagged `bare` and keeps their runs without the plugin; `passive` runs the cases tagged `bare` with `--ablation none` and keeps their runs with the plugin, see [Passive arm](#passive-arm)), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 25), `--skill-effort` (only with `--arm bossy`: leaves `CLAUDE_CODE_EFFORT_LEVEL` unset so the skill and the orchestrator set effort, and records effort `skill`), `--keep-traces` (copies each used run's `trace.jsonl` to `traces/<case>-<n>.jsonl` and its workspace changes since the scaffold commit to `traces/<case>-<n>.diff` in the results folder before the temp dirs are removed), `--dry-run`.
 
 It runs `claude plugin eval` with `--model` and `CLAUDE_CODE_EFFORT_LEVEL`, so both arms start on the same model and effort. When pooled files start the arms differently, the report header names each arm's start. Results land in `evals-cost/results/<UTC time>-<model>-<effort>/`: the eval's `aggregate-result.json`, and `usage.json` with tokens, time, cost, passes and the bossy lead's model per run. Then it prints the report and ends `MET` or `NOT MET`. The results folder is not committed; each published run's `usage.json` is copied to `evals-cost/data/<dir>.json`.
 
@@ -39,6 +39,20 @@ The header line names the start model and effort, and the model the bossy lead r
 The run uses your own Claude account and costs model usage. The plan prints the number of runs before anything starts: with the defaults, 36 case folders x 2 arms x 3 runs = 216 agent runs. Half of them are waste you still pay for, because the eval runs each folder in both arms and the report uses only the bare case without bossy and the `-orchestrate` case with it. All runs count toward `--max-cost-usd`; if the cap stops the eval early (exit status 2), the report lists every case that matched `--case`, shows `no runs` for a case the cap left without runs, and says `NOT MET` with the reason `cost cap stopped the run`. A missing cost, time or trace shows `no data` and also gives `NOT MET`. Use `--arm bossy` (a rerun after only bossy's rules changed: a quarter of the cost, and the report then shows `no bare runs`), `--case <glob>` or `--runs <n>` to run less.
 
 For a cheaper baseline, `--arm bare` runs only the 18 bare cases, for example `npm run bench -- --arm bare --model claude-sonnet-5-5 --effort medium` or `--model claude-opus-5-5 --effort medium`. The bench points the eval at the plugin, so it still runs each bare case with bossy loaded and the report drops those runs: 108 agent runs, 54 used. `claude plugin eval` with `--ablation none` on a copy of `evals-cost` with no plugin runs only the 54 bare runs; RESULTS-sonnet.md was made that way. Pair the result with an existing bossy usage.json: `node scripts/bench.mjs report <bare usage.json> <bossy usage.json>`. It costs model usage too.
+
+## Passive arm
+
+`--arm passive` sends the plain prompts with bossy loaded and no `/bossy:orchestrate`, so its runs show what the always-on hooks change in an ordinary session: 18 cases x 3 runs = 54 agent runs, all used. Pair it with a saved bare `usage.json` of the same start model and effort instead of running bare again:
+
+```
+node scripts/bench.mjs report <bare usage.json> <passive usage.json>
+```
+
+The report pairs the runs by case name and refuses files whose case hashes differ. A usage file from before case hashes shows `Case versions unknown`; check with `git log` that the case's prompt, scaffold, graders and hidden tests did not change after that run. A passive report has no cost or reply-size rule: it is `MET` when no case passes in a smaller share of passive runs than bare runs and no figure is missing. With passive runs present, the report leaves out bossy runs, so the bare runs of an `--arm both` file serve as a baseline too.
+
+## Two-model gate
+
+Validate a release on Claude Opus 5.5 at effort `high` and on Claude Sonnet 5.5 at effort `medium`. On each model, run `--arm bossy` and `--arm passive` and report each against a bare baseline of that same model and effort; never pool files of different models. The release passes when the Opus bossy report is `MET` and every other report (Opus passive, Sonnet bossy, Sonnet passive) shows no case passing in a smaller share of runs than bare. The Sonnet bossy report stays `NOT MET` on cost (see Limits), so read only its pass lines.
 
 ## How the numbers are computed
 

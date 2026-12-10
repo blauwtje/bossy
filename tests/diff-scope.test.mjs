@@ -397,3 +397,72 @@ test('an invalid package.json is reported as a warning in both forms', () => {
   writeFiles(valid, { 'src/a.mjs': 'export const a = 2;\n' });
   assert.deepEqual(scope(valid).warnings, []);
 });
+
+test('the lockfile picks the package manager for test, typecheck and Playwright commands', () => {
+  const cases = [
+    ['pnpm-lock.yaml', 'pnpm exec vitest related --run src/a.ts src/a.test.ts', 'pnpm run typecheck', 'pnpm exec playwright test'],
+    ['yarn.lock', 'yarn vitest related --run src/a.ts src/a.test.ts', 'yarn run typecheck', 'yarn playwright test'],
+    ['bun.lock', 'bunx vitest related --run src/a.ts src/a.test.ts', 'bun run typecheck', 'bunx playwright test'],
+    ['bun.lockb', 'bunx vitest related --run src/a.ts src/a.test.ts', 'bun run typecheck', 'bunx playwright test'],
+    ['package-lock.json', 'npx vitest related --run src/a.ts src/a.test.ts', 'npm run typecheck', 'npx playwright test']
+  ];
+  for (const [lockfile, tests, typecheck, playwright] of cases) {
+    const root = repoWith({
+      [lockfile]: 'lock\n',
+      'package.json': packageJson({ devDependencies: { vitest: '^3.0.0' }, scripts: { test: 'vitest', typecheck: 'tsc -b' } }),
+      'playwright.config.ts': 'export default {};\n',
+      'src/a.ts': 'export const a = 1;\n',
+      'src/a.test.ts': "import { a } from './a';\n",
+      'e2e/a.spec.ts': "import { test } from '@playwright/test';\nimport { a } from '../src/a';\n"
+    });
+    writeFiles(root, { 'src/a.ts': 'export const a = 2;\n', 'e2e/a.spec.ts': "import { test } from '@playwright/test';\nimport { a } from '../src/a';\ntest('a', () => {});\n" });
+    const result = scope(root);
+    assert.deepEqual(result.tests.commands, [tests], lockfile);
+    assert.equal(result.typecheck, typecheck, lockfile);
+    assert.equal(result.e2e.command, `${playwright} e2e/a.spec.ts --reporter=line`, lockfile);
+  }
+});
+
+test('a changed package.json runs the full test command of the lockfile package manager', () => {
+  const runs = [['pnpm-lock.yaml', 'pnpm test'], ['yarn.lock', 'yarn test'], ['bun.lock', 'bun run test'], ['package-lock.json', 'npm test']];
+  for (const [lockfile, command] of runs) {
+    const root = repoWith({ [lockfile]: 'lock\n', 'package.json': packageJson({ scripts: { test: 'mocha' } }), 'src/a.js': 'export const a = 1;\n' });
+    writeFiles(root, { 'package.json': packageJson({ scripts: { test: 'mocha --bail' } }) });
+    assert.deepEqual(scope(root).tests.commands, [command], lockfile);
+  }
+});
+
+test('typecheck without a script runs tsc through the lockfile package manager', () => {
+  const root = repoWith({ 'pnpm-lock.yaml': 'lock\n', 'tsconfig.json': '{}\n', 'src/a.ts': 'export const a = 1;\n' });
+  writeFiles(root, { 'src/a.ts': 'export const a = 2;\n' });
+  assert.equal(scope(root).typecheck, 'pnpm exec tsc --noEmit');
+});
+
+test('checker counts only source lines, not lockfile, docs or asset lines', () => {
+  const root = repoWith({ 'src/a.ts': 'export const a = 1;\n', 'README.md': 'x\n', 'pnpm-lock.yaml': 'x\n', 'public/logo.svg': '<svg/>\n' });
+  const many = (count) => Array.from({ length: count }, (_, index) => `line ${index}`).join('\n') + '\n';
+  writeFiles(root, { 'src/a.ts': 'export const a = 2;\n', 'README.md': many(60), 'pnpm-lock.yaml': many(60), 'public/logo.svg': many(60) });
+  assert.deepEqual(scope(root).checker, { run: false, level: null, reason: '+1 -1 lines' });
+});
+
+test('input, parser and validate are boundary words', () => {
+  const files = ['src/parser.ts', 'src/validateInput.ts', 'src/userInput.ts', 'src/parsed.ts', 'src/validation.ts', 'src/parsers/csv.ts'];
+  const root = repoWith(Object.fromEntries(files.map((file) => [file, 'export const a = 1;\n'])));
+  writeFiles(root, Object.fromEntries(files.map((file) => [file, 'export const a = 2;\n'])));
+  assert.deepEqual(scope(root).boundaries, [
+    { path: 'src/parser.ts', kind: 'input' },
+    { path: 'src/parsers/csv.ts', kind: 'input' },
+    { path: 'src/userInput.ts', kind: 'input' },
+    { path: 'src/validateInput.ts', kind: 'input' },
+    { path: 'src/validation.ts', kind: 'input' }
+  ]);
+});
+
+test('a test path with a space or a quote is quoted for a POSIX shell', () => {
+  const root = repoWith({
+    'package.json': packageJson({ devDependencies: { vitest: '^3.0.0' }, scripts: { test: 'vitest' } }),
+    "src/it's here.ts": 'export const a = 1;\n'
+  });
+  writeFiles(root, { "src/it's here.ts": 'export const a = 2;\n' });
+  assert.deepEqual(scope(root).tests.commands, ["npx vitest related --run 'src/it'\\''s here.ts'"]);
+});

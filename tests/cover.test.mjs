@@ -89,3 +89,43 @@ test('paths stay repo-relative and unquoted when run from a subfolder', () => {
     'NO RULE tools/x.mjs'
   ]);
 });
+
+test('a #### subheading inside a task keeps the Files: lines after it', () => {
+  const plan = path.join(repo, '..', `${path.basename(repo)}-sub.md`);
+  writeFileSync(plan, ['### Task 1: one', '#### Notes', 'Depends on: none | Files: `src/c.mjs`, `src/a.mjs`, `src/ignored.mjs`, `src/other.mjs`, `src/untracked.mjs`, `lib/`, `tools/`', '## Facts', 'Files: `src/b.mjs`', ''].join('\n'));
+  write('src/b.mjs');
+  write('src/c.mjs');
+  const run = spawnSync(process.execPath, [COVER, plan, '--base', 'base'], { cwd: repo, encoding: 'utf8' });
+  rmSync(plan, { force: true });
+  rmSync(path.join(repo, 'src/b.mjs'), { force: true });
+  rmSync(path.join(repo, 'src/c.mjs'), { force: true });
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.equal(run.stdout, 'NO RULE src/b.mjs\n');
+});
+
+test('a plan with CRLF line ends reads its Files: paths', () => {
+  const plan = path.join(repo, '..', `${path.basename(repo)}-crlf.md`);
+  writeFileSync(plan, ['### Task 1: one', 'Files: `src/a.mjs`, `src/ignored.mjs`, `src/other.mjs`, `src/untracked.mjs`, `lib/`, `tools/x.mjs`', '### Task 2: two', 'Files:', '`src/zz.mjs`', ''].join('\r\n'));
+  const run = spawnSync(process.execPath, [COVER, plan, '--base', 'base'], { cwd: repo, encoding: 'utf8' });
+  rmSync(plan, { force: true });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+});
+
+test('a --base value that starts with a dash is refused before git runs', () => {
+  for (const base of ['--output=/tmp/x', '-p']) {
+    const run = spawnSync(process.execPath, [COVER, planPath, `--base=${base}`], { cwd: repo, encoding: 'utf8' });
+    assert.equal(run.status, 2, base + run.stdout + run.stderr);
+    assert.match(run.stderr, /--base/);
+  }
+});
+
+test('a diff whose file list is over 1 MB still reports', () => {
+  const dir = path.join(repo, 'many');
+  mkdirSync(dir);
+  const stem = 'n'.repeat(120);
+  for (let index = 0; index < 9000; index += 1) writeFileSync(path.join(dir, `${stem}-${index}.mjs`), '');
+  const run = spawnSync(process.execPath, [COVER, planPath, '--base', 'base'], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  rmSync(dir, { recursive: true, force: true });
+  assert.equal(run.status, 1, run.stderr);
+  assert.match(run.stdout, /NO RULE many\/n+-8999\.mjs/);
+});

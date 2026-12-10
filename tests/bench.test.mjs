@@ -714,3 +714,53 @@ test('report pools runs with equal hashes and shows runs without a hash as unkno
   assert.equal(legacy.status, 0, legacy.stderr);
   assert.match(legacy.stdout, /^Case versions unknown \(no hash in the usage file\): a, a-orchestrate$/m);
 });
+
+test('--arm passive runs the plain prompts with bossy loaded: bare folders, --tag bare, --ablation none, the with arm stored as passive', () => {
+  const setup = project();
+  const plan = bench(setup, ['--arm', 'passive', '--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.match(plan.stdout, /Start: claude-opus-5-5 high in the passive arm only/);
+  assert.match(plan.stdout, /2 cases x 1 arm x 3 runs = 6 agent runs, 6 used by the report/);
+  assert.match(plan.stdout, /small-quote-style, small-rename \(2 case folders\)/);
+  assert.match(plan.stdout, /--ablation none --tag bare/);
+  assert.equal(bench(setup, ['--arm', 'passive', '--skill-effort']).status, 2);
+  const ran = bench(setup, ['--arm', 'passive', '--yes', '--runs', '1']);
+  const flags = JSON.parse(fs.readFileSync(setup.log, 'utf8')).args.join(' ');
+  assert.match(flags, /--ablation none --tag bare/);
+  const [output] = fs.readdirSync(path.join(setup.root, 'evals-cost/results'));
+  const stored = JSON.parse(fs.readFileSync(path.join(setup.root, 'evals-cost/results', output, 'usage.json'), 'utf8'));
+  assert.deepEqual(stored.meta.cases, ['small-quote-style', 'small-rename']);
+  assert.deepEqual(Object.keys(stored.meta.caseHashes), ['small-quote-style', 'small-rename']);
+  const rename = stored.runs.filter((entry) => entry.case === 'small-rename');
+  assert.deepEqual(rename.map((entry) => [entry.arm, entry.costUsd]), [['passive', 0.4]]);
+  assert.ok(stored.runs.every((entry) => entry.arm === 'passive'), ran.stdout);
+});
+
+const passiveFiles = (bare, passive, hashes = { a: 'aaaa' }) => [
+  usage(bare.map((options) => run('a', 'bare', options)), { ...META, caseHashes: hashes }),
+  usage(passive.map((options) => run('a', 'passive', options)), { ...META, caseHashes: { a: 'aaaa' } })
+];
+
+test('report pairs a passive usage.json with a saved bare one by case name and gates on passes, not on cost', () => {
+  const result = report(passiveFiles([{ cost: 1 }, { cost: 1 }], [{ cost: 1.1 }, { cost: 1.1 }]));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /^Start: claude-opus-5-5 high in both arms\. 1 cases, 2 runs per arm, /m);
+  assert.doesNotMatch(result.stdout, /bossy/);
+  assert.match(result.stdout, /^Case\s.*Passes bare\s+Passes passive\s/m);
+  assert.match(result.stdout, /^a\s.*10% more\s+2 of 2\s+2 of 2/m);
+  assert.match(result.stdout, /^Cost per passing run: passive 10% more than bare$/m);
+  assert.match(result.stdout, /^MET$/m);
+  const lost = report(passiveFiles([{}, {}], [{}, { passed: false }]));
+  assert.equal(lost.status, 1);
+  assert.match(lost.stdout, /^a: passive passes 1 of 2 against 2 of 2 bare$/m);
+});
+
+test('report refuses a passive and bare pair whose case hashes differ, and leaves out bossy runs when passive runs are present', () => {
+  const differ = report(passiveFiles([{}], [{}], { a: 'a999' }));
+  assert.equal(differ.status, 2);
+  assert.match(differ.stderr, /case hashes differ.*\ba\b/);
+  const mixed = report([usage(pair('a', [{ cost: 1 }], [{ cost: 0.1 }])), usage([run('a', 'passive', { cost: 1.2 })])]);
+  assert.equal(mixed.status, 0, mixed.stdout + mixed.stderr);
+  assert.match(mixed.stdout, /^a\s.*20% more\s+1 of 1\s+1 of 1/m);
+  assert.doesNotMatch(mixed.stdout, /bossy/);
+});
