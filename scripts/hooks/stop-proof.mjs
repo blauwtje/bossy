@@ -37,8 +37,9 @@ function inspectBlock(block, entryType, state) {
     if (block.name === 'Bash') state.commands.set(block.id, String(block.input?.command ?? ''));
     if (EDIT_TOOLS.has(block.name) || block.name === 'Bash') state.hadEditOrBash = true;
     if (!EDIT_TOOLS.has(block.name)) return;
-    state.lastEditSeq = state.seq;
     const edited = block.input?.file_path ?? block.input?.notebook_path;
+    if (typeof edited === 'string' && edited.toLowerCase().endsWith('.md')) return;
+    state.lastEditSeq = state.seq;
     if (typeof edited === 'string' && edited) state.editedPaths.add(edited);
     return;
   }

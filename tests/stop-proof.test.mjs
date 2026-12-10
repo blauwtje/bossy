@@ -245,3 +245,20 @@ test('treats the session as bossy when the Stop input names agent_type bossy:orc
   assert.equal(res.status, 2, res.stderr);
   assert.match(res.stderr, /app\.js/);
 });
+
+test('passes when the session only edited markdown, even with a code file changed before the session', () => {
+  const repo = makeGitRepo();
+  const sessionStart = Date.now();
+  fs.writeFileSync(path.join(repo, 'app.js'), 'export const x = 2;\n');
+  const beforeSession = new Date(sessionStart - 3_600_000);
+  fs.utimesSync(path.join(repo, 'app.js'), beforeSession, beforeSession);
+  fs.writeFileSync(path.join(repo, 'README.md'), '# Demo, edited\n');
+  const markdownEdit = {
+    type: 'assistant',
+    timestamp: new Date(sessionStart + 1000).toISOString(),
+    message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tu_md', name: 'Edit', input: { file_path: path.join(repo, 'README.md') } }] }
+  };
+  const transcript = writeTranscript([bossySkillEntry(sessionStart), markdownEdit]);
+  const result = runStopProof(repo, transcript);
+  assert.equal(result.status, 0, result.stderr);
+});
