@@ -8,7 +8,7 @@
     {
       "name": "bossy",
       "description": "Claude Code plugin with skills for specs and proof-first builds, and agents that route each task to the cheapest model that passes.",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "license": "MIT",
       "homepage": "https://github.com/blauwtje/bossy",
       "category": "workflow",

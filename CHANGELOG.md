@@ -7,6 +7,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+## 3.1.0 - 2026-12-10
+
 ### Changed
 - `evals-cost/RESULTS.md`, `RESULTS-sonnet.md`, the README and the site show the v4 bench of 2026-12-10 (Claude Code 2.1.341): against bare Opus 5.5 high bossy is 41% cheaper and cheaper on all 18 tasks, passes 52 of 54 runs against 47 of 54, and on bare Sonnet 5.5 medium costs 38% more; new tables cover the passive arm on both models and the six held-out cases.
 - `npm run check` reads the two unknown-cause bug cases as cheaper or dearer, so `3% and 26% less` passes, and checks the passive-Sonnet line in the README and `site/llms.txt` against the `## Passive arm` section of `RESULTS-sonnet.md`.
