@@ -17,6 +17,8 @@ const REDIRECT = />(?!&|\s*\/dev\/null)/;
 const BOM = String.fromCharCode(0xfeff);
 const TOOL_USE = /"type"\s*:\s*"tool_use"/;
 const TOOL_USE_ID = /"tool_use_id"\s*:\s*("(?:[^"\\]|\\.)*")/g;
+const LOCAL_COMMIT = /^(?:commit|cherry-pick|revert|am)\b|\((?:pick|reword|edit|squash|fixup|continue)\)/;
+const IDENTITY_NOTE = 'stop-proof: the reflog could not be read, so only the committer tells local commits from pulled ones; a pull or merge of your own commits can still be blamed here.\n';
 
 const isCodeFile = (file) => !file.toLowerCase().endsWith('.md');
 const RUN_PROOF = path.resolve(import.meta.dirname, '../run-proof.mjs');
@@ -107,9 +109,26 @@ function dirtyFiles(root) {
   return files;
 }
 
+function localCommitTest(root) {
+  const reflog = gitText(root, ['reflog', 'show', '--all', '--format=%H %gs']).split('\n').filter(Boolean);
+  if (reflog.length > 0) {
+    const local = new Set(reflog.map((line) => line.split(' ')).filter(([, ...subject]) => LOCAL_COMMIT.test(subject.join(' '))).map(([hash]) => hash));
+    return { isByIdentity: false, isLocal: ({ hash }) => local.has(hash) };
+  }
+  const localEmail = gitText(root, ['var', 'GIT_COMMITTER_IDENT']).match(/<([^>]*)>/)?.[1];
+  return { isByIdentity: true, isLocal: ({ committerEmail }) => localEmail === undefined || committerEmail === localEmail };
+}
+
 function committedFiles(root, sinceMs) {
-  const names = gitText(root, ['log', `--since=${new Date(sinceMs).toISOString()}`, '--name-only', '--format=']);
-  return names.split(/\r?\n/).filter(Boolean).map((relPath) => ({ relPath, isDeleted: false }));
+  const log = gitText(root, ['log', `--since=${new Date(sinceMs).toISOString()}`, '--name-only', '--format=%x00%H %ce']);
+  const commits = log.split('\0').filter(Boolean).map((entry) => {
+    const [header, ...names] = entry.split(/\r?\n/);
+    const [hash, committerEmail] = header.split(' ');
+    return { hash, committerEmail, names: names.filter(Boolean) };
+  });
+  if (commits.length === 0) return [];
+  const { isByIdentity, isLocal } = localCommitTest(root);
+  return commits.filter(isLocal).flatMap(({ names }) => names.map((relPath) => ({ relPath, isDeleted: false, isByIdentity })));
 }
 
 function changedAtMs(root, { relPath, isDeleted }) {
@@ -130,7 +149,7 @@ function shellChanges(root, trace) {
     seen.add(item.relPath);
     const ms = changedAtMs(root, item);
     const window = ms === null ? undefined : trace.windows.findLast((candidate) => isWithin(ms, candidate));
-    return window ? [{ file: item.relPath, seq: window.seq }] : [];
+    return window ? [{ file: item.relPath, seq: window.seq, isByIdentity: item.isByIdentity === true }] : [];
   });
 }
 
@@ -188,7 +207,7 @@ function proofBlock(event, agentText) {
   if (change === null) return null;
   return {
     exitCode: 2,
-    stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n`
+    stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n${change.isByIdentity ? IDENTITY_NOTE : ''}`
   };
 }
 

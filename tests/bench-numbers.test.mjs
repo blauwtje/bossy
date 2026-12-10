@@ -142,7 +142,7 @@ function makeFixture(overrides = {}) {
       '- Runs where every check passed on Opus 5.5 high: bossy 54 of 54, Claude Code alone 48 of 54. Only 2 of 18 tasks differ, too few to call a difference.',
       '- 58% cheaper on a question over about 120 modules, 49% cheaper on a rename across 12 files; two small unknown-cause bug fixes cost 9% and 45% more.',
       '- On Sonnet: bossy cost 64% more than bare Sonnet 5.5 medium.',
-      '- Passive mode on bare Sonnet: 51 of 54 runs passed every check against 36 of 54, 22% less per passing run.'
+      '- Passive mode on bare Sonnet: 51 of 54 runs passed every check against 36 of 54; it costs 11% more per run.'
     ].join('\n'),
     'site/bench-savings.svg': [
       '<svg aria-label="18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 54 of 54 against 48 of 54">',
@@ -206,7 +206,7 @@ const DRIFT = {
   'drifted site/index.html benchmark row': [{ 'site/index.html': `${makeFixture()['site/index.html'].replace(OLD_SITE_REQUIREMENT, NEW_SITE_REQUIREMENT)}\n${SITE_TABLE.replace('<td>24% more</td>', '<td>20% more</td>')}` }, /site\/index\.html:.*benchmark row "Sonnet 5\.5 medium, hooks only" Tokens says 20% more instead of 24% more/],
   'site/index.html with the new table still naming bash': [{ 'site/index.html': `${makeFixture()['site/index.html']}\n${SITE_TABLE}` }, /site\/index\.html:.*names bash on PATH/],
   'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('Claude Code alone 48 of 54', 'Claude Code alone 46 of 54') }, /site\/llms\.txt:.*pass counts says 54 of 54, 46 of 54 instead of 54 of 54, 48 of 54/],
-  'drifted site/llms.txt passive passes': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('51 of 54 runs passed', '50 of 54 runs passed') }, /site\/llms\.txt:.*passive Sonnet says 50 of 54, 36 of 54, 22 instead of 51 of 54, 36 of 54, 22/],
+  'drifted site/llms.txt passive passes': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('51 of 54 runs passed', '50 of 54 runs passed') }, /site\/llms\.txt:.*passive Sonnet says 50 of 54, 36 of 54 instead of 51 of 54, 36 of 54/],
   'drifted site/llms.txt Sonnet cost': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('64% more than bare', '60% more than bare') }, /site\/llms\.txt:.*Sonnet cost more says 60 instead of 64/],
   'site/llms.txt "N% cheaper" with no source': [{ 'site/llms.txt': `${makeFixture()['site/llms.txt']}\n- 77% cheaper on everything.` }, /site\/llms\.txt:.*"77% cheaper" matches no figure/],
   'site/llms.txt "N% less per passing run" with no source': [{ 'site/llms.txt': `${makeFixture()['site/llms.txt']}\n- 9% less per passing run.` }, /site\/llms\.txt:.*"9% less per passing run" matches no figure/],
@@ -522,6 +522,52 @@ test('allows a hero per-passing-run saving once the arm\'s pass difference is sh
   const result = checkOutcome(checkBenchNumbers, makeFixture({
     'evals-cost/RESULTS-sonnet.md': SIX_PASSIVE_WINS,
     'README.md': `${readme().replace(PASSIVE_CAVEAT, '- Sonnet 5.5 medium, hooks only: pass counts differ on 6 of 18 tasks (sign test p = 0.03125).').replace('; too few tasks differ to call a difference', '')}\n${PASSIVE_HERO.replace('; too few to call a difference', '')}`
+  }));
+  assert.equal(result.ok, true, result.detail);
+});
+
+const LLMS_PASSIVE_SAVING = 'Sonnet 5.5 medium with bossy hooks only (no command), against bare Sonnet 5.5 medium: 22% less per passing run, 11% more per run.';
+const llmsWith = (line) => `${makeFixture()['site/llms.txt'].replace('Needs git, bash on PATH and', 'Needs git and')}\n${line}`;
+
+test('refuses a per-passing-run saving in site/llms.txt for an arm with neither a cost saving nor a shown pass difference', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS-sonnet.md': withPassiveCostCi('[1.03, 1.19]'),
+    'site/llms.txt': llmsWith(LLMS_PASSIVE_SAVING).replace('- 32% cheaper.', '- 32% cheaper.\n- 38% less cost per passing run.')
+  }));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /site\/llms\.txt: "22% less per passing run" for Sonnet 5\.5 medium \+ hooks only rests on a pass gap too small to show: pass counts differ on 1 of 18 tasks \(sign test p = 1\) and the cost 95% interval upper end is 1\.19x/);
+  assert.doesNotMatch(result.detail, /"38% less cost per passing run"/);
+});
+
+test('allows a per-passing-run saving in site/llms.txt once the arm\'s cost 95% interval ends below 1.0x', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'evals-cost/RESULTS-sonnet.md': withPassiveCostCi('[0.80, 0.98]'),
+    'site/llms.txt': llmsWith(LLMS_PASSIVE_SAVING)
+  }));
+  assert.equal(result.ok, true, result.detail);
+});
+
+const PASSIVE_LEAD = '\nSonnet 5.5 medium with bossy hooks only (no command), against bare Sonnet 5.5 medium:';
+const LLMS_ATTRIBUTION = {
+  'a line naming only Sonnet': ['- Already on Sonnet: bossy cost 64% more than bare Sonnet 5.5 medium and 13% less per passing run.', /"13% less per passing run" for Sonnet 5\.5 medium \+ \/bossy:orchestrate rests on/],
+  'a bare bullet under the hooks-only lead': [`${PASSIVE_LEAD}\n- 22% less per passing run.`, /"22% less per passing run" for Sonnet 5\.5 medium \+ hooks only rests on/],
+  'a bare bullet after a blank line under the hooks-only lead': [`${PASSIVE_LEAD}\n\n- 22% less per passing run.`, /"22% less per passing run" for Sonnet 5\.5 medium \+ hooks only rests on/],
+  '"N% lower cost per passing run"': [`${PASSIVE_LEAD}\n- 22% lower cost per passing run.`, /"22% lower cost per passing run" for Sonnet 5\.5 medium \+ hooks only rests on/],
+  '"cost per passing run N% less"': [`${PASSIVE_LEAD}\n- Cost per passing run 22% less.`, /"per passing run 22% less" for Sonnet 5\.5 medium \+ hooks only rests on/],
+  '"N% savings per passing run"': [`${PASSIVE_LEAD}\n- 22% savings per passing run.`, /"22% savings per passing run" for Sonnet 5\.5 medium \+ hooks only rests on/]
+};
+
+for (const [label, [line, pattern]] of Object.entries(LLMS_ATTRIBUTION)) {
+  test(`refuses a per-passing-run saving in site/llms.txt on ${label}`, () => {
+    const result = checkOutcome(checkBenchNumbers, makeFixture({ 'site/llms.txt': llmsWith(line) }));
+    assert.equal(result.ok, false);
+    assert.match(result.detail, new RegExp(`site/llms\\.txt: ${pattern.source}`));
+  });
+}
+
+test('allows an Opus per-passing-run saving in a site/llms.txt list under the Opus lead line', () => {
+  const result = checkOutcome(checkBenchNumbers, makeFixture({
+    'site/llms.txt': makeFixture()['site/llms.txt'].replace('- 32% cheaper.', '- 32% cheaper.\n- 38% less cost per passing run.')
   }));
   assert.equal(result.ok, true, result.detail);
 });

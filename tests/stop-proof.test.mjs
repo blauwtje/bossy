@@ -383,3 +383,112 @@ test('a transcript whose proof follows every edit runs no git, and an unproven e
   assertBlocks(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000)]), { env: unproven.env }));
   assert.ok(fs.readFileSync(unproven.log, 'utf8').length > 0);
 });
+
+const commitAs = (dir, email, ...args) => execFileSync('git', ['-C', dir, 'commit', '-q', ...args], { stdio: 'ignore', env: { ...process.env, GIT_COMMITTER_NAME: 'Release Bot', GIT_COMMITTER_EMAIL: email } });
+
+function repoBeforeSession() {
+  const dir = makeGitRepo();
+  execFileSync('git', ['-C', dir, 'commit', '-q', '--amend', '--no-edit'], { stdio: 'ignore', env: { ...process.env, GIT_COMMITTER_DATE: iso(BASE - 3_600_000) } });
+  return dir;
+}
+
+const IDENTITY_NOTE = /stop-proof: the reflog could not be read, so only the committer tells local commits from pulled ones; a pull or merge of your own commits can still be blamed here\./;
+const pullWindow = () => writeTranscript([start(), ...bash(BASE + 1000, 'npm test'), ...bash(BASE + 3000, 'git pull && npm ci')]);
+const intoPullWindow = (dir, ...files) => files.forEach((file) => fs.utimesSync(path.join(dir, file), (BASE + 3200) / 1000, (BASE + 3200) / 1000));
+
+function cloneOf(upstream) {
+  const local = tempDir('stop-proof-clone-');
+  git(local, 'clone', '-q', upstream, '.');
+  git(local, 'config', 'user.name', 'Jane Doe');
+  git(local, 'config', 'user.email', 'me@example.com');
+  return local;
+}
+
+function pulledRepo(email) {
+  const upstream = repoBeforeSession();
+  const local = cloneOf(upstream);
+  fs.writeFileSync(path.join(upstream, 'app.js'), 'export const x = 2;\n');
+  commitAs(upstream, email, '-am', 'chore(release): 3.1.2');
+  git(local, 'pull', '-q', '--ff-only');
+  intoPullWindow(local, 'app.js');
+  return local;
+}
+
+test('a commit made here in a shell window is blamed, whoever its committer is', () => {
+  const session = writeTranscript([start(), ...bash(BASE + 1000, 'npm test'), ...repl(BASE + 3000, 'await $`git commit -am fix`')]);
+  for (const email of ['bot@example.com', 'user@example.com']) {
+    const repo = repoBeforeSession();
+    touch(path.join(repo, 'app.js'), BASE + 3200);
+    commitAs(repo, email, '-am', 'fix: app');
+    assertBlocks(runStopProof(repo, session));
+  }
+});
+
+const commitBeforeSession = (dir, message) => execFileSync('git', ['-C', dir, 'commit', '-qam', message], { stdio: 'ignore', env: { ...process.env, GIT_COMMITTER_DATE: iso(BASE - 3_600_000) } });
+
+test('a commit a conflicted rebase rewrites here is blamed', () => {
+  const repo = repoBeforeSession();
+  git(repo, 'checkout', '-q', '-b', 'side');
+  fs.writeFileSync(path.join(repo, 'app.js'), 'export const x = 3;\n');
+  commitBeforeSession(repo, 'fix: side');
+  git(repo, 'checkout', '-q', '-');
+  fs.writeFileSync(path.join(repo, 'app.js'), 'export const x = 4;\n');
+  commitBeforeSession(repo, 'fix: main');
+  git(repo, 'checkout', '-q', 'side');
+  spawnSync('git', ['-C', repo, 'rebase', '-q', '-'], { stdio: 'ignore' });
+  touch(path.join(repo, 'app.js'), BASE + 3200, 'export const x = 5;\n');
+  git(repo, 'add', 'app.js');
+  execFileSync('git', ['-C', repo, 'rebase', '--continue'], { stdio: 'ignore', env: { ...process.env, GIT_EDITOR: 'true' } });
+  intoPullWindow(repo, 'app.js');
+  assertBlocks(runStopProof(repo, writeTranscript([start(), ...bash(BASE + 1000, 'npm test'), ...repl(BASE + 3000, 'await $`git rebase --continue`')])));
+});
+
+test('a fast-forward pull is not blamed, whether it brings my own commits or another committer\'s', () => {
+  for (const email of ['bot@example.com', 'me@example.com']) assertPasses(runStopProof(pulledRepo(email), pullWindow()));
+});
+
+test('a pull that merges my own and another committer\'s commits is not blamed', () => {
+  const upstream = repoBeforeSession();
+  const local = cloneOf(upstream);
+  fs.writeFileSync(path.join(local, 'README.md'), '# Local\n');
+  git(local, 'commit', '-qam', 'docs: local');
+  fs.writeFileSync(path.join(upstream, 'app.js'), 'export const x = 2;\n');
+  commitAs(upstream, 'me@example.com', '-am', 'fix: from my other machine');
+  fs.writeFileSync(path.join(upstream, 'lib.js'), 'export const y = 1;\n');
+  git(upstream, 'add', 'lib.js');
+  commitAs(upstream, 'bot@example.com', '-m', 'feat: from someone else');
+  git(local, 'pull', '-q', '--no-rebase', '--no-edit');
+  intoPullWindow(local, 'app.js', 'lib.js');
+  assertPasses(runStopProof(local, pullWindow()));
+});
+
+test('without a readable reflog only the local committer\'s commits are blamed, and the block says a pull of my own commits can be blamed', () => {
+  const breakReflog = {
+    missing: (dir) => fs.rmSync(path.join(dir, '.git', 'logs'), { recursive: true }),
+    unreadable: (dir) => fs.chmodSync(path.join(dir, '.git', 'logs'), 0o000)
+  };
+  for (const [name, breakIt] of Object.entries(breakReflog)) {
+    for (const [email, isBlamed] of [['bot@example.com', false], ['me@example.com', true]]) {
+      const local = pulledRepo(email);
+      breakIt(local);
+      try {
+        const result = runStopProof(local, pullWindow());
+        if (!isBlamed) assertPasses(result);
+        else {
+          assertBlocks(result);
+          assert.match(result.stderr, IDENTITY_NOTE, name);
+        }
+      } finally {
+        if (name === 'unreadable') fs.chmodSync(path.join(local, '.git', 'logs'), 0o755);
+      }
+    }
+  }
+});
+
+test('a blamed edit with a readable reflog carries no committer note', () => {
+  const repo = repoBeforeSession();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const result = runStopProof(repo, writeTranscript([start(), edit(BASE + 2000)]));
+  assertBlocks(result);
+  assert.doesNotMatch(result.stderr, IDENTITY_NOTE);
+});
