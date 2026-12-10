@@ -43,7 +43,7 @@ function runHook(cwd, { source = 'startup', env = {}, transcriptPath, tmp = temp
   const result = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8', env: { ...process.env, BOSSY_REPO_MAP: '', TMPDIR: tmp, TMP: tmp, TEMP: tmp, ...env } });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
-  return { ...result, tmp, context: result.stdout ? JSON.parse(result.stdout).hookSpecificOutput.additionalContext : '' };
+  return { ...result, tmp, context: result.stdout ? JSON.parse(result.stdout).hookSpecificOutput?.additionalContext ?? '' : '' };
 }
 
 function contextOf(result) {
@@ -208,4 +208,58 @@ test('broken input prints nothing and exits 0', () => {
     assert.equal(result.status, 0);
     assert.equal(result.stdout, '');
   }
+});
+
+function writeFinding(dir, finding) {
+  const file = path.join(dir, 'audit-finding.json');
+  fs.writeFileSync(file, typeof finding === 'string' ? finding : JSON.stringify(finding));
+  return file;
+}
+
+const freshFinding = () => ({ kind: 'effort-env', message: 'bossy audit: unset CLAUDE_CODE_EFFORT_LEVEL.', created: Date.now(), isShown: false });
+
+test('a fresh unread audit finding shows once as a systemMessage and leaves the repo map unchanged', () => {
+  const repo = makeRepo();
+  const findingPath = writeFinding(tempDir('session-context-finding-'), freshFinding());
+  const env = { BOSSY_FINDING_PATH: findingPath, BOSSY_AUDIT: '' };
+  const plain = contextOf(runHook(repo, { env: { BOSSY_FINDING_PATH: path.join(tempDir('session-context-none-'), 'none.json') } }));
+  const first = JSON.parse(runHook(repo, { env }).stdout);
+  assert.equal(first.systemMessage, 'bossy audit: unset CLAUDE_CODE_EFFORT_LEVEL.');
+  assert.equal(first.hookSpecificOutput.additionalContext, plain);
+  assert.equal(JSON.parse(fs.readFileSync(findingPath, 'utf8')).isShown, true);
+  const second = JSON.parse(runHook(repo, { env }).stdout);
+  assert.equal(second.systemMessage, undefined);
+  assert.equal(second.hookSpecificOutput.additionalContext, plain);
+});
+
+test('a finding that cannot be marked shown is not shown and the repo map still comes', () => {
+  const repo = makeRepo();
+  const dir = tempDir('session-context-finding-');
+  const findingPath = writeFinding(dir, freshFinding());
+  fs.chmodSync(dir, 0o500);
+  let output;
+  try {
+    output = JSON.parse(runHook(repo, { env: { BOSSY_FINDING_PATH: findingPath, BOSSY_AUDIT: '' } }).stdout);
+  } finally {
+    fs.chmodSync(dir, 0o700);
+  }
+  assert.equal(output.systemMessage, undefined);
+  assert.ok(output.hookSpecificOutput.additionalContext.length > 0);
+});
+
+test('outside git the finding still shows, without additionalContext', () => {
+  const findingPath = writeFinding(tempDir('session-context-finding-'), freshFinding());
+  const output = JSON.parse(runHook(tempDir('session-context-plain-'), { env: { BOSSY_FINDING_PATH: findingPath, BOSSY_AUDIT: '' } }).stdout);
+  assert.deepEqual(Object.keys(output), ['systemMessage']);
+});
+
+test('BOSSY_AUDIT=0, a stale finding and a corrupt finding show nothing', () => {
+  const plain = tempDir('session-context-plain-');
+  const off = writeFinding(tempDir('session-context-finding-'), freshFinding());
+  assert.equal(runHook(plain, { env: { BOSSY_FINDING_PATH: off, BOSSY_AUDIT: '0' } }).stdout, '');
+  assert.equal(JSON.parse(fs.readFileSync(off, 'utf8')).isShown, false);
+  const stale = writeFinding(tempDir('session-context-finding-'), { ...freshFinding(), created: Date.now() - 8 * 24 * 3600 * 1000 });
+  assert.equal(runHook(plain, { env: { BOSSY_FINDING_PATH: stale, BOSSY_AUDIT: '' } }).stdout, '');
+  const corrupt = writeFinding(tempDir('session-context-finding-'), '{nope');
+  assert.equal(runHook(plain, { env: { BOSSY_FINDING_PATH: corrupt, BOSSY_AUDIT: '' } }).stdout, '');
 });

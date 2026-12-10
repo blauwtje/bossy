@@ -37,6 +37,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run bench` sets `BOSSY_ROUTE_MEMORY` to `route-memory.jsonl` in the run's output folder, so each bench run starts with an empty route log of its own.
 
 ### Added
+- `session-audit` (`SessionEnd`) starts a detached audit at most every 6 hours that streams local transcripts into `~/.claude/bossy/ledger.csv` and keeps one top setup finding; `session-context` shows it once as a `systemMessage` (`BOSSY_AUDIT=0` turns both off).
+- `/bossy:gain` prints measured sessions, spend, token split, subagent replies, routed tasks and up to 3 setup fixes, with no estimated savings.
 - `loop-guard` (`PostToolUseFailure`) tells the session to stop retrying once the same tool call fails twice with no edit in between; `/clear` and `/compact` reset the count.
 - `agent-guard` (`PreToolUse` on `Agent`) notes a `bossy:*` call whose model and effort are not a Route pair or whose brief has no `**Reply:**` budget, once per 5-second batch; it never blocks and ignores other agents.
 - `subagent-telemetry` (`SubagentStop`) appends each `bossy:*` subagent's model, effort, tokens, cost, turns and largest reply to `~/.claude/agent-memory/orchestrator/telemetry.jsonl`.

@@ -38,17 +38,19 @@ function tryLock(lock) {
   return false;
 }
 
-export function appendLine(file, line) {
+export function withLock(file, change) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const lock = file + '.lock';
   const deadline = Date.now() + LOCK_WAIT_MS;
   while (!tryLock(lock)) {
-    if (Date.now() > deadline) throw new Error('cannot append to ' + file + ': ' + lock + ' stays locked');
+    if (Date.now() > deadline) throw new Error('cannot change ' + file + ': ' + lock + ' stays locked');
     Atomics.wait(SLEEPER, 0, 0, LOCK_RETRY_MS);
   }
   try {
-    fs.appendFileSync(file, line + '\n');
+    return change();
   } finally {
     fs.rmdirSync(lock);
   }
 }
+
+export const appendLine = (file, line) => withLock(file, () => fs.appendFileSync(file, line + '\n'));

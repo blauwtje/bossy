@@ -10,6 +10,8 @@ const MODEL_FAMILY = /claude-([a-z]+)/;
 
 export const MODEL_FAMILIES = Object.keys(PRICE);
 
+export const modelFamily = (model) => String(model ?? '').match(MODEL_FAMILY)?.[1];
+
 export const contextSize = ({ input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0 }) =>
   input_tokens + cache_creation_input_tokens + cache_read_input_tokens;
 
@@ -29,7 +31,7 @@ export function readUsage(text) {
     }
     const message = entry?.message;
     if (message?.usage) usageById.set(message.id ?? 'line ' + index, message.usage);
-    model = String(message?.model ?? '').match(MODEL_FAMILY)?.[1] ?? model;
+    model = modelFamily(message?.model) ?? model;
     if (entry?.type === 'api-request-blob') effort = message?.output_config?.effort ?? effort;
   });
   return { usages: [...usageById.values()], model, effort, skippedLines };

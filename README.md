@@ -71,7 +71,7 @@ With an API key or a cloud provider, set `promptCacheTtl` and `subagentPromptCac
 /bossy:orchestrate add a dark mode toggle to the settings page
 ```
 
-Six hooks: a session in a git repo with 10 or more code files starts with a map of its exported symbols and test command (`BOSSY_REPO_MAP=0` turns it off), a subagent waits at most 2 minutes on a shell command, and every session in a git repo, plus each `bossy:builder`, must pass a test, check or build after its last code change before it stops (`BOSSY_ALWAYS_ON=0` keeps that to bossy sessions). The same tool call failing twice with no edit in between gets a note to stop retrying (`BOSSY_ALWAYS_ON=0` turns it off), a `bossy:*` subagent call without a route model, effort or reply budget gets one note per 5-second batch, and each `bossy:*` subagent appends its model, tokens, cost and turns to `~/.claude/agent-memory/orchestrator/telemetry.jsonl`. No config. Your repo and model settings stay yours.
+Seven hooks: a session in a git repo with 10 or more code files starts with a map of its exported symbols and test command (`BOSSY_REPO_MAP=0` turns it off), a subagent waits at most 2 minutes on a shell command, and every session in a git repo, plus each `bossy:builder`, must pass a test, check or build after its last code change before it stops (`BOSSY_ALWAYS_ON=0` keeps that to bossy sessions). The same tool call failing twice with no edit in between gets a note to stop retrying (`BOSSY_ALWAYS_ON=0` turns it off), a `bossy:*` subagent call without a route model, effort or reply budget gets one note per 5-second batch, and each `bossy:*` subagent appends its model, tokens, cost and turns to `~/.claude/agent-memory/orchestrator/telemetry.jsonl`. At most every 6 hours, session end audits your local transcripts into `~/.claude/bossy/ledger.csv` without calling a model, and a measured setup waste shows once at the next start (`BOSSY_AUDIT=0` turns it off); `/bossy:gain` lists them. No config. Your repo and model settings stay yours.
 
 Claude Code only. Needs `git`, `bash` on `PATH`, and `node` 22+.
 
@@ -143,6 +143,7 @@ Start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestr
 | `/bossy:orchestrate <request>` ([skill](skills/orchestrate/SKILL.md)) | Plans and runs one request. The boss runs on Sonnet 5.5, effort medium, as in the benchmark |
 | `/bossy:spec <request>` ([skill](skills/spec/SKILL.md)) | Turns a request into decisions and tasks with runnable checks |
 | `/bossy:build <plan>` ([skill](skills/build/SKILL.md)) | Runs a plan task by task, seeing each check fail then pass |
+| `/bossy:gain` ([skill](skills/gain/SKILL.md)) | Shows measured spend, token split, subagent replies and up to 3 setup fixes |
 | [orchestrator](agents/orchestrator.md) | Splits work and picks tiers |
 | [researcher](agents/researcher.md) | Reads many files, answers from the web or docs |
 | [builder](agents/builder.md) | Writes code, skills, agents, docs, scripts and hooks |

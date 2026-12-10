@@ -5,6 +5,7 @@ import process from 'node:process';
 import { runHook } from '../lib/hook-io.mjs';
 import { isProofCall } from '../lib/proof-command.mjs';
 import { fitLines, repoMap } from '../lib/repo-map.mjs';
+import { markFindingShown, unreadFinding } from '../lib/session-audit.mjs';
 import { keyOf, sessionStateFile, stateDir, writeAtomic } from '../lib/state-files.mjs';
 
 const MAP_SOURCES = new Set(['startup', 'clear', 'compact']);
@@ -66,14 +67,31 @@ function recall(root, transcriptPath) {
 
 const FRESH_SOURCES = new Set(['clear', 'compact']);
 
-runHook((event) => {
-  if (FRESH_SOURCES.has(event.source) && typeof event.session_id === 'string') fs.rmSync(sessionStateFile('loop-guard', event.session_id), { force: true });
-  if (process.env.BOSSY_REPO_MAP === '0' || !MAP_SOURCES.has(event.source) || typeof event.cwd !== 'string') return null;
+function repoContext(event) {
+  if (process.env.BOSSY_REPO_MAP === '0' || !MAP_SOURCES.has(event.source) || typeof event.cwd !== 'string') return {};
   const root = gitLine(event.cwd, ['rev-parse', '--show-toplevel']);
   const head = root && gitLine(root, ['rev-parse', '--verify', '-q', 'HEAD']);
-  if (!head) return null;
+  if (!head) return {};
   const parts = [cachedMap(root, head)];
   if (event.source === 'compact') parts.push(recall(root, event.transcript_path));
   const context = parts.filter(Boolean).join('\n\n');
-  return context ? { json: { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: context } } } : null;
+  return context ? { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: context } } : {};
+}
+
+function auditNotice() {
+  const finding = process.env.BOSSY_AUDIT === '0' ? undefined : unreadFinding();
+  if (finding === undefined) return {};
+  try {
+    markFindingShown(finding);
+    return { systemMessage: finding.message };
+  } catch {
+    return {};
+  }
+}
+
+runHook((event) => {
+  if (FRESH_SOURCES.has(event.source) && typeof event.session_id === 'string') fs.rmSync(sessionStateFile('loop-guard', event.session_id), { force: true });
+  const context = repoContext(event);
+  const output = { ...auditNotice(), ...context };
+  return Object.keys(output).length > 0 ? { json: output } : null;
 });

@@ -89,7 +89,7 @@ const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK,
     SubagentStop: [{ hooks: [subagentStopHook, telemetryHook].filter(Boolean) }]
   }
 });
-const SCRIPT_FILE = Object.fromEntries(['cap-subagent-timeout', 'stop-proof', 'session-context', 'agent-guard', 'loop-guard', 'subagent-telemetry'].map((name) => [`scripts/hooks/${name}.mjs`, '// hook\n']));
+const SCRIPT_FILE = Object.fromEntries(['cap-subagent-timeout', 'stop-proof', 'session-context', 'agent-guard', 'loop-guard', 'subagent-telemetry', 'session-audit'].map((name) => [`scripts/hooks/${name}.mjs`, '// hook\n']));
 const checkHooks = (files) => checkOutcome(checkPluginHooks, files);
 
 test('a hooks file that wires the cap and the proof gate to existing scripts in exec form passes', () => {
