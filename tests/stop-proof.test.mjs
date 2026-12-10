@@ -256,3 +256,130 @@ test('a session that only edited markdown passes, even with a code file changed 
   touch(path.join(repo, 'README.md'), BASE + 2000, '# Demo, edited\n');
   assertPasses(runStopProof(repo, writeTranscript([bossySkill(), edit(BASE + 2000, path.join(repo, 'README.md'))])));
 });
+
+const RUN_PROOF = path.join(REPOSITORY_ROOT, 'scripts/run-proof.mjs');
+const blockText = (file) => `stop-proof: ${file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n`;
+const billed = (entry, n) => ({ ...entry, message: { ...entry.message, id: `m${n}`, model: 'claude-sonnet-5-5', usage: { input_tokens: 10, output_tokens: 1 } } });
+const telemetryLog = () => path.join(tempDir('stop-proof-telemetry-'), 'telemetry.jsonl');
+const readLog = (log) => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trimEnd().split('\n').map((line) => JSON.parse(line)) : []);
+const subagentStop = (agentType, agentTranscript, log) => ({ hook_event_name: 'SubagentStop', agent_type: agentType, agent_transcript_path: agentTranscript, env: { BOSSY_TELEMETRY: log } });
+
+test('a bossy:builder stop with an unproven edit blocks with the same text and appends no telemetry line', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const log = telemetryLog();
+  const builder = writeTranscript([start(), billed(edit(BASE + 2000), 1)]);
+  const result = runStopProof(repo, writeTranscript([start()]), subagentStop('bossy:builder', builder, log));
+  assert.equal(result.status, 2);
+  assert.equal(result.stderr, blockText('app.js'));
+  assert.deepEqual(readLog(log), []);
+});
+
+test('a blocked bossy:builder stop and its stop_hook_active re-stop append one telemetry line', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const log = telemetryLog();
+  const lead = writeTranscript([start()]);
+  const builder = writeTranscript([start(), billed(edit(BASE + 2000), 1)]);
+  assert.equal(runStopProof(repo, lead, subagentStop('bossy:builder', builder, log)).status, 2);
+  assertPasses(runStopProof(repo, lead, { ...subagentStop('bossy:builder', builder, log), stop_hook_active: true }));
+  const lines = readLog(log);
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].agent, 'bossy:builder');
+  assert.equal(lines[0].model, 'sonnet');
+});
+
+test('a failing telemetry write changes neither a pass nor a block', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const parent = path.join(tempDir('stop-proof-telemetry-'), 'a-file');
+  fs.writeFileSync(parent, 'x');
+  const log = path.join(parent, 'telemetry.jsonl');
+  const lead = writeTranscript([start()]);
+  const proven = writeTranscript([start(), billed(edit(BASE + 2000), 1), ...bash(BASE + 6000, 'npm test')]);
+  assertPasses(runStopProof(repo, lead, subagentStop('bossy:builder', proven, log)));
+  const unproven = runStopProof(repo, lead, subagentStop('bossy:builder', writeTranscript([start(), billed(edit(BASE + 2000), 1)]), log));
+  assert.equal(unproven.status, 2);
+  assert.equal(unproven.stderr, blockText('app.js'));
+});
+
+test('another bossy agent gets a telemetry line and no block, and a non-bossy agent gets neither', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const lead = writeTranscript([start()]);
+  const agent = writeTranscript([start(), billed(edit(BASE + 2000), 1)]);
+  const researcherLog = telemetryLog();
+  assertPasses(runStopProof(repo, lead, subagentStop('bossy:researcher', agent, researcherLog)));
+  assert.equal(readLog(researcherLog).length, 1);
+  const exploreLog = telemetryLog();
+  assertPasses(runStopProof(repo, lead, subagentStop('Explore', agent, exploreLog)));
+  assert.deepEqual(readLog(exploreLog), []);
+});
+
+test('hooks.json runs exactly one SubagentStop command, the proof gate', () => {
+  const config = JSON.parse(fs.readFileSync(path.join(REPOSITORY_ROOT, 'hooks/hooks.json'), 'utf8'));
+  const commands = config.hooks.SubagentStop.flatMap((group) => group.hooks.filter((hook) => hook.type === 'command'));
+  assert.equal(commands.length, 1);
+  assert.deepEqual(commands[0].args, ['${CLAUDE_PLUGIN_ROOT}/scripts/hooks/stop-proof.mjs']);
+});
+
+test('a BOM-prefixed transcript whose first line is an Edit is blocked', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const file = path.join(tempDir('stop-proof-log-'), 'transcript.jsonl');
+  fs.writeFileSync(file, BOM + JSON.stringify(edit(BASE + 2000)) + '\n');
+  assertBlocks(runStopProof(repo, file));
+});
+
+const textLine = (ms, text) => ({ type: 'assistant', timestamp: iso(ms), message: { role: 'assistant', content: [{ type: 'text', text }] } });
+const readResult = (ms, id, content) => ({ type: 'user', timestamp: iso(ms), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content }] } });
+
+test('an Edit quoted inside a text block or a Read result is no edit', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const quoted = JSON.stringify(edit(BASE + 2000));
+  const entries = [start(), textLine(BASE + 1000, quoted), toolUse(BASE + 1500, 'rd1', 'Read', { file_path: 'notes.txt' }), readResult(BASE + 1600, 'rd1', quoted)];
+  assertPasses(runStopProof(repo, writeTranscript(entries)));
+});
+
+test('a large text line and a Read result leave the verdict as it was', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const big = 'x'.repeat(2_000_000);
+  const noise = [textLine(BASE + 3000, big), toolUse(BASE + 3500, 'rd1', 'Read', { file_path: 'app.js' }), readResult(BASE + 3600, 'rd1', big)];
+  assertBlocks(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...noise])));
+  assertPasses(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...noise, ...bash(BASE + 6000, 'npm test')])));
+});
+
+test('a passing Bash proof counts when its result shares a line with other results', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const calls = { type: 'assistant', timestamp: iso(BASE + 6000), message: { role: 'assistant', content: [
+    { type: 'tool_use', id: 'rd1', name: 'Read', input: { file_path: 'app.js' } },
+    { type: 'tool_use', id: 'b1', name: 'Bash', input: { command: 'npm test' } }
+  ] } };
+  const results = { type: 'user', timestamp: iso(BASE + 6500), message: { role: 'user', content: [
+    { type: 'tool_result', tool_use_id: 'rd1', content: 'file text' },
+    { type: 'tool_result', tool_use_id: 'b1', is_error: false, content: 'ok' }
+  ] } };
+  assertPasses(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), calls, results])));
+});
+
+function fakeGitPath() {
+  const realGit = process.env.PATH.split(path.delimiter).map((dir) => path.join(dir, 'git')).find((file) => fs.existsSync(file));
+  const dir = tempDir('stop-proof-fake-git-');
+  const log = path.join(dir, 'calls.log');
+  fs.writeFileSync(path.join(dir, 'git'), `#!/bin/sh\necho "$*" >> "${log}"\nexec "${realGit}" "$@"\n`, { mode: 0o755 });
+  return { env: { PATH: dir + path.delimiter + process.env.PATH }, log };
+}
+
+test('a transcript whose proof follows every edit runs no git, and an unproven edit still does', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  const proven = fakeGitPath();
+  assertPasses(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...bash(BASE + 6000, 'npm test')]), { env: proven.env }));
+  assert.equal(fs.existsSync(proven.log), false);
+  const unproven = fakeGitPath();
+  assertBlocks(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000)]), { env: unproven.env }));
+  assert.ok(fs.readFileSync(unproven.log, 'utf8').length > 0);
+});

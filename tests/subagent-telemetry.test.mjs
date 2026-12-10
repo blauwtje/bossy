@@ -6,7 +6,7 @@ import process from 'node:process';
 import { test } from 'node:test';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
-const HOOK = path.join(REPOSITORY_ROOT, 'scripts/hooks/subagent-telemetry.mjs');
+const HOOK = path.join(REPOSITORY_ROOT, 'scripts/hooks/stop-proof.mjs');
 
 function transcript(lines) {
   const file = path.join(tempDir('telemetry-agent-'), 'agent.jsonl');

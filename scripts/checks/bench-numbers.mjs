@@ -23,7 +23,35 @@ const SIDE_BY_SIDE_PASS_RATES = [
 ];
 const COST_SAVING_CLAIM = /<h3>\d+% cheaper<\/h3>|^- \d+% cheaper\.$|cost \d+% lower|\d+% cheaper than Claude Code alone on \d+ eval cases/m;
 const PASSIVE_HEADING = '## Passive arm';
+const HERO_CELL = /<td[^>]*><h3>([\s\S]*?)<\/td>/g;
+const PER_PASSING_SAVING = /^(\d+% (?:cheaper|less))<\/h3>[\s\S]*?per passing run/;
 const RUNS_EACH = /(bossy \d+, Claude \d+ runs each|\d+ runs each)/g;
+const HOOKS_ONLY = /hooks[ -]only|\bpassive\b/i;
+const namesOpus = (text) => /\bOpus\b/.test(text);
+const namesSonnet = (text) => /\bSonnet\b/.test(text);
+const ARMS = [
+  { key: 'opus', label: ['Opus 5.5 high', '/bossy:orchestrate'], source: RESULTS_FILE, isNamedIn: (text) => namesOpus(text) && !HOOKS_ONLY.test(text) },
+  { key: 'opusPassive', label: ['Opus 5.5 high', 'hooks only'], source: RESULTS_FILE, isNamedIn: (text) => namesOpus(text) && HOOKS_ONLY.test(text) },
+  { key: 'passive', label: ['Sonnet 5.5 medium', 'hooks only'], source: SONNET_FILE, isNamedIn: (text) => namesSonnet(text) && HOOKS_ONLY.test(text) },
+  { key: 'sonnet', label: ['Sonnet 5.5 medium', '/bossy:orchestrate'], source: SONNET_FILE, isNamedIn: (text) => namesSonnet(text) && text.includes('orchestrate') && !HOOKS_ONLY.test(text) }
+];
+const SONNET_START = 'bossy started on Sonnet 5.5';
+const BENCH_COLUMNS = ['Cost', 'Cost per passing run', 'Tokens', 'Runs passing every check'];
+const DOLLAR_PER_RUN = /\$\d[\d.]*[^\n]{0,40}?(?:per run|Claude Code alone|bossy ·)|(?:per run|Claude Code alone|bossy ·)[^\n]{0,40}?\$\d[\d.]*/g;
+const README_REQUIREMENT = 'Needs `git` and `node` 22+';
+const MANIFESTS = [
+  ['package.json', (manifest) => manifest.description],
+  ['.claude-plugin/plugin.json', (manifest) => manifest.description],
+  ['.claude-plugin/marketplace.json', (manifest) => manifest.plugins?.[0]?.description]
+];
+
+const armName = (arm) => arm.label.join(' + ');
+const armsNamedIn = (text) => ARMS.filter((arm) => arm.isNamedIn(text));
+const armOf = (text) => {
+  const named = armsNamedIn(text);
+  return named.length === 1 ? named[0] : undefined;
+};
+const namesBash = (text) => /\bbash on PATH/.test(text.replace(/<\/?code>|`/g, ''));
 
 function parsePassPercent(cell) {
   const match = /^(\d+)\s+of\s+(\d+)$/.exec(cell);
@@ -75,6 +103,31 @@ function comparePassRates(bareCell, bossyCell) {
   return Math.sign(Number(bossy[1]) * Number(bare[2]) - Number(bare[1]) * Number(bossy[2]));
 }
 
+function sectionAt(text, start) {
+  const end = text.indexOf('\n## ', start + 1);
+  return text.slice(start, end < 0 ? undefined : end);
+}
+
+function parseArm(text, arm) {
+  const rows = parseTableRows(text.split('\n'));
+  const pooled = rows.get('pooled');
+  const perPassing = new RegExp(`^Cost per passing run: ${arm} (\\d+)% (less|more) than bare$`, 'm').exec(text);
+  if (!pooled || pooled.length < 7 || !perPassing) return null;
+  const comparisons = parseCaseRows(rows).map((cells) => comparePassRates(cells[5], cells[6]));
+  const costCi = /\[[\d.]+,\s*([\d.]+)\]/.exec(rows.get('geometric mean')?.[1] ?? '');
+  const values = {
+    cost: parseSignedCost(pooled[4]),
+    costPerPassing: (perPassing[2] === 'less' ? -1 : 1) * Number(perPassing[1]),
+    tokens: parseSignedCost(pooled[1]),
+    barePasses: pooled[5],
+    bossyPasses: pooled[6],
+    wins: comparisons.filter((sign) => sign > 0).length,
+    losses: comparisons.filter((sign) => sign < 0).length
+  };
+  if (comparisons.includes(null) || Object.values(values).includes(null)) return null;
+  return { ...values, costUpper: costCi ? Number(costCi[1]) : Infinity };
+}
+
 function parseResults(text) {
   const header = /(\d+)\s+cases,\s+(?:(\d+)\s+runs per arm|bare (\d+), bossy (\d+) runs per case)/.exec(text);
   if (!header) return null;
@@ -85,15 +138,17 @@ function parseResults(text) {
   const timeCi = /\[([\d.]+),\s*([\d.]+)\]/.exec(geo[5]);
   const costCi = /\[([\d.]+),\s*([\d.]+)\]/.exec(geo[1]);
   if (!timeCi || !costCi) return null;
-  const largeFindCost = /^\| large-find-callers \| ([\d.]+) \/ ([\d.]+) = /m.exec(text);
-  if (!largeFindCost) return null;
-  const costPerPassing = /^Cost per passing run: bossy (\d+)% less than bare$/m.exec(text);
-  if (!costPerPassing) return null;
+  const opus = parseArm(sectionAt(text, 0), 'bossy');
+  const passiveStart = text.indexOf(PASSIVE_HEADING);
+  const opusPassive = passiveStart < 0 ? null : parseArm(sectionAt(text, passiveStart), 'passive');
+  if (!opus || !opusPassive) return null;
   const caseRows = parseCaseRows(rows);
-  const passComparisons = caseRows.map((cells) => comparePassRates(cells[5], cells[6]));
   const values = {
+    opus,
+    opusPassive,
+    bossyStartsOnSonnet: /\bbossy claude-sonnet/.test(/^Start:.*$/m.exec(text)?.[0] ?? ''),
     cases: Number(header[1]),
-    cheaperTasks: caseRows.filter((cells) => parsePercent(cells[4], 'saved') !== null).length,
+    cheaperTasks: caseRows.filter((cells) => parsePercent(cells[4], 'saved') > 0).length,
     fullPassTasks: caseRows.filter((cells) => isFullPass(cells[6])).length,
     noWorkerTasks: caseRows.filter((cells) => cells[7] === '0').length,
     bareRuns: Number(header[2] ?? header[3]),
@@ -101,7 +156,7 @@ function parseResults(text) {
     tokensMore: parsePercent(pooled[1], 'more'),
     seniorSaved: parsePercent(pooled[2], 'saved'),
     costSaved: parsePercent(pooled[4], 'saved'),
-    costPerPassingLess: Number(costPerPassing[1]),
+    costPerPassingLess: -opus.costPerPassing,
     barePasses: pooled[5],
     bossyPasses: pooled[6],
     barePassPct: parsePassPercent(pooled[5]),
@@ -111,10 +166,9 @@ function parseResults(text) {
     largeRename: parsePercent(rows.get('large-rename-option')?.[4] ?? '', 'saved'),
     fixSort: parseSignedCost(rows.get('fix-sort-diagnosis')?.[4] ?? ''),
     fixPagination: parseSignedCost(rows.get('fix-pagination-bug')?.[4] ?? ''),
-    largeFindBareCost: Number(largeFindCost[1]).toFixed(2),
-    largeFindBossyCost: Number(largeFindCost[2]).toFixed(2),
-    passWins: passComparisons.includes(null) ? null : passComparisons.filter((sign) => sign > 0).length,
-    passLosses: passComparisons.includes(null) ? null : passComparisons.filter((sign) => sign < 0).length,
+    largeFindSeniorCell: rows.get('large-find-callers')?.[2] ?? '',
+    passWins: opus.wins,
+    passLosses: opus.losses,
     costUpper: Number(costCi[2]),
     timeCrossesOne: Number(timeCi[1]) <= 1 && Number(timeCi[2]) >= 1
   };
@@ -123,33 +177,23 @@ function parseResults(text) {
   return values;
 }
 
-function parsePassiveSection(text) {
-  const start = text.indexOf(PASSIVE_HEADING);
-  if (start < 0) return null;
-  const section = text.slice(start);
-  const pooled = parseTableRows(section.split('\n')).get('pooled');
-  const costPerPassing = /^Cost per passing run: passive (\d+)% less than bare$/m.exec(section);
-  if (!pooled || pooled.length < 7 || !costPerPassing) return null;
-  return { passiveBarePasses: pooled[5], passivePasses: pooled[6], passiveCostPerPassingLess: Number(costPerPassing[1]) };
-}
-
 function parseSonnetResults(text) {
-  const pooled = parseTableRows(text.split('\n')).get('pooled');
-  const costPerPassing = /^Cost per passing run: bossy (\d+)% less than bare$/m.exec(text);
+  const passiveStart = text.indexOf(PASSIVE_HEADING);
+  const sonnet = parseArm(sectionAt(text, 0), 'bossy');
+  const passive = passiveStart < 0 ? null : parseArm(sectionAt(text, passiveStart), 'passive');
   const testRuns = /Of the (\d+) runs whose case checks for a passing test run after the edit \(\d+ cases\), bare Sonnet showed one in (\d+) and bossy in (\d+)\./.exec(text);
-  const passive = parsePassiveSection(text);
-  if (!pooled || pooled.length < 7 || !costPerPassing || !testRuns || !passive) return null;
-  const values = {
-    sonnetCostMore: parsePercent(pooled[4], 'more'),
-    sonnetTokensMore: parsePercent(pooled[1], 'more'),
-    sonnetBarePasses: pooled[5],
-    sonnetCostPerPassingLess: Number(costPerPassing[1]),
+  if (!sonnet || !passive || !testRuns) return null;
+  return {
+    sonnet,
+    passive,
+    sonnetCostMore: sonnet.cost,
     sonnetTestRuns: Number(testRuns[1]),
     sonnetBareTestRuns: Number(testRuns[2]),
     sonnetBossyTestRuns: Number(testRuns[3]),
-    ...passive
+    passiveBarePasses: passive.barePasses,
+    passivePasses: passive.bossyPasses,
+    passiveCostPerPassingLess: -passive.costPerPassing
   };
-  return Object.values(values).some((entry) => entry === null) ? null : values;
 }
 
 function checkMatches(text, rules) {
@@ -190,55 +234,164 @@ function passiveRule(expected) {
   return { pattern: /Passive mode on bare Sonnet: (\d+ of \d+) runs passed every check against (\d+ of \d+), (\d+)% less per passing run/g, expected: [expected.passivePasses, expected.passiveBarePasses, expected.passiveCostPerPassingLess], label: 'passive Sonnet' };
 }
 
+const markdownCells = (line) => (line.startsWith('|') ? line.split('|').slice(1, -1).map((cell) => cell.trim()) : []);
+const isBenchHeader = (cells) => cells.slice(1).join('|') === BENCH_COLUMNS.join('|');
+
+function markdownBenchRows(text) {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => isBenchHeader(markdownCells(line)));
+  if (start < 0) return null;
+  const end = lines.findIndex((line, index) => index > start + 1 && !line.startsWith('|'));
+  return lines.slice(start + 2, end < 0 ? undefined : end).map(markdownCells);
+}
+
+function htmlBenchRows(text) {
+  const htmlCells = (row) => [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((cell) => cell[1].replace(/<[^>]+>/g, '').trim());
+  for (const table of text.matchAll(/<table[^>]*>([\s\S]*?)<\/table>/g)) {
+    const [header, ...rows] = [...table[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((row) => htmlCells(row[1]));
+    if (header && isBenchHeader(header)) return rows;
+  }
+  return null;
+}
+
+function benchCells(arm) {
+  return [describeCost(arm.cost), describeCost(arm.costPerPassing), describeCost(arm.tokens), `${arm.bossyPasses} vs ${arm.barePasses}`];
+}
+
+function checkBenchRows(rows, expected) {
+  if (!rows) return [`missing benchmark table with columns ${BENCH_COLUMNS.join(' | ')}`];
+  const errors = rows.length === ARMS.length ? [] : [`benchmark table has ${rows.length} rows instead of ${ARMS.length}, one each for ${ARMS.map(armName).join(', ')}`];
+  for (const arm of ARMS) {
+    const row = rows.find((cells) => armOf(cells[0]) === arm);
+    if (!row) {
+      errors.push(`benchmark table has no row for ${armName(arm)}`);
+      continue;
+    }
+    benchCells(expected.arms[arm.key]).forEach((cell, index) => {
+      if (row[index + 1] !== cell) errors.push(`benchmark row "${row[0]}" ${BENCH_COLUMNS[index]} says ${row[index + 1]} instead of ${cell}`);
+    });
+  }
+  return errors;
+}
+
+function passEvidence({ wins, losses }) {
+  const decisiveCases = wins + losses;
+  const pValue = signTest(wins, losses);
+  return { decisiveCases, pValue, isShown: decisiveCases >= MIN_DECISIVE_CASES && pValue < SIGN_TEST_LIMIT };
+}
+
+function checkArmCaveats(text, expected) {
+  const lines = text.split('\n').filter((line) => !line.startsWith('|') && line.includes('differ on'));
+  return ARMS.flatMap((arm) => {
+    const { decisiveCases, pValue, isShown } = passEvidence(expected.arms[arm.key]);
+    const want = `differ on ${decisiveCases} of ${expected.cases} tasks`;
+    const line = lines.find((entry) => armOf(entry) === arm);
+    if (!line) return [`missing caveat for ${armName(arm)}: say "${want}"`];
+    const said = /differ on \d+ of \d+ tasks/.exec(line)?.[0];
+    const errors = said === want ? [] : [`caveat for ${armName(arm)} says ${said ?? 'nothing'} instead of ${want.replace('differ on ', '')}`];
+    if (!isShown && !(line.includes('too few to call a difference') && line.includes(`p = ${pValue}`))) {
+      errors.push(`caveat for ${armName(arm)} must say "too few to call a difference" and "p = ${pValue}"`);
+    }
+    return errors;
+  });
+}
+
+function checkPerPassingHeroCells(text, expected) {
+  return [...text.matchAll(HERO_CELL)].flatMap(([, cell]) => {
+    const claim = PER_PASSING_SAVING.exec(cell)?.[1];
+    if (!claim) return [];
+    const named = armsNamedIn(cell);
+    return (named.length === 0 ? [ARMS[0]] : named).flatMap((arm) => {
+      const { costUpper } = expected.arms[arm.key];
+      const { decisiveCases, pValue, isShown } = passEvidence(expected.arms[arm.key]);
+      if (isShown || costUpper < 1) return [];
+      return [`hero cell "${claim} per passing run" for ${armName(arm)} rests on a pass gap too small to show: pass counts differ on ${decisiveCases} of ${expected.cases} tasks (sign test p = ${pValue}) and the cost 95% interval upper end is ${costUpper}x, not below 1.0x; remove the claim from the hero`];
+    });
+  });
+}
+
+function checkZeroOpusTokens(text, expected) {
+  return text.split('\n').filter((line) => /(?<![\d.])0 Opus tokens/.test(line)).map((line) => {
+    if (!line.includes('large-find-callers')) return '"0 Opus tokens" without large-find-callers: keep it next to that case only';
+    if (expected.largeFindSeniorCell !== '100% saved') return `"0 Opus tokens" next to large-find-callers, but ${RESULTS_FILE} says Senior tokens ${expected.largeFindSeniorCell}; remove it`;
+    return null;
+  }).filter(Boolean);
+}
+
+function checkSonnetStart(claim, expected) {
+  if (!expected.bossyStartsOnSonnet || claim.includes(SONNET_START)) return [];
+  return [`"${/\d+% cheaper/.exec(claim)[0]}" against Opus 5.5 high must say "${SONNET_START}": the ${RESULTS_FILE} header shows bossy started on Sonnet`];
+}
+
+function checkReadmeShape(text) {
+  const errors = [...text.matchAll(DOLLAR_PER_RUN)].map((match) => `shows a dollar cost "${match[0]}"; give the % change from ${RESULTS_FILE} instead`);
+  if (text.includes('Built for Opus users')) errors.push('says "Built for Opus users"; bossy is for every user, drop it');
+  if (!text.includes(README_REQUIREMENT)) errors.push(`missing requirement line "${README_REQUIREMENT}"`);
+  if (namesBash(text)) errors.push('names bash on PATH as a requirement; bossy runs no bash for users, drop it');
+  return errors;
+}
+
 function checkReadme(text, expected) {
   const errors = checkMatches(text, [
     { pattern: /(\d+) (?:coding )?tasks\b/g, expected: [expected.cases], label: 'task count' },
     { pattern: RUNS_EACH, expected: [expected.runsEach], label: 'runs per task' },
     { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt small-rename saving' },
     { pattern: /<h3>(\d+)% cheaper<\/h3>than Claude Code/g, expected: [expected.costSaved], label: 'hero cost saved' },
-    { pattern: /<h3>(\d+ of \d+) vs (\d+ of \d+)<\/h3>runs passing every check/g, expected: [expected.bossyPasses, expected.barePasses], label: 'hero pass counts' },
-    { pattern: /(\d+) of (\d+) tasks differ/g, expected: [expected.passWins + expected.passLosses, expected.cases], label: 'tasks that differ' },
-    { pattern: /Claude Code alone · \$(\d+\.\d{2})</g, expected: [expected.largeFindBareCost], label: 'before/after bare cost' },
-    { pattern: /bossy · \$(\d+\.\d{2})</g, expected: [expected.largeFindBossyCost], label: 'before/after bossy cost' },
     { pattern: /<h3>(\d+) of (\d+)<\/h3>tasks cheaper/g, expected: [expected.cheaperTasks, expected.cases], label: 'hero cheaper tasks' },
     { pattern: /(\d+)% fewer Opus tokens/g, expected: [expected.seniorSaved], label: 'Opus tokens saved' },
     { pattern: /Every check passed on (\d+) of (\d+) tasks/g, expected: [expected.fullPassTasks, expected.cases], label: 'tasks passing every check' },
     { pattern: /(\d+) of (\d+) tasks needed no worker/g, expected: [expected.noWorkerTasks, expected.cases], label: 'tasks without a worker' },
     { pattern: /passing test after its edit in (\d+) of (\d+) checked runs/g, expected: [expected.sonnetBareTestRuns, expected.sonnetTestRuns], label: 'bare Sonnet passing-test runs' },
-    { pattern: /Bare Sonnet passed every check in (\d+ of \d+) runs/g, expected: [expected.sonnetBarePasses], label: 'bare Sonnet passes' },
-    { pattern: /(\d+)% less per passing run than bare Sonnet/g, expected: [expected.sonnetCostPerPassingLess], label: 'Sonnet cost per passing run' },
     { pattern: /<h3>(\d+)% cheaper<\/h3>per passing run/g, expected: [expected.costPerPassingLess], label: 'hero cost per passing run' },
+    { pattern: /<h3>Works with no setup<\/h3>[^\n]*?(\d+ of \d+) runs passing every check against (\d+ of \d+)/g, expected: [expected.passivePasses, expected.passiveBarePasses], label: 'hero no-setup passes' },
     { pattern: /large-find-callers: (\d+)% cheaper/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
-    { pattern: /(\d+)% more total tokens than Opus/g, expected: [expected.tokensMore], label: 'total tokens more' },
-    { pattern: /bossy costs (\d+)% more/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
-    { pattern: /(\d+)% more tokens than bare Sonnet 5\.5/g, expected: [expected.sonnetTokensMore], label: 'Sonnet tokens more' },
     { pattern: /bossy showed one in (\d+)\b/g, expected: [expected.sonnetBossyTestRuns], label: 'Sonnet passing-test runs' },
     { pattern: /bare Opus: (\d+) of (\d+) \(/g, expected: failedRuns(expected.barePasses), label: 'bare failed runs' },
     { pattern: /bossy: (\d+) of (\d+)\b/g, expected: failedRuns(expected.bossyPasses), label: 'bossy failed runs' },
-    passiveRule(expected),
     { pattern: /(\d+)% cheaper on a 12-file rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
   ]);
-  errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
+  errors.push(
+    ...checkUnknownBugPair(text, expected.unknownBugCosts),
+    ...checkPerPassingHeroCells(text, expected),
+    ...checkZeroOpusTokens(text, expected),
+    ...checkBenchRows(markdownBenchRows(text), expected),
+    ...checkArmCaveats(text, expected),
+    ...checkReadmeShape(text),
+    ...[...text.matchAll(/<h3>\d+% cheaper<\/h3>[^\n]*Opus 5\.5 high[^\n]*/g)].flatMap(([claim]) => checkSonnetStart(claim, expected))
+  );
   if (expected.timeCrossesOne && /\btime (?:by \d+%|\d+% (?:saved|faster|less))\b/i.test(text)) {
     errors.push(`claims a time saving while ${RESULTS_FILE} time 95% CI crosses 1.0x; remove the time claim`);
   }
   return errors;
 }
 
+function lineAt(text, index) {
+  const end = text.indexOf('\n', index);
+  return text.slice(text.lastIndexOf('\n', index) + 1, end < 0 ? undefined : end);
+}
+
+function armsAt(text, index) {
+  const line = lineAt(text, index);
+  const named = armsNamedIn(line);
+  return named.length === 0 || /every row/i.test(line) ? ARMS : named;
+}
+
 function checkClaims(text, expected) {
   const errors = [];
-  const decisiveCases = expected.passWins + expected.passLosses;
-  const pValue = signTest(expected.passWins, expected.passLosses);
-  const isDifferenceShown = decisiveCases >= MIN_DECISIVE_CASES && pValue < SIGN_TEST_LIMIT;
   for (const claim of text.matchAll(NO_DIFFERENCE_CLAIM)) {
-    if (isDifferenceShown) errors.push(`"${claim[0]}" contradicts ${RESULTS_FILE}: ${decisiveCases} decisive cases, sign test p = ${pValue}`);
+    for (const arm of armsAt(text, claim.index)) {
+      const { decisiveCases, pValue, isShown } = passEvidence(expected.arms[arm.key]);
+      if (isShown) errors.push(`"${claim[0]}" contradicts ${arm.source}: ${decisiveCases} decisive cases, sign test p = ${pValue}`);
+    }
   }
-  if (!isDifferenceShown) {
-    const reason = decisiveCases < MIN_DECISIVE_CASES
-      ? `${decisiveCases} decisive cases, at least ${MIN_DECISIVE_CASES} needed`
-      : `sign test p = ${pValue}, below ${SIGN_TEST_LIMIT} needed`;
-    for (const claim of SIDE_BY_SIDE_PASS_RATES.flatMap((pattern) => [...text.matchAll(pattern)])) {
-      errors.push(`pass-rate claim "${claim[0]}" not shown by ${RESULTS_FILE}: ${reason}; give pass counts instead`);
+  for (const claim of SIDE_BY_SIDE_PASS_RATES.flatMap((pattern) => [...text.matchAll(pattern)])) {
+    for (const arm of armsAt(text, claim.index)) {
+      const { decisiveCases, pValue, isShown } = passEvidence(expected.arms[arm.key]);
+      if (isShown) continue;
+      const reason = decisiveCases < MIN_DECISIVE_CASES
+        ? `${decisiveCases} decisive cases, at least ${MIN_DECISIVE_CASES} needed`
+        : `sign test p = ${pValue}, below ${SIGN_TEST_LIMIT} needed`;
+      errors.push(`pass-rate claim "${claim[0]}" not shown by ${arm.source}: ${reason}; give pass counts instead`);
     }
   }
   if (expected.costUpper >= 1 && COST_SAVING_CLAIM.test(text)) {
@@ -248,11 +401,22 @@ function checkClaims(text, expected) {
 }
 
 function checkSiteHtml(text, expected) {
-  return checkMatches(text, [
+  const rows = htmlBenchRows(text);
+  const newLayout = rows ? [...checkBenchRows(rows, expected), ...(namesBash(text) ? ['names bash on PATH as a requirement; bossy runs no bash for users, drop it'] : [])] : [];
+  return [...newLayout, ...checkMatches(text, [
     { pattern: /(\d+)% cheaper than Claude Code alone on (\d+) eval cases/g, expected: [expected.costSaved, expected.cases], label: 'meta summary' },
     { pattern: /(\d+) coding tasks, (bossy \d+, Claude \d+ runs each|\d+ runs each): cost (\d+)% lower, runs passing every check (\d+ of \d+) against (\d+ of \d+)/g, expected: [expected.cases, expected.runsEach, expected.costSaved, expected.bossyPasses, expected.barePasses], label: 'chart alt' },
     { pattern: /small rename itself, (\d+)% cheaper/g, expected: [expected.smallRename], label: 'demo alt' }
-  ]);
+  ])];
+}
+
+function checkSourcedPercents(text, expected) {
+  const cheaper = new Set([expected.costSaved, expected.costPerPassingLess, expected.largeFind, expected.largeRename, expected.smallRename]);
+  const lessPerPassing = new Set(Object.values(expected.arms).map((arm) => -arm.costPerPassing));
+  return [
+    ...[...text.matchAll(/(\d+)% cheaper/g)].filter((match) => !cheaper.has(Number(match[1]))),
+    ...[...text.matchAll(/(\d+)% less per passing run/g)].filter((match) => !lessPerPassing.has(Number(match[1])))
+  ].map((match) => `"${match[0]}" matches no figure in ${RESULTS_FILE} or ${SONNET_FILE}; take it from there`);
 }
 
 function checkLlmsTxt(text, expected) {
@@ -267,7 +431,8 @@ function checkLlmsTxt(text, expected) {
     { pattern: /bossy cost (\d+)% more than bare Sonnet/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
     passiveRule(expected)
   ]);
-  errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
+  errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts), ...checkSourcedPercents(text, expected));
+  if (text.includes('hooks only') && namesBash(text)) errors.push('names bash on PATH as a requirement; bossy runs no bash for users, drop it');
   if (expected.timeCrossesOne && /\btime \d+% saved/.test(text)) {
     errors.push(`claims a time saving while ${RESULTS_FILE} time 95% CI crosses 1.0x; remove the time claim`);
   }
@@ -326,6 +491,22 @@ const CHECKERS = {
   'evals-cost/README.md': checkEvalsReadme
 };
 
+function checkManifests(repository, expected) {
+  const descriptions = MANIFESTS.filter(([file]) => fs.existsSync(repository.join(file)))
+    .map(([file, pick]) => [file, String(pick(JSON.parse(repository.text(repository.join(file)))) ?? '')]);
+  const errors = new Set(descriptions.map(([, description]) => description)).size > 1
+    ? [`plugin descriptions differ across ${descriptions.map(([file]) => file).join(', ')}; make them identical`]
+    : [];
+  for (const [file, description] of descriptions) {
+    for (const claim of description.matchAll(/(\d+)% cheaper/g)) {
+      if (Number(claim[1]) !== expected.costSaved) errors.push(`${file}: description says ${claim[0]} instead of ${expected.costSaved}% (Opus pooled cost saved in ${RESULTS_FILE})`);
+      if (!description.includes('Opus 5.5 high')) errors.push(`${file}: description claims ${claim[0]} without naming "Opus 5.5 high"`);
+      else errors.push(...prefixErrors(file, checkSonnetStart(description, expected)));
+    }
+  }
+  return errors;
+}
+
 export function checkBenchNumbers(report, repository) {
   const targets = TARGET_FILES.filter((file) => fs.existsSync(repository.join(file)));
   const resultsPath = repository.join(RESULTS_FILE);
@@ -344,14 +525,14 @@ export function checkBenchNumbers(report, repository) {
   if (!results || !sonnet) {
     const problem = results
       ? `${SONNET_FILE} missing or not parsed: check its pooled row, cost per passing run line, passing-test-run line and ${PASSIVE_HEADING} section`
-      : `${RESULTS_FILE} could not be parsed: check header, pooled row, case rows, cost per passing run line and geometric mean row`;
+      : `${RESULTS_FILE} could not be parsed: check header, pooled row, case rows, cost per passing run line, geometric mean row and ${PASSIVE_HEADING} section`;
     assertNoProblems(report, [problem], targets.length + 1, 'bench numbers', 'benchmark numbers match evals-cost/RESULTS.md');
     return;
   }
-  const expected = { ...results, ...sonnet };
+  const expected = { ...results, ...sonnet, arms: { opus: results.opus, opusPassive: results.opusPassive, passive: sonnet.passive, sonnet: sonnet.sonnet } };
   const problems = targets.flatMap((file) => {
     const text = repository.text(repository.join(file));
     return prefixErrors(file, [...CHECKERS[file](text, expected), ...checkClaims(text, expected)]);
-  });
+  }).concat(checkManifests(repository, expected));
   assertNoProblems(report, problems, targets.length + 1, 'bench numbers', `every benchmark figure in ${targets.length} files matches ${RESULTS_FILE}`);
 }

@@ -8,8 +8,7 @@ const REQUIRED_HOOKS = [
   { event: 'PostToolUseFailure', covers: [], script: 'scripts/hooks/loop-guard.mjs' },
   { event: 'SessionStart', covers: ['startup', 'compact', 'clear'], script: 'scripts/hooks/session-context.mjs' },
   { event: 'Stop', covers: [], script: 'scripts/hooks/stop-proof.mjs' },
-  { event: 'SubagentStop', covers: [], script: 'scripts/hooks/stop-proof.mjs' },
-  { event: 'SubagentStop', covers: [], script: 'scripts/hooks/subagent-telemetry.mjs' }
+  { event: 'SubagentStop', covers: [], script: 'scripts/hooks/stop-proof.mjs' }
 ];
 const PLUGIN_PATH = /\$\{CLAUDE_PLUGIN_ROOT\}"?\/([^\s"']+)/g;
 

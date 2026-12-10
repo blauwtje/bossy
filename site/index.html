@@ -79,7 +79,35 @@ footer { margin-top: 3rem; text-align: center; color: var(--muted); font-size: 0
 <p>Update:</p>
 <pre><code>claude plugin marketplace update blauwtje
 claude plugin update bossy@blauwtje</code></pre>
-<p>Claude Code only. Needs git, <code>bash</code> on <code>PATH</code> and <code>node</code> 22 or newer.</p>
+<p>Claude Code only. Needs <code>git</code> and <code>node</code> 22 or newer.</p>
+
+<h2 id="out-of-the-box">Works out of the box</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Feature</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td>Repo map on start</td><td>Lists exported symbols and the test command</td></tr>
+    <tr><td>Proof gate before done</td><td>Needs a passing check after the last code edit</td></tr>
+    <tr><td>Loop breaker on repeat failures</td><td>The same call failing twice gets a note</td></tr>
+    <tr><td><code>/bossy:gain</code></td><td>Measured spend, token split and up to 3 setup fixes</td></tr>
+  </tbody>
+</table>
+</div>
+<p>7 hook handlers in <a href="https://github.com/blauwtje/bossy/blob/main/hooks/hooks.json">hooks/hooks.json</a>; none runs on a successful Read, Edit, Write, Grep or Glob, and one runs per Bash call (about 20 ms) to cap a subagent's shell wait at 2 minutes.</p>
+
+<h2 id="benchmarks">Benchmarks</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Baseline · bossy mode</th><th>Cost</th><th>Cost per passing run</th><th>Tokens</th><th>Runs passing every check</th></tr></thead>
+  <tbody>
+    <tr><td>Opus 5.5 high · <code>/bossy:orchestrate</code></td><td>41% less</td><td>46% less</td><td>12% more</td><td>52 of 54 vs 47 of 54</td></tr>
+    <tr><td>Opus 5.5 high · hooks only</td><td>13% more</td><td>6% more</td><td>17% more</td><td>50 of 54 vs 47 of 54</td></tr>
+    <tr><td>Sonnet 5.5 medium · hooks only</td><td>11% more</td><td>22% less</td><td>24% more</td><td>51 of 54 vs 36 of 54</td></tr>
+    <tr><td>Sonnet 5.5 medium · <code>/bossy:orchestrate</code></td><td>38% more</td><td>5% less</td><td>44% more</td><td>52 of 54 vs 36 of 54</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note">Each row is bossy against Claude Code alone on the baseline model and effort, 18 tasks, 3 runs each; pass counts are bossy vs alone. In every row too few tasks differ to call a difference. Full tables: <a href="https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS.md">RESULTS.md</a> (Opus) and <a href="https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS-sonnet.md">RESULTS-sonnet.md</a> (Sonnet).</p>
 
 <h2 id="tiers">Tiers</h2>
 <p>Nobody gets a job they are overqualified for.</p>

@@ -79,17 +79,16 @@ const STOP_HOOK = execHook('scripts/hooks/stop-proof.mjs', 15);
 const SESSION_HOOK = execHook('scripts/hooks/session-context.mjs', 5);
 const AGENT_HOOK = execHook('scripts/hooks/agent-guard.mjs', 5);
 const LOOP_HOOK = execHook('scripts/hooks/loop-guard.mjs', 5);
-const TELEMETRY_HOOK = execHook('scripts/hooks/subagent-telemetry.mjs', 15);
-const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK, subagentStopHook = STOP_HOOK, sessionHook = SESSION_HOOK, sessionMatcher = 'startup|compact|clear', agentHook = AGENT_HOOK, agentMatcher = 'Agent', loopHook = LOOP_HOOK, telemetryHook = TELEMETRY_HOOK } = {}) => JSON.stringify({
+const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK, subagentStopHook = STOP_HOOK, sessionHook = SESSION_HOOK, sessionMatcher = 'startup|compact|clear', agentHook = AGENT_HOOK, agentMatcher = 'Agent', loopHook = LOOP_HOOK } = {}) => JSON.stringify({
   hooks: {
     PreToolUse: [{ matcher, hooks: [capHook] }, ...(agentHook ? [{ matcher: agentMatcher, hooks: [agentHook] }] : [])],
     ...(loopHook ? { PostToolUseFailure: [{ hooks: [loopHook] }] } : {}),
     ...(sessionHook ? { SessionStart: [{ matcher: sessionMatcher, hooks: [sessionHook] }] } : {}),
     ...(stopHook ? { Stop: [{ hooks: [stopHook] }] } : {}),
-    SubagentStop: [{ hooks: [subagentStopHook, telemetryHook].filter(Boolean) }]
+    SubagentStop: [{ hooks: [subagentStopHook].filter(Boolean) }]
   }
 });
-const SCRIPT_FILE = Object.fromEntries(['cap-subagent-timeout', 'stop-proof', 'session-context', 'agent-guard', 'loop-guard', 'subagent-telemetry', 'session-audit'].map((name) => [`scripts/hooks/${name}.mjs`, '// hook\n']));
+const SCRIPT_FILE = Object.fromEntries(['cap-subagent-timeout', 'stop-proof', 'session-context', 'agent-guard', 'loop-guard', 'session-audit'].map((name) => [`scripts/hooks/${name}.mjs`, '// hook\n']));
 const checkHooks = (files) => checkOutcome(checkPluginHooks, files);
 
 test('a hooks file that wires the cap and the proof gate to existing scripts in exec form passes', () => {
@@ -165,12 +164,11 @@ test('a hooks file without the proof gate on Stop or on SubagentStop fails', () 
   }
 });
 
-test('a hooks file without the agent guard on Agent, the loop guard on failures or telemetry on SubagentStop fails', () => {
+test('a hooks file without the agent guard on Agent or the loop guard on failures fails', () => {
   for (const [hooks, pattern] of [
     [hooksFile({ agentHook: null }), /no PreToolUse hook for Agent runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/agent-guard\.mjs/],
     [hooksFile({ agentMatcher: 'Bash' }), /no PreToolUse hook for Agent runs/],
-    [hooksFile({ loopHook: null }), /no PostToolUseFailure hook runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/loop-guard\.mjs/],
-    [hooksFile({ telemetryHook: null }), /no SubagentStop hook runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/subagent-telemetry\.mjs/]
+    [hooksFile({ loopHook: null }), /no PostToolUseFailure hook runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/loop-guard\.mjs/]
   ]) {
     const result = checkHooks({ 'hooks/hooks.json': hooks, ...SCRIPT_FILE });
     assert.equal(result.ok, false);

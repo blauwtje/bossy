@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "bossy",
-      "description": "Claude Code plugin with skills for specs and proof-first builds, and agents that route each task to the cheapest model that passes.",
+      "description": "Claude Code plugin that routes each task to the cheapest model that passes, with a proof gate always on: 41% cheaper than Claude Code alone on Opus 5.5 high; bossy started on Sonnet 5.5.",
       "version": "3.1.1",
       "license": "MIT",
       "homepage": "https://github.com/blauwtje/bossy",

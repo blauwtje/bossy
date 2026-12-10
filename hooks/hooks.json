@@ -87,15 +87,6 @@
             ],
             "timeout": 15,
             "onFailure": "continue"
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/subagent-telemetry.mjs"
-            ],
-            "timeout": 15,
-            "onFailure": "continue"
           }
         ]
       }

@@ -4,6 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { runHook } from '../lib/hook-io.mjs';
 import { isProofCall, unquotedShellSegments } from '../lib/proof-command.mjs';
+import { recordTelemetry } from '../lib/telemetry.mjs';
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'REPL']);
@@ -13,6 +14,9 @@ const BUILDER_AGENT = 'bossy:builder';
 const WINDOW_CUSHION_MS = 1000;
 const NON_EDITING_COMMAND = /^(git|cd|ls|cat|head|tail|wc|rg|grep|find|sed -n|pwd|echo|which)(\s|$)/;
 const REDIRECT = />(?!&|\s*\/dev\/null)/;
+const BOM = String.fromCharCode(0xfeff);
+const TOOL_USE = /"type"\s*:\s*"tool_use"/;
+const TOOL_USE_ID = /"tool_use_id"\s*:\s*("(?:[^"\\]|\\.)*")/g;
 
 const isCodeFile = (file) => !file.toLowerCase().endsWith('.md');
 const RUN_PROOF = path.resolve(import.meta.dirname, '../run-proof.mjs');
@@ -60,10 +64,21 @@ function readEntry(entry, seq, trace) {
   }
 }
 
-function parseTranscript(file) {
+function namesShellCall(line, trace) {
+  for (const match of line.matchAll(TOOL_USE_ID)) {
+    try {
+      if (trace.calls.has(JSON.parse(match[1]))) return true;
+    } catch {}
+  }
+  return false;
+}
+
+const mayChangeTrace = (line, trace) => trace.startMs === null || line.includes(DELEGATE_MARKER) || TOOL_USE.test(line) || namesShellCall(line, trace);
+
+function parseTranscript(text) {
   const trace = { isBossy: false, startMs: null, calls: new Map(), edits: [], proofSeqs: [], windows: [] };
-  fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, seq) => {
-    if (!line) return;
+  (text.startsWith(BOM) ? text.slice(1) : text).split(/\r?\n/).forEach((line, seq) => {
+    if (!line || !mayChangeTrace(line, trace)) return;
     try {
       readEntry(JSON.parse(line), seq, trace);
     } catch {}
@@ -144,24 +159,46 @@ function isChecked(event, trace) {
   return process.env.BOSSY_ALWAYS_ON !== '0' || trace.isBossy || [ORCHESTRATOR_AGENT, BUILDER_AGENT].includes(event.agent_type);
 }
 
-function latestUnprovenChange(event, transcriptPath) {
-  const trace = parseTranscript(transcriptPath);
+function latestUnprovenChange(event, text) {
+  const trace = parseTranscript(text);
   if (!isChecked(event, trace)) return null;
+  const lastProofSeq = trace.proofSeqs.at(-1) ?? -1;
+  const isAfterProof = ({ seq }) => seq > lastProofSeq;
+  if (!trace.edits.some(isAfterProof) && !trace.windows.some(isAfterProof)) return null;
   const edits = editChanges(event.cwd, trace);
   const roots = new Set([gitTopLevel(event.cwd), ...edits.map((edit) => edit.root)].filter(Boolean));
   const changes = [...edits, ...[...roots].flatMap((root) => shellChanges(root, trace))];
-  const lastProofSeq = trace.proofSeqs.at(-1) ?? -1;
-  return changes.filter((change) => change.seq > lastProofSeq).sort((a, b) => b.seq - a.seq)[0] ?? null;
+  return changes.filter(isAfterProof).sort((a, b) => b.seq - a.seq)[0] ?? null;
 }
 
-runHook((event) => {
+function readBossyAgent(event) {
+  if (event.hook_event_name !== 'SubagentStop' || !String(event.agent_type ?? '').startsWith('bossy:') || typeof event.agent_transcript_path !== 'string') return null;
+  try {
+    return fs.readFileSync(event.agent_transcript_path, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+function proofBlock(event, agentText) {
   const transcriptPath = transcriptPathOf(event);
   if (event.stop_hook_active === true || typeof event.cwd !== 'string') return null;
   if (typeof transcriptPath !== 'string' || !transcriptPath || !fs.existsSync(transcriptPath)) return null;
-  const change = latestUnprovenChange(event, transcriptPath);
+  const change = latestUnprovenChange(event, agentText ?? fs.readFileSync(transcriptPath, 'utf8'));
   if (change === null) return null;
   return {
     exitCode: 2,
     stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n`
   };
+}
+
+runHook((event) => {
+  const agentText = readBossyAgent(event);
+  const block = proofBlock(event, agentText);
+  if (block === null && agentText !== null) {
+    try {
+      recordTelemetry(event.agent_type, agentText);
+    } catch {}
+  }
+  return block;
 });

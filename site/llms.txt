@@ -13,7 +13,7 @@ Update:
 claude plugin marketplace update blauwtje
 claude plugin update bossy@blauwtje
 
-Needs git, bash on PATH and node 22 or newer.
+Needs git and node 22 or newer.
 
 ## Results
 
@@ -24,6 +24,12 @@ vs Claude Code alone, Opus 5.5 high, 18 cases, 3 runs each, list prices, 2026-12
 - 100% fewer tokens handled by Opus 5.5 high; all tokens 12% more. The 100% comes from the start model: that bossy run started on Sonnet 5.5 and used no Opus. Time is not a claim, because its interval crosses 1.0x.
 - Runs where every check passed: bossy 52 of 54, Claude Code alone 47 of 54. Only 3 of 18 tasks differ, too few to call a difference.
 - Result per task and rerun command (npm run bench): https://github.com/blauwtje/bossy/tree/main/evals-cost
+
+Sonnet 5.5 medium with bossy hooks only (no command), against bare Sonnet 5.5 medium: 22% less per passing run, 11% more per run, 24% more tokens; runs passing every check 51 of 54 against 36 of 54.
+
+Opus 5.5 high with bossy hooks only (no command), against Claude Code alone on Opus 5.5 high: 13% more per run (cost interval 1.04x to 1.20x), 6% more per passing run, 17% more tokens; runs passing every check 50 of 54 against 47 of 54; pass counts differ on 5 of 18 tasks, too few to call a difference.
+
+Always-on hooks, no command needed: a repo map on start, a proof gate before done, a loop breaker on repeat failures, and /bossy:gain for measured spend. 7 hook handlers; none runs on a successful Read, Edit, Write, Grep or Glob, and one runs per Bash call (about 20 ms).
 
 ## Limits
 

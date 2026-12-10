@@ -7,6 +7,19 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Fixed
+
+- `stop-proof` appends a `bossy:*` telemetry line only on a stop it does not block, so a blocked `bossy:builder` and its re-stop count once.
+
+### Changed
+
+- The README hero shows "Works with no setup" (Sonnet 5.5 medium, hooks only: 51 of 54 runs passing every check against 36 of 54) instead of a per-passing-run saving, and `npm run check` refuses a hero per-passing-run saving unless its arm's cost interval ends below 1.0x or its pass difference is shown.
+- The README, site and `llms.txt` lead with the % results in one benchmark table (Opus 5.5 high with `/bossy:orchestrate`, Sonnet 5.5 medium hooks only and with `/bossy:orchestrate`), show the always-on hooks and `/bossy:gain`, keep every caveat in one details block, and need only `git` and `node` 22+.
+- `npm run check` checks the README hero, benchmark table and per-arm sign-test caveats, the site table, `llms.txt` and the manifest descriptions against `RESULTS.md` and `RESULTS-sonnet.md`, and no longer shows a rounded dollar cost per run.
+- The plugin manifests share one description: 41% cheaper than Claude Code alone on Opus 5.5 high, bossy started on Sonnet 5.5.
+- The benchmark table also shows bossy hooks only on Opus 5.5 high (13% more per run), and `npm run check` judges each pass-count caveat against every arm its line names, or all arms when it names none.
+- `SubagentStop` runs one process instead of two: `stop-proof` records the `bossy:*` telemetry and gates `bossy:builder` from one read of the transcript, parses only the lines that can change its verdict, and skips git when every edit is already proven (`subagent-telemetry.mjs` moved to `scripts/lib/telemetry.mjs`).
+
 ## 3.1.1 - 2026-12-10
 
 ### Fixed
