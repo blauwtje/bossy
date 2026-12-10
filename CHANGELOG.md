@@ -12,10 +12,14 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run check` refuses a per-passing-run saving in `site/llms.txt` under the same rule as the README hero, attributing each claim to the arm its sentence, line, paragraph or heading names and matching "per passing run" in any case, hyphenated or wrapped over two lines, and `llms.txt` no longer claims the non-significant Sonnet savings.
 - `stop-proof` counts only commits the reflog shows were made in this repo, so files a `git pull` or merge brings in no longer block a stop, even from your own commits; without a readable reflog it falls back to the committer identity and says so. A `git pull --rebase` can still block a stop, because it replays your unpushed commits as local ones.
 - `stop-proof` blames a file only when its content differs from the content at the last passing proof (stored by the new `PostToolUse` hook `proof-snapshot`) or from the commit before the session, so a `git merge --abort`, `reset`, `checkout`, `switch`, `stash` or an aborted rebase or cherry-pick that ends at proven content no longer blocks a stop.
+- The `dependent-fixed` grader of `build-dependent-tests` also accepts the `run-proof.mjs` summary (`PASS 0.1s tests 2, pass 2, fail 0`), so a session that runs its tests through `run-proof.mjs` no longer fails the case.
+- `evals-cost/README.md` calls the passive arm the passive arm, and says it measures the always-on hooks plus any skill the session picks itself.
 
 ### Changed
 
 - Every bossy hook shows the same message for the same state once per session; a repeated `stop-proof` block for unchanged content ends silently. `SessionStart` context is exempt.
+- `npm run check` fails an eval case whose `why:` starts with "unknown" and says to name the real failure or write "synthetic, no failure on record"; the 5 cases that carried it now name their origin.
+- `npm test` runs each `evals/` case with a file grader through its scaffold and a new `solution.sh`, and fails on a file grader that passes before or fails after the right change.
 
 ## 3.1.2 - 2026-12-10
 

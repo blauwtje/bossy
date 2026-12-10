@@ -15,10 +15,18 @@ test('cases in evals and evals-cost that state an origin pass', () => {
 });
 
 test('a case with no why key fails naming the case', () => {
-  const result = run({ 'evals-cost/b/case.yaml': yaml(), 'evals/a/case.yaml': yaml('unknown, candidate to remove') });
+  const result = run({ 'evals-cost/b/case.yaml': yaml(), 'evals/a/case.yaml': yaml('synthetic, no failure on record') });
   assert.equal(result.ok, false);
   assert.match(result.detail, /evals-cost\/b\/case\.yaml has no origin/);
   assert.doesNotMatch(result.detail, /evals\/a\//);
+});
+
+test('a why that starts with unknown is no origin', () => {
+  for (const unknown of ['"unknown, candidate to remove"', '"Unknown"', 'UNKNOWN origin']) {
+    const result = run({ 'evals/a/case.yaml': yaml(unknown) });
+    assert.equal(result.ok, false, unknown);
+    assert.match(result.detail, /evals\/a\/case\.yaml has no origin/);
+  }
 });
 
 test('an empty or blank why value fails', () => {

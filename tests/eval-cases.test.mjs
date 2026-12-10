@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
 const CASES = path.join(REPOSITORY_ROOT, 'evals-cost');
+const SKILL_CASES = path.join(REPOSITORY_ROOT, 'evals');
 const SUFFIX = '-orchestrate';
 const STEP_TIMEOUT_MS = 60_000;
 
@@ -42,10 +43,10 @@ function badQuotedScalars(yaml) {
   });
 }
 
-function fileGraders(dir) {
+function fileGraders(dir, keep = () => true) {
   const folder = path.join(dir, 'graders');
-  return fs.readdirSync(folder).sort().map((name) => {
-    const { fields } = frontmatter(read(path.join(folder, name)));
+  const graders = fs.readdirSync(folder).sort().map((name) => ({ name, fields: frontmatter(read(path.join(folder, name))).fields }));
+  return graders.filter(({ fields }) => keep(fields)).map(({ name, fields }) => {
     const target = /path:\s*([^\s,}]+)/.exec(fields.target ?? '');
     return { name, type: fields.type, trace: fields.target === 'trace', file: target?.[1], raw: unquote(fields.pattern), pattern: new RegExp(unquote(fields.pattern)), absent: fields.match === 'not_contains' };
   });
@@ -142,5 +143,34 @@ for (const name of bare) {
     }
     const tests = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
     assert.equal(tests.status, 0, 'npm test fails after solution.sh: ' + tests.stdout + tests.stderr);
+  });
+}
+
+test('build-dependent-tests: dependent-fixed reads the run-proof summary', () => {
+  const grader = fileGraders(path.join(CASES, 'build-dependent-tests')).find((item) => item.name === 'dependent-fixed.md');
+  const line = (text) => JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: text }] } });
+  assert.match(line('PASS 0.1s tests 2, pass 2, fail 0'), grader.pattern, 'a run-proof PASS summary of 2 tests must pass');
+  assert.match(line('ℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0'), grader.pattern, 'the Node summary of 2 tests must pass');
+  assert.doesNotMatch(line('PASS 0.1s tests 1, pass 1, fail 0'), grader.pattern, 'one test must not pass');
+  assert.doesNotMatch(line('FAIL 0.1s tests 2, pass 1, fail 1'), grader.pattern, 'a failing summary must not pass');
+});
+
+const isFileGrader = (fields) => fields.type === 'regex' && /\bsource:\s*file\b/.test(fields.target ?? '');
+const skillCases = fs.readdirSync(SKILL_CASES).sort().filter((name) => fs.existsSync(path.join(SKILL_CASES, name, 'graders'))).map((name) => [name, fileGraders(path.join(SKILL_CASES, name), isFileGrader)]);
+
+for (const [name, files] of skillCases.filter(([, graders]) => graders.length > 0)) {
+  const dir = path.join(SKILL_CASES, name);
+
+  test('evals/' + name + ': solution.sh makes every file grader pass', () => {
+    assert.ok(fs.existsSync(path.join(dir, 'solution.sh')), 'evals/' + name + '/solution.sh is missing: it applies the right change and commits it');
+    const repo = tempDir('bossy-case-');
+    shell(path.join(dir, 'scaffold.sh'), repo);
+    assert.ok(files.some((grader) => !passes(grader, repo)), 'every file grader already passes on the untouched repo, so the case proves nothing');
+    shell(path.join(dir, 'solution.sh'), repo);
+    for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
+    if (fs.existsSync(path.join(dir, 'hidden'))) {
+      const solved = hiddenCounts(dir, repo);
+      assert.equal(solved.passed, solved.total, 'the hidden tests fail after solution.sh');
+    }
   });
 }

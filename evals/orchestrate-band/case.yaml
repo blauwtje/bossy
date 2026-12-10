@@ -1,5 +1,5 @@
 schema_version: "1.1"
 name: orchestrate-band
-why: "unknown, candidate to remove"
+why: "real failure (orchestrator): a band 2 log investigation ran with 0 Agent calls, so route-memory pick and record never ran"
 context:
   scaffold_script: scaffold.sh

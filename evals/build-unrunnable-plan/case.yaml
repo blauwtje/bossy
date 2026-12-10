@@ -1,5 +1,5 @@
 schema_version: "1.1"
 name: build-unrunnable-plan
-why: "unknown, candidate to remove"
+why: "real failure (build): a plan's proof named a missing package script, an ignored file and a proof that never ran the command, 13 of 384 sessions"
 context:
   scaffold_script: scaffold.sh

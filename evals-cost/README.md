@@ -42,7 +42,7 @@ For a cheaper baseline, `--arm bare` runs only the 18 bare cases, for example `n
 
 ## Passive arm
 
-`--arm passive` sends the plain prompts with bossy loaded and no `/bossy:orchestrate`, so its runs show what the always-on hooks change in an ordinary session: 18 cases x 3 runs = 54 agent runs, all used. Pair it with a saved bare `usage.json` of the same start model and effort instead of running bare again:
+`--arm passive` sends the plain prompts with bossy loaded and no `/bossy:orchestrate`, so its runs show what bossy changes in an ordinary session with no command, which is the always-on hooks plus any skill the session picks itself: 18 cases x 3 runs = 54 agent runs, all used. Pair it with a saved bare `usage.json` of the same start model and effort instead of running bare again:
 
 ```
 node scripts/bench.mjs report <bare usage.json> <passive usage.json>
@@ -79,8 +79,8 @@ The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a
 - These are our own runs on list prices, not your bill, and a case set this size can hide a loss on a task type we did not try.
 - A cheaper run is not a better run, which is why the pass count sits next to the cost.
 - Already on Sonnet, bossy costs more: on all 18 cases bossy cost 38% more than bare Sonnet 5.5 medium, and 5% less per passing run. Bare Sonnet passed every check in 36 of 54 runs, bossy in 52 of 54. Of the 42 runs whose case checks for a passing test run after the edit, bare Sonnet showed one in 27 and bossy in 41. Of bare Opus 5.5 high's 7 failed runs, all 7 had no passing test run; of bossy's 2, 1 had no passing test run and 1 had wrong code (RESULTS.md). Most of the saving against Opus is Sonnet doing the work. The result is in [RESULTS-sonnet.md](RESULTS-sonnet.md).
-- The hooks-only arm (plain prompts, bossy loaded, no command) on Sonnet 5.5 medium cost 11% more per run and 22% less per passing run, with 51 of 54 runs passing every check against 36 of 54 for bare. Pass counts differ on 5 of 18 tasks (sign test p = 0.0625), too few to call a difference ([RESULTS-sonnet.md](RESULTS-sonnet.md#passive-arm)).
-- The hooks-only arm on Opus 5.5 high cost 13% more per run (95% interval 1.04x to 1.20x) and 6% more per passing run, with 50 of 54 runs passing every check against 47 of 54 for bare. Pass counts differ on 5 of 18 tasks (sign test p = 1), too few to call a difference ([RESULTS.md](RESULTS.md#passive-arm-on-opus-55-high-2026-12-10)).
+- The passive arm (plain prompts, bossy loaded, no command) on Sonnet 5.5 medium cost 11% more per run and 22% less per passing run, with 51 of 54 runs passing every check against 36 of 54 for bare. Pass counts differ on 5 of 18 tasks (sign test p = 0.0625), too few to call a difference ([RESULTS-sonnet.md](RESULTS-sonnet.md#passive-arm)).
+- The passive arm on Opus 5.5 high cost 13% more per run (95% interval 1.04x to 1.20x) and 6% more per passing run, with 50 of 54 runs passing every check against 47 of 54 for bare. Pass counts differ on 5 of 18 tasks (sign test p = 1), too few to call a difference ([RESULTS.md](RESULTS.md#passive-arm-on-opus-55-high-2026-12-10)).
 
 ## Held-out cases
 
