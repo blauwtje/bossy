@@ -175,6 +175,13 @@ test('a quoted separator in a git command does not make it an edit, so a merge o
   assertPasses(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...bash(BASE + 3000, 'npm test'), ...bash(BASE + 5000, land)])));
 });
 
+test('a redirect inside a quoted commit message does not make a git command an edit', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 5200);
+  const land = 'git commit -qam "fix" -m "curl -f url > app.js was proof" && git merge --ff-only fix';
+  assertPasses(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...bash(BASE + 3000, 'npm test'), ...bash(BASE + 5000, land)])));
+});
+
 test('markdown-only changes, a stop_hook_active retry and a non-git directory pass', () => {
   const repo = makeGitRepo();
   touch(path.join(repo, 'README.md'), BASE + 2000, '# New\n');

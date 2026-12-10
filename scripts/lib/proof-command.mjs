@@ -20,9 +20,10 @@ function splitAt(command, separator, masked = command) {
   return parts;
 }
 
-const splitShell = (command) => splitAt(command, SHELL_SEPARATOR, command.replace(QUOTED, (quoted) => ' '.repeat(quoted.length)));
+const maskQuotes = (command) => command.replace(QUOTED, (quoted) => ' '.repeat(quoted.length));
+const splitShell = (command) => splitAt(command, SHELL_SEPARATOR, maskQuotes(command));
 
-export const shellSegments = (command) => splitShell(command).map((part) => part.text).filter(Boolean);
+export const unquotedShellSegments = (command) => splitAt(maskQuotes(command), SHELL_SEPARATOR).map((part) => part.text).filter(Boolean);
 
 function isRunAsCode(parts, index) {
   const before = parts[index - 1];

@@ -7,6 +7,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Fixed
+
+- `stop-proof` no longer reads a `>` inside quoted text, such as a commit message, as a redirect that turns a git command into an edit.
+
 ## 3.1.0 - 2026-12-10
 
 ### Changed

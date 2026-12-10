@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { runHook } from '../lib/hook-io.mjs';
-import { isProofCall, shellSegments } from '../lib/proof-command.mjs';
+import { isProofCall, unquotedShellSegments } from '../lib/proof-command.mjs';
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'REPL']);
@@ -16,7 +16,7 @@ const REDIRECT = />(?!&|\s*\/dev\/null)/;
 
 const isCodeFile = (file) => !file.toLowerCase().endsWith('.md');
 const RUN_PROOF = path.resolve(import.meta.dirname, '../run-proof.mjs');
-const isNonEditing = (command) => shellSegments(command).every((segment) => NON_EDITING_COMMAND.test(segment) && !REDIRECT.test(segment));
+const isNonEditing = (command) => unquotedShellSegments(command).every((segment) => NON_EDITING_COMMAND.test(segment) && !REDIRECT.test(segment));
 const isWithin = (ms, window) => ms >= window.fromMs - WINDOW_CUSHION_MS && ms <= window.toMs + WINDOW_CUSHION_MS;
 
 function isBossyBlock(block, entryType) {
