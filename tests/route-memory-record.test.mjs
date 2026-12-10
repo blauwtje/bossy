@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { tempDir } from './harness.mjs';
+import { spawn } from 'node:child_process';
+import process from 'node:process';
+import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 import { BUILD, isoDay, newLog, scriptRunner } from './route-memory-helpers.mjs';
 
 const run = scriptRunner('scripts/route-memory.mjs');
@@ -100,12 +102,42 @@ test('record --usage without --model and --effort takes the family of the last m
 test('record --usage with no model or effort in the transcript and no flag names the field and the file', () => {
   const log = newLog();
   const usage = transcript(JSON.stringify({ message: { id: 'msg_1', usage: { input_tokens: 1 } } }));
-  for (const [changes, field] of [[{ model: null }, 'model'], [{ effort: null }, 'effort']]) {
-    const result = run(log, 'record', ...recordArgs({ ...changes, usage }));
-    assert.notEqual(result.status, 0);
-    assert.ok(result.stderr.includes(field) && result.stderr.includes(usage), result.stderr);
-  }
+  const result = run(log, 'record', ...recordArgs({ model: null, usage }));
+  assert.notEqual(result.status, 0);
+  assert.ok(result.stderr.includes('model') && result.stderr.includes(usage), result.stderr);
   assert.equal(fs.existsSync(log), false);
+});
+
+test('record --usage with no effort in the transcript and no flag stores the Route default effort of the kind and says so', () => {
+  const log = newLog();
+  const usage = transcript(turn('msg_1', { input_tokens: 1 }, 'claude-haiku-4-5'));
+  const result = run(log, 'record', ...recordArgs({ model: null, effort: null, usage }));
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /effort is not in usage file .+; stored high, the Route default of "Build a task, or write a skill, agent or doc"/);
+  assert.deepEqual([readLines(log)[0].model, readLines(log)[0].effort], ['haiku', 'high']);
+});
+
+test('record --usage reads the family from Bedrock and Vertex model ids', () => {
+  const log = newLog();
+  for (const model of ['us.anthropic.claude-sonnet-5-5-v1:0', 'anthropic.claude-haiku-5-5', 'claude-opus-5-5@20261201']) {
+    assert.equal(run(log, 'record', ...recordArgs({ model: null, usage: transcript(turn('msg_1', { input_tokens: 1 }, model), effortBlob('low')) })).status, 0);
+  }
+  assert.deepEqual(readLines(log).map((line) => line.model), ['sonnet', 'haiku', 'opus']);
+});
+
+test('records written at the same time each land as one whole line', async () => {
+  const log = newLog();
+  const script = path.join(REPOSITORY_ROOT, 'scripts/route-memory.mjs');
+  const cause = 'x'.repeat(20000);
+  const runs = Array.from({ length: 12 }, () => new Promise((resolve) => {
+    const child = spawn(process.execPath, [script, 'record', ...recordArgs({ outcome: 'model-fail', cause })], { env: { ...process.env, BOSSY_ROUTE_MEMORY: log }, stdio: 'ignore' });
+    child.on('exit', resolve);
+  }));
+  assert.deepEqual(await Promise.all(runs), Array(12).fill(0));
+  const lines = readLines(log);
+  assert.equal(lines.length, 12);
+  assert.ok(lines.every((line) => line.cause === cause));
+  assert.equal(fs.existsSync(log + '.lock'), false);
 });
 
 test('record --usage skips a transcript line that is cut off with one warning naming the file and line, and counts each message without an id', () => {

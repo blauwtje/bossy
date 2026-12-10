@@ -77,19 +77,19 @@ const execHook = (script, timeout) => ({ type: 'command', command: 'node', args:
 const CAP_HOOK = execHook('scripts/hooks/cap-subagent-timeout.mjs', 10);
 const STOP_HOOK = execHook('scripts/hooks/stop-proof.mjs', 15);
 const SESSION_HOOK = execHook('scripts/hooks/session-context.mjs', 5);
-const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK, subagentStopHook = STOP_HOOK, sessionHook = SESSION_HOOK, sessionMatcher = 'startup|compact|clear' } = {}) => JSON.stringify({
+const AGENT_HOOK = execHook('scripts/hooks/agent-guard.mjs', 5);
+const LOOP_HOOK = execHook('scripts/hooks/loop-guard.mjs', 5);
+const TELEMETRY_HOOK = execHook('scripts/hooks/subagent-telemetry.mjs', 15);
+const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK, subagentStopHook = STOP_HOOK, sessionHook = SESSION_HOOK, sessionMatcher = 'startup|compact|clear', agentHook = AGENT_HOOK, agentMatcher = 'Agent', loopHook = LOOP_HOOK, telemetryHook = TELEMETRY_HOOK } = {}) => JSON.stringify({
   hooks: {
-    PreToolUse: [{ matcher, hooks: [capHook] }],
+    PreToolUse: [{ matcher, hooks: [capHook] }, ...(agentHook ? [{ matcher: agentMatcher, hooks: [agentHook] }] : [])],
+    ...(loopHook ? { PostToolUseFailure: [{ hooks: [loopHook] }] } : {}),
     ...(sessionHook ? { SessionStart: [{ matcher: sessionMatcher, hooks: [sessionHook] }] } : {}),
     ...(stopHook ? { Stop: [{ hooks: [stopHook] }] } : {}),
-    ...(subagentStopHook ? { SubagentStop: [{ hooks: [subagentStopHook] }] } : {})
+    SubagentStop: [{ hooks: [subagentStopHook, telemetryHook].filter(Boolean) }]
   }
 });
-const SCRIPT_FILE = {
-  'scripts/hooks/cap-subagent-timeout.mjs': '// hook\n',
-  'scripts/hooks/stop-proof.mjs': '// hook\n',
-  'scripts/hooks/session-context.mjs': '// hook\n'
-};
+const SCRIPT_FILE = Object.fromEntries(['cap-subagent-timeout', 'stop-proof', 'session-context', 'agent-guard', 'loop-guard', 'subagent-telemetry'].map((name) => [`scripts/hooks/${name}.mjs`, '// hook\n']));
 const checkHooks = (files) => checkOutcome(checkPluginHooks, files);
 
 test('a hooks file that wires the cap and the proof gate to existing scripts in exec form passes', () => {
@@ -142,7 +142,7 @@ test('a hooks file without the Bash cap hook, or running it by a relative path, 
   for (const hooks of [hooksFile({ matcher: 'Edit' }), hooksFile({ capHook: relative })]) {
     const result = checkHooks({ 'hooks/hooks.json': hooks, ...SCRIPT_FILE });
     assert.equal(result.ok, false);
-    assert.match(result.detail, /no PreToolUse Bash hook runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/cap-subagent-timeout\.mjs/);
+    assert.match(result.detail, /no PreToolUse hook for Bash runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/cap-subagent-timeout\.mjs/);
   }
 });
 
@@ -162,5 +162,18 @@ test('a hooks file without the proof gate on Stop or on SubagentStop fails', () 
     const result = checkHooks({ 'hooks/hooks.json': hooks, ...SCRIPT_FILE });
     assert.equal(result.ok, false);
     assert.match(result.detail, new RegExp(`no ${event} hook runs \\$\\{CLAUDE_PLUGIN_ROOT\\}/scripts/hooks/stop-proof\\.mjs`));
+  }
+});
+
+test('a hooks file without the agent guard on Agent, the loop guard on failures or telemetry on SubagentStop fails', () => {
+  for (const [hooks, pattern] of [
+    [hooksFile({ agentHook: null }), /no PreToolUse hook for Agent runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/agent-guard\.mjs/],
+    [hooksFile({ agentMatcher: 'Bash' }), /no PreToolUse hook for Agent runs/],
+    [hooksFile({ loopHook: null }), /no PostToolUseFailure hook runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/loop-guard\.mjs/],
+    [hooksFile({ telemetryHook: null }), /no SubagentStop hook runs \$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/hooks\/subagent-telemetry\.mjs/]
+  ]) {
+    const result = checkHooks({ 'hooks/hooks.json': hooks, ...SCRIPT_FILE });
+    assert.equal(result.ok, false);
+    assert.match(result.detail, pattern);
   }
 });

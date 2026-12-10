@@ -2,11 +2,15 @@ import fs from 'node:fs';
 import { assertNoProblems } from '../lib/report.mjs';
 
 const HOOKS_FILE = 'hooks/hooks.json';
-const CAP_SCRIPT = 'scripts/hooks/cap-subagent-timeout.mjs';
-const STOP_SCRIPT = 'scripts/hooks/stop-proof.mjs';
-const SESSION_SCRIPT = 'scripts/hooks/session-context.mjs';
-const PROOF_EVENTS = ['Stop', 'SubagentStop'];
-const MAP_SOURCES = ['startup', 'compact', 'clear'];
+const REQUIRED_HOOKS = [
+  { event: 'PreToolUse', covers: ['Bash'], script: 'scripts/hooks/cap-subagent-timeout.mjs' },
+  { event: 'PreToolUse', covers: ['Agent'], script: 'scripts/hooks/agent-guard.mjs' },
+  { event: 'PostToolUseFailure', covers: [], script: 'scripts/hooks/loop-guard.mjs' },
+  { event: 'SessionStart', covers: ['startup', 'compact', 'clear'], script: 'scripts/hooks/session-context.mjs' },
+  { event: 'Stop', covers: [], script: 'scripts/hooks/stop-proof.mjs' },
+  { event: 'SubagentStop', covers: [], script: 'scripts/hooks/stop-proof.mjs' },
+  { event: 'SubagentStop', covers: [], script: 'scripts/hooks/subagent-telemetry.mjs' }
+];
 const PLUGIN_PATH = /\$\{CLAUDE_PLUGIN_ROOT\}"?\/([^\s"']+)/g;
 
 function commandHooks(config) {
@@ -22,12 +26,16 @@ function pluginTargets(text) {
   return [...text.matchAll(PLUGIN_PATH)].map((match) => match[1]);
 }
 
-function runsOnMapSources(matcher) {
-  return matcher === '' || matcher === '*' || MAP_SOURCES.every((source) => matcher.split('|').includes(source));
+const listed = (items) => items.join(', ').replace(/, (?=[^,]*$)/, ' and ');
+
+function covers(matcher, names) {
+  return matcher === '' || matcher === '*' || names.every((name) => matcher.split('|').includes(name));
 }
 
-function runsOnBash(matcher) {
-  return matcher === '' || matcher === '*' || /\bBash\b/.test(matcher);
+function missingHookProblems(hooks) {
+  return REQUIRED_HOOKS.filter((required) => !hooks.some(({ event, matcher, text }) =>
+    event === required.event && covers(matcher, required.covers) && pluginTargets(text).includes(required.script)))
+    .map(({ event, covers: names, script }) => `${HOOKS_FILE}: no ${event} hook ${names.length ? `for ${listed(names)} ` : ''}runs \${CLAUDE_PLUGIN_ROOT}/${script}`);
 }
 
 function hookProblems(repository) {
@@ -46,15 +54,7 @@ function hookProblems(repository) {
     .map((target) => `${HOOKS_FILE} names \${CLAUDE_PLUGIN_ROOT}/${target}, which does not exist`);
   problems.push(...hooks.filter(({ isExecForm }) => !isExecForm)
     .map(({ event }) => `${HOOKS_FILE}: a ${event} hook runs a shell command; give "command": "node" and the script in "args"`));
-  const capped = hooks.some(({ event, matcher, text }) => event === 'PreToolUse' && runsOnBash(matcher) && pluginTargets(text).includes(CAP_SCRIPT));
-  if (!capped) problems.push(`${HOOKS_FILE}: no PreToolUse Bash hook runs \${CLAUDE_PLUGIN_ROOT}/${CAP_SCRIPT}`);
-  const mapped = hooks.some(({ event, matcher, text }) => event === 'SessionStart' && runsOnMapSources(matcher) && pluginTargets(text).includes(SESSION_SCRIPT));
-  if (!mapped) problems.push(`${HOOKS_FILE}: no SessionStart hook for ${MAP_SOURCES.join(', ').replace(/, (?=[^,]*$)/, ' and ')} runs \${CLAUDE_PLUGIN_ROOT}/${SESSION_SCRIPT}`);
-  for (const gatedEvent of PROOF_EVENTS) {
-    const isGated = hooks.some(({ event, text }) => event === gatedEvent && pluginTargets(text).includes(STOP_SCRIPT));
-    if (!isGated) problems.push(`${HOOKS_FILE}: no ${gatedEvent} hook runs \${CLAUDE_PLUGIN_ROOT}/${STOP_SCRIPT}`);
-  }
-  return problems;
+  return [...problems, ...missingHookProblems(hooks)];
 }
 
 export function checkPluginHooks(report, repository) {
@@ -63,6 +63,6 @@ export function checkPluginHooks(report, repository) {
     hookProblems(repository),
     1,
     'plugin hooks',
-    `${HOOKS_FILE} exists, names only existing scripts in exec form and runs ${CAP_SCRIPT} on PreToolUse Bash, ${SESSION_SCRIPT} on SessionStart and ${STOP_SCRIPT} on Stop and SubagentStop`
+    `${HOOKS_FILE} exists, names only existing scripts in exec form and runs ${listed(REQUIRED_HOOKS.map(({ event, script }) => `${script} on ${event}`))}`
   );
 }

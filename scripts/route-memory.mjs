@@ -3,42 +3,29 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ROOT } from './lib/root.mjs';
+import { CHECK_KIND, DIAGNOSE_KINDS, RESEARCH_KINDS, routeRows, sectionLines } from './lib/route-table.mjs';
+import { appendLine } from './lib/state-files.mjs';
+import { contextSize, MODEL_FAMILIES, readUsage, usageCost } from './lib/usage.mjs';
 
 const LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
 const ORCHESTRATOR = path.join(ROOT, 'agents/orchestrator.md');
-const RESEARCHER_KINDS = new Set([
-  'Find a file or a fact',
-  'Read and summarise many files',
-  'Answer from the web or docs'
-]);
 const LADDER = ['haiku/low', 'haiku/medium', 'haiku/high', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
-const PRICE = {
-  haiku: { input: 0.1, write: 0.125, write1h: 0.2, read: 0.01, output: 0.5 },
-  sonnet: { input: 2, write: 2.5, write1h: 4, read: 0.1, output: 10 },
-  opus: { input: 4, write: 5, write1h: 8, read: 0.2, output: 20 },
-  fable: { input: 8, write: 10, write1h: 16, read: 0.2, output: 40 }
-};
 const CHOICES = {
   band: ['0', '1', '2', '3'],
-  model: Object.keys(PRICE),
+  model: MODEL_FAMILIES,
   effort: ['low', 'medium', 'high', 'xhigh', 'max'],
   outcome: ['pass', 'model-fail', 'brief-fail', 'env-fail']
 };
 const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
 const LEVELS = [['kind', 'domain', 'band'], ['kind', 'band'], ['kind']];
 const SPECIFIC_ONLY_DOMAINS = new Set(['security', 'data']);
-const CHECKER = 'Check the finished work';
-const DIAGNOSE = 'Diagnose an unknown failure or decide an architecture';
 const MIN_SAMPLES = 2;
-const HAIKU_LONG_CONTEXT = 100000;
-const HAIKU_LONG_MULTIPLIER = 5;
 const SPLIT_TOKENS = { haiku: 80000, default: 100000 };
 const splitLimit = (pair) => SPLIT_TOKENS[pair.split('/')[0]] ?? SPLIT_TOKENS.default;
 const SPLIT_TURN_SHARE = 0.8;
 
-function routeSection() {
-  return fs.readFileSync(ORCHESTRATOR, 'utf8').replaceAll('\r\n', '\n').split(/\n## Route[ \t]*\n/)[1]?.split('\n#')[0] ?? '';
-}
+const orchestratorLines = () => fs.readFileSync(ORCHESTRATOR, 'utf8').split(/\r?\n/);
+const routeSection = () => sectionLines(orchestratorLines(), '## Route').join('\n');
 
 function routeDomains() {
   const sentence = routeSection().match(/Its domain is one of ([^.]+?), listed from/);
@@ -47,13 +34,13 @@ function routeDomains() {
 }
 
 function routeDefaults() {
-  const rows = [...routeSection().matchAll(/^\|\s*(.+?)\s*\|\s*(.+?)\s*\|\s*(.+?)\s*\|[ \t]*$/gm)].slice(2);
+  const rows = routeRows(orchestratorLines());
   if (rows.length === 0) throw new Error(`${ORCHESTRATOR} has no table under ## Route`);
-  return new Map(rows.map(([, kind, model, effort]) => [kind, `${model}/${effort}`]));
+  return new Map(rows.map(([kind, model, effort]) => [kind, `${model}/${effort}`]));
 }
 
 function agentMaxTurns(kind) {
-  const fileName = RESEARCHER_KINDS.has(kind) ? 'researcher.md' : (kind === CHECKER ? 'checker.md' : 'builder.md');
+  const fileName = RESEARCH_KINDS.includes(kind) ? 'researcher.md' : (kind === CHECK_KIND ? 'checker.md' : 'builder.md');
   const agentPath = path.join(ROOT, 'agents', fileName);
   const limit = fs.readFileSync(agentPath, 'utf8').split(/^---[ \t]*\r?$/m)[1]?.match(/^maxTurns:[ \t]*(\d+)[ \t]*\r?$/m)?.[1];
   if (!limit) throw new Error(`${agentPath} has no maxTurns in its frontmatter`);
@@ -85,57 +72,24 @@ function readTranscript(file) {
   } catch (error) {
     throw new Error(`cannot read usage file ${file}: ${error.message}`);
   }
-  const usageById = new Map();
-  let model;
-  let effort;
-  text.split('\n').forEach((line, index) => {
-    if (!line) return;
-    let entry;
-    try {
-      entry = JSON.parse(line);
-    } catch {
-      console.error(`${file} line ${index + 1} is not JSON and is skipped`);
-      return;
-    }
-    const message = entry?.message;
-    if (message?.usage) usageById.set(message.id ?? `line ${index}`, message.usage);
-    model = message?.model?.match(/^claude-([a-z]+)/)?.[1] ?? model;
-    if (entry?.type === 'api-request-blob') effort = message?.output_config?.effort ?? effort;
-  });
-  if (usageById.size === 0) throw new Error(`usage file ${file} has no message usage`);
-  return { usages: [...usageById.values()], model, effort };
+  const transcript = readUsage(text);
+  for (const line of transcript.skippedLines) console.error(`${file} line ${line} is not JSON and is skipped`);
+  if (transcript.usages.length === 0) throw new Error(`usage file ${file} has no message usage`);
+  return transcript;
 }
 
-const contextSize = ({ input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0 }) =>
-  input_tokens + cache_creation_input_tokens + cache_read_input_tokens;
-
-function cacheWriteCost(usage, rate) {
-  const tiers = usage.cache_creation;
-  if (!tiers) return (usage.cache_creation_input_tokens ?? 0) * rate.write;
-  const fiveMinute = tiers.ephemeral_5m_input_tokens ?? 0;
-  const oneHour = tiers.ephemeral_1h_input_tokens ?? 0;
-  const remainder = Math.max(0, (usage.cache_creation_input_tokens ?? 0) - fiveMinute - oneHour);
-  return (fiveMinute + remainder) * rate.write + oneHour * rate.write1h;
-}
-
-function usageCost(usages, family) {
-  const rate = PRICE[family];
-  const perMillion = usages.reduce((sum, usage) => {
-    const { input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = usage;
-    const scale = family === 'haiku' && contextSize(usage) > HAIKU_LONG_CONTEXT ? HAIKU_LONG_MULTIPLIER : 1;
-    const turn = input_tokens * rate.input + cacheWriteCost(usage, rate) + cache_read_input_tokens * rate.read + output_tokens * rate.output;
-    return sum + turn * scale;
-  }, 0);
-  return perMillion / 1e6;
+function routeDefaultEffort(kind, usage) {
+  const effort = routeDefaults().get(kind)?.split('/')[1];
+  if (effort) console.error(`effort is not in usage file ${usage}; stored ${effort}, the Route default of "${kind}"`);
+  return effort;
 }
 
 function record(values) {
   const { cause = '', tokens, outcome, usage, ...fields } = values;
   const transcript = usage === undefined ? {} : readTranscript(usage);
-  for (const name of ['model', 'effort']) {
-    fields[name] ??= transcript[name];
-    if (usage !== undefined && fields[name] === undefined) throw new Error(`${name} is not in usage file ${usage}; pass --${name}`);
-  }
+  fields.model ??= transcript.model;
+  if (usage !== undefined && fields.model === undefined) throw new Error(`model is not in usage file ${usage}; pass --model`);
+  fields.effort ??= transcript.effort ?? (usage === undefined ? undefined : routeDefaultEffort(fields.kind, usage));
   validate({ ...fields, outcome });
   if (outcome !== 'pass' && !cause.trim()) throw new Error(`outcome ${outcome} needs a cause`);
   if (tokens !== undefined && !/^[1-9]\d*$/.test(tokens)) throw new Error(`tokens ${tokens} is not a whole number of at least 1`);
@@ -147,8 +101,7 @@ function record(values) {
     const size = Math.max(...transcript.usages.map(contextSize));
     if (!tokens && size > 0) entry.tokens = size;
   }
-  fs.mkdirSync(path.dirname(LOG), { recursive: true });
-  fs.appendFileSync(LOG, `${JSON.stringify(entry)}\n`);
+  appendLine(LOG, JSON.stringify(entry));
 }
 
 const average = (numbers) => (numbers.length ? numbers.reduce((sum, number) => sum + number, 0) / numbers.length : null);
@@ -171,11 +124,11 @@ function choose(entries, kind) {
   const anchor = (isPriced ? good.sort((a, b) => pairs.get(a).cost - pairs.get(b).cost) : good)[0];
   if (anchor) {
     const lower = LADDER[LADDER.indexOf(anchor) - 1];
-    const stepsDown = lower && kind !== CHECKER && pairs.get(lower).passes < MIN_SAMPLES && !pairs.get(lower).isTooWeak;
+    const stepsDown = lower && kind !== CHECK_KIND && pairs.get(lower).passes < MIN_SAMPLES && !pairs.get(lower).isTooWeak;
     return result(stepsDown ? lower : anchor, anchor);
   }
   const weakest = LADDER.filter((pair) => pairs.get(pair).isTooWeak).at(-1);
-  const floor = kind === CHECKER ? LADDER.indexOf(routeDefaults().get(kind)) : 0;
+  const floor = kind === CHECK_KIND ? LADDER.indexOf(routeDefaults().get(kind)) : 0;
   return weakest && result(LADDER[Math.max(Math.min(LADDER.indexOf(weakest) + 1, LADDER.length - 1), floor)], weakest);
 }
 
@@ -199,7 +152,7 @@ function pick(kind, domain, band) {
   const bandNumber = Number(band);
   const oldest = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
   const recent = readLog().filter((entry) => entry.date >= oldest);
-  const counted = kind === DIAGNOSE ? [] : recent.filter((entry) => ['pass', 'model-fail'].includes(entry.outcome));
+  const counted = DIAGNOSE_KINDS.includes(kind) ? [] : recent.filter((entry) => ['pass', 'model-fail'].includes(entry.outcome));
   const meanTurns = meanTurnsFor(recent, kind, bandNumber);
   const turnLimit = SPLIT_TURN_SHARE * agentMaxTurns(kind);
   const isNearTurnLimit = meanTurns !== null && meanTurns >= turnLimit;

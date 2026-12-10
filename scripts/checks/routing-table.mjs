@@ -1,23 +1,9 @@
 import { assertNoProblems } from '../lib/report.mjs';
 import { ROUTE_EFFORTS_BY_MODEL } from '#shared-values';
+import { NAMED_KINDS, routeRows, sectionLines } from '../lib/route-table.mjs';
 
 const ORCHESTRATOR = 'agents/orchestrator.md';
 const COLUMNS = 3;
-
-function sectionLines(lines, heading) {
-  const start = lines.findIndex((line) => line.trim() === heading);
-  if (start < 0) return [];
-  const section = lines.slice(start + 1);
-  const end = section.findIndex((line) => line.startsWith('#'));
-  return section.slice(0, end < 0 ? undefined : end);
-}
-
-function routeRows(lines) {
-  return sectionLines(lines, '## Route')
-    .filter((line) => line.trim().startsWith('|'))
-    .slice(2)
-    .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
-}
 
 function pairErrors(model, effort) {
   const models = Object.keys(ROUTE_EFFORTS_BY_MODEL);
@@ -42,6 +28,7 @@ function tableProblems(lines) {
   if (rows.length === 0) return [`${ORCHESTRATOR}: no table with rows under ## Route`];
   return [
     ...rows.flatMap((cells) => rowErrors(cells).map((error) => `${ORCHESTRATOR} row "${cells[0]}": ${error}`)),
+    ...NAMED_KINDS.filter((kind) => !rows.some((cells) => cells[0] === kind)).map((kind) => `${ORCHESTRATOR}: no row "${kind}", which scripts/route-memory.mjs names`),
     ...escalateProblems(lines)
   ];
 }

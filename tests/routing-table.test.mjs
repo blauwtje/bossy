@@ -5,9 +5,11 @@ import { checkOutcome } from './check-outcome.mjs';
 
 const FILE = 'agents/orchestrator.md';
 const HEADER = '| Task | Model | Effort |\n|---|---|---|';
+const NAMED_KINDS = ['Find a file or a fact', 'Read and summarise many files', 'Answer from the web or docs', 'Check the finished work', 'Diagnose an unknown failure', 'Diagnose at a critical boundary or decide an architecture'];
+const namedRows = NAMED_KINDS.map((kind) => `| ${kind} | opus | high |`);
 
 const row = (kind, model, effort) => `| ${kind} | ${model} | ${effort} |`;
-const orchestrator = (rows, escalate = 'Text.') => `# O\n\n## Route\n\nPass both.\n\n${HEADER}\n${rows.join('\n')}\n\n## Escalate\n\n${escalate}\n`;
+const orchestrator = (rows, escalate = 'Text.') => `# O\n\n## Route\n\nPass both.\n\n${HEADER}\n${[...rows, ...namedRows].join('\n')}\n\n## Escalate\n\n${escalate}\n`;
 const badRow = (...cells) => ({ [FILE]: orchestrator([row('Good one', 'opus', 'low'), row('Zebra task', ...cells)]) });
 
 test('every model and effort passes, with another table elsewhere', () => {
@@ -46,7 +48,8 @@ ${HEADER}
 ${row('A', 'opus', 'low')}
 ` }, /no table with rows under ## Route/],
   'no table': [{ [FILE]: '# O\n\n## Route\n\nNo table.\n' }, /no table with rows under ## Route/],
-  'a header and no rows': [{ [FILE]: orchestrator([]) }, /no table with rows/],
+  'a header and no rows': [{ [FILE]: '# O\n\n## Route\n\n' + HEADER + '\n' }, /no table with rows/],
+  'a kind route-memory names missing from the table': [{ [FILE]: orchestrator([row('Good one', 'opus', 'low')]).replace('| Diagnose an unknown failure | opus | high |\n', '') }, /no row "Diagnose an unknown failure", which scripts\/route-memory\.mjs names/],
   'a missing orchestrator file': [{ 'agents/other.md': '# Other\n' }, /agents\/orchestrator\.md not found/]
 };
 

@@ -1,12 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { runHook } from '../lib/hook-io.mjs';
 import { isProofCall } from '../lib/proof-command.mjs';
 import { fitLines, repoMap } from '../lib/repo-map.mjs';
+import { keyOf, sessionStateFile, stateDir, writeAtomic } from '../lib/state-files.mjs';
 
 const MAP_SOURCES = new Set(['startup', 'clear', 'compact']);
 const SHELL_TOOLS = new Set(['Bash', 'REPL']);
@@ -23,14 +22,10 @@ function gitLine(cwd, args) {
 }
 
 function cachedMap(root, head) {
-  const dir = path.join(os.tmpdir(), 'bossy');
-  const key = crypto.createHash('sha1').update(root).digest('hex').slice(0, 12);
-  const file = path.join(dir, 'repo-map-' + key + '-' + head + '.txt');
+  const file = path.join(stateDir(), 'repo-map-' + keyOf(root) + '-' + head + '.txt');
   if (fs.existsSync(file)) return fs.readFileSync(file, 'utf8');
   const map = repoMap(root);
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  fs.writeFileSync(file + '.' + process.pid, map);
-  fs.renameSync(file + '.' + process.pid, file);
+  writeAtomic(file, map);
   return map;
 }
 
@@ -69,7 +64,10 @@ function recall(root, transcriptPath) {
   return [RECALL_HEADER, ...fitLines(changes, budget), proof].join('\n');
 }
 
+const FRESH_SOURCES = new Set(['clear', 'compact']);
+
 runHook((event) => {
+  if (FRESH_SOURCES.has(event.source) && typeof event.session_id === 'string') fs.rmSync(sessionStateFile('loop-guard', event.session_id), { force: true });
   if (process.env.BOSSY_REPO_MAP === '0' || !MAP_SOURCES.has(event.source) || typeof event.cwd !== 'string') return null;
   const root = gitLine(event.cwd, ['rev-parse', '--show-toplevel']);
   const head = root && gitLine(root, ['rev-parse', '--verify', '-q', 'HEAD']);

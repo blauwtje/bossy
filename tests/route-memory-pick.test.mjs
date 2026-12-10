@@ -10,7 +10,8 @@ const run = scriptRunner('scripts/route-memory.mjs');
 
 const CHECK = 'Check the finished work';
 const FIND = 'Find a file or a fact';
-const DIAGNOSE = 'Diagnose an unknown failure or decide an architecture';
+const DIAGNOSE = 'Diagnose an unknown failure';
+const CRITICAL = 'Diagnose at a critical boundary or decide an architecture';
 
 const keep = (text) => text;
 
@@ -18,7 +19,7 @@ function runWithAgents({ orchestrator = keep, builder = keep, researcher = keep,
   const root = tempDir('route-memory-root-');
   fs.mkdirSync(path.join(root, 'scripts/lib'), { recursive: true });
   fs.mkdirSync(path.join(root, 'agents'));
-  for (const file of ['scripts/route-memory.mjs', 'scripts/lib/root.mjs']) fs.copyFileSync(path.join(REPOSITORY_ROOT, file), path.join(root, file));
+  for (const file of ['scripts/route-memory.mjs', 'scripts/lib/root.mjs', 'scripts/lib/route-table.mjs', 'scripts/lib/state-files.mjs', 'scripts/lib/usage.mjs']) fs.copyFileSync(path.join(REPOSITORY_ROOT, file), path.join(root, file));
   for (const [name, change] of [['orchestrator', orchestrator], ['builder', builder], ['researcher', researcher], ['checker', checker]]) {
     fs.writeFileSync(path.join(root, `agents/${name}.md`), change(fs.readFileSync(path.join(REPOSITORY_ROOT, `agents/${name}.md`), 'utf8')));
   }
@@ -145,7 +146,8 @@ const PICKS = {
     [[at('opus/medium', 'pass', { count: 3 })], 'sonnet high']
   ],
   'Check the finished work keeps a good pair above its default': [[[at('opus/high', 'pass', { ...UP, kind: CHECK })], 'opus high', [CHECK]]],
-  'Diagnose never takes a learned pair, so 3 sonnet/high passes still give its Route default': [[[at('sonnet/high', 'pass', { count: 3, kind: DIAGNOSE })], 'opus high', [DIAGNOSE]]],
+  'an unknown failure starts on sonnet/high and never takes a learned pair': [[[at('haiku/high', 'pass', { count: 3, kind: DIAGNOSE })], 'sonnet high', [DIAGNOSE]]],
+  'a critical boundary or architecture starts on opus/high and never takes a learned pair': [[[at('sonnet/high', 'pass', { count: 3, kind: CRITICAL })], 'opus high', [CRITICAL]]],
   'a too-weak pair sends the pick one step above its highest too-weak pair': [
     [[at('haiku/medium', 'model-fail', UP)], 'haiku high'],
     [[at('haiku/high', 'model-fail', UP)], 'sonnet medium'],

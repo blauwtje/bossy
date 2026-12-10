@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- `orchestrator` splits unknown-cause diagnosis: an ordinary unknown failure starts on `sonnet/high` and moves to `opus/high` after a `model-fail` or at a critical boundary, while critical-boundary and architecture work stays on `opus/high`; the `routing table` check fails when a kind `route-memory` names has no row.
+- `orchestrator`, `builder` and `checker` quote `${CLAUDE_PLUGIN_ROOT}` script paths, so a plugin root with spaces works.
 - `stop-proof` runs in every session in a git repo (`BOSSY_ALWAYS_ON=0` keeps it to bossy sessions) and on `SubagentStop` for `bossy:builder`, and counts only a passing test, check, build, typecheck or `run-proof` run as proof.
 - `hooks/hooks.json` runs each hook in exec form (`node` plus `args`) with `onFailure: continue`, so hooks run on Windows without Git Bash; the `plugin hooks` check requires exec form and the `SubagentStop` proof gate.
 - `orchestrator` says what a trailing `split` from `route-memory pick` means.
@@ -35,6 +37,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run bench` sets `BOSSY_ROUTE_MEMORY` to `route-memory.jsonl` in the run's output folder, so each bench run starts with an empty route log of its own.
 
 ### Added
+- `loop-guard` (`PostToolUseFailure`) tells the session to stop retrying once the same tool call fails twice with no edit in between; `/clear` and `/compact` reset the count.
+- `agent-guard` (`PreToolUse` on `Agent`) notes a `bossy:*` call whose model and effort are not a Route pair or whose brief has no `**Reply:**` budget, once per 5-second batch; it never blocks and ignores other agents.
+- `subagent-telemetry` (`SubagentStop`) appends each `bossy:*` subagent's model, effort, tokens, cost, turns and largest reply to `~/.claude/agent-memory/orchestrator/telemetry.jsonl`.
 - `SessionStart` hook `session-context` gives a session in a git repo with 10 or more code files a map of up to 2,000 characters: exported symbols by file from `HEAD` (shared source folders first) and the test command, cached by repository and `HEAD` so it stays byte-identical; after compaction it adds the uncommitted diff stat and the last proof result (`BOSSY_REPO_MAP=0` turns it off).
 - `diff-scope` prints a `checker: skip (<reason>)` or `checker: run <level> (<reason>)` line and writes its JSON with `--out <file>`; `orchestrator` follows that line instead of reading the scope file.
 - `route-memory pick --why` explains the pick: the level used, counted outcomes per pair and the band's mean turns against the split limit.
@@ -88,6 +93,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- `route-memory record` reads Bedrock and Vertex model ids, falls back to the Route default effort when the transcript has no effort, and locks each append so parallel records never interleave.
 - `stop-proof` also catches an edit the session already committed, a file changed only by a Bash or REPL call, a CRLF transcript and a BOM before the hook input; `git` commands neither prove nor count as edits, and a change no session call made is not blamed; proof must start a command (`node --import … --test`, `CI=1 npm test`, `bundle exec rspec` count, `grep jest` and `echo npm test` do not), and a read-only command that redirects into a file counts as an edit.
 - `run-proof` keeps at most the last 8 MiB of output, shows 2 lines around each failing line, and on Windows quotes for `cmd.exe` and ends the process tree with `taskkill /T /F`.
 - `route-memory pick` takes a `security` or `data` pick only from its own domain and band, else the Route default, and sets `split` only from turns of the same band.

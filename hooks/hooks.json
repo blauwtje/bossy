@@ -30,6 +30,35 @@
             "onFailure": "continue"
           }
         ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/agent-guard.mjs"
+            ],
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/loop-guard.mjs"
+            ],
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -55,6 +84,15 @@
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/stop-proof.mjs"
+            ],
+            "timeout": 15,
+            "onFailure": "continue"
+          },
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/subagent-telemetry.mjs"
             ],
             "timeout": 15,
             "onFailure": "continue"
