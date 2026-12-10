@@ -105,6 +105,24 @@ test('a failing run prints the last 40 relevant lines', () => {
   assert.equal(result.lines[40], 'error 99');
 });
 
+test('a failing run shows 2 lines of context around each relevant line', () => {
+  const lines = ['setup 1', 'setup 2', 'setup 3', 'Error: boom', '    at first (a.js:1:1)', '    at second (b.js:2:2)', '    at third (c.js:3:3)', 'teardown'];
+  const result = runProof(['--', 'sh', '-c', `printf '%s\\n' ${lines.map((line) => `'${line}'`).join(' ')}; exit 1`], tempDir());
+  assert.equal(result.status, 1);
+  assert.deepEqual(result.lines.slice(1, -1), ['setup 2', 'setup 3', 'Error: boom', '    at first (a.js:1:1)', '    at second (b.js:2:2)']);
+});
+
+test('a run printing more than the buffer cap keeps only the tail in memory and in the log', () => {
+  const script = "const line = 'x'.repeat(1023) + '\\n'; for (let i = 0; i < 12288; i += 1) process.stdout.write(line); console.log('Error: last words'); process.exitCode = 1";
+  const result = runProof(['--', process.execPath, '-e', script], tempDir());
+  assert.equal(result.status, 1);
+  assert.ok(result.lines.includes('Error: last words'));
+  const log = fs.readFileSync(result.lines.at(-1).slice('log: '.length), 'utf8');
+  assert.ok(log.length <= 8 * 1024 * 1024 + 200, `log has ${log.length} characters`);
+  assert.match(log.split('\n')[0], /^\[run-proof kept the last \d+ of \d+ bytes\]$/);
+  assert.match(log, /Error: last words\n$/);
+});
+
 test('a timeout exits 124 quickly and leaves no child running', () => {
   const cwd = tempDir();
   const marker = `proof-sleep-${process.pid}-${Date.now()}`;

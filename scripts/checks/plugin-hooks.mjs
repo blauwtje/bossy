@@ -4,6 +4,7 @@ import { assertNoProblems } from '../lib/report.mjs';
 const HOOKS_FILE = 'hooks/hooks.json';
 const CAP_SCRIPT = 'scripts/hooks/cap-subagent-timeout.mjs';
 const STOP_SCRIPT = 'scripts/hooks/stop-proof.mjs';
+const PROOF_EVENTS = ['Stop', 'SubagentStop'];
 const PLUGIN_PATH = /\$\{CLAUDE_PLUGIN_ROOT\}"?\/([^\s"']+)/g;
 
 function commandHooks(config) {
@@ -11,7 +12,7 @@ function commandHooks(config) {
   if (events === null || typeof events !== 'object') return null;
   return Object.entries(events).flatMap(([event, groups]) => (Array.isArray(groups) ? groups : []).flatMap((group) =>
     (Array.isArray(group?.hooks) ? group.hooks : []).filter((hook) => hook?.type === 'command').map((hook) => ({
-      event, matcher: group.matcher ?? '', text: [hook.command, ...(Array.isArray(hook.args) ? hook.args : [])].join(' ')
+      event, matcher: group.matcher ?? '', isExecForm: Array.isArray(hook.args), text: [hook.command, ...(Array.isArray(hook.args) ? hook.args : [])].join(' ')
     }))));
 }
 
@@ -37,10 +38,14 @@ function hookProblems(repository) {
   const problems = hooks.flatMap(({ text }) => pluginTargets(text))
     .filter((target) => !fs.existsSync(repository.join(target)))
     .map((target) => `${HOOKS_FILE} names \${CLAUDE_PLUGIN_ROOT}/${target}, which does not exist`);
+  problems.push(...hooks.filter(({ isExecForm }) => !isExecForm)
+    .map(({ event }) => `${HOOKS_FILE}: a ${event} hook runs a shell command; give "command": "node" and the script in "args"`));
   const capped = hooks.some(({ event, matcher, text }) => event === 'PreToolUse' && runsOnBash(matcher) && pluginTargets(text).includes(CAP_SCRIPT));
   if (!capped) problems.push(`${HOOKS_FILE}: no PreToolUse Bash hook runs \${CLAUDE_PLUGIN_ROOT}/${CAP_SCRIPT}`);
-  const proofGated = hooks.some(({ event, text }) => event === 'Stop' && pluginTargets(text).includes(STOP_SCRIPT));
-  if (!proofGated) problems.push(`${HOOKS_FILE}: no Stop hook runs \${CLAUDE_PLUGIN_ROOT}/${STOP_SCRIPT}`);
+  for (const gatedEvent of PROOF_EVENTS) {
+    const isGated = hooks.some(({ event, text }) => event === gatedEvent && pluginTargets(text).includes(STOP_SCRIPT));
+    if (!isGated) problems.push(`${HOOKS_FILE}: no ${gatedEvent} hook runs \${CLAUDE_PLUGIN_ROOT}/${STOP_SCRIPT}`);
+  }
   return problems;
 }
 
@@ -50,6 +55,6 @@ export function checkPluginHooks(report, repository) {
     hookProblems(repository),
     1,
     'plugin hooks',
-    `${HOOKS_FILE} exists, names only existing scripts and runs ${CAP_SCRIPT} on PreToolUse Bash and ${STOP_SCRIPT} on Stop`
+    `${HOOKS_FILE} exists, names only existing scripts in exec form and runs ${CAP_SCRIPT} on PreToolUse Bash and ${STOP_SCRIPT} on Stop and SubagentStop`
   );
 }

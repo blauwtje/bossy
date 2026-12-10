@@ -2,134 +2,164 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { runHook } from '../lib/hook-io.mjs';
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit']);
+const SHELL_TOOLS = new Set(['Bash', 'REPL']);
 const DELEGATE_MARKER = 'route work only to bossy:builder';
-const MTIME_CUSHION_MS = 50;
 const ORCHESTRATOR_AGENT = 'bossy:orchestrator';
-const READ_ONLY_COMMAND = /^(git (status|log|diff|show|branch|rev-parse)|cd|ls|cat|head|tail|wc|rg|grep|find|sed -n|pwd|echo|which)(\s|$)/;
+const BUILDER_AGENT = 'bossy:builder';
+const WINDOW_CUSHION_MS = 1000;
+const NON_EDITING_COMMAND = /^(git|cd|ls|cat|head|tail|wc|rg|grep|find|sed -n|pwd|echo|which)(\s|$)/;
+const PROOF_COMMAND = /(?<![\w.-])(?:(?:npm|pnpm|yarn|bun)(?: run)? (?:test|check|build|typecheck|lint|verify)\b|node --test\b|run-proof\.mjs|verify\.mjs|vitest\b|jest\b|pytest\b|tsc\b|playwright test\b|go (?:test|build|vet)\b|cargo (?:test|build|check|clippy)\b|make (?:test|check)\b|python3? -m (?:pytest|unittest)\b|dotnet (?:test|build)\b|mvn\b|gradlew?\b)/;
 
-const isReadOnly = (command) => command.split(/&&|\|\||;|\||\n/).every((segment) => READ_ONLY_COMMAND.test(segment.trim()));
-
-function readJsonInput() {
-  try {
-    const raw = fs.readFileSync(0, 'utf8').trim();
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
+const isCodeFile = (file) => !file.toLowerCase().endsWith('.md');
+const isNonEditing = (command) => command.split(/&&|\|\||;|\||\r?\n/).every((segment) => NON_EDITING_COMMAND.test(segment.trim()));
+const isWithin = (ms, window) => ms >= window.fromMs - WINDOW_CUSHION_MS && ms <= window.toMs + WINDOW_CUSHION_MS;
 
 function isBossyBlock(block, entryType) {
-  if (entryType === 'user' && block?.type === 'text' && typeof block.text === 'string') {
-    return block.text.includes(DELEGATE_MARKER);
-  }
+  if (entryType === 'user' && block?.type === 'text' && typeof block.text === 'string') return block.text.includes(DELEGATE_MARKER);
   if (block?.type !== 'tool_use') return false;
-  if (block.name === 'Skill' && String(block.input?.skill ?? '').startsWith('bossy:')) return true;
-  if (block.name === 'Agent' && String(block.input?.subagent_type ?? '').startsWith('bossy:')) return true;
-  return false;
+  if (block.name === 'Skill') return String(block.input?.skill ?? '').startsWith('bossy:');
+  return block.name === 'Agent' && String(block.input?.subagent_type ?? '').startsWith('bossy:');
 }
 
-function inspectBlock(block, entryType, state) {
-  if (isBossyBlock(block, entryType)) state.isBossy = true;
-  if (block?.type === 'tool_use') {
-    state.uses.set(block.id, block.name);
-    if (block.name === 'Bash') state.commands.set(block.id, String(block.input?.command ?? ''));
-    if (EDIT_TOOLS.has(block.name) || block.name === 'Bash') state.hadEditOrBash = true;
-    if (!EDIT_TOOLS.has(block.name)) return;
-    state.lastEditSeq = state.seq;
-    const edited = block.input?.file_path ?? block.input?.notebook_path;
-    if (typeof edited === 'string' && edited) state.editedPaths.add(edited);
+function readToolUse(block, at, trace) {
+  const input = block.input ?? {};
+  if (EDIT_TOOLS.has(block.name)) {
+    const file = input.file_path ?? input.notebook_path;
+    if (typeof file === 'string' && file) trace.edits.push({ file, seq: at.seq });
     return;
   }
-  if (block?.type !== 'tool_result') return;
-  if (state.uses.get(block.tool_use_id) === 'Bash' && block.is_error !== true && !isReadOnly(state.commands.get(block.tool_use_id))) {
-    state.lastPass = { seq: state.seq, ms: state.entryMs };
+  if (!SHELL_TOOLS.has(block.name)) return;
+  const command = String(input.command ?? input.code ?? '');
+  trace.calls.set(block.id, { command, isBash: block.name === 'Bash', isBackground: input.run_in_background === true, at });
+}
+
+function readToolResult(block, at, trace) {
+  const call = trace.calls.get(block.tool_use_id);
+  if (!call) return;
+  if (block.is_error !== true && !call.isBackground && PROOF_COMMAND.test(call.command)) trace.proofSeqs.push(at.seq);
+  if (call.isBash && isNonEditing(call.command)) return;
+  if (call.at.ms !== null && at.ms !== null) trace.windows.push({ seq: call.at.seq, fromMs: call.at.ms, toMs: at.ms });
+}
+
+function readEntry(entry, seq, trace) {
+  const parsedMs = Date.parse(entry?.timestamp ?? '');
+  const at = { seq, ms: Number.isFinite(parsedMs) ? parsedMs : null };
+  trace.startMs ??= at.ms;
+  const content = entry?.message?.content;
+  if (entry?.type === 'user' && typeof content === 'string' && content.includes(DELEGATE_MARKER)) trace.isBossy = true;
+  if (!Array.isArray(content)) return;
+  for (const block of content) {
+    if (isBossyBlock(block, entry.type)) trace.isBossy = true;
+    if (block?.type === 'tool_use') readToolUse(block, at, trace);
+    if (block?.type === 'tool_result') readToolResult(block, at, trace);
   }
 }
 
 function parseTranscript(file) {
-  const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
-  const state = { isBossy: false, hadEditOrBash: false, uses: new Map(), commands: new Map(), lastEditSeq: -1, editedPaths: new Set(), lastPass: null, seq: 0, entryMs: null };
-  for (let i = 0; i < lines.length; i += 1) {
-    let entry;
-    try { entry = JSON.parse(lines[i]); } catch { continue; }
-    const parsedMs = typeof entry?.timestamp === 'string' ? Date.parse(entry.timestamp) : Number.NaN;
-    state.seq = i;
-    state.entryMs = Number.isFinite(parsedMs) ? parsedMs : null;
-    const content = entry?.message?.content;
-    if (entry?.type === 'user' && typeof content === 'string' && content.includes(DELEGATE_MARKER)) state.isBossy = true;
-    if (Array.isArray(content)) content.forEach((block) => inspectBlock(block, entry?.type, state));
-  }
-  return state;
+  const trace = { isBossy: false, startMs: null, calls: new Map(), edits: [], proofSeqs: [], windows: [] };
+  fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, seq) => {
+    if (!line) return;
+    try {
+      readEntry(JSON.parse(line), seq, trace);
+    } catch {}
+  });
+  return trace;
 }
 
-function gitTopLevel(cwd) {
+function gitText(cwd, args) {
   try {
-    return execFileSync('git', ['-C', cwd, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   } catch {
     return '';
   }
 }
 
-function sessionRepoRoots(cwd, editedPaths) {
-  const dirs = new Set([cwd, ...[...editedPaths].map((file) => path.dirname(path.resolve(cwd, file)))]);
-  return new Set([...dirs].map(gitTopLevel).filter(Boolean));
-}
+const gitTopLevel = (dir) => gitText(dir, ['rev-parse', '--show-toplevel']).trim();
 
-function dirtyCodeFiles(repoRoot) {
-  let raw;
-  try {
-    raw = execFileSync('git', ['-C', repoRoot, 'status', '--porcelain', '--untracked-files=all', '-z'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch {
-    return [];
-  }
-  const tokens = raw.split('\0').filter(Boolean);
+function dirtyFiles(root) {
+  const tokens = gitText(root, ['status', '--porcelain', '--untracked-files=all', '-z']).split('\0').filter(Boolean);
   const files = [];
   for (let i = 0; i < tokens.length; i += 1) {
     const status = tokens[i].slice(0, 2);
-    const relPath = tokens[i].slice(3);
+    files.push({ relPath: tokens[i].slice(3), isDeleted: status.includes('D') });
     if (status.includes('R') || status.includes('C')) i += 1;
-    if (!relPath || relPath.toLowerCase().endsWith('.md')) continue;
-    const full = path.join(repoRoot, relPath);
-    if (fs.existsSync(full)) {
-      const stat = fs.statSync(full);
-      if (stat.isFile()) files.push({ file: relPath, mtimeMs: stat.mtimeMs });
-      continue;
-    }
-    if (status.includes('D')) {
-      const parent = fs.existsSync(path.dirname(full)) ? path.dirname(full) : repoRoot;
-      files.push({ file: relPath, mtimeMs: fs.statSync(parent).mtimeMs });
-    }
   }
   return files;
 }
 
-function newestChangedFile(files) {
-  return files.reduce((latest, item) => (item.mtimeMs > latest.mtimeMs ? item : latest), files[0]);
+function committedFiles(root, sinceMs) {
+  const names = gitText(root, ['log', `--since=${new Date(sinceMs).toISOString()}`, '--name-only', '--format=']);
+  return names.split(/\r?\n/).filter(Boolean).map((relPath) => ({ relPath, isDeleted: false }));
 }
 
-function main() {
-  const event = readJsonInput();
-  if (!event || event.stop_hook_active === true) return;
-  if (typeof event.cwd !== 'string' || typeof event.transcript_path !== 'string' || !event.transcript_path || !fs.existsSync(event.transcript_path)) return;
-
-  const trace = parseTranscript(event.transcript_path);
-  if (!(trace.isBossy || event.agent_type === ORCHESTRATOR_AGENT) || !trace.hadEditOrBash) return;
-
-  const files = [...sessionRepoRoots(event.cwd, trace.editedPaths)].flatMap(dirtyCodeFiles);
-  if (files.length === 0) return;
-
-  const newest = newestChangedFile(files);
-  const editedAfterPass = (trace.lastPass === null && trace.lastEditSeq >= 0)
-    || (trace.lastPass !== null && trace.lastEditSeq > trace.lastPass.seq)
-    || (trace.lastPass !== null && trace.lastPass.ms !== null && newest.mtimeMs > trace.lastPass.ms + MTIME_CUSHION_MS);
-  if (!editedAfterPass) return;
-
-  process.stderr.write(
-    `stop-proof: ${newest.file} changed after the last passing command run.\nRun the task's proof or test command now and read its output before reporting.\n`
-  );
-  process.exit(2);
+function changedAtMs(root, { relPath, isDeleted }) {
+  const full = path.join(root, relPath);
+  if (fs.existsSync(full)) {
+    const stat = fs.statSync(full);
+    return stat.isFile() ? stat.mtimeMs : null;
+  }
+  if (!isDeleted) return null;
+  return fs.statSync(fs.existsSync(path.dirname(full)) ? path.dirname(full) : root).mtimeMs;
 }
 
-main();
+function shellChanges(root, trace) {
+  const committed = trace.startMs === null ? [] : committedFiles(root, trace.startMs);
+  const seen = new Set();
+  return [...dirtyFiles(root), ...committed].flatMap((item) => {
+    if (seen.has(item.relPath) || !isCodeFile(item.relPath)) return [];
+    seen.add(item.relPath);
+    const ms = changedAtMs(root, item);
+    const window = ms === null ? undefined : trace.windows.findLast((candidate) => isWithin(ms, candidate));
+    return window ? [{ file: item.relPath, seq: window.seq }] : [];
+  });
+}
+
+function repoPlace(dir) {
+  const [root = '', prefix = ''] = gitText(dir, ['rev-parse', '--show-toplevel', '--show-prefix']).split(/\r?\n/);
+  return { root, prefix };
+}
+
+function editChanges(cwd, trace) {
+  const places = new Map();
+  return trace.edits.flatMap(({ file, seq }) => {
+    const full = path.resolve(cwd, file);
+    const dir = path.dirname(full);
+    if (!places.has(dir)) places.set(dir, repoPlace(dir));
+    const { root, prefix } = places.get(dir);
+    return root && isCodeFile(full) ? [{ file: prefix + path.basename(full), seq, root }] : [];
+  });
+}
+
+function transcriptPathOf(event) {
+  if (event.hook_event_name === 'SubagentStop') return event.agent_type === BUILDER_AGENT ? event.agent_transcript_path : null;
+  return event.transcript_path;
+}
+
+function isChecked(event, trace) {
+  return process.env.BOSSY_ALWAYS_ON !== '0' || trace.isBossy || [ORCHESTRATOR_AGENT, BUILDER_AGENT].includes(event.agent_type);
+}
+
+function latestUnprovenChange(event, transcriptPath) {
+  const trace = parseTranscript(transcriptPath);
+  if (!isChecked(event, trace)) return null;
+  const edits = editChanges(event.cwd, trace);
+  const roots = new Set([gitTopLevel(event.cwd), ...edits.map((edit) => edit.root)].filter(Boolean));
+  const changes = [...edits, ...[...roots].flatMap((root) => shellChanges(root, trace))];
+  const lastProofSeq = trace.proofSeqs.at(-1) ?? -1;
+  return changes.filter((change) => change.seq > lastProofSeq).sort((a, b) => b.seq - a.seq)[0] ?? null;
+}
+
+runHook((event) => {
+  const transcriptPath = transcriptPathOf(event);
+  if (event.stop_hook_active === true || typeof event.cwd !== 'string') return null;
+  if (typeof transcriptPath !== 'string' || !transcriptPath || !fs.existsSync(transcriptPath)) return null;
+  const change = latestUnprovenChange(event, transcriptPath);
+  if (change === null) return null;
+  return {
+    exitCode: 2,
+    stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\n`
+  };
+});

@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- `stop-proof` runs in every session in a git repo (`BOSSY_ALWAYS_ON=0` keeps it to bossy sessions) and on `SubagentStop` for `bossy:builder`, and counts only a passing test, check, build, typecheck or `run-proof` run as proof.
+- `hooks/hooks.json` runs each hook in exec form (`node` plus `args`) with `onFailure: continue`, so hooks run on Windows without Git Bash; the `plugin hooks` check requires exec form and the `SubagentStop` proof gate.
 - `orchestrator` says what a trailing `split` from `route-memory pick` means.
 - `build` symlinks `node_modules` or `.venv` into each wave worktree and clears or reuses a leftover `wt-<n>` from an earlier run.
 - `diff-scope` also picks Playwright specs that visit the route of a page importing a changed UI file, and runs them with `--reporter=line`.
@@ -85,6 +87,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- `stop-proof` also catches an edit the session already committed, a file changed only by a Bash or REPL call, a CRLF transcript and a BOM before the hook input; `git` commands neither prove nor count as edits, and a change no session call made is not blamed.
+- `run-proof` keeps at most the last 8 MiB of output, shows 2 lines around each failing line, and on Windows quotes for `cmd.exe` and ends the process tree with `taskkill /T /F`.
 - `route-memory pick` takes a `security` or `data` pick only from its own domain and band, else the Route default, and sets `split` only from turns of the same band.
 - `stop-proof` no longer counts a read-only Bash run (`git status`, `ls`, `rg` and the like) as proof, and also checks sessions started with `--agent bossy:orchestrator`.
 - `diff-scope` detects renames, so a pure rename is no new file and adds no lines; it maps `[locale]`-style dynamic segments, layouts, `tailwind.config.*`, `globals.css` and specs using a local fixture module to their Playwright specs, and warns on an invalid `package.json`.
