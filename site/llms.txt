@@ -17,17 +17,17 @@ Needs git, bash on PATH and node 22 or newer.
 
 ## Results
 
-vs Claude Code alone, Opus 5.5 high, 18 cases, 3 runs each, list prices, 2026-12-10, Claude Code 2.1.341:
+vs Claude Code alone, Opus 5.5 high, 18 cases, 3 runs each, list prices, 2026-12-10, Claude Code 2.1.341; the bossy session started on Sonnet 5.5:
 
 - 41% cheaper.
 - 46% less cost per passing run.
-- 100% fewer tokens handled by Opus 5.5 high; all tokens 12% more. That run started on Sonnet 5.5 and used no Opus at all, so bossy did not cut Opus use; time is not a claim, because its interval crosses 1.0x.
+- 100% fewer tokens handled by Opus 5.5 high; all tokens 12% more. The 100% comes from the start model: that bossy run started on Sonnet 5.5 and used no Opus. Time is not a claim, because its interval crosses 1.0x.
 - Runs where every check passed: bossy 52 of 54, Claude Code alone 47 of 54. Only 3 of 18 tasks differ, too few to call a difference.
 - Result per task and rerun command (npm run bench): https://github.com/blauwtje/bossy/tree/main/evals-cost
 
 ## Limits
 
-- Mostly tasks up to a few files are measured, plus two larger tasks: 49% cheaper on a question over about 120 modules, 46% cheaper on a rename across 12 files; two small unknown-cause bug fixes cost 3% and 26% less. No large refactors. Already on Sonnet: bossy cost 38% more than bare Sonnet 5.5 medium on the same 18 tasks and 5% less per passing run; bossy showed a passing test run after the edit in 41 of the 42 runs that check for one, bare Sonnet in 27. Passive mode on bare Sonnet: 51 of 54 runs passed every check against 36 of 54, 22% less per passing run.
+- Mostly tasks up to a few files are measured, plus two larger tasks: 49% cheaper on a question over about 120 modules, 46% cheaper on a rename across 12 files; two small unknown-cause bug fixes cost 3% and 26% less (single cases, 3 runs each, no interval). No large refactors. Already on Sonnet: bossy cost 38% more than bare Sonnet 5.5 medium on the same 18 tasks and 5% less per passing run; bossy showed a passing test run after the edit in 41 of the 42 runs that check for one, bare Sonnet in 27. Passive mode on bare Sonnet: 51 of 54 runs passed every check against 36 of 54, 22% less per passing run; it costs 11% more per run, and pass counts differ on 5 of 18 tasks, too few to call a difference.
 - These are the project's own runs, on list prices, not your bill.
 - Claude Code only. It does not work with Codex, Cursor or other agents.
 

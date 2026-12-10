@@ -85,7 +85,8 @@ function makeFixture(overrides = {}) {
       '- 92% fewer tokens handled by Opus 5.5 high; all tokens 28% more; time level within noise.',
       '- Runs where every check passed: bossy 54 of 54, Claude Code alone 48 of 54. Only 2 of 18 tasks differ, too few to call a difference.',
       '- 58% cheaper on a question over about 120 modules, 49% cheaper on a rename across 12 files; two small unknown-cause bug fixes cost 9% and 45% more.',
-      '- On Sonnet: bossy cost 64% more than bare Sonnet 5.5 medium.'
+      '- On Sonnet: bossy cost 64% more than bare Sonnet 5.5 medium.',
+      '- Passive mode on bare Sonnet: 51 of 54 runs passed every check against 36 of 54, 22% less per passing run.'
     ].join('\n'),
     'site/bench-savings.svg': [
       '<svg aria-label="18 coding tasks, 3 runs each: cost 32% lower, runs passing every check 54 of 54 against 48 of 54">',
@@ -136,6 +137,7 @@ const DRIFT = {
   'drifted README passive cost per passing run': [{ 'README.md': makeFixture()['README.md'].replace('36 of 54, 22% less', '36 of 54, 20% less') }, /README\.md:.*passive Sonnet says 51 of 54, 36 of 54, 20 instead of 51 of 54, 36 of 54, 22/],
   'README unknown-bug costs in the wrong direction': [{ 'README.md': makeFixture()['README.md'].replace('9% and 45% more', '9% and 45% less') }, /README\.md:.*unknown-bug costs say 9% less, 45% less instead of 9% more, 45% more/],
   'drifted site/llms.txt pass count': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('Claude Code alone 48 of 54', 'Claude Code alone 46 of 54') }, /site\/llms\.txt:.*pass counts says 54 of 54, 46 of 54 instead of 54 of 54, 48 of 54/],
+  'drifted site/llms.txt passive passes': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('51 of 54 runs passed', '50 of 54 runs passed') }, /site\/llms\.txt:.*passive Sonnet says 50 of 54, 36 of 54, 22 instead of 51 of 54, 36 of 54, 22/],
   'drifted site/llms.txt Sonnet cost': [{ 'site/llms.txt': makeFixture()['site/llms.txt'].replace('64% more than bare', '60% more than bare') }, /site\/llms\.txt:.*Sonnet cost more says 60 instead of 64/],
   'drifted evals-cost/README.md Sonnet cost': [{ 'evals-cost/README.md': makeFixture()['evals-cost/README.md'].replace('64% more than bare', '60% more than bare') }, /evals-cost\/README\.md:.*Sonnet cost more says 60 instead of 64/],
   'drifted site/bench-savings.svg label': [{ 'site/bench-savings.svg': makeFixture()['site/bench-savings.svg'].replace('−32%', '−31%') }, /site\/bench-savings\.svg:.*bossy cost bar label is 31%, expected 32%/],

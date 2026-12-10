@@ -9,7 +9,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 - `evals-cost/RESULTS.md`, `RESULTS-sonnet.md`, the README and the site show the v4 bench of 2026-12-10 (Claude Code 2.1.341): against bare Opus 5.5 high bossy is 41% cheaper and cheaper on all 18 tasks, passes 52 of 54 runs against 47 of 54, and on bare Sonnet 5.5 medium costs 38% more; new tables cover the passive arm on both models and the six held-out cases.
-- `npm run check` reads the two unknown-cause bug cases as cheaper or dearer, so `3% and 26% less` passes, and checks the README's passive-Sonnet line against the `## Passive arm` section of `RESULTS-sonnet.md`.
+- `npm run check` reads the two unknown-cause bug cases as cheaper or dearer, so `3% and 26% less` passes, and checks the passive-Sonnet line in the README and `site/llms.txt` against the `## Passive arm` section of `RESULTS-sonnet.md`.
 - `diff-scope` runs tests, typecheck and Playwright through the package manager its lockfile names (`pnpm`, `yarn`, `bun`, else `npm`), sizes the checker by source lines only, and treats paths with `input`, `parser`, `validate` or `validation` words as an input boundary.
 - `bench` takes `--arm passive`, which runs the plain prompts with bossy loaded, and `report` pairs those runs with a saved bare `usage.json` by case name.
 - `bench` takes `--arm bare-passive`, which keeps the bare and passive runs of the 18 bare cases in one `usage.json`, and `report` compares bare against the arm of the last file that holds bossy or passive runs.

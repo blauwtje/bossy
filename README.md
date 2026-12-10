@@ -16,7 +16,7 @@
 
 <table>
 <tr>
-<td align="center" width="25%"><h3>41% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, 3 runs each</sub></td>
+<td align="center" width="25%"><h3>41% cheaper</h3>than Claude Code on Opus 5.5 high<br><sub>18 tasks, 3 runs each; bossy started on Sonnet 5.5</sub></td>
 <td align="center" width="25%"><h3>52 of 54 vs 47 of 54</h3>runs passing every check, bossy vs Claude<br><sub>3 of 18 tasks differ: too few to call a difference</sub></td>
 <td align="center" width="25%"><h3>18 of 18</h3>tasks cheaper than Claude</td>
 <td align="center" width="25%"><h3>46% cheaper</h3>per passing run than Claude</td>
@@ -110,7 +110,7 @@ Most jobs stay with the boss: 14 of 18 tasks needed no worker.
 |---|---|
 | Every check passed on 16 of 18 tasks | 12% more total tokens than Opus, 44% more tokens than bare Sonnet 5.5 |
 | 46% cheaper on a 12-file rename | No time claim: the time interval crosses 1.0x |
-| 3% and 26% less on the two unknown-cause bugs | Two failed runs of 54: add-json-flag and small-quote-style |
+| 3% and 26% less on the two unknown-cause bugs (single cases, 3 runs each, no interval) | Two failed runs of 54: add-json-flag and small-quote-style |
 
 **On Sonnet 5.5**, bossy costs 38% more per run, but 5% less per passing run than bare Sonnet. [Why use it anyway?](#faq)
 
@@ -119,7 +119,7 @@ Passive mode on bare Sonnet: 51 of 54 runs passed every check against 36 of 54, 
 <details>
 <summary>All numbers, failures and limits</summary>
 
-**100% fewer Opus tokens** over all 18 tasks, because this bossy run started on Sonnet 5.5 and used no Opus at all.
+**100% fewer Opus tokens** over all 18 tasks. That figure comes from the start model, not from bossy cutting Opus use: this bossy run started on Sonnet 5.5 and used no Opus at all.
 
 **Failed runs**
 - bare Opus: 7 of 54 (7 no passing test run)

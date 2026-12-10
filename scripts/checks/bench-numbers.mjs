@@ -186,6 +186,10 @@ function checkUnknownBugPair(text, expectedPair) {
   return [`unknown-bug costs say ${actual.map(describeCost).join(', ')} instead of ${expected}`];
 }
 
+function passiveRule(expected) {
+  return { pattern: /Passive mode on bare Sonnet: (\d+ of \d+) runs passed every check against (\d+ of \d+), (\d+)% less per passing run/g, expected: [expected.passivePasses, expected.passiveBarePasses, expected.passiveCostPerPassingLess], label: 'passive Sonnet' };
+}
+
 function checkReadme(text, expected) {
   const errors = checkMatches(text, [
     { pattern: /(\d+) (?:coding )?tasks\b/g, expected: [expected.cases], label: 'task count' },
@@ -211,7 +215,7 @@ function checkReadme(text, expected) {
     { pattern: /bossy showed one in (\d+)\b/g, expected: [expected.sonnetBossyTestRuns], label: 'Sonnet passing-test runs' },
     { pattern: /bare Opus: (\d+) of (\d+) \(/g, expected: failedRuns(expected.barePasses), label: 'bare failed runs' },
     { pattern: /bossy: (\d+) of (\d+)\b/g, expected: failedRuns(expected.bossyPasses), label: 'bossy failed runs' },
-    { pattern: /Passive mode on bare Sonnet: (\d+ of \d+) runs passed every check against (\d+ of \d+), (\d+)% less per passing run/g, expected: [expected.passivePasses, expected.passiveBarePasses, expected.passiveCostPerPassingLess], label: 'passive Sonnet' },
+    passiveRule(expected),
     { pattern: /(\d+)% cheaper on a 12-file rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' }
   ]);
   errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
@@ -260,7 +264,8 @@ function checkLlmsTxt(text, expected) {
     { pattern: /(\d+) of (\d+) tasks differ/g, expected: [expected.passWins + expected.passLosses, expected.cases], label: 'tasks that differ' },
     { pattern: /(\d+)% cheaper on a question/g, expected: [expected.largeFind], label: 'large-find-callers saving' },
     { pattern: /(\d+)% cheaper on a rename/g, expected: [expected.largeRename], label: 'large-rename-option saving' },
-    { pattern: /bossy cost (\d+)% more than bare Sonnet/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' }
+    { pattern: /bossy cost (\d+)% more than bare Sonnet/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
+    passiveRule(expected)
   ]);
   errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts));
   if (expected.timeCrossesOne && /\btime \d+% saved/.test(text)) {
