@@ -17,7 +17,7 @@ Do directly: band 0, known band 1 with <= 40 changed lines, mechanical renames/s
 
 ## Route
 
-Pass `model` and `effort` every Agent call. Kind = exact Task cell. Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from costliest mistake to cheapest (pick earliest if several). Before each first try run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs pick "<kind>" <domain> <band>`; follow it. Tiers: haiku = Intern, sonnet = Junior, opus = Senior.
+Pass `model` and `effort` every Agent call. Kind = exact Task cell. Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from costliest mistake to cheapest (pick earliest if several). Before each first try run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs pick "<kind>" <domain> <band>`; follow it. A trailing `split` means earlier runs of that kind and band neared the turn limit: split the task smaller. Tiers: haiku = Intern, sonnet = Junior, opus = Senior.
 
 | Task | Model | Effort |
 |---|---|---|
@@ -42,7 +42,7 @@ After each verdict run `node ${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs reco
 
 Split into fewest tasks with proofs; parallelize only disjoint ones. Brief workers with **Reply:** `<scratch>/<task>.md` (`<scratch>` is `${TMPDIR:-/tmp}/bossy/<repo folder>-<sha1(checkout path)[:8]>`, `mkdir -p -m 700`; at most 2,000 tokens, longer output to that file), **Goal, Checkout, Proof, Files**; on retry, the failure evidence.
 
-With runtime changes, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/diff-scope.mjs --json --base <start commit> > <scratch>/scope.json`. Skip the checker if no critical boundary is crossed and insertions and deletions each <= 40 or a mechanical rename with proof; run all proofs and the scope's `verify` commands. Otherwise run a fresh `bossy:checker` (never pass builder reports) with the scope file as `Check the finished work` (highest band, earliest domain), review level `high` for critical boundary, input handling or money, else `medium`. When the scope says `simplify` and the work passed, checked or not, one builder as `Build a task` removes duplication, needless complexity and dead paths inside the diff only; rerun the `verify` commands once.
+With runtime changes, run `node ${CLAUDE_PLUGIN_ROOT}/scripts/diff-scope.mjs --base <start commit> --out <scratch>/scope.json`, then all proofs and its `verify` commands. On `checker: run <level>`, run a fresh `bossy:checker` (never pass builder reports) with the scope file as `Check the finished work` (highest band, earliest domain) at that level, `high` for input handling or money. When the scope says `simplify` and the work passed, checked or not, one builder as `Build a task` removes duplication, needless complexity and dead paths inside the diff only; rerun the `verify` commands once.
 
 Retry `BLOCKED`/`FAIL` per Escalate, then recheck; forward `NEEDS ANSWER`; `PLAN WRONG` re-plans (1 failure). Report once workers end; commit passing tasks yourself only if the plan has `Commit check:` or the user asked.
 

@@ -124,7 +124,18 @@ const PICKS = {
   ],
   'the specific level wins when it holds a good pair': [[[at('haiku/low', 'pass', { count: 5, domain: 'data' }), at('opus/xhigh', 'pass', UP)], 'opus high']],
   'a task of another band falls back to the kind level': [
-    [[at('sonnet/medium', 'pass', { ...UP, domain: 'docs', band: 1 }), at('opus/xhigh', 'pass', { count: 4, kind: FIND })], 'haiku high', [BUILD, 'security', 3]]
+    [[at('sonnet/medium', 'pass', { ...UP, domain: 'docs', band: 1 }), at('opus/xhigh', 'pass', { count: 4, kind: FIND })], 'haiku high', [BUILD, 'backend', 3]]
+  ],
+  'security takes no pick from another domain or band': [
+    [[at('opus/high', 'pass', { ...UP, domain: 'backend' }), at('opus/high', 'pass', { ...UP, domain: 'security', band: 3 })], 'sonnet high', [BUILD, 'security', 2]],
+    [[at('opus/high', 'pass', { ...UP, domain: 'security' })], 'opus medium', [BUILD, 'security', 2]]
+  ],
+  'data takes no pick from another domain or band': [
+    [[at('opus/high', 'pass', { ...UP, domain: 'backend' }), at('opus/high', 'pass', { ...UP, domain: 'data', band: 3 })], 'sonnet high', [BUILD, 'data', 2]],
+    [[at('opus/high', 'pass', { ...UP, domain: 'data' })], 'opus medium', [BUILD, 'data', 2]]
+  ],
+  'a coarser level never sets split from the tokens of other bands': [
+    [[at('sonnet/high', 'pass', { ...UP, tokens: 150000, band: 3 })], 'sonnet medium', [BUILD, 'backend', 1]]
   ],
   'a level with only one-pass pairs or brief-fails falls through to the coarser level': [
     [[at('haiku/low', 'pass', { count: 5, domain: 'data' }), at('sonnet/high', 'pass', { domain: 'frontend' }), at('opus/high', 'pass', { domain: 'frontend' }), at('sonnet/high', 'brief-fail', { count: 4 })], 'haiku low', [BUILD, 'frontend', 2]]
@@ -228,5 +239,28 @@ test('split uses researcher and checker maxTurns (24/30 and 32/40) and isolates 
 
   const fallbackLog = newLog();
   seed(fallbackLog, at('sonnet/high', 'brief-fail', { count: 3, band: 3, turns: 55 }));
-  assert.equal(pick(fallbackLog, BUILD, 'backend', 1), 'sonnet high split');
+  assert.equal(pick(fallbackLog, BUILD, 'backend', 1), 'sonnet high');
+});
+
+test('pick --why keeps line 1 as the pick and explains the level, the counted pairs and the turns', () => {
+  const log = newLog();
+  seed(log, at('opus/high', 'pass', { ...UP, turns: 10 }));
+  seed(log, at('opus/high', 'model-fail'));
+  const plain = run(log, 'pick', BUILD, 'backend', '2');
+  const why = run(log, 'pick', BUILD, 'backend', '2', '--why');
+  assert.equal(why.status, 0, why.stderr);
+  const lines = why.stdout.trim().split('\n');
+  assert.equal(lines[0], plain.stdout.trim());
+  assert.match(why.stdout, /level: kind\+domain\+band/);
+  assert.match(why.stdout, /opus\/high pass 2 model-fail 1/);
+  assert.match(why.stdout, /mean turns of band 2: 10 of split limit 4\d/);
+});
+
+test('pick --why names the default and the coarser levels', () => {
+  const log = newLog();
+  assert.match(run(log, 'pick', BUILD, 'backend', '2', '--why').stdout, /level: default[^\n]*\n[^]*mean turns of band 2: none/);
+  seed(log, at('opus/high', 'pass', { ...UP, domain: 'docs', band: 1 }));
+  assert.match(run(log, 'pick', BUILD, 'backend', '2', '--why').stdout, /level: kind\n/);
+  assert.match(run(log, 'pick', BUILD, 'docs', '2', '--why').stdout, /level: kind\n/);
+  assert.match(run(log, 'pick', BUILD, 'backend', '1', '--why').stdout, /level: kind\+band\n/);
 });

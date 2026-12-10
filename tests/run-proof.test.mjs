@@ -167,11 +167,21 @@ const SAMPLES = [
   ['vitest', ' Test Files  1 passed (1)\n      Tests  4 passed (4)\n   Duration  1.2s', 'Tests 4 passed (4)'],
   ['jest', 'Test Suites: 1 passed, 1 total\nTests:       1 failed, 2 passed, 3 total\nTime: 1 s', 'Tests: 1 failed, 2 passed, 3 total'],
   ['playwright', 'Running 5 tests using 1 worker\n  5 passed (3.1s)', '5 passed (3.1s)'],
+  ['playwright with flaky and skipped', 'Running 8 tests using 1 worker\n  2 skipped\n  1 flaky\n  5 passed (3.2s)', '5 passed, 1 flaky, 2 skipped (3.2s)'],
+  ['playwright with skipped only', '  5 passed (3.2s)\n  2 skipped', '5 passed, 2 skipped (3.2s)'],
+  ['go', 'ok  \texample.com/a\t0.012s\nok  \texample.com/b\t(cached)\n?   \texample.com/c\t[no test files]\nok  \texample.com/d\t1.2s', 'go: 3 ok, 1 no test files'],
+  ['go without untested packages', 'ok  \texample.com/a\t0.012s', 'go: 1 ok'],
   ['cargo', 'running 3 tests\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out', 'test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out'],
   ['pytest', '=========== test session starts ===========\n============ 6 passed in 0.12s ============', '6 passed in 0.12s'],
   ['node tap', '# tests 8\n# suites 0\n# pass 7\n# fail 1', 'tests 8, pass 7, fail 1'],
   ['node spec', 'ℹ tests 8\nℹ suites 0\nℹ pass 8\nℹ fail 0', 'tests 8, pass 8, fail 0']
 ];
+
+test('TAP ok lines are not summarized as go packages', () => {
+  const result = runProof(printing('ok 1 first\nok 2 second'), tempDir());
+  assert.equal(result.status, 0);
+  assert.match(result.lines[0], /^PASS \d+\.\ds ok 2 second$/);
+});
 
 for (const [runner, sample, summary] of SAMPLES) {
   test(`the ${runner} summary is parsed from the output`, () => {

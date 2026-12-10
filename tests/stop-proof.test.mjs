@@ -47,17 +47,17 @@ function editEntry(ts, id = 'tu_edit') {
   };
 }
 
-function bashEntries(ts, id = 'tu_bash', isError = false) {
+function bashEntries(ts, id = 'tu_bash', isError = false, command = 'npm test') {
   const iso = new Date(ts).toISOString();
   return [
-    { type: 'assistant', timestamp: iso, message: { role: 'assistant', content: [{ type: 'tool_use', id, name: 'Bash', input: { command: 'npm test' } }] } },
+    { type: 'assistant', timestamp: iso, message: { role: 'assistant', content: [{ type: 'tool_use', id, name: 'Bash', input: { command } }] } },
     { type: 'user', timestamp: iso, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, is_error: isError, content: 'ok' }] } }
   ];
 }
 
-function runStopProof(cwd, transcriptPath, stopHookActive = false) {
+function runStopProof(cwd, transcriptPath, stopHookActive = false, extra = {}) {
   return spawnSync(process.execPath, [HOOK], {
-    input: JSON.stringify({ session_id: 's1', cwd, transcript_path: transcriptPath, hook_event_name: 'Stop', stop_hook_active: stopHookActive }),
+    input: JSON.stringify({ session_id: 's1', cwd, transcript_path: transcriptPath, hook_event_name: 'Stop', stop_hook_active: stopHookActive, ...extra }),
     encoding: 'utf8'
   });
 }
@@ -212,4 +212,53 @@ test('passes when the session only read a dirty file in another repo', () => {
 
   const res = runStopProof(repo, transcript);
   assert.equal(res.status, 0, res.stderr);
+});
+
+test('a read-only Bash run after an edit is no proof, but a test command is, alone or after a read-only part', () => {
+  const repo = makeGitRepo();
+  const base = Date.now() - 20000;
+  const target = path.join(repo, 'app.js');
+  fs.writeFileSync(target, 'export const x = 2;\n');
+  fs.utimesSync(target, (base + 2000) / 1000, (base + 2000) / 1000);
+  const after = (command) => writeTranscript([bossySkillEntry(base), editEntry(base + 2000, 'e1'), ...bashEntries(base + 6000, 'b1', false, command)]);
+
+  for (const command of ['git status', 'git diff | head -5', 'ls && cat app.js; git log', "sed -n '1,5p' app.js", 'cd sub && git status']) {
+    const res = runStopProof(repo, after(command));
+    assert.equal(res.status, 2, `${command}: ${res.stderr}`);
+    assert.match(res.stderr, /app\.js/);
+  }
+  for (const command of ['npm test', 'git status && npm test', 'git status\nnpm test', 'cd sub && npm test', 'sed -i s/1/2/ app.js', 'ls | xargs rm']) {
+    const res = runStopProof(repo, after(command));
+    assert.equal(res.status, 0, `${command}: ${res.stderr}`);
+  }
+});
+
+test('treats the session as bossy when the Stop input names agent_type bossy:orchestrator', () => {
+  const repo = makeGitRepo();
+  const base = Date.now() - 20000;
+  fs.writeFileSync(path.join(repo, 'app.js'), 'export const x = 4;\n');
+  const transcript = writeTranscript([editEntry(base + 2000, 'e1')]);
+
+  assert.equal(runStopProof(repo, transcript).status, 0);
+  assert.equal(runStopProof(repo, transcript, false, { agent_type: 'other' }).status, 0);
+  const res = runStopProof(repo, transcript, false, { agent_type: 'bossy:orchestrator' });
+  assert.equal(res.status, 2, res.stderr);
+  assert.match(res.stderr, /app\.js/);
+});
+
+test('passes when the session only edited markdown, even with a code file changed before the session', () => {
+  const repo = makeGitRepo();
+  const sessionStart = Date.now();
+  fs.writeFileSync(path.join(repo, 'app.js'), 'export const x = 2;\n');
+  const beforeSession = new Date(sessionStart - 3_600_000);
+  fs.utimesSync(path.join(repo, 'app.js'), beforeSession, beforeSession);
+  fs.writeFileSync(path.join(repo, 'README.md'), '# Demo, edited\n');
+  const markdownEdit = {
+    type: 'assistant',
+    timestamp: new Date(sessionStart + 1000).toISOString(),
+    message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tu_md', name: 'Edit', input: { file_path: path.join(repo, 'README.md') } }] }
+  };
+  const transcript = writeTranscript([bossySkillEntry(sessionStart), markdownEdit]);
+  const result = runStopProof(repo, transcript);
+  assert.equal(result.status, 0, result.stderr);
 });

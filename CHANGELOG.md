@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- `orchestrator` says what a trailing `split` from `route-memory pick` means.
+- `build` symlinks `node_modules` or `.venv` into each wave worktree and clears or reuses a leftover `wt-<n>` from an earlier run.
 - `diff-scope` also picks Playwright specs that visit the route of a page importing a changed UI file, and runs them with `--reporter=line`.
 - `checker` runs the `verify` commands of the lead's diff-scope file and reviews only the scope's files, hunks and direct callers; `orchestrator` writes that file and runs one simplify pass when it flags one.
 - `build` runs each task's proof only and the commit check once per wave, and after the last task runs the diff-scope `verify` commands, a simplify pass when flagged, then those commands again.
@@ -31,6 +33,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run bench` sets `BOSSY_ROUTE_MEMORY` to `route-memory.jsonl` in the run's output folder, so each bench run starts with an empty route log of its own.
 
 ### Added
+- `diff-scope` prints a `checker: skip (<reason>)` or `checker: run <level> (<reason>)` line and writes its JSON with `--out <file>`; `orchestrator` follows that line instead of reading the scope file.
+- `route-memory pick --why` explains the pick: the level used, counted outcomes per pair and the band's mean turns against the split limit.
+- `run-proof` summarizes Playwright `flaky`/`skipped` counts and `go test` packages on a pass.
 - `scripts/run-proof.mjs` runs a proof with a 60 s timeout and prints one line on a pass, or the failing lines and a log path on a fail; `build`, `builder` and `checker` run proofs through it.
 - `scripts/diff-scope.mjs` reads `git diff` and prints, without a model, each changed file's category, critical boundaries, the related unit-test commands, the Playwright specs a ui or api change touches (none otherwise), a review level and whether a simplify pass is due.
 - A `PreToolUse` hook in `hooks/hooks.json` lowers a subagent's foreground Bash `timeout` above 120 s to 120 s, so a hanging check moves to the background after 2 minutes and the subagent goes on, instead of waiting up to 10; main-session calls are left alone, and `npm run check` fails when either plugin hook is no longer wired.
@@ -80,6 +85,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- `stop-proof` no longer asks for a proof after a session that only edited Markdown files.
+- `route-memory pick` takes a `security` or `data` pick only from its own domain and band, else the Route default, and sets `split` only from turns of the same band.
+- `stop-proof` no longer counts a read-only Bash run (`git status`, `ls`, `rg` and the like) as proof, and also checks sessions started with `--agent bossy:orchestrator`.
+- `diff-scope` detects renames, so a pure rename is no new file and adds no lines; it maps `[locale]`-style dynamic segments, layouts, `tailwind.config.*`, `globals.css` and specs using a local fixture module to their Playwright specs, and warns on an invalid `package.json`.
 - `scripts/route-memory.mjs` `pick` compares turn counts against each task kind's own agent `maxTurns` (`researcher.md` 30, `checker.md` 40, `builder.md` 60) and isolates turn means per `band`.
 - The `Stop` hook also checks the git repo of each file the session edited, so an unproven edit in a worktree the session folder ignores (such as `.claude/worktrees/`) blocks the stop like one in the session folder.
 - The `Stop` hook no longer blocks a session that made no edit when its only command run failed and the repo already held uncommitted code.

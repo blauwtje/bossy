@@ -35,7 +35,7 @@ Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n
 
 ## Waves
 
-The ready tasks form a wave. Ones sharing no path in `Files:` run up to 5 at once, each in its own worktree (`git worktree add <scratch>/wt-<n> -b <topic>-<n>`) with its own fresh `bossy:builder`, which commits there once its proof passes.
+The ready tasks form a wave. Ones sharing no path in `Files:` run up to 5 at once, each in its own worktree (`git worktree add <scratch>/wt-<n> -b <topic>-<n>`) with its own fresh `bossy:builder`, which commits there once its proof passes. Symlink the checkout's `node_modules` or `.venv` into it; a task changing a lockfile installs there instead. A leftover `wt-<n>` or `<topic>-<n>` from an earlier run: cherry-pick its commit when its `Plan-task:` trailer names this task, then `git worktree remove` (never `--force`; a dirty one makes the task `BLOCKED`) and `git branch -D`.
 Cherry-pick each commit onto the run branch; on a conflict, run `git cherry-pick --abort` and rebuild that task alone. Then run the commit check once for the wave; when it fails, run it at each wave commit to find the task, which then follows "A failed proof". Then run `git worktree remove` and `git branch -D` for each.
 
 ## After the last task
