@@ -93,7 +93,8 @@ test('an edit after the last passing test run, or a failing run after the edit, 
 test('a passing command that runs no test, check or build is no proof', () => {
   const repo = makeGitRepo();
   touch(path.join(repo, 'app.js'), BASE + 2000);
-  for (const command of ['true', 'mkdir out', 'sed -i s/1/2/ app.js', 'git commit -am wip', 'git status', "sed -n '1,5p' app.js", 'ls | xargs rm']) {
+  const commands = ['true', 'mkdir out', 'sed -i s/1/2/ app.js', 'git commit -am wip', 'git status', "sed -n '1,5p' app.js", 'ls | xargs rm', 'grep -rn jest src', 'git commit -m "fix tsc"', 'echo npm test'];
+  for (const command of commands) {
     assertBlocks(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...bash(BASE + 6000, command)])));
   }
   assertBlocks(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...bash(BASE + 6000, 'npm test', { run_in_background: true })])));
@@ -105,7 +106,8 @@ test('a test, check, build, typecheck or run-proof command is proof, alone or af
   const commands = [
     'npm test', 'git status && npm test', 'git status\nnpm test', 'cd sub && pnpm run typecheck', 'npm run check', 'yarn build',
     'node --test tests/a.test.mjs', 'npx vitest run', 'npx tsc --noEmit', 'pytest -q', 'go test ./...', 'cargo test',
-    'node "/My Plugins/bossy/scripts/run-proof.mjs" -- npm test'
+    'node "/My Plugins/bossy/scripts/run-proof.mjs" -- npm test', 'node --import ./tests/clean-run-env.mjs --test tests/a.test.mjs',
+    'CI=1 npm test', 'deno test', 'bundle exec rspec'
   ];
   for (const command of commands) {
     assertPasses(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...bash(BASE + 6000, command)])));
@@ -116,6 +118,7 @@ test('a REPL script that runs a test is proof unless it throws', () => {
   const repo = makeGitRepo();
   touch(path.join(repo, 'app.js'), BASE + 2000);
   assertPasses(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...repl(BASE + 6000, 'await $`npm test`')])));
+  assertPasses(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...repl(BASE + 6000, "await inW('npm test')")])));
   assertBlocks(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...repl(BASE + 6000, 'await $`npm test`', true)])));
 });
 
@@ -147,6 +150,15 @@ test('a change no session call made, such as the user editing before or beside t
   assertPasses(runStopProof(repo, writeTranscript([start(), ...bash(BASE + 1000, 'sed -i s/a/b/ other.txt', { isError: true })])));
   touch(path.join(repo, 'app.js'), BASE + 9000);
   assertPasses(runStopProof(repo, writeTranscript([start(), ...bash(BASE + 1000, 'mkdir out'), ...bash(BASE + 20000, 'git status')])));
+});
+
+test('a read-only command that redirects into a file counts as an edit', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 3200);
+  for (const command of ['echo "x" > app.js', 'cat > app.js', 'echo y >> app.js']) {
+    assertBlocks(runStopProof(repo, writeTranscript([start(), ...bash(BASE + 1000, 'npm test'), ...bash(BASE + 3000, command)])));
+  }
+  assertPasses(runStopProof(repo, writeTranscript([start(), ...bash(BASE + 1000, 'npm test'), ...bash(BASE + 3000, 'git status 2>&1 > /dev/null')])));
 });
 
 test('git commands neither prove nor count as edits, so a merge of proven work passes', () => {
