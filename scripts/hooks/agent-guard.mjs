@@ -47,5 +47,5 @@ runHook((event) => {
   if (call === null || typeof call !== 'object' || !String(call.subagent_type ?? '').startsWith('bossy:')) return null;
   const lines = advice(call);
   if (lines.length === 0 || !claimBurst(String(event.session_id ?? ''))) return null;
-  return { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: lines.join('\n') } } };
+  return { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: lines.join('\n') } }, fingerprint: String(Date.now()) };
 });

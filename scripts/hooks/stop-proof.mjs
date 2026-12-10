@@ -4,6 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { runHook } from '../lib/hook-io.mjs';
 import { isProofCall, unquotedShellSegments } from '../lib/proof-command.mjs';
+import { readProofTree } from '../lib/proof-tree.mjs';
 import { recordTelemetry } from '../lib/telemetry.mjs';
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit']);
@@ -48,7 +49,7 @@ function readToolUse(block, at, trace) {
 function readToolResult(block, at, trace) {
   const call = trace.calls.get(block.tool_use_id);
   if (!call) return;
-  if (block.is_error !== true && isProofCall(call)) trace.proofSeqs.push(at.seq);
+  if (block.is_error !== true && isProofCall(call)) trace.proofs.push({ seq: at.seq, toolUseId: block.tool_use_id });
   if (call.isBash && isNonEditing(call.command)) return;
   if (call.at.ms !== null && at.ms !== null) trace.windows.push({ seq: call.at.seq, fromMs: call.at.ms, toMs: at.ms });
 }
@@ -79,7 +80,7 @@ function namesShellCall(line, trace) {
 const mayChangeTrace = (line, trace) => trace.startMs === null || line.includes(DELEGATE_MARKER) || TOOL_USE.test(line) || namesShellCall(line, trace);
 
 function parseTranscript(text) {
-  const trace = { isBossy: false, startMs: null, calls: new Map(), edits: [], proofSeqs: [], windows: [] };
+  const trace = { isBossy: false, startMs: null, calls: new Map(), edits: [], proofs: [], windows: [] };
   (text.startsWith(BOM) ? text.slice(1) : text).split(/\r?\n/).forEach((line, seq) => {
     if (!line || !mayChangeTrace(line, trace)) return;
     try {
@@ -150,8 +151,34 @@ function shellChanges(root, trace) {
     seen.add(item.relPath);
     const ms = changedAtMs(root, item);
     const window = ms === null ? undefined : trace.windows.findLast((candidate) => isWithin(ms, candidate));
-    return window ? [{ file: item.relPath, seq: window.seq, isByIdentity: item.isByIdentity === true }] : [];
+    return window ? [{ file: item.relPath, seq: window.seq, root, isByIdentity: item.isByIdentity === true }] : [];
   });
+}
+
+function startCommit(root, startMs) {
+  return startMs === null ? '' : gitText(root, ['rev-list', '-1', `--before=${new Date(startMs).toISOString()}`, 'HEAD']).trim();
+}
+
+function baselineOf(event, trace) {
+  const lastProof = trace.proofs.at(-1);
+  const stored = typeof event.session_id === 'string' && lastProof ? readProofTree({ sessionId: event.session_id, agentId: event.agent_id, toolUseId: lastProof.toolUseId }) : undefined;
+  const baselines = new Map();
+  return (root) => {
+    if (!baselines.has(root)) baselines.set(root, stored?.root === root ? stored.tree : startCommit(root, trace.startMs));
+    return baselines.get(root);
+  };
+}
+
+function fileBlob(root, file) {
+  const full = path.join(root, file);
+  return fs.existsSync(full) && fs.statSync(full).isFile() ? gitText(root, ['hash-object', '--', file]).trim() : '';
+}
+
+function hasBaselineContent(baselineFor, { root, file }) {
+  const baseline = baselineFor(root);
+  if (baseline === '') return false;
+  const baseBlob = gitText(root, ['rev-parse', '--verify', '--quiet', `${baseline}:${file}`]).trim();
+  return baseBlob === fileBlob(root, file);
 }
 
 function repoPlace(dir) {
@@ -182,13 +209,15 @@ function isChecked(event, trace) {
 function latestUnprovenChange(event, text) {
   const trace = parseTranscript(text);
   if (!isChecked(event, trace)) return null;
-  const lastProofSeq = trace.proofSeqs.at(-1) ?? -1;
+  const lastProofSeq = trace.proofs.at(-1)?.seq ?? -1;
   const isAfterProof = ({ seq }) => seq > lastProofSeq;
   if (!trace.edits.some(isAfterProof) && !trace.windows.some(isAfterProof)) return null;
   const edits = editChanges(event.cwd, trace);
   const roots = new Set([gitTopLevel(event.cwd), ...edits.map((edit) => edit.root)].filter(Boolean));
   const changes = [...edits, ...[...roots].flatMap((root) => shellChanges(root, trace))];
-  return changes.filter(isAfterProof).sort((a, b) => b.seq - a.seq)[0] ?? null;
+  const baseline = baselineOf(event, trace);
+  const change = changes.filter(isAfterProof).filter((candidate) => !hasBaselineContent(baseline, candidate)).sort((a, b) => b.seq - a.seq)[0];
+  return change === undefined ? null : { ...change, lastProofSeq };
 }
 
 function readBossyAgent(event) {
@@ -208,6 +237,7 @@ function proofBlock(event, agentText) {
   if (change === null) return null;
   return {
     exitCode: 2,
+    fingerprint: `${change.lastProofSeq}:${change.root}:${fileBlob(change.root, change.file) || 'deleted'}`,
     stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n${change.isByIdentity ? IDENTITY_NOTE : ''}`
   };
 }

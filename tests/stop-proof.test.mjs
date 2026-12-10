@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
+import { saveProofTree, worktreeTree } from '../scripts/lib/proof-tree.mjs';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
 const HOOK = path.join(REPOSITORY_ROOT, 'scripts/hooks/stop-proof.mjs');
@@ -227,7 +228,7 @@ test('a CRLF transcript and a BOM-prefixed input are read', () => {
   touch(path.join(repo, 'app.js'), BASE + 2000);
   const transcript = writeTranscript([start(), edit(BASE + 2000)], '\r\n');
   assertBlocks(runStopProof(repo, transcript));
-  const stdin = BOM + JSON.stringify({ session_id: 's1', cwd: repo, transcript_path: transcript, hook_event_name: 'Stop' });
+  const stdin = BOM + JSON.stringify({ session_id: 's2', cwd: repo, transcript_path: transcript, hook_event_name: 'Stop' });
   assertBlocks(runStopProof(repo, transcript, { stdin }));
 });
 
@@ -500,4 +501,88 @@ test('a blamed edit with a readable reflog carries no committer note', () => {
   const result = runStopProof(repo, writeTranscript([start(), edit(BASE + 2000)]));
   assertBlocks(result);
   assert.doesNotMatch(result.stderr, IDENTITY_NOTE);
+});
+
+function conflictedPullThenReset() {
+  const upstream = repoBeforeSession();
+  const local = cloneOf(upstream);
+  fs.writeFileSync(path.join(local, 'app.js'), 'export const x = 2;\n');
+  git(local, 'commit', '-qam', 'fix: proven here');
+  saveProofTree({ sessionId: 's1', toolUseId: `b${BASE + 2000}`, root: fs.realpathSync(local), tree: worktreeTree(local) });
+  git(upstream, 'pull', '-q', '--ff-only', local, 'HEAD');
+  fs.writeFileSync(path.join(local, 'app.js'), 'export const x = 3;\n');
+  git(local, 'commit', '-qam', 'wip: local');
+  fs.writeFileSync(path.join(upstream, 'app.js'), 'export const x = 4;\n');
+  commitAs(upstream, 'bot@example.com', '-am', 'fix: upstream');
+  spawnSync('git', ['-C', local, 'pull', '-q', '--no-rebase', '--no-edit'], { stdio: 'ignore' });
+  git(local, 'merge', '--abort');
+  git(local, 'reset', '-q', '--keep', 'origin/main~1');
+  intoPullWindow(local, 'app.js');
+  return local;
+}
+
+test('a conflicted pull, merge --abort and reset --keep back to proven content is not blamed', () => {
+  const local = conflictedPullThenReset();
+  const steps = [start(), ...repl(BASE + 1000, 'await $`git commit -qam fix && git push`'), ...bash(BASE + 2000, 'npm test'), ...repl(BASE + 3000, 'await $`git pull; git merge --abort; git reset --keep origin/main~1`')];
+  assertPasses(runStopProof(local, writeTranscript(steps)));
+});
+
+const tryGit = (dir, ...args) => spawnSync('git', ['-C', dir, ...args], { stdio: 'ignore' });
+const setApp = (dir, n) => fs.writeFileSync(path.join(dir, 'app.js'), `export const x = ${n};\n`);
+
+const GIT_VARIANTS = {
+  'merge --abort': { run: (dir) => { tryGit(dir, 'merge', 'topic'); tryGit(dir, 'merge', '--abort'); } },
+  'reset --hard': { run: (dir) => { setApp(dir, 3); git(dir, 'commit', '-qam', 'wip'); git(dir, 'reset', '-q', '--hard', 'HEAD~1'); } },
+  checkout: { run: (dir) => { git(dir, 'checkout', '-q', 'topic'); git(dir, 'checkout', '-q', 'main'); } },
+  switch: { run: (dir) => { git(dir, 'switch', '-q', 'topic'); git(dir, 'switch', '-q', 'main'); } },
+  'rebase --abort': { run: (dir) => { tryGit(dir, 'rebase', 'topic'); tryGit(dir, 'rebase', '--abort'); } },
+  'stash push and pop': { before: (dir) => setApp(dir, 3), run: (dir) => { git(dir, 'stash', 'push', '-q'); git(dir, 'stash', 'pop', '-q'); } },
+  'cherry-pick --abort': { run: (dir) => { tryGit(dir, 'cherry-pick', 'topic'); tryGit(dir, 'cherry-pick', '--abort'); } }
+};
+
+function repoAfterVariant({ before = () => {}, run }, { isContentChanged }) {
+  const dir = repoBeforeSession();
+  git(dir, 'switch', '-q', '-c', 'topic');
+  setApp(dir, 5);
+  git(dir, 'commit', '-qam', 'topic');
+  git(dir, 'switch', '-q', 'main');
+  setApp(dir, 2);
+  git(dir, 'commit', '-qam', 'fix: proven here');
+  before(dir);
+  saveProofTree({ sessionId: 's1', toolUseId: `b${BASE + 2000}`, root: fs.realpathSync(dir), tree: worktreeTree(dir) });
+  run(dir);
+  if (isContentChanged) setApp(dir, 9);
+  intoPullWindow(dir, 'app.js');
+  return dir;
+}
+
+test('every git command that ends at proven content is not blamed, and the same with a real change is', () => {
+  const session = writeTranscript([start(), ...bash(BASE + 2000, 'npm test'), ...repl(BASE + 3000, 'await $`git churn`')]);
+  for (const variant of Object.values(GIT_VARIANTS)) {
+    assertPasses(runStopProof(repoAfterVariant(variant, { isContentChanged: false }), session));
+    assertBlocks(runStopProof(repoAfterVariant(variant, { isContentChanged: true }), session));
+  }
+});
+
+test('a second Stop in the same state prints nothing, and a new edit to the same file blocks again', () => {
+  const repo = makeGitRepo();
+  const session = writeTranscript([start(), edit(BASE + 2000)]);
+  const stop = () => runStopProof(repo, session, { session_id: 'dedupe' });
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  assertBlocks(stop());
+  assertPasses(stop());
+  touch(path.join(repo, 'app.js'), BASE + 2000, 'export const x = 7;\n');
+  assertBlocks(stop());
+});
+
+test('a state blocked before and reached again after a later proof blocks again', () => {
+  const repo = makeGitRepo();
+  const session = writeTranscript([start(), edit(BASE + 2000)]);
+  const stop = () => runStopProof(repo, session, { session_id: 'dedupe-again' });
+  touch(path.join(repo, 'app.js'), BASE + 2000);
+  assertBlocks(stop());
+  const later = [...bash(BASE + 3000, 'npm test'), edit(BASE + 4000), ...bash(BASE + 5000, 'npm test'), edit(BASE + 6000)];
+  fs.appendFileSync(session, later.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+  touch(path.join(repo, 'app.js'), BASE + 6000);
+  assertBlocks(stop());
 });

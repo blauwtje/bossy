@@ -11,6 +11,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 - `npm run check` refuses a per-passing-run saving in `site/llms.txt` under the same rule as the README hero, attributing each claim to the arm its sentence, line, paragraph or heading names and matching "per passing run" in any case, hyphenated or wrapped over two lines, and `llms.txt` no longer claims the non-significant Sonnet savings.
 - `stop-proof` counts only commits the reflog shows were made in this repo, so files a `git pull` or merge brings in no longer block a stop, even from your own commits; without a readable reflog it falls back to the committer identity and says so. A `git pull --rebase` can still block a stop, because it replays your unpushed commits as local ones.
+- `stop-proof` blames a file only when its content differs from the content at the last passing proof (stored by the new `PostToolUse` hook `proof-snapshot`) or from the commit before the session, so a `git merge --abort`, `reset`, `checkout`, `switch`, `stash` or an aborted rebase or cherry-pick that ends at proven content no longer blocks a stop.
+
+### Changed
+
+- Every bossy hook shows the same message for the same state once per session; a repeated `stop-proof` block for unchanged content ends silently. `SessionStart` context is exempt.
 
 ## 3.1.2 - 2026-12-10
 

@@ -5,6 +5,7 @@ const HOOKS_FILE = 'hooks/hooks.json';
 const REQUIRED_HOOKS = [
   { event: 'PreToolUse', covers: ['Bash'], script: 'scripts/hooks/cap-subagent-timeout.mjs' },
   { event: 'PreToolUse', covers: ['Agent'], script: 'scripts/hooks/agent-guard.mjs' },
+  { event: 'PostToolUse', covers: ['Bash', 'REPL'], script: 'scripts/hooks/proof-snapshot.mjs' },
   { event: 'PostToolUseFailure', covers: [], script: 'scripts/hooks/loop-guard.mjs' },
   { event: 'SessionStart', covers: ['startup', 'compact', 'clear'], script: 'scripts/hooks/session-context.mjs' },
   { event: 'Stop', covers: [], script: 'scripts/hooks/stop-proof.mjs' },

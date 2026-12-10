@@ -10,7 +10,7 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 
 - `agents/`: the four routing agents, `orchestrator`, `builder`, `checker` and `researcher`.
 - `skills/`: `spec`, `build` and `orchestrate`.
-- `hooks/` and `scripts/`: `hooks/hooks.json` registers plugin-wide lifecycle hooks (`scripts/hooks/session-context.mjs`, `scripts/hooks/cap-subagent-timeout.mjs`, `scripts/hooks/agent-guard.mjs`, `scripts/hooks/loop-guard.mjs`, `scripts/hooks/stop-proof.mjs`, which also records `bossy:*` subagent telemetry through `scripts/lib/telemetry.mjs`); `verify.mjs` runs `checks/` and `lib/` helpers.
+- `hooks/` and `scripts/`: `hooks/hooks.json` registers plugin-wide lifecycle hooks (`scripts/hooks/session-context.mjs`, `scripts/hooks/cap-subagent-timeout.mjs`, `scripts/hooks/agent-guard.mjs`, `scripts/hooks/loop-guard.mjs`, `scripts/hooks/proof-snapshot.mjs`, `scripts/hooks/stop-proof.mjs`, which also records `bossy:*` subagent telemetry through `scripts/lib/telemetry.mjs`); `verify.mjs` runs `checks/` and `lib/` helpers.
 - `route-memory.mjs` keeps the orchestrator's outcome log. `hidden-tests.mjs` runs an eval case's hidden tests. `release.mjs` holds the release steps `bump`, `notes`, `start`, `tag` and `title`.
 - `tests/`, `evals/` and `evals-cost/`: the tests and the eval cases; eval runs write to the ignored `evals/results/`.
 - `docs/`: gitignored; plans and research notes.

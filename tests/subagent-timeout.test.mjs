@@ -79,16 +79,18 @@ const STOP_HOOK = execHook('scripts/hooks/stop-proof.mjs', 15);
 const SESSION_HOOK = execHook('scripts/hooks/session-context.mjs', 5);
 const AGENT_HOOK = execHook('scripts/hooks/agent-guard.mjs', 5);
 const LOOP_HOOK = execHook('scripts/hooks/loop-guard.mjs', 5);
-const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK, subagentStopHook = STOP_HOOK, sessionHook = SESSION_HOOK, sessionMatcher = 'startup|compact|clear', agentHook = AGENT_HOOK, agentMatcher = 'Agent', loopHook = LOOP_HOOK } = {}) => JSON.stringify({
+const PROOF_HOOK = execHook('scripts/hooks/proof-snapshot.mjs', 15);
+const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK, subagentStopHook = STOP_HOOK, sessionHook = SESSION_HOOK, sessionMatcher = 'startup|compact|clear', agentHook = AGENT_HOOK, agentMatcher = 'Agent', loopHook = LOOP_HOOK, proofHook = PROOF_HOOK } = {}) => JSON.stringify({
   hooks: {
     PreToolUse: [{ matcher, hooks: [capHook] }, ...(agentHook ? [{ matcher: agentMatcher, hooks: [agentHook] }] : [])],
+    ...(proofHook ? { PostToolUse: [{ matcher: 'Bash|REPL', hooks: [proofHook] }] } : {}),
     ...(loopHook ? { PostToolUseFailure: [{ hooks: [loopHook] }] } : {}),
     ...(sessionHook ? { SessionStart: [{ matcher: sessionMatcher, hooks: [sessionHook] }] } : {}),
     ...(stopHook ? { Stop: [{ hooks: [stopHook] }] } : {}),
     SubagentStop: [{ hooks: [subagentStopHook].filter(Boolean) }]
   }
 });
-const SCRIPT_FILE = Object.fromEntries(['cap-subagent-timeout', 'stop-proof', 'session-context', 'agent-guard', 'loop-guard', 'session-audit'].map((name) => [`scripts/hooks/${name}.mjs`, '// hook\n']));
+const SCRIPT_FILE = Object.fromEntries(['cap-subagent-timeout', 'stop-proof', 'session-context', 'agent-guard', 'loop-guard', 'session-audit', 'proof-snapshot'].map((name) => [`scripts/hooks/${name}.mjs`, '// hook\n']));
 const checkHooks = (files) => checkOutcome(checkPluginHooks, files);
 
 test('a hooks file that wires the cap and the proof gate to existing scripts in exec form passes', () => {

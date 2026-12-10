@@ -46,6 +46,22 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|REPL",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/proof-snapshot.mjs"
+            ],
+            "timeout": 15,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
     "PostToolUseFailure": [
       {
         "hooks": [
