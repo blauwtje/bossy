@@ -25,6 +25,9 @@ const COST_SAVING_CLAIM = /<h3>\d+% cheaper<\/h3>|^- \d+% cheaper\.$|cost \d+% l
 const PASSIVE_HEADING = '## Passive arm';
 const HERO_CELL = /<td[^>]*><h3>([\s\S]*?)<\/td>/g;
 const PER_PASSING_SAVING = /^(\d+% (?:cheaper|less))<\/h3>[\s\S]*?per passing run/;
+const SENTENCE = /(?:[^.!?\n]|[.!?](?=\S))+/g;
+const PROSE_SAVING = /\d+% (?:less|lower|cheaper|savings?)\b/g;
+const PER_PASSING_RUN = /per[ -]passing[ -]run/i;
 const RUNS_EACH = /(bossy \d+, Claude \d+ runs each|\d+ runs each)/g;
 const HOOKS_ONLY = /hooks[ -]only|\bpassive\b/i;
 const namesOpus = (text) => /\bOpus\b/.test(text);
@@ -191,8 +194,7 @@ function parseSonnetResults(text) {
     sonnetBareTestRuns: Number(testRuns[2]),
     sonnetBossyTestRuns: Number(testRuns[3]),
     passiveBarePasses: passive.barePasses,
-    passivePasses: passive.bossyPasses,
-    passiveCostPerPassingLess: -passive.costPerPassing
+    passivePasses: passive.bossyPasses
   };
 }
 
@@ -231,7 +233,7 @@ function checkUnknownBugPair(text, expectedPair) {
 }
 
 function passiveRule(expected) {
-  return { pattern: /Passive mode on bare Sonnet: (\d+ of \d+) runs passed every check against (\d+ of \d+), (\d+)% less per passing run/g, expected: [expected.passivePasses, expected.passiveBarePasses, expected.passiveCostPerPassingLess], label: 'passive Sonnet' };
+  return { pattern: /Passive mode on bare Sonnet: (\d+ of \d+) runs passed every check against (\d+ of \d+)\b/g, expected: [expected.passivePasses, expected.passiveBarePasses], label: 'passive Sonnet' };
 }
 
 const markdownCells = (line) => (line.startsWith('|') ? line.split('|').slice(1, -1).map((cell) => cell.trim()) : []);
@@ -296,18 +298,69 @@ function checkArmCaveats(text, expected) {
   });
 }
 
+function armsInScope(text) {
+  const named = armsNamedIn(text);
+  if (named.length > 0 || !namesSonnet(text)) return named;
+  return ARMS.filter((arm) => arm.source === SONNET_FILE);
+}
+
+function unshownPerPassingSavings(claim, scopes, expected) {
+  const arms = scopes.map(armsInScope).find((named) => named.length > 0) ?? [ARMS[0]];
+  return arms.flatMap((arm) => {
+    const { costUpper } = expected.arms[arm.key];
+    const { decisiveCases, pValue, isShown } = passEvidence(expected.arms[arm.key]);
+    if (isShown || costUpper < 1) return [];
+    return [`"${claim}" for ${armName(arm)} rests on a pass gap too small to show: pass counts differ on ${decisiveCases} of ${expected.cases} tasks (sign test p = ${pValue}) and the cost 95% interval upper end is ${costUpper}x, not below 1.0x`];
+  });
+}
+
 function checkPerPassingHeroCells(text, expected) {
   return [...text.matchAll(HERO_CELL)].flatMap(([, cell]) => {
     const claim = PER_PASSING_SAVING.exec(cell)?.[1];
     if (!claim) return [];
-    const named = armsNamedIn(cell);
-    return (named.length === 0 ? [ARMS[0]] : named).flatMap((arm) => {
-      const { costUpper } = expected.arms[arm.key];
-      const { decisiveCases, pValue, isShown } = passEvidence(expected.arms[arm.key]);
-      if (isShown || costUpper < 1) return [];
-      return [`hero cell "${claim} per passing run" for ${armName(arm)} rests on a pass gap too small to show: pass counts differ on ${decisiveCases} of ${expected.cases} tasks (sign test p = ${pValue}) and the cost 95% interval upper end is ${costUpper}x, not below 1.0x; remove the claim from the hero`];
-    });
+    return unshownPerPassingSavings(`${claim} per passing run`, [cell], expected).map((error) => `hero cell ${error}; remove the claim from the hero`);
   });
+}
+
+const isListItem = (line) => /^\s*- /.test(line);
+
+function blockScopes(lines, at) {
+  const scopes = [lines[at]];
+  let index = at - 1;
+  if (isListItem(lines[at])) {
+    while (index >= 0 && (isListItem(lines[index]) || lines[index].trim() === '')) index -= 1;
+    if (index >= 0) scopes.push(lines[index]);
+  } else {
+    for (; index >= 0 && lines[index].trim() !== ''; index -= 1) scopes.push(lines[index]);
+  }
+  const heading = lines.slice(0, at).findLast((line) => line.startsWith('#'));
+  return heading ? [...scopes, heading] : scopes;
+}
+
+function proseSavingClaims(sentence) {
+  const run = PER_PASSING_RUN.exec(sentence);
+  if (!run) return [];
+  return [...sentence.matchAll(PROSE_SAVING)].map((saving) => {
+    const start = Math.min(saving.index, run.index);
+    const end = Math.max(saving.index + saving[0].length, run.index + run[0].length);
+    return sentence.slice(start, end);
+  });
+}
+
+const startsBlock = (line) => line.trim() === '' || /^\s*(?:[-*>#]|\d+\.)/.test(line);
+
+function unwrappedLines(text) {
+  return text.split('\n').reduce((lines, line) => {
+    const previous = lines.at(-1);
+    if (previous === undefined || startsBlock(line) || previous.trim() === '' || previous.startsWith('#')) return [...lines, line];
+    return [...lines.slice(0, -1), `${previous} ${line.trim()}`];
+  }, []);
+}
+
+function checkPerPassingProse(text, expected) {
+  const lines = unwrappedLines(text);
+  return lines.flatMap((line, at) => [...line.matchAll(SENTENCE)].flatMap(([sentence]) => proseSavingClaims(sentence)
+    .flatMap((claim) => unshownPerPassingSavings(claim, [sentence, ...blockScopes(lines, at)], expected).map((error) => `${error}; remove the claim`))));
 }
 
 function checkZeroOpusTokens(text, expected) {
@@ -431,7 +484,7 @@ function checkLlmsTxt(text, expected) {
     { pattern: /bossy cost (\d+)% more than bare Sonnet/g, expected: [expected.sonnetCostMore], label: 'Sonnet cost more' },
     passiveRule(expected)
   ]);
-  errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts), ...checkSourcedPercents(text, expected));
+  errors.push(...checkUnknownBugPair(text, expected.unknownBugCosts), ...checkSourcedPercents(text, expected), ...checkPerPassingProse(text, expected));
   if (text.includes('hooks only') && namesBash(text)) errors.push('names bash on PATH as a requirement; bossy runs no bash for users, drop it');
   if (expected.timeCrossesOne && /\btime \d+% saved/.test(text)) {
     errors.push(`claims a time saving while ${RESULTS_FILE} time 95% CI crosses 1.0x; remove the time claim`);
