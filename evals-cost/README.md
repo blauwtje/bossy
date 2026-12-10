@@ -78,7 +78,7 @@ The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a
 - The author wrote the 18 tuning cases, so they may favour bossy. The 6 `heldout-*` cases come from real failed sessions; each `case.yaml` names its session date and failure in `why:`.
 - These are our own runs on list prices, not your bill, and a case set this size can hide a loss on a task type we did not try.
 - A cheaper run is not a better run, which is why the pass count sits next to the cost.
-- Already on Sonnet, bossy costs more: on all 18 cases bossy cost 48% more than bare Sonnet 5.5 medium, and 13% less per passing run. Bare Sonnet passed every check in 32 of 54 runs. Of the 42 runs whose case checks for a passing test run after the edit, bare Sonnet showed one in 23 and bossy in all 42. Of bare Opus 5.5 high's 6 failed runs, 5 had no passing test run and 1 had wrong code (RESULTS.md). Most of the saving against Opus is Sonnet doing the work. The result is in [RESULTS-sonnet.md](RESULTS-sonnet.md).
+- Already on Sonnet, bossy costs more: on all 18 cases bossy cost 38% more than bare Sonnet 5.5 medium, and 5% less per passing run. Bare Sonnet passed every check in 36 of 54 runs, bossy in 52 of 54. Of the 42 runs whose case checks for a passing test run after the edit, bare Sonnet showed one in 27 and bossy in 41. Of bare Opus 5.5 high's 7 failed runs, all 7 had no passing test run; of bossy's 2, 1 had no passing test run and 1 had wrong code (RESULTS.md). Most of the saving against Opus is Sonnet doing the work. The result is in [RESULTS-sonnet.md](RESULTS-sonnet.md).
 
 ## Held-out cases
 

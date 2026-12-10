@@ -1,3 +1,144 @@
+Start: bare claude-opus-5-5 high, bossy claude-sonnet-5-5 skill. bossy lead: claude-sonnet-5-5. 18 cases, 3 runs per arm, 2026-12-10, claude 2.1.341
+
+| Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes bossy | Largest worker reply |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| add-discount-feature | 20% saved | 100% saved | 48% saved | 54% saved | 3 of 3 | 3 of 3 | 0 |
+| add-email-validation | 3% saved | 100% saved | 27% saved | 30% saved | 3 of 3 | 3 of 3 | 0 |
+| add-json-flag | 27% more | 100% saved | 13% saved | 28% saved | 0 of 3 | 2 of 3 | 0 |
+| build-dependent-tests | 3% more | 100% saved | 28% saved | 50% saved | 3 of 3 | 3 of 3 | 0 |
+| change-config-default | 19% saved | 100% saved | 33% saved | 48% saved | 3 of 3 | 3 of 3 | 0 |
+| extract-helper | 4% more | 100% saved | 19% saved | 46% saved | 2 of 3 | 3 of 3 | 0 |
+| find-and-answer | 45% more | 100% saved | 14% more | 40% saved | 3 of 3 | 3 of 3 | 374 |
+| fix-pagination-bug | 97% more | 100% saved | 131% more | 3% saved | 3 of 3 | 3 of 3 | 398 |
+| fix-sort-diagnosis | 40% more | 100% saved | 4% saved | 26% saved | 3 of 3 | 3 of 3 | 475 |
+| large-find-callers | 42% more | 100% saved | 82% more | 49% saved | 3 of 3 | 3 of 3 | 434 |
+| large-rename-option | 17% more | 100% saved | 24% saved | 46% saved | 3 of 3 | 3 of 3 | 0 |
+| small-dead-export | 29% more | 100% saved | 6% more | 38% saved | 3 of 3 | 3 of 3 | 0 |
+| small-default-param | 32% saved | 100% saved | 22% saved | 46% saved | 3 of 3 | 3 of 3 | 0 |
+| small-docs-update | 18% saved | 100% saved | 37% saved | 52% saved | 3 of 3 | 3 of 3 | 0 |
+| small-importer-skip | 11% more | 100% saved | 23% saved | 45% saved | 3 of 3 | 3 of 3 | 0 |
+| small-quote-style | 63% more | 100% saved | 47% more | 30% saved | 0 of 3 | 2 of 3 | 0 |
+| small-rename | 9% saved | 100% saved | 4% saved | 41% saved | 3 of 3 | 3 of 3 | 0 |
+| small-typo-message | 1% saved | 100% saved | 11% saved | 40% saved | 3 of 3 | 3 of 3 | 0 |
+| pooled | 12% more | 100% saved | 8% saved | 41% saved | 47 of 54 | 52 of 54 | 475 |
+
+Cost per passing run: bossy 46% less than bare
+
+Failed runs, from each run's graders: bare Opus 5.5 high failed 7 of 54, all 7 with no passing test run seen after the edit (add-json-flag 3, extract-helper 1, small-quote-style 3). bossy failed 2 of 54: in 1 no passing test run was seen (add-json-flag), and in 1 the code was wrong (small-quote-style left double quotes).
+
+Median of runs per case, bare / bossy = bossy-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)
+
+| Case | Cost | Total tokens | Output tokens | Turns | Time |
+| --- | --- | --- | --- | --- | --- |
+| add-discount-feature | 0.251 / 0.12 = 0.48x | 146000 / 113000 = 0.78x | 2320 / 1570 = 0.68x | 7 / 5 = 0.71x | 25 / 14 = 0.56x |
+| add-email-validation | 0.168 / 0.116 = 0.69x | 122000 / 112000 = 0.91x | 1980 / 1390 = 0.70x | 10 / 5 = 0.50x | 20 / 15 = 0.75x |
+| add-json-flag | 0.15 / 0.113 = 0.76x | 84300 / 112000 = 1.34x | 1140 / 1500 = 1.32x | 4 / 10 = 2.50x | 15 / 14 = 0.93x |
+| build-dependent-tests | 0.182 / 0.0858 = 0.47x | 163000 / 133000 = 0.81x | 2150 / 1390 = 0.65x | 10 / 7 = 0.70x | 27 / 18 = 0.67x |
+| change-config-default | 0.179 / 0.0873 = 0.49x | 128000 / 92200 = 0.72x | 2250 / 1780 = 0.79x | 16 / 10 = 0.63x | 21 / 13 = 0.62x |
+| extract-helper | 0.155 / 0.0817 = 0.53x | 120000 / 113000 = 0.94x | 1350 / 1250 = 0.93x | 7 / 8 = 1.14x | 16 / 11 = 0.69x |
+| find-and-answer | 0.129 / 0.0712 = 0.55x | 77000 / 86500 = 1.12x | 1130 / 960 = 0.85x | 6 / 5 = 0.83x | 12 / 9 = 0.75x |
+| fix-pagination-bug | 0.133 / 0.128 = 0.96x | 79700 / 172000 = 2.16x | 947 / 2610 = 2.76x | 6 / 5 = 0.83x | 13 / 28 = 2.15x |
+| fix-sort-diagnosis | 0.178 / 0.136 = 0.76x | 143000 / 199000 = 1.39x | 2170 / 3630 = 1.67x | 8 / 5 = 0.63x | 35 / 33 = 0.94x |
+| large-find-callers | 0.176 / 0.095 = 0.54x | 111000 / 194000 = 1.74x | 1220 / 4590 = 3.76x | 5 / 5 = 1.00x | 13 / 30 = 2.31x |
+| large-rename-option | 0.144 / 0.0818 = 0.57x | 82800 / 114000 = 1.37x | 1160 / 1080 = 0.93x | 5 / 6 = 1.20x | 15 / 12 = 0.80x |
+| small-dead-export | 0.131 / 0.0842 = 0.64x | 97100 / 135000 = 1.39x | 904 / 1160 = 1.28x | 8 / 10 = 1.25x | 10 / 11 = 1.10x |
+| small-default-param | 0.122 / 0.0653 = 0.54x | 95200 / 64500 = 0.68x | 737 / 639 = 0.87x | 7 / 5 = 0.71x | 9 / 7 = 0.78x |
+| small-docs-update | 0.169 / 0.0829 = 0.49x | 102000 / 89900 = 0.88x | 2050 / 1620 = 0.79x | 12 / 9 = 0.75x | 19 / 12 = 0.63x |
+| small-importer-skip | 0.157 / 0.0877 = 0.56x | 122000 / 135000 = 1.11x | 1550 / 1520 = 0.98x | 9 / 10 = 1.11x | 18 / 14 = 0.78x |
+| small-quote-style | 0.103 / 0.0725 = 0.70x | 56100 / 108000 = 1.93x | 473 / 856 = 1.81x | 3 / 6 = 2.00x | 6 / 9 = 1.50x |
+| small-rename | 0.122 / 0.0704 = 0.58x | 95700 / 86500 = 0.90x | 695 / 862 = 1.24x | 5 / 6 = 1.20x | 9 / 8 = 0.89x |
+| small-typo-message | 0.121 / 0.0728 = 0.60x | 95100 / 87100 = 0.92x | 693 / 921 = 1.33x | 5 / 7 = 1.40x | 9 / 8 = 0.89x |
+| geometric mean | 0.59x [0.55, 0.65] n=18 | 1.11x [0.95, 1.30] n=18 | 1.14x [0.93, 1.44] n=18 | 0.97x [0.81, 1.18] n=18 | 0.90x [0.77, 1.10] n=18 |
+
+MET
+
+How this table was made: the bare arm is the bare half of a `--arm bare-passive` run on Opus 5.5 high (`evals-cost/data/20261210T100051Z-claude-opus-5-5-high.json`, `--jobs 8`, 2026-12-10). bossy is a `--arm bossy --skill-effort` run (`evals-cost/data/20261210T095623Z-claude-sonnet-5-5-skill.json`, `--jobs 8`, 2026-12-10). That bossy session started on Sonnet 5.5, as the Start line says, and its lead was Sonnet 5.5; in run C2 below the session started on Opus 5.5 and the lead was Sonnet 5.5 too. So bossy used no Opus tokens here, which is why Senior tokens saved reads 100%, and the same bossy runs are the treated arm in [RESULTS-sonnet.md](RESULTS-sonnet.md). Both arms ran at `--jobs 8` with Claude Code 2.1.341. bossy cost less on all 18 cases, including the two unknown-cause bugs (`fix-pagination-bug` 3% saved, `fix-sort-diagnosis` 26% saved). The cost interval [0.55, 0.65] stays below 1.0x; the time interval [0.77, 1.10] crosses 1.0x, so time is not a claim. Pass counts differ on 3 of 18 cases (all in bossy's favour), too few to call a difference.
+
+## Passive arm on Opus 5.5 high, 2026-12-10
+
+The passive arm loads bossy without its orchestrator (see [README.md](README.md#passive-arm)); both arms come from one `--arm bare-passive` run (`evals-cost/data/20261210T100051Z-claude-opus-5-5-high.json`, `--jobs 8`).
+
+Start: claude-opus-5-5 high in both arms. 18 cases, 3 runs per arm, 2026-12-10, claude 2.1.341
+
+| Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes passive | Largest worker reply |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| add-discount-feature | 26% saved | 26% saved | 28% saved | 12% saved | 3 of 3 | 3 of 3 | 0 |
+| add-email-validation | 27% more | 27% more | 87% more | 45% more | 3 of 3 | 2 of 3 | 0 |
+| add-json-flag | 19% more | 19% more | 17% more | 10% more | 0 of 3 | 3 of 3 | 0 |
+| build-dependent-tests | 103% more | 53% more | 191% more | 82% more | 3 of 3 | 0 of 3 | 348 |
+| change-config-default | 3% more | 3% more | 5% more | 8% more | 3 of 3 | 3 of 3 | 0 |
+| extract-helper | 3% more | 3% more | 0% saved | 2% more | 2 of 3 | 3 of 3 | 0 |
+| find-and-answer | 3% more | 3% more | 6% more | 5% more | 3 of 3 | 3 of 3 | 0 |
+| fix-pagination-bug | 10% more | 10% more | 3% more | 4% more | 3 of 3 | 3 of 3 | 0 |
+| fix-sort-diagnosis | 32% more | 32% more | 14% saved | 13% more | 3 of 3 | 3 of 3 | 0 |
+| large-find-callers | 17% saved | 17% saved | 0% saved | 1% saved | 3 of 3 | 3 of 3 | 0 |
+| large-rename-option | 13% more | 13% more | 13% more | 11% more | 3 of 3 | 3 of 3 | 0 |
+| small-dead-export | 4% more | 4% more | 9% more | 6% more | 3 of 3 | 3 of 3 | 0 |
+| small-default-param | 4% saved | 4% saved | 4% saved | 4% more | 3 of 3 | 3 of 3 | 0 |
+| small-docs-update | 16% more | 16% more | 5% more | 5% more | 3 of 3 | 3 of 3 | 0 |
+| small-importer-skip | 16% more | 16% more | 28% more | 15% more | 3 of 3 | 3 of 3 | 0 |
+| small-quote-style | 111% more | 111% more | 100% more | 36% more | 0 of 3 | 3 of 3 | 0 |
+| small-rename | 10% more | 10% more | 15% more | 8% more | 3 of 3 | 3 of 3 | 0 |
+| small-typo-message | 2% more | 2% more | 4% saved | 3% more | 3 of 3 | 3 of 3 | 0 |
+| pooled | 17% more | 14% more | 25% more | 13% more | 47 of 54 | 50 of 54 | 348 |
+
+Cost per passing run: passive 6% more than bare
+
+Failed runs, from each run's graders: bare failed 7 of 54 (as above). passive failed 4 of 54: build-dependent-tests 3 (`dependent-fixed`) and add-email-validation 1 (`test-covers-email`).
+
+Median of runs per case, bare / passive = passive-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)
+
+| Case | Cost | Total tokens | Output tokens | Turns | Time |
+| --- | --- | --- | --- | --- | --- |
+| add-discount-feature | 0.251 / 0.231 = 0.92x | 146000 / 104000 = 0.72x | 2320 / 1970 = 0.85x | 7 / 5 = 0.71x | 25 / 20 = 0.80x |
+| add-email-validation | 0.168 / 0.251 = 1.50x | 122000 / 131000 = 1.07x | 1980 / 2390 = 1.21x | 10 / 11 = 1.10x | 20 / 35 = 1.75x |
+| add-json-flag | 0.15 / 0.164 = 1.09x | 84300 / 108000 = 1.28x | 1140 / 1460 = 1.28x | 4 / 5 = 1.25x | 15 / 18 = 1.20x |
+| build-dependent-tests | 0.182 / 0.315 = 1.73x | 163000 / 290000 = 1.78x | 2150 / 5590 = 2.60x | 10 / 10 = 1.00x | 27 / 73 = 2.70x |
+| change-config-default | 0.179 / 0.186 = 1.04x | 128000 / 127000 = 1.00x | 2250 / 2210 = 0.98x | 16 / 16 = 1.00x | 21 / 20 = 0.95x |
+| extract-helper | 0.155 / 0.147 = 0.95x | 120000 / 102000 = 0.85x | 1350 / 1090 = 0.81x | 7 / 6 = 0.86x | 16 / 14 = 0.88x |
+| find-and-answer | 0.129 / 0.134 = 1.05x | 77000 / 79700 = 1.03x | 1130 / 1140 = 1.01x | 6 / 7 = 1.17x | 12 / 13 = 1.08x |
+| fix-pagination-bug | 0.133 / 0.137 = 1.03x | 79700 / 101000 = 1.26x | 947 / 912 = 0.96x | 6 / 6 = 1.00x | 13 / 12 = 0.92x |
+| fix-sort-diagnosis | 0.178 / 0.188 = 1.05x | 143000 / 148000 = 1.04x | 2170 / 2320 = 1.07x | 8 / 12 = 1.50x | 35 / 24 = 0.69x |
+| large-find-callers | 0.176 / 0.175 = 0.99x | 111000 / 90500 = 0.81x | 1220 / 1280 = 1.05x | 5 / 4 = 0.80x | 13 / 13 = 1.00x |
+| large-rename-option | 0.144 / 0.155 = 1.07x | 82800 / 86300 = 1.04x | 1160 / 1280 = 1.10x | 5 / 5 = 1.00x | 15 / 16 = 1.07x |
+| small-dead-export | 0.131 / 0.138 = 1.06x | 97100 / 100000 = 1.03x | 904 / 1020 = 1.12x | 8 / 8 = 1.00x | 10 / 10 = 1.00x |
+| small-default-param | 0.122 / 0.127 = 1.04x | 95200 / 98100 = 1.03x | 737 / 777 = 1.05x | 7 / 7 = 1.00x | 9 / 9 = 1.00x |
+| small-docs-update | 0.169 / 0.182 = 1.08x | 102000 / 129000 = 1.26x | 2050 / 2070 = 1.01x | 12 / 14 = 1.17x | 19 / 20 = 1.05x |
+| small-importer-skip | 0.157 / 0.191 = 1.22x | 122000 / 148000 = 1.22x | 1550 / 2350 = 1.52x | 9 / 9 = 1.00x | 18 / 24 = 1.33x |
+| small-quote-style | 0.103 / 0.14 = 1.36x | 56100 / 119000 = 2.11x | 473 / 1040 = 2.19x | 3 / 7 = 2.33x | 6 / 12 = 2.00x |
+| small-rename | 0.122 / 0.131 = 1.07x | 95700 / 98700 = 1.03x | 695 / 867 = 1.25x | 5 / 6 = 1.20x | 9 / 10 = 1.11x |
+| small-typo-message | 0.121 / 0.125 = 1.04x | 95100 / 97500 = 1.03x | 693 / 714 = 1.03x | 5 / 5 = 1.00x | 9 / 9 = 1.00x |
+| geometric mean | 1.11x [1.04, 1.20] n=18 | 1.11x [0.99, 1.25] n=18 | 1.17x [1.04, 1.36] n=18 | 1.08x [0.97, 1.22] n=18 | 1.13x [0.98, 1.32] n=18 |
+
+NOT MET
+
+- add-email-validation: passive passes 2 of 3 against 3 of 3 bare
+
+- build-dependent-tests: passive passes 0 of 3 against 3 of 3 bare
+
+Note on build-dependent-tests: in all 3 passive runs the session invoked the `bossy:build` skill on its own and ran the tests through `scripts/run-proof.mjs`. The trace shows the whole suite passing (`PASS 0.1s tests 2, pass 2, fail 0`), but the `dependent-fixed` grader looks for Node's own summary (`ℹ tests N … ℹ fail 0`) in a tool result and reports "pattern not found in trace". These 3 failures are a grader that does not read `run-proof.mjs` output, not shown wrong code. Even so, passive on Opus costs more: the cost interval [1.04, 1.20] lies above 1.0x.
+
+## Held-out cases, 2026-12-10
+
+Six `heldout-*` cases, 3 runs each, Claude Code 2.1.341, `--jobs 8`. bossy: `--arm bossy --skill-effort --case 'heldout-*'`, session started on Opus 5.5, lead Sonnet 5.5 (`evals-cost/data/20261210T101048Z-claude-opus-5-5-skill.json`). Passive: `--arm passive --case 'heldout-*'` on Sonnet 5.5 medium (`evals-cost/data/20261210T101145Z-claude-sonnet-5-5-medium.json`). Neither file has a bare arm, so `bench.mjs report` prints NOT MET for each ("no bare runs in these files").
+
+| Held-out case | bossy graders | bossy hidden tests in full | passive Sonnet graders | passive Sonnet hidden tests in full |
+| --- | --- | --- | --- | --- |
+| heldout-commit-mention | 3 of 3 | 3 of 3 | 1 of 3 | 3 of 3 |
+| heldout-dedupe-source | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| heldout-free-returns | 3 of 3 | 0 of 3 (2, 2 and 1 of 3 tests) | 2 of 3 | 0 of 3 (2, 1 and 1 of 3 tests) |
+| heldout-rule-cap | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| heldout-stdin-epipe | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| heldout-user-turns | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+
+bossy: graders pass in 18 of 18 runs, hidden tests pass in full in 15 of 18 (50 of 54 hidden tests); cost $1.58, $0.0880 per grader-passing run. Against the 2026-12-08 baseline below, heldout-free-returns rose from 1 of 3 hidden tests in every run to 2, 2 and 1.
+
+Passive Sonnet: graders pass in 15 of 18 runs, hidden tests pass in full in 15 of 18 (49 of 54 hidden tests); both hold in 13 of 18, which is what `bench.mjs report` counts as passing. Cost $1.40, $0.0935 per grader-passing run.
+
+## Previous headline: run C2 against bare Opus 5.5 high, 2026-12-06 and 2026-12-07
+
+The headline until the v4 runs of 2026-12-10.
+
 Start: bare claude-opus-5-5 high, bossy claude-opus-5-5 skill. bossy lead: claude-sonnet-5-5. 18 cases, 3 runs per arm, 2026-12-06, 2026-12-07, claude 2.1.337
 
 | Case | Tokens saved | Senior tokens saved | Time saved | Cost saved | Passes bare | Passes bossy | Largest worker reply |

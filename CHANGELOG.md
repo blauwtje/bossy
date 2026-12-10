@@ -8,6 +8,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 ## Unreleased
 
 ### Changed
+- `evals-cost/RESULTS.md`, `RESULTS-sonnet.md`, the README and the site show the v4 bench of 2026-12-10 (Claude Code 2.1.341): against bare Opus 5.5 high bossy is 41% cheaper and cheaper on all 18 tasks, passes 52 of 54 runs against 47 of 54, and on bare Sonnet 5.5 medium costs 38% more; new tables cover the passive arm on both models and the six held-out cases.
+- `npm run check` reads the two unknown-cause bug cases as cheaper or dearer, so `3% and 26% less` passes, and checks the README's passive-Sonnet line against the `## Passive arm` section of `RESULTS-sonnet.md`.
 - `diff-scope` runs tests, typecheck and Playwright through the package manager its lockfile names (`pnpm`, `yarn`, `bun`, else `npm`), sizes the checker by source lines only, and treats paths with `input`, `parser`, `validate` or `validation` words as an input boundary.
 - `bench` takes `--arm passive`, which runs the plain prompts with bossy loaded, and `report` pairs those runs with a saved bare `usage.json` by case name.
 - `bench` takes `--arm bare-passive`, which keeps the bare and passive runs of the 18 bare cases in one `usage.json`, and `report` compares bare against the arm of the last file that holds bossy or passive runs.
@@ -67,6 +69,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run bench -- --keep-traces` also saves each run's workspace changes since the scaffold commit as `traces/<case>-<n>.diff`, so two runs' changes can be compared by size and content.
 - `evals-cost/data/` adds a fresh bare Sonnet 5.5 medium run (54 runs, `--ablation none` on a folder with no plugin) and the bare Opus 5.5 high baseline, so every headline number has its raw usage.json.
 - `npm run bench -- --keep-traces` keeps each used run's trace as `traces/<case>-<n>.jsonl` in the results folder, so a failed run can be read after the bench removes its temp dirs.
+- `evals-cost/data/` holds the five `usage.json` files of the v4 bench of 2026-12-10.
 - `evals-cost/data/` holds the raw `usage.json` of all 29 bench runs so far (no traces), and the README FAQ points to it as raw data; `RESULTS-sonnet.md` and the FAQ say the bare Sonnet 5.5 run's usage.json no longer exists.
 - `npm run bench -- --arm bare` runs only the bare cases, tagged `bare`, for a cheaper baseline such as bare Sonnet 5.5 medium; the eval still runs each with bossy loaded, so 108 agent runs give 54 used.
 - `node scripts/bench.mjs report` names each arm's start model and effort when they differ, and prints the cost per passing run in percent: bossy 40% less than bare Opus 5.5 high.
@@ -98,6 +101,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- `session-context` skips lazy fetches when it reads the repo map in a partial clone.
 - `cover` keeps a task's `Files:` after a `####` subheading, reads CRLF plans and file lists over 1 MB, and refuses a `--base` that starts with a dash.
 - `build` no longer points to a `/ship` command that bossy does not have.
 - `route-memory record` reads Bedrock and Vertex model ids, falls back to the Route default effort when the transcript has no effort, and locks each append so parallel records never interleave.
