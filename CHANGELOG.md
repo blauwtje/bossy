@@ -7,6 +7,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+## 3.1.2 - 2026-12-10
+
 ### Fixed
 
 - `stop-proof` appends a `bossy:*` telemetry line only on a stop it does not block, so a blocked `bossy:builder` and its re-stop count once.
