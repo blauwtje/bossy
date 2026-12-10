@@ -21,6 +21,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Every bossy hook shows the same message for the same state once per session; a repeated `stop-proof` block for unchanged content ends silently. `SessionStart` context is exempt.
 - `npm run check` fails an eval case whose `why:` starts with "unknown" and says to name the real failure or write "synthetic, no failure on record"; the 5 cases that carried it now name their origin.
 - `npm test` runs each `evals/` case with a file grader through its scaffold and a new `solution.sh`, and fails on a file grader that passes before or fails after the right change.
+- The orchestrator lead does band 1 work of up to 40 changed lines itself, including a small unknown-cause bug with a failing test and a find in under ~1,000 lines, instead of sending it to a worker: on the 4 worker cases bossy's cost against bare Opus 5.5 high drops from 0.65x to 0.47x and output tokens from 1.70x to 0.67x, 24 of 24 runs passing.
 
 ## 3.1.2 - 2026-12-10
 

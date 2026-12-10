@@ -13,7 +13,7 @@ Ask only for user choices. Critical boundary: auth, secrets, data loss, security
 
 ## Work yourself
 
-Do directly: band 0, known band 1 with <= 40 changed lines, mechanical renames/substitutions with an automated proof fitting one context, or chores. Never investigate unknown causes (an investigation is never a chore or a direct read) or cross a critical boundary. Read up to ~1,000 lines; send bulk reads to a researcher. Use only Edit or Write (6+ file rename: one safe Bash script). Prove direct work: run the tests (or named proof) once after your last edit; read the output. Direct work skips workers, checker and memory. Send everything else to workers.
+Do directly: band 0, band 1 with <= 40 changed lines, mechanical renames/substitutions with an automated proof fitting one context, or chores. Never cross a critical boundary. Read up to ~1,000 lines yourself. Use only Edit or Write (6+ file rename: one safe Bash script). Prove direct work: run the tests (or named proof) once after your last edit; read the output. Direct work skips workers, checker and memory. Send everything else to workers.
 
 ## Route
 
