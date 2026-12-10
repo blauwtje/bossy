@@ -40,6 +40,7 @@ const paths = taskPaths(readFileSync(positionals[0], 'utf8'));
 const uncovered = changedFiles(values.base).filter((file) => !isCovered(file, paths));
 if (uncovered.length > 0) {
   for (const file of uncovered) console.log(`NO RULE ${file}`);
-  process.exit(1);
+  process.exitCode = 1;
+} else {
+  console.log(`OK every changed file is in a task's Files: (${paths.length} paths)`);
 }
-console.log(`OK every changed file is in a task's Files: (${paths.length} paths)`);

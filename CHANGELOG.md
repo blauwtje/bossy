@@ -101,6 +101,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The agents use shorter prompts with parallel tool-call batching, `/bossy:orchestrate` pins `sonnet` `high`, `--agent bossy:orchestrator` pins `opus` `medium`, `checker` stays on `opus` `medium` with `code-review` and `Diagnose` stays on `opus` `high`; `Work yourself` uses `max(ins, del) <= 40` and allows a safe Bash script for bulk renames across 6 or more files, and `route-memory.mjs` adds `haiku/high` to the 8-step ladder, 1h cache-write pricing, Haiku >100k pricing and an 80k Haiku split limit: bossy costs 32% less than bare Opus 5.5 high over 18 cases (time level within noise under --jobs 4), passes 54 of 54 runs against 48 of 54, saves 58% on `large-find-callers` and 49% on `large-rename-option` (was 68% more), and costs 9% and 45% more on the two small unknown-cause bug fixes where unknown failures route to Opus.
 
 ### Fixed
+- `cover` no longer cuts off its `NO RULE` list at 64 KB when a slow reader holds its stdout pipe.
 - `session-context` skips lazy fetches when it reads the repo map in a partial clone.
 - `cover` keeps a task's `Files:` after a `####` subheading, reads CRLF plans and file lists over 1 MB, and refuses a `--base` that starts with a dash.
 - `build` no longer points to a `/ship` command that bossy does not have.

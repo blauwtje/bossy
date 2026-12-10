@@ -125,7 +125,8 @@ test('a diff whose file list is over 1 MB still reports', () => {
   const stem = 'n'.repeat(120);
   for (let index = 0; index < 9000; index += 1) writeFileSync(path.join(dir, `${stem}-${index}.mjs`), '');
   const run = spawnSync(process.execPath, [COVER, planPath, '--base', 'base'], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const slowReader = spawnSync('/bin/sh', ['-c', '"$0" "$1" "$2" --base base | (sleep 1; cat)', process.execPath, COVER, planPath], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   rmSync(dir, { recursive: true, force: true });
   assert.equal(run.status, 1, run.stderr);
-  assert.match(run.stdout, /NO RULE many\/n+-8999\.mjs/);
+  assert.match(slowReader.stdout, /NO RULE many\/n+-8999\.mjs/);
 });
