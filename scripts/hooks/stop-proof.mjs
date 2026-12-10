@@ -6,6 +6,10 @@ import process from 'node:process';
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit']);
 const DELEGATE_MARKER = 'route work only to bossy:builder';
 const MTIME_CUSHION_MS = 50;
+const ORCHESTRATOR_AGENT = 'bossy:orchestrator';
+const READ_ONLY_COMMAND = /^(git (status|log|diff|show|branch|rev-parse)|cd|ls|cat|head|tail|wc|rg|grep|find|sed -n|pwd|echo|which)(\s|$)/;
+
+const isReadOnly = (command) => command.split(/&&|\|\||;|\||\n/).every((segment) => READ_ONLY_COMMAND.test(segment.trim()));
 
 function readJsonInput() {
   try {
@@ -30,6 +34,7 @@ function inspectBlock(block, entryType, state) {
   if (isBossyBlock(block, entryType)) state.isBossy = true;
   if (block?.type === 'tool_use') {
     state.uses.set(block.id, block.name);
+    if (block.name === 'Bash') state.commands.set(block.id, String(block.input?.command ?? ''));
     if (EDIT_TOOLS.has(block.name) || block.name === 'Bash') state.hadEditOrBash = true;
     if (!EDIT_TOOLS.has(block.name)) return;
     state.lastEditSeq = state.seq;
@@ -38,14 +43,14 @@ function inspectBlock(block, entryType, state) {
     return;
   }
   if (block?.type !== 'tool_result') return;
-  if (state.uses.get(block.tool_use_id) === 'Bash' && block.is_error !== true) {
+  if (state.uses.get(block.tool_use_id) === 'Bash' && block.is_error !== true && !isReadOnly(state.commands.get(block.tool_use_id))) {
     state.lastPass = { seq: state.seq, ms: state.entryMs };
   }
 }
 
 function parseTranscript(file) {
   const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
-  const state = { isBossy: false, hadEditOrBash: false, uses: new Map(), lastEditSeq: -1, editedPaths: new Set(), lastPass: null, seq: 0, entryMs: null };
+  const state = { isBossy: false, hadEditOrBash: false, uses: new Map(), commands: new Map(), lastEditSeq: -1, editedPaths: new Set(), lastPass: null, seq: 0, entryMs: null };
   for (let i = 0; i < lines.length; i += 1) {
     let entry;
     try { entry = JSON.parse(lines[i]); } catch { continue; }
@@ -110,7 +115,7 @@ function main() {
   if (typeof event.cwd !== 'string' || typeof event.transcript_path !== 'string' || !event.transcript_path || !fs.existsSync(event.transcript_path)) return;
 
   const trace = parseTranscript(event.transcript_path);
-  if (!trace.isBossy || !trace.hadEditOrBash) return;
+  if (!(trace.isBossy || event.agent_type === ORCHESTRATOR_AGENT) || !trace.hadEditOrBash) return;
 
   const files = [...sessionRepoRoots(event.cwd, trace.editedPaths)].flatMap(dirtyCodeFiles);
   if (files.length === 0) return;

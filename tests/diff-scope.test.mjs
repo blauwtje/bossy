@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
@@ -273,4 +273,127 @@ test('a package imports alias and a caller test both select tests', () => {
   const result = scope(root);
   assert.deepEqual(result.callers, ['src/use.mjs']);
   assert.deepEqual(result.tests.files, ['tests/git.test.mjs', 'tests/use.test.mjs']);
+});
+
+
+test('a pure rename is not a new code file and adds no lines, an edited rename counts only its edit', () => {
+  const root = repoWith({ 'src/big.ts': lines(45) });
+  git(root, 'mv', 'src/big.ts', 'src/renamed.ts');
+  const result = scope(root);
+  assert.deepEqual(result.files.map(({ path: file, status, added, deleted }) => ({ file, status, added, deleted })), [{ file: 'src/renamed.ts', status: 'R', added: 0, deleted: 0 }]);
+  assert.equal(result.simplify.run, false);
+  writeFiles(root, { 'src/renamed.ts': lines(45) + 'export const extra = 1;\n' });
+  const edited = scope(root).files;
+  assert.deepEqual(edited.map(({ path: file, status, added, deleted }) => ({ file, status, added, deleted })), [{ file: 'src/renamed.ts', status: 'R', added: 1, deleted: 0 }]);
+});
+
+test('a renamed file keeps its old path so callers of the old path are listed and the checker reviews them', () => {
+  const root = repoWith({ 'src/foo.js': 'export const foo = 1;\n', 'src/use.js': "import { foo } from './foo.js';\nexport default foo;\n" });
+  git(root, 'mv', 'src/foo.js', 'src/bar.js');
+  const result = scope(root);
+  assert.deepEqual(result.callers, ['src/use.js']);
+  assert.deepEqual(result.checker, { run: true, level: 'medium', reason: 'renames with callers' });
+  assert.equal(result.simplify.run, false);
+});
+
+test('checker skips a docs-only diff', () => {
+  const root = repoWith({ 'README.md': 'one\n', 'src/a.mjs': 'export const a = 1;\n' });
+  writeFiles(root, { 'README.md': 'two\n' });
+  assert.deepEqual(scope(root).checker, { run: false, level: null, reason: 'docs only' });
+});
+
+test('checker runs high on a boundary even for a small diff', () => {
+  const root = repoWith({ 'src/auth/session.ts': 'export const s = 1;\n' });
+  writeFiles(root, { 'src/auth/session.ts': 'export const s = 2;\n' });
+  assert.deepEqual(scope(root).checker, { run: true, level: 'high', reason: 'boundary auth src/auth/session.ts' });
+});
+
+test('checker skips renames only and skips a small diff', () => {
+  const root = repoWith({ 'src/big.ts': lines(45) });
+  git(root, 'mv', 'src/big.ts', 'src/renamed.ts');
+  assert.deepEqual(scope(root).checker, { run: false, level: null, reason: 'renames only' });
+  const small = repoWith({ 'src/a.ts': 'export const a = 1;\n' });
+  writeFiles(small, { 'src/a.ts': 'export const a = 2;\n' });
+  assert.deepEqual(scope(small).checker, { run: false, level: null, reason: '+1 -1 lines' });
+});
+
+test('checker runs at the review level on a larger diff and the text form says so after the review line', () => {
+  const root = repoWith({ 'src/big.ts': 'export const x = 1;\n' });
+  writeFiles(root, { 'src/big.ts': lines(45) });
+  assert.deepEqual(scope(root).checker, { run: true, level: 'medium', reason: '+45 -1 lines' });
+  const text = run(root).stdout.split('\n');
+  const review = text.findIndex((line) => line.startsWith('review:'));
+  assert.equal(text[review + 1], 'checker: run medium (+45 -1 lines)');
+  writeFiles(root, { 'src/big.ts': 'export const x = 1;\n' });
+  writeFiles(root, { 'README.md': 'x\n' });
+  assert.ok(run(root).stdout.split('\n').includes('checker: skip (docs only)'));
+});
+
+test('--out writes the json scope to a new folder and still prints the text form', () => {
+  const root = repoWith({ 'src/a.mjs': 'export const a = 1;\n' });
+  writeFiles(root, { 'src/a.mjs': 'export const a = 2;\n' });
+  const target = path.join(tempDir('out-'), 'nested/dir/scope.json');
+  const result = run(root, '--out', target);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.startsWith('base HEAD: 1 files'));
+  assert.deepEqual(JSON.parse(readFileSync(target, 'utf8')), scope(root));
+});
+
+const SPEC_VISIT = (route) => "import { test } from '@playwright/test';\ntest('x', async ({ page }) => { await page.goto('" + route + "'); });\n";
+const PAGE = 'export default function Page() { return null; }\n';
+const CHANGED_PAGE = 'export default function Page() { return 1; }\n';
+
+test('a dynamic route segment matches any one segment and a catch-all matches the rest', () => {
+  const files = { 'playwright.config.ts': 'export default {};\n', 'e2e/home.spec.ts': SPEC_VISIT('/'), 'e2e/about.spec.ts': SPEC_VISIT('/en/about'), 'e2e/shop.spec.ts': SPEC_VISIT('/shop/a/b') };
+  const root = repoWith({ ...files, 'app/[locale]/about/page.tsx': PAGE, 'app/shop/[...slug]/page.tsx': PAGE });
+  writeFiles(root, { 'app/[locale]/about/page.tsx': CHANGED_PAGE });
+  assert.deepEqual(scope(root).e2e.specs, ['e2e/about.spec.ts']);
+  writeFiles(root, { 'app/[locale]/about/page.tsx': PAGE, 'app/shop/[...slug]/page.tsx': CHANGED_PAGE });
+  assert.deepEqual(scope(root).e2e.specs, ['e2e/shop.spec.ts']);
+});
+
+test('a layout covers every route under its folder and a root layout covers every spec', () => {
+  const root = repoWith({ ...PLAYWRIGHT_FILES, 'e2e/post.spec.ts': SPEC_VISIT('/blog/post'), 'app/blog/layout.tsx': PAGE, 'app/layout.tsx': PAGE, 'routes/shop/+layout.svelte': '<slot />\n' });
+  writeFiles(root, { 'app/blog/layout.tsx': CHANGED_PAGE });
+  assert.deepEqual(scope(root).e2e.specs, ['e2e/post.spec.ts']);
+  writeFiles(root, { 'app/blog/layout.tsx': PAGE, 'app/layout.tsx': CHANGED_PAGE });
+  assert.deepEqual(scope(root).e2e.specs, ['e2e/checkout.spec.ts', 'e2e/home.spec.ts', 'e2e/post.spec.ts']);
+  writeFiles(root, { 'app/layout.tsx': PAGE, 'e2e/shop.spec.ts': SPEC_VISIT('/shop') });
+  git(root, 'add', '-A');
+  git(root, 'commit', '-q', '-m', 'shop spec');
+  writeFiles(root, { 'routes/shop/+layout.svelte': '<slot></slot>\n' });
+  assert.deepEqual(scope(root).e2e.specs, ['e2e/shop.spec.ts']);
+});
+
+test('a tailwind config or a globals.css selects every spec and says why', () => {
+  const root = repoWith({ ...PLAYWRIGHT_FILES, 'tailwind.config.ts': 'export default {};\n', 'src/app/globals.css': 'body {}\n' });
+  writeFiles(root, { 'tailwind.config.ts': 'export default { a: 1 };\n' });
+  let result = scope(root).e2e;
+  assert.deepEqual(result.specs, ['e2e/checkout.spec.ts', 'e2e/home.spec.ts']);
+  assert.equal(result.reason, 'tailwind.config.ts changed, so every spec runs');
+  writeFiles(root, { 'tailwind.config.ts': 'export default {};\n', 'src/app/globals.css': 'body { margin: 0; }\n' });
+  result = scope(root).e2e;
+  assert.deepEqual(result.specs, ['e2e/checkout.spec.ts', 'e2e/home.spec.ts']);
+  assert.equal(result.reason, 'src/app/globals.css changed, so every spec runs');
+});
+
+test('a spec that imports a local fixture module wrapping @playwright/test still counts as a spec', () => {
+  const root = repoWith({
+    'playwright.config.ts': 'export default {};\n',
+    'e2e/fixtures.ts': "import { test as base } from '@playwright/test';\nexport const test = base;\n",
+    'e2e/about.spec.ts': "import { test } from './fixtures';\ntest('x', async ({ page }) => { await page.goto('/about'); });\n",
+    'app/about/page.tsx': PAGE
+  });
+  writeFiles(root, { 'app/about/page.tsx': CHANGED_PAGE });
+  assert.deepEqual(scope(root).e2e.specs, ['e2e/about.spec.ts']);
+});
+
+test('an invalid package.json is reported as a warning in both forms', () => {
+  const root = repoWith({ 'package.json': '{ nope', 'src/a.mjs': 'export const a = 1;\n' });
+  writeFiles(root, { 'src/a.mjs': 'export const a = 2;\n' });
+  assert.deepEqual(scope(root).warnings, ['invalid package.json: package.json']);
+  assert.ok(run(root).stdout.split('\n').includes('warning: invalid package.json: package.json'));
+  const valid = repoWith({ 'package.json': packageJson(), 'src/a.mjs': 'export const a = 1;\n' });
+  writeFiles(valid, { 'src/a.mjs': 'export const a = 2;\n' });
+  assert.deepEqual(scope(valid).warnings, []);
 });

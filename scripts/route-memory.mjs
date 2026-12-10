@@ -26,6 +26,7 @@ const CHOICES = {
 };
 const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
 const LEVELS = [['kind', 'domain', 'band'], ['kind', 'band'], ['kind']];
+const SPECIFIC_ONLY_DOMAINS = new Set(['security', 'data']);
 const CHECKER = 'Check the finished work';
 const DIAGNOSE = 'Diagnose an unknown failure or decide an architecture';
 const MIN_SAMPLES = 2;
@@ -178,10 +179,19 @@ function choose(entries, kind) {
   return weakest && result(LADDER[Math.max(Math.min(LADDER.indexOf(weakest) + 1, LADDER.length - 1), floor)], weakest);
 }
 
-function meanTurnsFor(recent, kind, bandNumber) {
-  const byKind = recent.filter((entry) => entry.kind === kind && entry.turns !== undefined);
-  const byBand = byKind.filter((entry) => entry.band === bandNumber);
-  return average((byBand.length > 0 ? byBand : byKind).map((entry) => entry.turns));
+const meanTurnsFor = (recent, kind, bandNumber) =>
+  average(recent.filter((entry) => entry.kind === kind && entry.band === bandNumber && entry.turns !== undefined).map((entry) => entry.turns));
+
+function whyLines(keys, entries, meanTurns, bandNumber, turnLimit) {
+  const counts = LADDER.flatMap((pair) => {
+    const runs = entries.filter((entry) => `${entry.model}/${entry.effort}` === pair);
+    const passes = runs.filter((entry) => entry.outcome === 'pass').length;
+    return runs.length === 0 ? [] : [`${pair} pass ${passes} model-fail ${runs.length - passes}`];
+  });
+  return [
+    `counted at ${keys.join('+')}: ${counts.join(', ') || 'none'}`,
+    `mean turns of band ${bandNumber}: ${meanTurns === null ? 'none' : meanTurns} of split limit ${turnLimit}`
+  ];
 }
 
 function pick(kind, domain, band) {
@@ -191,13 +201,20 @@ function pick(kind, domain, band) {
   const recent = readLog().filter((entry) => entry.date >= oldest);
   const counted = kind === DIAGNOSE ? [] : recent.filter((entry) => ['pass', 'model-fail'].includes(entry.outcome));
   const meanTurns = meanTurnsFor(recent, kind, bandNumber);
-  const isNearTurnLimit = meanTurns !== null && meanTurns >= SPLIT_TURN_SHARE * agentMaxTurns(kind);
+  const turnLimit = SPLIT_TURN_SHARE * agentMaxTurns(kind);
+  const isNearTurnLimit = meanTurns !== null && meanTurns >= turnLimit;
   const query = { kind, domain, band: bandNumber };
-  for (const keys of LEVELS) {
-    const chosen = choose(counted.filter((entry) => keys.every((key) => entry[key] === query[key])), kind);
-    if (chosen) return `${chosen.pair.replace('/', ' ')}${chosen.mean > splitLimit(chosen.pair) || isNearTurnLimit ? ' split' : ''}`;
+  const levels = SPECIFIC_ONLY_DOMAINS.has(domain) ? LEVELS.slice(0, 1) : LEVELS;
+  const atLevel = (keys) => counted.filter((entry) => keys.every((key) => entry[key] === query[key]));
+  for (const keys of levels) {
+    const chosen = choose(atLevel(keys), kind);
+    if (!chosen) continue;
+    const isLong = keys.includes('band') && chosen.mean > splitLimit(chosen.pair);
+    const line = `${chosen.pair.replace('/', ' ')}${isLong || isNearTurnLimit ? ' split' : ''}`;
+    return [line, `level: ${keys.join('+')}`, ...whyLines(keys, atLevel(keys), meanTurns, bandNumber, turnLimit)];
   }
-  return `${routeDefaults().get(kind).replace('/', ' ')}${isNearTurnLimit ? ' split' : ''}`;
+  const line = `${routeDefaults().get(kind).replace('/', ' ')}${isNearTurnLimit ? ' split' : ''}`;
+  return [line, 'level: default', ...whyLines(levels[0], atLevel(levels[0]), meanTurns, bandNumber, turnLimit)];
 }
 
 function isoWeek(date) {
@@ -232,9 +249,13 @@ try {
   const [command, ...args] = process.argv.slice(2);
   const options = Object.fromEntries([...RECORDED, 'cause', 'tokens', 'usage'].map((name) => [name, { type: 'string' }]));
   if (command === 'record') record(parseArgs({ args, options }).values);
-  else if (command === 'pick') console.log(pick(...args));
+  else if (command === 'pick') {
+    const { values, positionals } = parseArgs({ args, options: { why: { type: 'boolean' } }, allowPositionals: true });
+    const lines = pick(...positionals);
+    console.log((values.why ? lines : lines.slice(0, 1)).join('\n'));
+  }
   else if (command === 'report') console.log(report());
-  else throw new Error(`command ${command} is not one of: record, pick, report`);
+  else throw new Error(`command ${command} is not one of: record, pick [--why], report`);
 } catch (error) {
   console.error(error.message);
   process.exit(1);

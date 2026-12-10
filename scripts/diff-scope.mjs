@@ -1,9 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 import { gitResult } from '#git';
 import { scopeOf, textOf } from './lib/diff-scope.mjs';
 
-const USAGE = 'usage: node scripts/diff-scope.mjs [--base <ref>] [--json]';
+const USAGE = 'usage: node scripts/diff-scope.mjs [--base <ref>] [--json] [--out <file>]';
 
 function fail(message) {
   console.error(`diff-scope: ${message}. ${USAGE}`);
@@ -12,7 +14,7 @@ function fail(message) {
 
 let values;
 try {
-  ({ values } = parseArgs({ options: { base: { type: 'string', default: 'HEAD' }, json: { type: 'boolean', default: false } } }));
+  ({ values } = parseArgs({ options: { base: { type: 'string', default: 'HEAD' }, json: { type: 'boolean', default: false }, out: { type: 'string' } } }));
 } catch (error) {
   fail(error.message.split('\n')[0].replace(/\.$/, ''));
 }
@@ -25,4 +27,8 @@ const known = !values.base.startsWith('-') && gitResult(root, ['rev-parse', '--v
 if (!known) fail(`unknown ref '${values.base}', so pass an existing commit with --base <ref>`);
 
 const scope = scopeOf(root, values.base);
+if (values.out !== undefined) {
+  fs.mkdirSync(path.dirname(values.out), { recursive: true });
+  fs.writeFileSync(values.out, `${JSON.stringify(scope, null, 2)}\n`);
+}
 process.stdout.write(values.json ? `${JSON.stringify(scope, null, 2)}\n` : textOf(scope));

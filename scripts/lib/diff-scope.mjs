@@ -35,6 +35,9 @@ const RELATIVE_SPECIFIER = /^\.\.?(?:\/|$)/;
 const ALIAS_PREFIX = /^(?:@\/|~\/|\/|#)/;
 const MAX_TEXT_BYTES = 1024 * 1024;
 const SIMPLIFY_LINES = 40;
+const CHECKER_LINES = 40;
+const ALL_SPECS_FILE = /^(?:tailwind\.config\..+|globals\.css)$/;
+const LAYOUT_FILE = /^\+?layout\./;
 
 const categoryOf = (file) => CATEGORY_RULES.find(([, pattern]) => pattern.test(file))?.[0] ?? 'logic';
 const isTestName = (file) => TEST_NAME.test(file);
@@ -70,17 +73,24 @@ function gitRecords(root, args) {
 }
 
 function diffFiles(root, base) {
-  const diff = ['diff', '--no-renames', '--no-ext-diff', '-z'];
+  const diff = ['diff', '-M', '--no-ext-diff', '-z'];
   const statuses = gitRecords(root, [...diff, '--name-status', base, '--']);
-  const counts = new Map(gitRecords(root, [...diff, '--numstat', base, '--']).map((record) => {
-    const [added, deleted, ...name] = record.split('\t');
-    return [name.join('\t'), { added: Number(added) || 0, deleted: Number(deleted) || 0 }];
-  }));
+  const numstat = gitRecords(root, [...diff, '--numstat', base, '--']);
+  const counts = new Map();
+  for (let index = 0; index < numstat.length; index += 1) {
+    const [added, deleted, ...name] = numstat[index].split('\t');
+    const isRename = name.join('\t') === '';
+    const file = isRename ? numstat[index + 2] : name.join('\t');
+    if (isRename) index += 2;
+    counts.set(file, { added: Number(added) || 0, deleted: Number(deleted) || 0 });
+  }
   const files = [];
-  for (let index = 0; index + 1 < statuses.length; index += 2) {
-    const file = statuses[index + 1];
-    const status = ['A', 'D'].includes(statuses[index][0]) ? statuses[index][0] : 'M';
-    files.push({ path: file, status, ...(counts.get(file) ?? { added: 0, deleted: 0 }) });
+  for (let index = 0; index < statuses.length;) {
+    const code = statuses[index][0];
+    const width = code === 'R' ? 3 : 2;
+    const file = statuses[index + width - 1];
+    files.push({ path: file, ...(code === 'R' ? { oldPath: statuses[index + 1] } : {}), status: ['A', 'D', 'R'].includes(code) ? code : 'M', ...(counts.get(file) ?? { added: 0, deleted: 0 }) });
+    index += width;
   }
   return files;
 }
@@ -91,7 +101,7 @@ function gather(root, base) {
   const files = [...diffFiles(root, base), ...untracked]
     .map((file) => ({ ...file, category: categoryOf(file.path) }))
     .sort((left, right) => left.path.localeCompare(right.path));
-  return { root, files, listing: new Set(listed.map(({ file }) => file)), texts: new Map() };
+  return { root, files, listing: new Set(listed.map(({ file }) => file)), texts: new Map(), warnings: [] };
 }
 
 function textOfFile(context, file) {
@@ -148,10 +158,14 @@ function playwrightConfig(context) {
 }
 
 function relatedFiles(context, wantsSpecs) {
-  const entries = context.files.filter((file) => file.category !== 'docs').map(entryOf);
+  const entries = context.files.filter((file) => file.category !== 'docs').flatMap((file) => [entryOf(file), ...(file.oldPath ? [entryOf({ path: file.oldPath, status: 'D', category: categoryOf(file.oldPath) })] : [])]);
   const changed = new Set(context.files.map((file) => file.path));
-  const isSpec = (file) => context.config !== null && !PLAYWRIGHT_CONFIG.test(path.posix.basename(file)) && textOfFile(context, file).includes(PLAYWRIGHT_PACKAGE);
   const hits = searchHits(context, entries, wantsSpecs && context.config !== null).filter((file) => !LOCKFILE.test(file));
+  const fixtures = wantsSpecs && context.config !== null
+    ? hits.filter((file) => CODE_FILE.test(file) && !isTestName(file) && !PLAYWRIGHT_CONFIG.test(path.posix.basename(file)) && textOfFile(context, file).includes(PLAYWRIGHT_PACKAGE)).map((file) => entryOf({ path: file }))
+    : [];
+  const fixtureUsers = searchHits(context, fixtures, false).filter((file) => referencedEntries(context, file, fixtures).length > 0);
+  const isSpec = (file) => context.config !== null && !PLAYWRIGHT_CONFIG.test(path.posix.basename(file)) && (textOfFile(context, file).includes(PLAYWRIGHT_PACKAGE) || fixtureUsers.includes(file));
   const tests = new Set(entries.filter((entry) => entry.category === 'test' && entry.status !== 'D' && isTestName(entry.path)).map((entry) => entry.path));
   const callers = new Set();
   for (const file of hits) {
@@ -168,7 +182,7 @@ function relatedFiles(context, wantsSpecs) {
   for (const file of context.listing) {
     if (isTestName(file) && stems.has(testStem(file)) && fs.existsSync(path.join(context.root, file))) tests.add(file);
   }
-  const specCandidates = unique([...hits, ...entries.filter((entry) => entry.category === 'test' && entry.status !== 'D').map((entry) => entry.path)]);
+  const specCandidates = unique([...hits, ...fixtureUsers, ...entries.filter((entry) => entry.category === 'test' && entry.status !== 'D').map((entry) => entry.path)]);
   const specs = specCandidates.filter(isSpec).sort();
   return { tests: [...tests].filter((file) => !specs.includes(file)).sort(), callers: [...callers].sort(), specs };
 }
@@ -187,6 +201,7 @@ function readPackage(context) {
   try {
     return JSON.parse(textOfFile(context, 'package.json'));
   } catch {
+    context.warnings.push('invalid package.json: package.json');
     return {};
   }
 }
@@ -253,26 +268,27 @@ function typecheckOf(context, manifest) {
 function routeOf(file) {
   const parts = file.split('/');
   const name = parts.pop();
-  const segmentsAfter = (folder) => {
-    const segments = [];
-    for (const segment of parts.slice(parts.indexOf(folder) + 1)) {
-      if (segment.startsWith('[')) break;
-      if (!(segment.startsWith('(') && segment.endsWith(')'))) segments.push(segment);
-    }
-    return segments;
-  };
-  if (parts.includes('routes') && /^\+(?:page|server)\b/.test(name)) return `/${segmentsAfter('routes').join('/')}`;
-  if (parts.includes('app') && /^(?:page|route)\.[^.]+$/.test(name)) return `/${segmentsAfter('app').join('/')}`;
+  const segmentsAfter = (folder) => parts.slice(parts.indexOf(folder) + 1).filter((segment) => !(segment.startsWith('(') && segment.endsWith(')')));
+  if (parts.includes('routes') && /^\+(?:page|server|layout)\b/.test(name)) return `/${segmentsAfter('routes').join('/')}`;
+  if (parts.includes('app') && /^(?:page|route|layout)\.[^.]+$/.test(name)) return `/${segmentsAfter('app').join('/')}`;
   if (!parts.includes('pages') || name.startsWith('_')) return null;
   const leaf = name.replace(/\.[^.]+$/, '');
   const segments = segmentsAfter('pages');
-  if (!leaf.startsWith('[') && leaf !== 'index') segments.push(leaf);
+  if (leaf !== 'index') segments.push(leaf);
   return `/${segments.join('/')}`;
+}
+
+function routePattern(route) {
+  return route.split('/').filter(Boolean).map((segment) => {
+    if (segment.startsWith('[[...')) return '(?:/[^"\'`?#]*)?';
+    if (segment.startsWith('[...')) return '/[^"\'`?#]+';
+    return segment.startsWith('[') ? '/[^/"\'`?#]+' : `/${escapeRegExp(segment)}`;
+  }).join('');
 }
 
 function visitsRoute(text, route) {
   if (route === '/') return /goto\(\s*(["'`])\/\1/.test(text);
-  return new RegExp(`(["'\`])${escapeRegExp(route)}(?:\\1|[?/#])`).test(text);
+  return new RegExp(`(["'\`])(?=/)${routePattern(route)}(?:\\1|[?/#])`).test(text);
 }
 
 function isSpecFor(context, spec, entries) {
@@ -281,8 +297,13 @@ function isSpecFor(context, spec, entries) {
   return entries.some((entry) => {
     const route = routeOf(entry.path);
     const hasWordStem = entry.stem.length >= 4 && !GENERIC_STEMS.has(entry.stem) && new RegExp(`\\b${escapeRegExp(entry.stem)}\\b`).test(text);
-    return hasWordStem || (route !== null && visitsRoute(text, route));
+    return hasWordStem || (route !== null && (visitsRoute(text, route) || (route === '/' && LAYOUT_FILE.test(entry.base))));
   });
+}
+
+function runsAllSpecs(file) {
+  const name = path.posix.basename(file);
+  return PLAYWRIGHT_CONFIG.test(name) || ALL_SPECS_FILE.test(name);
 }
 
 function e2eOf(context, allSpecs, callers) {
@@ -290,15 +311,15 @@ function e2eOf(context, allSpecs, callers) {
   if (config === null) return { specs: [], command: null, reason: 'no Playwright config' };
   const uiApi = context.files.filter((file) => file.category === 'ui' || file.category === 'api').map(entryOf);
   const changed = new Set(context.files.filter((file) => file.status !== 'D').map((file) => file.path));
-  const configChanged = context.files.some((file) => PLAYWRIGHT_CONFIG.test(path.posix.basename(file.path)));
+  const allSpecsFile = context.files.find((file) => runsAllSpecs(file.path));
   const uiEntries = uiApi.filter((entry) => entry.category === 'ui');
   const callerRoutes = callers.filter((file) => referencedEntries(context, file, uiEntries).length > 0).map(routeOf).filter((route) => route !== null);
   const visitsCaller = (spec) => callerRoutes.some((route) => visitsRoute(textOfFile(context, spec), route));
   const matching = uiApi.length > 0 ? allSpecs.filter((spec) => isSpecFor(context, spec, uiApi) || visitsCaller(spec)) : [];
-  const specs = configChanged ? allSpecs : unique([...allSpecs.filter((spec) => changed.has(spec)), ...matching]).sort();
+  const specs = allSpecsFile ? allSpecs : unique([...allSpecs.filter((spec) => changed.has(spec)), ...matching]).sort();
   const flag = config.includes('/') ? ` --config ${quote(config)}` : '';
   const command = specs.length > 0 ? `npx playwright test ${joined(specs)} --reporter=line${flag}` : null;
-  if (configChanged) return { specs, command, reason: 'Playwright config changed, so every spec runs' };
+  if (allSpecsFile) return { specs, command, reason: PLAYWRIGHT_CONFIG.test(path.posix.basename(allSpecsFile.path)) ? 'Playwright config changed, so every spec runs' : `${allSpecsFile.path} changed, so every spec runs` };
   if (specs.length > 0) return { specs, command, reason: `${specs.length} specs changed or cover ${uiApi.length} ui/api files` };
   if (uiApi.length === 0) return { specs, command, reason: 'no ui or api change' };
   return { specs, command, reason: `no spec covers ${uiApi.length} ui/api files: typecheck plus one targeted check` };
@@ -314,12 +335,25 @@ function simplifyOf(files) {
   return reasons.length > 0 ? { run: true, reason: reasons.join(', ') } : { run: false, reason: `${added} added code lines, no new code file` };
 }
 
+function checkerOf(files, boundaries, review, callers) {
+  const added = files.reduce((sum, file) => sum + file.added, 0);
+  const deleted = files.reduce((sum, file) => sum + file.deleted, 0);
+  const size = `+${added} -${deleted} lines`;
+  if (review.level === 'none') return { run: false, level: null, reason: 'docs only' };
+  if (boundaries.length > 0) return { run: true, level: 'high', reason: `boundary ${boundaries[0].kind} ${boundaries[0].path}` };
+  if (files.every((file) => file.status === 'R' && file.added === 0 && file.deleted === 0)) {
+    return callers.length === 0 ? { run: false, level: null, reason: 'renames only' } : { run: true, level: review.level, reason: 'renames with callers' };
+  }
+  if (added <= CHECKER_LINES && deleted <= CHECKER_LINES) return { run: false, level: null, reason: size };
+  return { run: true, level: review.level, reason: size };
+}
+
 export function scopeOf(root, base) {
   const context = gather(root, base);
   context.config = playwrightConfig(context);
   context.manifest = readPackage(context);
   const { files } = context;
-  const wantsSpecs = files.some((file) => file.category === 'ui' || file.category === 'api' || PLAYWRIGHT_CONFIG.test(path.posix.basename(file.path)));
+  const wantsSpecs = files.some((file) => file.category === 'ui' || file.category === 'api' || file.category === 'test' || runsAllSpecs(file.path));
   const related = relatedFiles(context, wantsSpecs);
   const tests = testsOf(context, related.tests);
   const typecheck = typecheckOf(context, context.manifest);
@@ -327,6 +361,7 @@ export function scopeOf(root, base) {
   const reviewFiles = files.filter((file) => file.category !== 'docs').map((file) => file.path);
   const boundaries = boundariesOf(files);
   const isDocsOnly = reviewFiles.length === 0;
+  const review = { level: isDocsOnly ? 'none' : boundaries.length > 0 ? 'high' : 'medium', files: reviewFiles };
   return {
     base,
     files: files.map(({ path: file, status, category, added, deleted }) => ({ path: file, status, category, added, deleted })),
@@ -337,8 +372,10 @@ export function scopeOf(root, base) {
     typecheck,
     e2e,
     verify: isDocsOnly ? [] : [...(typecheck ? [typecheck] : []), ...tests.commands, ...(e2e.command ? [e2e.command] : [])],
-    review: { level: isDocsOnly ? 'none' : boundaries.length > 0 ? 'high' : 'medium', files: reviewFiles },
-    simplify: simplifyOf(files)
+    review,
+    checker: checkerOf(files, boundaries, review, related.callers),
+    simplify: simplifyOf(files),
+    warnings: context.warnings
   };
 }
 
@@ -354,7 +391,9 @@ export function textOf(scope) {
     ...(scope.tests.reason ? [`tests: ${scope.tests.reason}`] : []),
     `e2e: ${scope.e2e.specs.length} specs${specs} (${scope.e2e.reason})`,
     `review: ${scope.review.level}${scope.review.files.length > 0 ? ` ${scope.review.files.join(' ')}` : ''}${callers}`,
+    `checker: ${scope.checker.run ? `run ${scope.checker.level}` : 'skip'} (${scope.checker.reason})`,
     `simplify: ${scope.simplify.run ? 'yes' : 'no'} (${scope.simplify.reason})`,
+    ...scope.warnings.map((warning) => `warning: ${warning}`),
     ''
   ].join('\n');
 }

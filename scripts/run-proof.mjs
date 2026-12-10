@@ -15,6 +15,7 @@ const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
 const RELEVANT = /fail|error|not ok|assert|expected|received|panicked|✖|✗|×|✘/i;
 
 const lastLineMatching = (lines, pattern) => lines.findLast((line) => pattern.test(line));
+const countLines = (lines, pattern) => lines.filter((line) => pattern.test(line)).length;
 const count = (lines, name) => lastLineMatching(lines, new RegExp(`^(?:ℹ|#) ${name} \\d+$`))?.split(' ').at(-1);
 
 const SUMMARIES = [
@@ -24,7 +25,17 @@ const SUMMARIES = [
   },
   (lines) => lastLineMatching(lines, /^Tests\s+\d+ passed/)?.replace(/\s+/g, ' '),
   (lines) => lastLineMatching(lines, /^Tests:\s/)?.replace(/\s+/g, ' '),
-  (lines) => lastLineMatching(lines, /^\d+ passed( \(.*\))?$/),
+  (lines) => {
+    const passed = lastLineMatching(lines, /^\d+ passed( \(.*\))?$/)?.match(/^(\d+ passed)( \(.*\))?$/);
+    if (!passed) return undefined;
+    const extras = ['flaky', 'skipped'].map((word) => lastLineMatching(lines, new RegExp(`^\\d+ ${word}$`))).filter(Boolean);
+    return `${[passed[1], ...extras].join(', ')}${passed[2] ?? ''}`;
+  },
+  (lines) => {
+    const ok = countLines(lines, /^ok\s+\S+\t(?:[\d.]+s|\(cached\))/);
+    const untested = countLines(lines, /^\?\s+\S+\s+\[no test files\]$/);
+    return ok + untested === 0 ? undefined : `go: ${[ok > 0 && `${ok} ok`, untested > 0 && `${untested} no test files`].filter(Boolean).join(', ')}`;
+  },
   (lines) => lastLineMatching(lines, /^test result: ok\. \d+ passed/),
   (lines) => lastLineMatching(lines, /^=+ .*\d+ passed.* in [\d.]+s.* =+$/)?.replace(/^=+ | =+$/g, '')
 ];
