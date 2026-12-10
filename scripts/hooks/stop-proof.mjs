@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { runHook } from '../lib/hook-io.mjs';
-import { isProofCall, segmentsOf, SHELL_SEPARATOR } from '../lib/proof-command.mjs';
+import { isProofCall, shellSegments } from '../lib/proof-command.mjs';
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit']);
 const SHELL_TOOLS = new Set(['Bash', 'REPL']);
@@ -15,7 +15,8 @@ const NON_EDITING_COMMAND = /^(git|cd|ls|cat|head|tail|wc|rg|grep|find|sed -n|pw
 const REDIRECT = />(?!&|\s*\/dev\/null)/;
 
 const isCodeFile = (file) => !file.toLowerCase().endsWith('.md');
-const isNonEditing = (command) => segmentsOf(command, SHELL_SEPARATOR).every((segment) => NON_EDITING_COMMAND.test(segment) && !REDIRECT.test(segment));
+const RUN_PROOF = path.resolve(import.meta.dirname, '../run-proof.mjs');
+const isNonEditing = (command) => shellSegments(command).every((segment) => NON_EDITING_COMMAND.test(segment) && !REDIRECT.test(segment));
 const isWithin = (ms, window) => ms >= window.fromMs - WINDOW_CUSHION_MS && ms <= window.toMs + WINDOW_CUSHION_MS;
 
 function isBossyBlock(block, entryType) {
@@ -161,6 +162,6 @@ runHook((event) => {
   if (change === null) return null;
   return {
     exitCode: 2,
-    stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\n`
+    stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n`
   };
 });

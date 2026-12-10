@@ -53,6 +53,7 @@ function assertBlocks(result, file = 'app.js') {
   assert.equal(result.status, 2, result.stderr);
   assert.match(result.stderr, new RegExp(`stop-proof: ${file.replace('.', '\\.')} changed after the last passing test, check or build run`));
   assert.match(result.stderr, /Run the task's proof or test command/);
+  assert.match(result.stderr, /scripts\/run-proof\.mjs" -- <command>/);
 }
 
 function assertPasses(result) {
@@ -165,6 +166,13 @@ test('git commands neither prove nor count as edits, so a merge of proven work p
   const repo = makeGitRepo();
   touch(path.join(repo, 'app.js'), BASE + 3200);
   assertPasses(runStopProof(repo, writeTranscript([start(), ...bash(BASE + 3000, 'git merge --squash feature')])));
+});
+
+test('a quoted separator in a git command does not make it an edit, so a merge of proven work passes', () => {
+  const repo = makeGitRepo();
+  touch(path.join(repo, 'app.js'), BASE + 5200);
+  const land = 'git commit -qam "fix" -m "Evidence: it failed before; it passes after" && git merge --ff-only fix 2>&1 | tail -1';
+  assertPasses(runStopProof(repo, writeTranscript([start(), edit(BASE + 2000), ...bash(BASE + 3000, 'npm test'), ...bash(BASE + 5000, land)])));
 });
 
 test('markdown-only changes, a stop_hook_active retry and a non-git directory pass', () => {
