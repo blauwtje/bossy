@@ -15,14 +15,14 @@ const HIDDEN_COUNT = /^hidden (\d+)\/(\d+)$/m;
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const MIN_COST_SAVED = 20;
 const MAX_REPLY_TOKENS = 2000;
-const PLAIN_ARMS = new Set(['bare', 'passive']);
+const PLAIN_ARMS = new Set(['bare', 'passive', 'bare-passive']);
 const RUN_KEYS = { bossy: 'with', passive: 'with', bare: 'without' };
 const columnsOf = (treated) => ['Case', 'Tokens saved', 'Senior tokens saved', 'Time saved', 'Cost saved', 'Passes bare', `Passes ${treated}`, 'Largest worker reply'];
 const RATIO_COLUMNS = ['Case', 'Cost', 'Total tokens', 'Output tokens', 'Turns', 'Time'];
 const ratioTitle = (treated) => `Median of runs per case, bare / ${treated} = ${treated}-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)`;
 const BOOTSTRAPS = 10000;
 const REPORT_USAGE = 'usage: node scripts/bench.mjs report <usage.json>... [--markdown <file>]';
-const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--arm both|bossy|bare|passive] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--skill-effort] [--keep-traces] [--dry-run] [--yes]';
+const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--arm both|bossy|bare|passive|bare-passive] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--skill-effort] [--keep-traces] [--dry-run] [--yes]';
 const DEFAULTS = { model: 'claude-opus-5-5', effort: 'high', runs: '3', jobs: '1', arm: 'both', case: null, 'eval-dir': 'evals-cost', 'max-cost-usd': '25' };
 
 function fail(message) {
@@ -48,7 +48,7 @@ function parseArgs(argv) {
   }
   if (!/^[1-9]\d*$/.test(options.runs)) fail(`--runs must be a whole number above 0\n${USAGE}`);
   if (!/^[1-8]$/.test(options.jobs)) fail(`--jobs must be a whole number from 1 to 8\n${USAGE}`);
-  if (!/^(both|bossy|bare|passive)$/.test(options.arm)) fail(`--arm must be both, bossy, bare or passive\n${USAGE}`);
+  if (!/^(both|bossy|bare|passive|bare-passive)$/.test(options.arm)) fail(`--arm must be both, bossy, bare, passive or bare-passive\n${USAGE}`);
   if (options.skillEffort && options.arm !== 'bossy') fail(`--skill-effort needs --arm bossy, because the bare arm has no skill to set effort\n${USAGE}`);
   if (options.skillEffort) options.effort = 'skill';
   const cap = Number(options['max-cost-usd']);
@@ -113,11 +113,11 @@ function printPlan(options, cases) {
   const runs = Number(options.runs);
   const arms = RUN_KEYS[options.arm] === 'with' ? 1 : 2;
   const total = cases.length * arms * runs;
-  const scope = { both: 'both arms', bossy: 'the bossy arm only', bare: 'the bare arm only', passive: 'the passive arm only' }[options.arm];
+  const scope = { both: 'both arms', bossy: 'the bossy arm only', bare: 'the bare arm only', passive: 'the passive arm only', 'bare-passive': 'the bare and passive arms' }[options.arm];
   console.log(`Start: ${options.model} ${options.effort} in ${scope}`);
   const pairs = [...new Set(cases.map((name) => (name.endsWith(SUFFIX) ? name.slice(0, -SUFFIX.length) : name)))];
   console.log(`Pairs in ${options['eval-dir']}: ${pairs.join(', ')} (${cases.length} case folders)`);
-  console.log(`${cases.length} cases x ${arms} arm${arms === 1 ? '' : 's'} x ${runs} runs = ${total} agent runs, ${arms === 1 ? total : total / 2} used by the report`);
+  console.log(`${cases.length} cases x ${arms} arm${arms === 1 ? '' : 's'} x ${runs} runs = ${total} agent runs, ${arms === 1 || options.arm === 'bare-passive' ? total : total / 2} used by the report`);
   console.log(`Jobs: ${options.jobs} at once`);
   console.log(`Cost cap: --max-cost-usd ${options['max-cost-usd']} (the eval stops there and reports partial results)`);
   console.log(`Command: ${options.skillEffort ? '' : `CLAUDE_CODE_EFFORT_LEVEL=${options.effort} `}claude ${evalArgs(options, `${options['eval-dir']}/results/<UTC time>-${options.model}-${options.effort}`).join(' ')}`);
@@ -158,6 +158,12 @@ function maxReplyTokens(events) {
     if (event.type === 'system' && event.subtype === 'task_notification' && agentCalls.has(event.tool_use_id)) longest = Math.max(longest, textLength(event.summary));
   }
   return Math.ceil(longest / 4);
+}
+
+function storedArms(option, name) {
+  if (option === 'bare-passive') return ['bare', 'passive'];
+  if (option === 'passive') return ['passive'];
+  return [name.endsWith(SUFFIX) ? 'bossy' : 'bare'];
 }
 
 function usageOf(name, arm, run) {
@@ -271,8 +277,7 @@ function runBench(options) {
   const usedTraces = [];
   const badTraces = new Set();
   for (const entry of aggregate.cases ?? []) {
-    const arm = options.arm === 'passive' ? 'passive' : entry.name.endsWith(SUFFIX) ? 'bossy' : 'bare';
-    for (const run of entry.arms?.[RUN_KEYS[arm]] ?? []) {
+    for (const arm of storedArms(options.arm, entry.name)) for (const run of entry.arms?.[RUN_KEYS[arm]] ?? []) {
       const usage = withHiddenResult(usageOf(entry.name, arm, run), path.resolve(options['eval-dir'], entry.name), run.tracePath);
       runs.push(usage);
       if (run.tracePath) usedTraces.push({ name: entry.name, tracePath: run.tracePath, passed: usage.passed === true });
@@ -472,7 +477,7 @@ function ratioRows(complete) {
 function printReport(argv) {
   const { files, markdown } = parseReportArgs(argv);
   const { runs: allRuns, metas } = readUsage(files);
-  const treated = allRuns.some((run) => run.arm === 'passive') ? 'passive' : 'bossy';
+  const treated = metas.map((meta) => [...meta.arms].find((arm) => arm !== 'bare')).filter(Boolean).at(-1) ?? 'bossy';
   const runs = allRuns.filter((run) => run.arm === 'bare' || run.arm === treated);
   const unknownCases = checkCaseHashes(metas);
   const unknownLine = unknownCases.length === 0 ? null : `Case versions unknown (no hash in the usage file): ${unknownCases.join(', ')}`;

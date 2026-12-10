@@ -764,3 +764,28 @@ test('report refuses a passive and bare pair whose case hashes differ, and leave
   assert.match(mixed.stdout, /^a\s.*20% more\s+1 of 1\s+1 of 1/m);
   assert.doesNotMatch(mixed.stdout, /bossy/);
 });
+
+test('--arm bare-passive runs the plain prompts in both arms, stores without as bare and with as passive, and prints the passive report', () => {
+  const setup = project();
+  const plan = bench(setup, ['--arm', 'bare-passive', '--dry-run']);
+  assert.equal(plan.status, 0, plan.stderr);
+  assert.match(plan.stdout, /Start: claude-opus-5-5 high in the bare and passive arms/);
+  assert.match(plan.stdout, /2 cases x 2 arms x 3 runs = 12 agent runs, 12 used by the report/);
+  assert.match(plan.stdout, /small-quote-style, small-rename \(2 case folders\)/);
+  assert.match(plan.stdout, /--tag bare/);
+  assert.doesNotMatch(plan.stdout, /--ablation/);
+  assert.equal(bench(setup, ['--arm', 'bare-passive', '--skill-effort']).status, 2);
+  const ran = bench(setup, ['--arm', 'bare-passive', '--yes', '--runs', '1']);
+  const [output] = fs.readdirSync(path.join(setup.root, 'evals-cost/results'));
+  const stored = JSON.parse(fs.readFileSync(path.join(setup.root, 'evals-cost/results', output, 'usage.json'), 'utf8'));
+  assert.deepEqual(stored.runs.filter((entry) => entry.case === 'small-rename').map((entry) => [entry.arm, entry.costUsd]), [['bare', 0.5], ['passive', 0.4]]);
+  assert.match(ran.stdout, /^Case\s.*Passes bare\s+Passes passive\s/m);
+});
+
+test('report sets a bare-passive file against a bossy file: the bare runs against the bossy runs, the passive runs left out', () => {
+  const result = report([usage([run('a', 'bare', { cost: 1 }), run('a', 'passive', { cost: 1.2 })]), usage([run('a-orchestrate', 'bossy', { cost: 0.5 })])]);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /^Case\s.*Passes bare\s+Passes bossy\s/m);
+  assert.match(result.stdout, /^Cost per passing run: bossy 50% less than bare$/m);
+  assert.doesNotMatch(result.stdout, /passive/);
+});

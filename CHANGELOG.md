@@ -10,6 +10,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 ### Changed
 - `diff-scope` runs tests, typecheck and Playwright through the package manager its lockfile names (`pnpm`, `yarn`, `bun`, else `npm`), sizes the checker by source lines only, and treats paths with `input`, `parser`, `validate` or `validation` words as an input boundary.
 - `bench` takes `--arm passive`, which runs the plain prompts with bossy loaded, and `report` pairs those runs with a saved bare `usage.json` by case name.
+- `bench` takes `--arm bare-passive`, which keeps the bare and passive runs of the 18 bare cases in one `usage.json`, and `report` compares bare against the arm of the last file that holds bossy or passive runs.
 - `orchestrator` splits unknown-cause diagnosis: an ordinary unknown failure starts on `sonnet/high` and moves to `opus/high` after a `model-fail` or at a critical boundary, while critical-boundary and architecture work stays on `opus/high`; the `routing table` check fails when a kind `route-memory` names has no row.
 - `orchestrator`, `builder` and `checker` quote `${CLAUDE_PLUGIN_ROOT}` script paths, so a plugin root with spaces works.
 - `stop-proof` runs in every session in a git repo (`BOSSY_ALWAYS_ON=0` keeps it to bossy sessions) and on `SubagentStop` for `bossy:builder`, and counts only a passing test, check, build, typecheck or `run-proof` run as proof.
