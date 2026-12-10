@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import process from 'node:process';
 
 const MAP_LIMIT = 2000;
 const MIN_CODE_FILES = 10;
@@ -23,7 +24,7 @@ const LOCKFILE_MANAGERS = [['pnpm-lock.yaml', 'pnpm'], ['yarn.lock', 'yarn'], ['
 const PROJECT_RUNNERS = [['go.mod', 'go test ./...'], ['Cargo.toml', 'cargo test'], ['pyproject.toml', 'pytest'], ['pytest.ini', 'pytest'], ['tox.ini', 'pytest']];
 const READ_MANIFESTS = new Set(['package.json', 'Makefile']);
 
-const git = (root, args, input) => execFileSync('git', ['-C', root, ...args], { input, timeout: GIT_TIMEOUT_MS, maxBuffer: GIT_MAX_BUFFER, stdio: ['pipe', 'pipe', 'ignore'] });
+const git = (root, args, input) => execFileSync('git', ['-C', root, ...args], { input, timeout: GIT_TIMEOUT_MS, maxBuffer: GIT_MAX_BUFFER, stdio: ['pipe', 'pipe', 'ignore'], env: { ...process.env, GIT_NO_LAZY_FETCH: '1' } });
 const byPriority = (a, b) => Number(!SHARED_DIR.test(a.path)) - Number(!SHARED_DIR.test(b.path)) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
 function listTree(root) {

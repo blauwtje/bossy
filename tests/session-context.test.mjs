@@ -148,6 +148,15 @@ test('symlinks and file names with shell syntax are read safely', () => {
   assert.equal(fs.existsSync(path.join(repo, 'pwned')), false);
 });
 
+test('a blob missing from the object store leaves the other files in the map', () => {
+  const repo = makeRepo({ 'lib/gone.mjs': 'export const goneSymbol = 1;\n' });
+  const sha = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD:lib/gone.mjs'], { encoding: 'utf8' }).trim();
+  fs.rmSync(path.join(repo, '.git/objects', sha.slice(0, 2), sha.slice(2)));
+  const context = contextOf(runHook(repo));
+  assert.doesNotMatch(context, /goneSymbol/);
+  assert.match(context, /^src\/file9\.mjs: fn9$/m);
+});
+
 test('the test command follows the lockfile and the project type', () => {
   assert.match(contextOf(runHook(makeRepo({ 'pnpm-lock.yaml': '' }))), /^Test command: pnpm test$/m);
   const goRepo = makeRepo({ 'go.mod': 'module example.com/app\n' });
