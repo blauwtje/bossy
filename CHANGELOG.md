@@ -9,12 +9,16 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Fixed
 
+- The README says two hooks run per Bash call, not one, and that `/bossy:orchestrate` pins Sonnet 5.5 only for the turn you type it in.
+- The eval case `orchestrate-delegate` drops its `delegate-text` grader, which checked a deferred delegation text that did not land and so failed by construction.
 - `npm run check` refuses a per-passing-run saving in `site/llms.txt` under the same rule as the README hero, attributing each claim to the arm its sentence, line, paragraph or heading names and matching "per passing run" in any case, hyphenated or wrapped over two lines, and `llms.txt` no longer claims the non-significant Sonnet savings.
 - `stop-proof` counts only commits the reflog shows were made in this repo, so files a `git pull` or merge brings in no longer block a stop, even from your own commits; without a readable reflog it falls back to the committer identity and says so. A `git pull --rebase` can still block a stop, because it replays your unpushed commits as local ones.
 - `stop-proof` blames a file only when its content differs from the content at the last passing proof (stored by the new `PostToolUse` hook `proof-snapshot`) or from the commit before the session, so a `git merge --abort`, `reset`, `checkout`, `switch`, `stash` or an aborted rebase or cherry-pick that ends at proven content no longer blocks a stop.
 - The `dependent-fixed` grader of `build-dependent-tests` also accepts the `run-proof.mjs` summary (`PASS 0.1s tests 2, pass 2, fail 0`), so a session that runs its tests through `run-proof.mjs` no longer fails the case.
 - The `spec-late-fees` case grades its final message with four `regex` graders instead of the `llm` judge, which labelled 8 of 10 hand-labelled transcripts right and failed 2 of 5 right messages.
 - `evals-cost/README.md` calls the passive arm the passive arm, and says it measures the always-on hooks plus any skill the session picks itself.
+- The `tests-pass` graders of the cost cases also accept a write made with a Python heredoc, a redirect after `cd` and the `run-proof.mjs` summary with test counts, and `small-quote-style` accepts `"It's ready"` kept in double quotes; case hashes change, so earlier rounds can no longer be pooled with new ones.
+- The orchestrator lead commits each passing task of a plan with a `Commit check:` line itself, a rule that now sits in `## Work yourself` where direct work reads it: `build-dependent-tests` passed 24 of 24 runs (31 of 36 before), 54 of 54 on the tuning cases and 15 of 18 on the held-out cases, `NOT WORSE` against the version before it.
 
 ### Changed
 
@@ -22,6 +26,15 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `npm run check` fails an eval case whose `why:` starts with "unknown" and says to name the real failure or write "synthetic, no failure on record"; the 5 cases that carried it now name their origin.
 - `npm test` runs each `evals/` case with a file grader through its scaffold and a new `solution.sh`, and fails on a file grader that passes before or fails after the right change.
 - The orchestrator lead does band 1 work of up to 40 changed lines itself, including a small unknown-cause bug with a failing test and a find in under ~1,000 lines, instead of sending it to a worker: on the 4 worker cases bossy's cost against bare Opus 5.5 high drops from 0.65x to 0.47x and output tokens from 1.70x to 0.67x, 24 of 24 runs passing.
+
+### Added
+
+- `node scripts/bench.mjs compare --base <usage.json>... --candidate <usage.json>...` judges a candidate against a base in a paired bench and prints one `VERDICT: BEATS`, `NOT WORSE` or `WORSE`; it replaces the "upper bound at most 1.032" keep rule of `evals-cost/README.md`.
+- The eval case `orchestrate-delegate` guards that a lead asked for a worker sends the task out after `route-memory.mjs pick`.
+
+### Removed
+
+- The README line on `promptCacheTtl`, because bossy is for people on a subscription, not for API-key use.
 
 ## 3.1.2 - 2026-12-10
 

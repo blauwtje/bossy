@@ -88,7 +88,19 @@ The 6 `heldout-*` pairs are rebuilt from failures in real sessions, each with hi
 
 `probe-*` pairs are one-off checks of a single rule. The bench skips them like the held-out cases, unless `--case` names them, their plain cases carry the tag `probe-bare`, and they never count toward the keep rule.
 
-Keep rule: a change to bossy is kept only when it improves on the 18 tuning cases and is not worse on the held-out cases; improving only on the 18 means revert. Not worse means no held-out case passes in a smaller share of runs than the baseline, and the upper bound of the held-out cost-per-passing-run interval is at most 1.032, the noise floor in RESULTS.md.
+Keep rule: a change to bossy is kept only when a paired compare against the version before it says so, and the base for the next change is the kept one. Run both sides from worktrees (the bench loads the plugin from its cwd), copy each round's `usage.json` to `evals-cost/data/`, and compare them (free):
+
+```
+node scripts/bench.mjs compare --base <usage.json>... --candidate <usage.json>... [--arm bossy|passive|bare] [--cleared <case>...] [--markdown <file>]
+```
+
+It prints the per-case table and one last line, on cost per passing run, candidate over base (geometric mean of the per-case ratios, 95% bootstrap interval over cases):
+
+- `VERDICT: WORSE`: a case passes in a smaller share of runs, or the interval lies wholly above 1, or the sign test favours the base (at least 6 decisive cases, exact two-sided p < 0.05).
+- `VERDICT: BEATS`: not worse, and the interval lies wholly below 1 or the sign test favours the candidate (same threshold).
+- `VERDICT: NOT WORSE`: anything else.
+
+A case counts as worse only when it does so twice: in the round, and in one rerun of that case alone with 6 runs on each side (the candidate passes fewer there too). One rerun, decided beforehand; when it does not flag the case, run `compare` again with `--cleared <case>` and that verdict governs. A change made for cost needs `BEATS` on the tuning cases with two rounds per side, and one more round per side when the interval still holds 1; a change made for a failure must lift its own case and be not `WORSE` on the tuning and held-out cases. Do not pool rounds of different bases: `compare` exits 2 when case hashes differ, but the hashes do not show a changed bossy.
 
 ## Add a case
 

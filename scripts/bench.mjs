@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { signTest } from './lib/stats.mjs';
 
 const SUFFIX = '-orchestrate';
 const SKIPPED = [{ prefix: 'heldout-', bare: 'heldout-bare' }, { prefix: 'probe-', bare: 'probe-bare' }];
@@ -22,7 +23,8 @@ const RATIO_COLUMNS = ['Case', 'Cost', 'Total tokens', 'Output tokens', 'Turns',
 const ratioTitle = (treated) => `Median of runs per case, bare / ${treated} = ${treated}-to-bare ratio; last row: geometric mean of the ratios with a 95% bootstrap interval (seed 1, 10000 resamples)`;
 const BOOTSTRAPS = 10000;
 const REPORT_USAGE = 'usage: node scripts/bench.mjs report <usage.json>... [--markdown <file>]';
-const USAGE = 'usage: node scripts/bench.mjs [run|report] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--arm both|bossy|bare|passive|bare-passive] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--skill-effort] [--keep-traces] [--dry-run] [--yes]';
+const COMPARE_USAGE = 'usage: node scripts/bench.mjs compare --base <usage.json>... --candidate <usage.json>... [--arm bossy|passive|bare] [--cleared <case>...] [--markdown <file>]';
+const USAGE = 'usage: node scripts/bench.mjs [run|report|compare] [--model <id>] [--effort <level>] [--runs <n>] [--jobs <n>] [--arm both|bossy|bare|passive|bare-passive] [--case <glob>] [--eval-dir <dir>] [--max-cost-usd <usd>] [--skill-effort] [--keep-traces] [--dry-run] [--yes]';
 const DEFAULTS = { model: 'claude-opus-5-5', effort: 'high', runs: '3', jobs: '1', arm: 'both', case: null, 'eval-dir': 'evals-cost', 'max-cost-usd': '25' };
 
 function fail(message) {
@@ -585,9 +587,127 @@ function printReport(argv) {
   if (failures.length > 0) process.exitCode = 1;
 }
 
+function parseCompareArgs(argv) {
+  const lists = { '--base': [], '--candidate': [], '--cleared': [] };
+  const single = { '--arm': 'bossy', '--markdown': null };
+  let current = null;
+  for (const argument of argv) {
+    if (Object.hasOwn(lists, argument) || Object.hasOwn(single, argument)) {
+      current = argument;
+      if (Object.hasOwn(single, argument)) single[argument] = undefined;
+    } else if (argument.startsWith('--')) fail(`unknown option ${argument}\n${COMPARE_USAGE}`);
+    else if (current === null) fail(COMPARE_USAGE);
+    else if (Object.hasOwn(lists, current)) lists[current].push(argument);
+    else if (single[current] === undefined) single[current] = argument;
+    else fail(`${current} takes one value\n${COMPARE_USAGE}`);
+  }
+  if (Object.values(single).includes(undefined)) fail(COMPARE_USAGE);
+  if (lists['--base'].length === 0 || lists['--candidate'].length === 0) fail(COMPARE_USAGE);
+  if (!['bossy', 'passive', 'bare'].includes(single['--arm'])) fail(`--arm must be bossy, passive or bare\n${COMPARE_USAGE}`);
+  return { base: lists['--base'], candidate: lists['--candidate'], cleared: lists['--cleared'], arm: single['--arm'], markdown: single['--markdown'] };
+}
+
+const money = (value) => (present(value) ? value.toFixed(4) : 'no data');
+const intervalText = (ratios) => {
+  if (ratios.length === 0) return 'no data';
+  const [low, high] = bootstrapInterval(ratios);
+  return `${geometricMean(ratios).toFixed(2)}x [${low.toFixed(2)}, ${high.toFixed(2)}] n=${ratios.length}`;
+};
+const perPassing = (runs) => {
+  const passing = runs.filter((entry) => entry.passed).length;
+  const total = sum(runs.map((entry) => entry.costUsd));
+  return passing === 0 || total === null ? null : total / passing;
+};
+const MIN_DECISIVE = 6;
+
+function printCompare(argv) {
+  const { base, candidate, cleared, arm, markdown } = parseCompareArgs(argv);
+  const read = (files) => {
+    const { runs, metas } = readUsage(files);
+    return { runs: runs.filter((entry) => entry.arm === arm), metas };
+  };
+  const [baseSide, candidateSide] = [read(base), read(candidate)];
+  const unknownCases = checkCaseHashes([...baseSide.metas, ...candidateSide.metas]);
+  const caseNames = (own) => [...new Set(own.runs.map((entry) => entry.case))];
+  const [baseCases, candidateCases] = [caseNames(baseSide), caseNames(candidateSide)];
+  if (baseSide.runs.length === 0 || candidateSide.runs.length === 0) fail(`no ${arm} runs on the ${baseSide.runs.length === 0 ? 'base' : 'candidate'} side`);
+  const lacking = [...baseCases.filter((name) => !candidateCases.includes(name)).map((name) => `${name} (not in the candidate)`), ...candidateCases.filter((name) => !baseCases.includes(name)).map((name) => `${name} (not in the base)`)];
+  if (lacking.length > 0) fail(`the sides do not hold the same cases: ${lacking.join(', ')}`);
+  const names = [...baseCases].sort();
+  const notCases = cleared.filter((name) => !names.includes(name));
+  if (notCases.length > 0) fail(`--cleared names no case: ${notCases.join(', ')}`);
+
+  const cases = names.map((name) => {
+    const [own, other] = [baseSide.runs.filter((entry) => entry.case === name), candidateSide.runs.filter((entry) => entry.case === name)];
+    const [basePasses, candidatePasses] = [own.filter((entry) => entry.passed).length, other.filter((entry) => entry.passed).length];
+    return { name, base: own, candidate: other, basePasses, candidatePasses, smaller: candidatePasses * own.length < basePasses * other.length, cleared: cleared.includes(name) };
+  });
+  const ratioOf = (read) => {
+    const ratios = [];
+    const left = [];
+    for (const entry of cases) {
+      const [one, two] = [read(entry.base), read(entry.candidate)];
+      if (present(one) && present(two) && one > 0 && two > 0) ratios.push(two / one);
+      else left.push(entry.name);
+    }
+    return { ratios, left };
+  };
+  const perRun = (own) => mean(own.map((entry) => entry.costUsd));
+  const passing = ratioOf(perPassing);
+  const running = ratioOf(perRun);
+
+  const decisive = cases.filter((entry) => {
+    const [one, two] = [perPassing(entry.base), perPassing(entry.candidate)];
+    return entry.basePasses > 0 && entry.candidatePasses > 0 && present(one) && present(two) && one !== two;
+  });
+  const candidateWins = decisive.filter((entry) => perPassing(entry.candidate) < perPassing(entry.base)).length;
+  const baseWins = decisive.length - candidateWins;
+  const p = signTest(candidateWins, baseWins);
+  const signCounts = decisive.length >= MIN_DECISIVE && p < 0.05;
+  const [low, high] = passing.ratios.length === 0 ? [null, null] : bootstrapInterval(passing.ratios);
+
+  const worseCases = cases.filter((entry) => entry.smaller && !entry.cleared).map((entry) => entry.name);
+  const reasons = [];
+  if (worseCases.length > 0) reasons.push(`worse cases: ${worseCases.join(', ')}`);
+  if (low !== null && low > 1) reasons.push('the interval lies wholly above 1');
+  if (signCounts && baseWins > candidateWins) reasons.push('the sign test favours the base');
+  const verdict = reasons.length > 0
+    ? `VERDICT: WORSE (${reasons.join('; ')})`
+    : (high !== null && high < 1) || (signCounts && candidateWins > baseWins)
+    ? 'VERDICT: BEATS'
+    : 'VERDICT: NOT WORSE';
+
+  const versions = (own) => unique(own.metas.map((meta) => `claude ${meta.claudeVersion}, ${meta.date}`));
+  const header = `Compare ${arm} arm, base: ${base.length} file(s), ${versions(baseSide)}; candidate: ${candidate.length} file(s), ${versions(candidateSide)}`;
+  const caseColumns = ['Case', 'Base passes', 'Candidate passes', 'Base cost per run', 'Candidate cost per run', ''];
+  const caseRows = cases.map((entry) => [entry.name, `${entry.basePasses} of ${entry.base.length}`, `${entry.candidatePasses} of ${entry.candidate.length}`, money(perRun(entry.base)), money(perRun(entry.candidate)), entry.cleared ? 'cleared' : entry.smaller ? 'worse' : '']);
+  const sideColumns = ['Side', 'Runs', 'Passes', 'Cost per run', 'Cost per passing run'];
+  const sideRow = (label, own) => [label, String(own.length), String(own.filter((entry) => entry.passed).length), money(perRun(own)), money(perPassing(own))];
+  const sideRows = [sideRow('base', baseSide.runs), sideRow('candidate', candidateSide.runs)];
+  const lines = [
+    `Cost per passing run, candidate / base: ${intervalText(passing.ratios)} (95% bootstrap over cases, seed 1, ${BOOTSTRAPS} resamples)`,
+    ...(passing.left.length > 0 ? [`Left out of the cost per passing run ratio (no pass on a side): ${passing.left.join(', ')}`] : []),
+    `Cost per run, candidate / base: ${intervalText(running.ratios)}`,
+    ...(running.left.length > 0 ? [`Left out of the cost per run ratio (no cost data): ${running.left.join(', ')}`] : []),
+    `Sign test on cost per passing run: candidate wins ${candidateWins}, base wins ${baseWins}, ${decisive.length} decisive cases${decisive.length < MIN_DECISIVE ? ` (counts from ${MIN_DECISIVE})` : ''}, p = ${Number(p.toPrecision(3))}`,
+    ...(unknownCases.length > 0 ? [`Case versions unknown (no hash in the usage file): ${unknownCases.join(', ')}`] : [])
+  ];
+  console.log(header);
+  console.log(plainTable(caseRows, caseColumns));
+  console.log(`\n${plainTable(sideRows, sideColumns)}\n`);
+  for (const line of lines) console.log(line);
+  if (markdown) {
+    fs.writeFileSync(markdown, `${header}\n\n${markdownTable(caseRows, caseColumns)}\n\n${markdownTable(sideRows, sideColumns)}\n\n${lines.join('\n\n')}\n\n${verdict}\n`);
+    console.log(`wrote ${markdown}`);
+  }
+  console.log(verdict);
+}
+
 const [command, ...rest] = process.argv.slice(2);
 if (command === 'report') {
   printReport(rest);
+} else if (command === 'compare') {
+  printCompare(rest);
 } else {
   const sub = command === 'run' ? rest : process.argv.slice(2);
   const options = parseArgs(sub);

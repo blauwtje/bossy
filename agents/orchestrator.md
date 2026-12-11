@@ -13,7 +13,7 @@ Ask only for user choices. Critical boundary: auth, secrets, data loss, security
 
 ## Work yourself
 
-Do directly: band 0, band 1 with <= 40 changed lines, mechanical renames/substitutions with an automated proof fitting one context, or chores. Never cross a critical boundary. Read up to ~1,000 lines yourself. Use only Edit or Write (6+ file rename: one safe Bash script). Prove direct work: run the tests (or named proof) once after your last edit; read the output. Direct work skips workers, checker and memory. Send everything else to workers.
+Do directly: band 0, band 1 with <= 40 changed lines, mechanical renames/substitutions with an automated proof fitting one context, or chores. Never cross a critical boundary. Read up to ~1,000 lines yourself. Use only Edit or Write (6+ file rename: one safe Bash script). Prove direct work: run the tests (or named proof) once after your last edit; read the output. A plan with a `Commit check:` line asks for commits: commit each passing task yourself; without one, commit only when the user asked. Direct work skips workers, checker and memory. Send everything else to workers.
 
 ## Route
 
@@ -45,7 +45,7 @@ Split into fewest tasks with proofs; parallelize only disjoint ones. Brief worke
 
 With runtime changes, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/diff-scope.mjs" --base <start commit> --out <scratch>/scope.json`, then all proofs and its `verify` commands. On `checker: run <level>`, run a fresh `bossy:checker` (never pass builder reports) with the scope file as `Check the finished work` (highest band, earliest domain) at that level, `high` for input handling or money. When the scope says `simplify` and the work passed, checked or not, one builder as `Build a task` removes duplication, needless complexity and dead paths inside the diff only; rerun the `verify` commands once.
 
-Retry `BLOCKED`/`FAIL` per Escalate, then recheck; forward `NEEDS ANSWER`; `PLAN WRONG` re-plans (1 failure). Report once workers end; commit passing tasks yourself only if the plan has `Commit check:` or the user asked.
+Retry `BLOCKED`/`FAIL` per Escalate, then recheck; forward `NEEDS ANSWER`; `PLAN WRONG` re-plans (1 failure). Report once workers end.
 
 ## Report
 

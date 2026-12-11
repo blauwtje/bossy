@@ -789,3 +789,113 @@ test('report sets a bare-passive file against a bossy file: the bare runs agains
   assert.match(result.stdout, /^Cost per passing run: bossy 50% less than bare$/m);
   assert.doesNotMatch(result.stdout, /passive/);
 });
+
+function compare(base, candidate, extra = []) {
+  const root = tempDir('compare-');
+  const sideFiles = (texts, prefix) => texts.map((text, index) => [`${prefix}-${index}.json`, text]);
+  const all = [...sideFiles(base, 'base'), ...sideFiles(candidate, 'candidate')];
+  writeFiles(root, Object.fromEntries(all));
+  const paths = (prefix, texts) => texts.map((_, index) => path.join(root, `${prefix}-${index}.json`));
+  return spawnSync(process.execPath, [SCRIPT, 'compare', '--base', ...paths('base', base), '--candidate', ...paths('candidate', candidate), ...extra], { encoding: 'utf8' });
+}
+
+const bossyRuns = (name, options) => options.map((entry) => run(`${name}-orchestrate`, 'bossy', entry));
+const side = (cases) => usage(Object.entries(cases).flatMap(([name, options]) => bossyRuns(name, options)));
+const times = (count, options) => Array.from({ length: count }, () => options);
+const verdictOf = (result) => result.stdout.trim().split('\n').at(-1);
+
+test('compare: BEATS by the interval when every case is cheaper per passing run, and a case with no base pass is left out of the ratio by name', () => {
+  const names = ['a', 'b', 'c', 'd'];
+  const base = Object.fromEntries([...names.map((name) => [name, times(3, { cost: 1 })]), ['e', times(3, { cost: 1, passed: false })]]);
+  const candidate = Object.fromEntries([...names.map((name) => [name, times(3, { cost: 0.5 })]), ['e', times(3, { cost: 1 })]]);
+  const result = compare([side(base)], [side(candidate)]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(verdictOf(result), 'VERDICT: BEATS');
+  assert.match(result.stdout, /^Cost per passing run, candidate \/ base: 0\.50x \[0\.50, 0\.50\] n=4/m);
+  assert.match(result.stdout, /^Left out of the cost per passing run ratio \(no pass on a side\): e-orchestrate$/m);
+  assert.match(result.stdout, /^a-orchestrate\s+3 of 3\s+3 of 3/m);
+});
+
+test('compare: BEATS by the sign test alone when the interval still holds 1', () => {
+  const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'];
+  const base = Object.fromEntries(names.map((name) => [name, times(3, { cost: 1 })]));
+  const candidate = Object.fromEntries(names.map((name) => [name, times(3, { cost: name === 'j' ? 5 : 0.97 })]));
+  const result = compare([side(base)], [side(candidate)]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /candidate wins 9, base wins 1, 10 decisive cases, p = 0\.0215/);
+  assert.equal(verdictOf(result), 'VERDICT: BEATS');
+  const ratio = result.stdout.match(/^Cost per passing run, candidate \/ base: [\d.]+x \[([\d.]+), ([\d.]+)\]/m);
+  assert.ok(Number(ratio[1]) < 1 && Number(ratio[2]) > 1, ratio[0]);
+});
+
+test('compare: NOT WORSE when the cases split evenly and no case passes in a smaller share', () => {
+  const names = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const base = Object.fromEntries(names.map((name) => [name, times(3, { cost: 1 })]));
+  const candidate = Object.fromEntries(names.map((name, index) => [name, times(3, { cost: index < 3 ? 0.8 : 1.25 })]));
+  const result = compare([side(base)], [side(candidate)]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(verdictOf(result), 'VERDICT: NOT WORSE');
+});
+
+const sharePair = () => {
+  const names = ['a', 'b', 'c', 'd'];
+  const base = Object.fromEntries(names.map((name) => [name, times(3, { cost: 1 })]));
+  const candidate = { ...base, a: [{ cost: 1 }, { cost: 1 }, { cost: 1, passed: false }] };
+  return [[side(base)], [side(candidate)]];
+};
+
+test('compare: WORSE by a smaller share names the case and shows worse in its row', () => {
+  const result = compare(...sharePair());
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^a-orchestrate\s+3 of 3\s+2 of 3.*\bworse$/m);
+  assert.equal(verdictOf(result), 'VERDICT: WORSE (worse cases: a-orchestrate)');
+});
+
+test('compare: WORSE by an interval wholly above 1 says the interval decided', () => {
+  const names = ['a', 'b', 'c', 'd'];
+  const base = Object.fromEntries(names.map((name) => [name, times(3, { cost: 1 })]));
+  const candidate = Object.fromEntries(names.map((name) => [name, times(3, { cost: 2 })]));
+  const result = compare([side(base)], [side(candidate)]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(verdictOf(result), /^VERDICT: WORSE \(.*interval/);
+});
+
+test('compare: exit 2 when case hashes differ within or across the sides', () => {
+  const rows = [...bossyRuns('a', [{}]), ...bossyRuns('b', [{}])];
+  const hashed = (hashes) => usage(rows, { ...META, caseHashes: hashes });
+  const across = compare([hashed({ 'a-orchestrate': 'a1', 'b-orchestrate': 'b1' })], [hashed({ 'a-orchestrate': 'a1', 'b-orchestrate': 'b2' })]);
+  assert.equal(across.status, 2);
+  assert.match(across.stderr, /case hashes differ.*b-orchestrate/);
+  assert.equal(across.stdout, '');
+  const within = compare([hashed({ 'a-orchestrate': 'a1', 'b-orchestrate': 'b1' }), hashed({ 'a-orchestrate': 'a9', 'b-orchestrate': 'b1' })], [hashed({ 'a-orchestrate': 'a1', 'b-orchestrate': 'b1' })]);
+  assert.equal(within.status, 2);
+  assert.match(within.stderr, /case hashes differ.*a-orchestrate/);
+});
+
+test('compare: exit 2 when one side lacks a case the other has', () => {
+  const result = compare([side({ a: [{}], b: [{}] })], [side({ a: [{}] })]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /b-orchestrate/);
+  assert.equal(result.stdout, '');
+});
+
+test('compare: a worse case named in --cleared no longer decides and prints cleared, and a name that is no case is exit 2', () => {
+  const plain = compare(...sharePair());
+  assert.equal(verdictOf(plain), 'VERDICT: WORSE (worse cases: a-orchestrate)');
+  const cleared = compare(...sharePair(), ['--cleared', 'a-orchestrate']);
+  assert.equal(cleared.status, 0, cleared.stderr);
+  assert.match(cleared.stdout, /^a-orchestrate\s+3 of 3\s+2 of 3.*\bcleared$/m);
+  assert.equal(verdictOf(cleared), 'VERDICT: NOT WORSE');
+  const bad = compare(...sharePair(), ['--cleared', 'nope']);
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /nope/);
+});
+
+test('compare: the same file on both sides is NOT WORSE with a ratio of 1', () => {
+  const file = side({ a: times(3, { cost: 1 }), b: times(3, { cost: 2 }), c: times(3, { cost: 0.5 }) });
+  const result = compare([file], [file]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^Cost per passing run, candidate \/ base: 1\.00x \[1\.00, 1\.00\] n=3/m);
+  assert.match(result.stdout, /^Cost per run, candidate \/ base: 1\.00x \[1\.00, 1\.00\] n=3/m);
+  assert.equal(verdictOf(result), 'VERDICT: NOT WORSE');
+});

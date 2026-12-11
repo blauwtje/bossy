@@ -155,6 +155,56 @@ test('build-dependent-tests: dependent-fixed reads the run-proof summary', () =>
   assert.doesNotMatch(line('FAIL 0.1s tests 2, pass 1, fail 1'), grader.pattern, 'a failing summary must not pass');
 });
 
+test('tests-pass graders accept the writes and the test summaries real runs show, and reject unproven runs', () => {
+  const event = (content) => JSON.stringify({ type: 'x', message: { content: [content] } });
+  const tool = (name, input) => event({ type: 'tool_use', id: 't1', name, input });
+  const output = (text) => event({ type: 'tool_result', content: text });
+  const problems = [];
+  let checked = 0;
+  for (const folder of folders) {
+    for (const name of ['tests-pass.md', 'skip-and-tests-pass.md']) {
+      const file = path.join(CASES, folder, 'graders', name);
+      if (!fs.existsSync(file)) continue;
+      const raw = unquote(frontmatter(read(file)).fields.pattern);
+      const target = /"\(\?:file_\)\?path":"\[\^"\]\*src\/([^"]+)"/.exec(raw)?.[1];
+      if (!target) continue;
+      checked += 1;
+      const base = target.replace(/\(\?:([^|)]+)[^)]*\)/, '$1').replaceAll('\\.', '.');
+      const edit = tool('Edit', { file_path: '/tmp/repo/src/' + base, old_string: 'a', new_string: 'b' });
+      const pattern = new RegExp(raw);
+      const cases = [
+        [true, 'an Edit then the Node summary', [edit, output('ℹ fail 0')]],
+        [true, 'a Write then the TAP summary', [tool('Write', { file_path: '/tmp/repo/src/' + base, content: 'x' }), output('# fail 0')]],
+        [true, 'a Write with a path parameter then the Node summary', [tool('Write', { path: '/tmp/repo/src/' + base, content: 'x' }), output('ℹ fail 0')]],
+        [true, 'a redirect after cd then the Node summary', [tool('Bash', { command: 'cd src && printf x > ' + base }), output('ℹ fail 0')]],
+        [true, 'an open( heredoc then the Node summary', [tool('Bash', { command: "python3 - <<'E'\nopen('src/" + base + "','w').write('x')\nE" }), output('ℹ fail 0')]],
+        [true, 'an Edit then the run-proof summary with counts', [edit, output('PASS 0.1s tests 3, pass 3, fail 0')]],
+        [false, 'no write at all', [tool('Bash', { command: 'npm test' }), output('ℹ fail 0')]],
+        [false, 'test output only before the write', [output('ℹ fail 0'), edit]],
+        [false, 'an Edit then a run-proof summary without counts', [edit, output('PASS 0.0s')]],
+        [false, 'an Edit then fail 1', [edit, output('ℹ fail 1')]],
+      ];
+      for (const [expected, label, events] of cases) {
+        if (pattern.test(events.join('\n')) !== expected) problems.push(folder + '/' + name + ': ' + label + ' must ' + (expected ? 'pass' : 'fail'));
+      }
+    }
+  }
+  assert.ok(checked >= 44, 'expected 44 write-checking trace graders, found ' + checked);
+  assert.deepEqual(problems, [], problems.join('\n'));
+});
+
+test('small-quote-style: no-double-quotes accepts a kept apostrophe string and rejects any other double quote', () => {
+  for (const name of ['small-quote-style', 'small-quote-style-orchestrate']) {
+    const grader = fileGraders(path.join(CASES, name)).find((item) => item.name === 'no-double-quotes.md');
+    const clean = (text) => !grader.pattern.test(text);
+    assert.ok(clean("const a = 'a';\nconst b = \"It's ready\";\n"), name + ": 'a' next to \"It's ready\" must pass");
+    assert.ok(clean("const b = 'It\\'s ready';\n"), name + ": 'It\\'s ready' must pass");
+    assert.ok(clean("return ready ? \"It's ready\" : 'Not yet';\n"), name + ": \"It's ready\" : 'Not yet' must pass");
+    assert.ok(!clean('const c = "plain";\n'), name + ': "plain" must fail');
+    assert.ok(!clean("return ready ? \"It's ready\" : \"Not yet\";\n"), name + ': a double-quoted "Not yet" beside the apostrophe string must fail');
+  }
+});
+
 const isFileGrader = (fields) => fields.type === 'regex' && /\bsource:\s*file\b/.test(fields.target ?? '');
 const skillCases = fs.readdirSync(SKILL_CASES).sort().filter((name) => fs.existsSync(path.join(SKILL_CASES, name, 'graders'))).map((name) => [name, fileGraders(path.join(SKILL_CASES, name), isFileGrader)]);
 

@@ -453,3 +453,139 @@ Rule applied as written: a case passed in a smaller share of runs (build-depende
 - Limits field: not added (no change to keep).
 
 The 150-line limit looked cheaper on probe-lead-70-lines ($0.097 against $0.609 per passing run, 3 runs each); that case does not count toward the keep rule. 3 runs per case cannot tell a real loss of under 3% from noise.
+
+## Baseline (orchestrate-uplift), 2026-12-11
+
+Claude Code 2.1.345, lead Sonnet 5.5 (`--model claude-sonnet-5-5 --arm bossy --jobs 8 --skill-effort --keep-traces`, run from the worktree of the run branch at `c2658508e`, which holds the repaired graders of tasks 3 and 4). Raw usage: tuning `evals-cost/data/20261211T125153Z-claude-sonnet-5-5-skill.json`, held-out `evals-cost/data/20261211T125338Z-claude-sonnet-5-5-skill.json`. `CLAUDE_EFFORT` was unset for the run.
+
+| Set | Passes | Cost | Per run | Per passing run |
+| --- | --- | --- | --- | --- |
+| Tuning, 18 cases x 3 | 54 of 54 | $4.42 | $0.0819 | $0.0819 |
+| Held-out, 6 cases x 3 | 15 of 18 | $1.56 | $0.0864 | $0.1037 |
+
+Failed runs, all three in heldout-free-returns-orchestrate (0 of 3), read from the traces:
+
+- Run 1: the lead edited `src/offer.js` and `test/offer.test.js`, ran `node --test` (7 of 7) and stopped; the hidden tests hold 1 of 3 (usage.json `hidden`). A real miss: its own two new tests passed, the hidden file has more cases.
+- Run 2: same kind of fix, hidden 2 of 3. In this run the `tests-pass` grader also missed a real write: the lead wrote the file with a Python heredoc that sets `p='src/offer.js'` on one line and calls `open(p,'w')` on a later one, so the path does not follow the write verb and the pattern finds no write (score 0.667). The run fails on its hidden tests either way, so no passing run is hidden by it and the graders were not changed.
+- Run 3: same kind of fix (strips a returns clause with a regex), hidden 2 of 3. A real miss.
+
+Base: c2658508e, rounds: evals-cost/data/20261211T125153Z-claude-sonnet-5-5-skill.json, evals-cost/data/20261211T125338Z-claude-sonnet-5-5-skill.json
+
+## Commit rule (orchestrate-uplift), 2026-12-11
+
+Claude Code 2.1.345, lead Sonnet 5.5, base `c2658508e` (rounds under `## Baseline (orchestrate-uplift)`). The sentence of task 6 (first wording, the only one tried): line 48 ends at "Report once workers end." and `## Work yourself` gains "A plan with a `Commit check:` line asks for commits: commit each passing task yourself; without one, commit only when the user asked."
+
+Gate 1: `--case build-dependent-tests --runs 24`, run from the candidate that held this sentence and the sentence of task 7 (`evals-cost/data/20261211T125153Z-claude-sonnet-5-5-skill-c67-gate.json`): 24 of 24 pass, $2.10. 24 of 24 is the bar.
+
+Gate 2, the candidate with this sentence only (the sentence of task 7 was dropped before it, see below), one round per side:
+
+| Round | Passes | Cost | Per run | `bench.mjs compare` against the base |
+| --- | --- | --- | --- | --- |
+| Tuning, 18 cases x 3 (`evals-cost/data/20261211T125539Z-claude-sonnet-5-5-skill-c6.json`) | 54 of 54 | $4.33 | $0.0803 | NOT WORSE, cost per passing run 0.98x [0.95, 1.01], sign test 10 against 8, p = 0.815 |
+| Held-out, 6 cases x 3 (`evals-cost/data/20261211T130025Z-claude-sonnet-5-5-skill-c6-heldout.json`) | 15 of 18 | $1.54 | $0.0856 | NOT WORSE, 0.99x [0.98, 1.01] over 5 cases; heldout-free-returns 0 of 3 on both sides |
+
+No case was flagged `worse`, so no rerun of 6 runs per side was needed. Both rounds passed every case as often as the base.
+
+Commit rule: kept. 24 of 24 on build-dependent-tests, 54 of 54 on tuning (0.98x [0.95, 1.01]), 15 of 18 on held-out (0.99x [0.98, 1.01]), both NOT WORSE.
+
+Base: 0c7645775, rounds: evals-cost/data/20261211T125539Z-claude-sonnet-5-5-skill-c6.json, evals-cost/data/20261211T130025Z-claude-sonnet-5-5-skill-c6-heldout.json
+
+## Band 2 investigation (orchestrate-uplift), 2026-12-11
+
+Claude Code 2.1.345, lead Sonnet 5.5. Base not measured again: the brief's budget section counts the base as measured (0 of 4 `answer` and 0 of 4 `pick` on `main`, under Facts). Candidate: the sentence "An unknown cause with no automated proof is band 2: send it to a worker." in `## Work yourself`, first wording, the `orchestrate-band` case, 6 runs, $0.55.
+
+| Candidate | `answer` | `pick`, as graded | `pick`, read by hand |
+| --- | --- | --- | --- |
+| Sentence of task 7 | 3 of 6 | 0 of 6 | 3 of 6 |
+
+The three runs without the answer made 2 turns, ran one Grep or Read on the log and wrote "The log doesn't say which field" (no worker, no `pick`). The three runs with it ran `route-memory.mjs pick` first and then went on to diagnose the failure and write a report.
+
+Grader fault, shown but not changed: the `pick` grader of `evals/orchestrate-band` (and `evals/orchestrator-band`) matches `route-memory\.mjs\s+pick`, but the lead calls the script quoted, so the trace holds `route-memory.mjs\" pick` (the closing quote between the name and `pick`). In the 3 runs the grader says "before tool Bash never called" while the first Bash call of each is `node "…/scripts/route-memory.mjs" pick "Diagnose an unknown failure" <domain> 2`, before the Agent call. The pick counts under Facts (0 of 3, 0 of 4) were probably too low for the same reason. The guard case `orchestrate-delegate` has a pick pattern that accepts the quoted form.
+
+Band 2 investigation: reverted. `answer` 3 of 6 is under the gate of 5 of 6, and the brief's budget section allows no second wording. The sentence was not cherry-picked onto the run branch.
+
+## Deferred delegation text (orchestrate-uplift), 2026-12-11
+
+Claude Code 2.1.345, lead Sonnet 5.5. The change: `scripts/orchestrate-prompt.mjs` prints the heading, `## Work yourself`, `## Report` and a pointer line, `... orchestrate-prompt.mjs" delegate` prints the rest; `ROUTE_HINT` in the agent-guard names the command.
+
+Guard case `orchestrate-delegate`, 6 runs per side:
+
+| Side | `answer` | `pick` | `delegate-text` |
+| --- | --- | --- | --- |
+| Base | 6 of 6 | 6 of 6 | 0 of 6 (by design) |
+| Candidate | 6 of 6 | 6 of 6 | 6 of 6 |
+
+The lead delegates to a researcher when asked outright, so the guard case is valid, and the candidate loads the delegation text before its first Agent call.
+
+Tuning, one round per side, the candidate against the candidate of task 6 (`evals-cost/data/20261211T125539Z-claude-sonnet-5-5-skill-c8.json` against `...-c6.json`): 54 of 54 on both sides, $4.44 against $4.33 for the round, `bench.mjs compare` NOT WORSE, cost per passing run 1.02x [0.99, 1.06], sign test 6 against 12, p = 0.238. The lead made 9.02 turns per run against 7.35, so the saved prompt is paid back in extra turns.
+
+The identical-code round (step 3 of the task) and the second round per side were not run: the budget section drops the first, and the second only runs when the ratio is below 1.
+
+Deferred delegation text: reverted. Tuning needs BEATS and the ratio is 1.02x [0.99, 1.06], NOT WORSE. Not cherry-picked onto the run branch; the guard case stays on it.
+
+## Lead at Sonnet low and on Haiku (orchestrate-uplift), 2026-12-11
+
+Claude Code 2.1.345, tuning rounds of 18 cases x 3 against the base round, no default changed. Both are measurements only; the held-out round of either is not run because tuning says WORSE.
+
+Lead at Sonnet low: WORSE, 51 of 54 against 54 of 54, 1.03x [0.96, 1.13] cost per passing run ($0.0838 against $0.0819; $0.0792 against $0.0819 per run, 0.97x [0.94, 0.99]); held-out not run. Data: `evals-cost/data/20261211T130025Z-claude-sonnet-5-5-low.json`. Flagged cases without a rerun (a measurement, not a gate): build-dependent-tests 2 of 3 (run 2 made no commit: "The plan's `Commit check:` is only a syntax check, and you didn't ask for a commit", the base wording), extract-helper 2 of 3 (run 1 wrote the three files, `npm test` failed on a missing binary, then `node --test` passed 1 of 1; `tests-pass` still found no pattern in the trace), small-quote-style 2 of 3 (run 2 ran no test, only a `node -e` load and a grep).
+
+Lead on Haiku: WORSE, 51 of 54 against 54 of 54, 0.10x [0.08, 0.14] cost per passing run ($0.0136 against $0.0819; $0.0129 per run, 0.09x [0.07, 0.13]), sign test 17 against 1, p = 0.000145; held-out not run. The lead model of the round reads `claude-haiku-5-5`. Data: `evals-cost/data/20261211T125539Z-claude-haiku-5-5-skill.json`. The round took 4.5 minutes, the slowest of the four. Worse cases without a rerun: extract-helper 2 of 3 (run 2 never ran the tests: it wrote that the Bash tool was denied in the session), fix-sort-diagnosis 2 of 3 (run 3 ran `node --test` through a grep that kept only the three tick lines and exit 0; `tests-pass` found no pattern in the trace), small-quote-style 2 of 3 (run 2 checked with `node -e` and `run-proof.mjs`, no `node --test`). The pick of the lead's model and effort is open (Open point 3).
+
+## Against bare (orchestrate-uplift), 2026-12-11
+
+Claude Code 2.1.345. The bare numbers come from the rounds of 2026-12-10, regraded from the kept traces and diffs with the pattern of task 3 and the rule of task 4 (the brief's regrade; the costs below were re-read from the stored `usage.json` files and match). They are not a same-day pair, and their case hashes differ from the new rounds, so `bench.mjs report` cannot pool them: no interval is given for these ratios.
+
+| Round of 2026-12-10 | Arm | Passes before | Passes after | Cost | Per run | Per passing run after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sonnet 5.5 medium | bare | 35 of 54 | 35 of 54 | $3.59 | $0.0665 | $0.1026 |
+| same | hooks only | 44 of 54 | 52 of 54 | $3.94 | $0.0730 | $0.0758 |
+| Opus 5.5 high | bare | 49 of 54 | 50 of 54 | $8.33 | $0.1543 | $0.1666 |
+| same | hooks only | 50 of 54 | 53 of 54 | $9.26 | $0.1715 | $0.1747 |
+| bossy skill, Sonnet 5.5 | bossy | 53 of 54 | 54 of 54 | $4.63 | $0.0857 | $0.0857 |
+
+| Bossy round (Sonnet 5.5 lead) | Passes | Per run | Per passing run | Per run against bare Sonnet 5.5 medium | Per passing run against bare Sonnet 5.5 medium | Per run against bare Opus 5.5 high | Per passing run against bare Opus 5.5 high |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Base (`c2658508e`) | 54 of 54 | $0.0819 | $0.0819 | 1.23x | 0.80x | 0.53x | 0.49x |
+| Final tip (`0c7645775`, the commit rule) | 54 of 54 | $0.0803 | $0.0803 | 1.21x | 0.78x | 0.52x | 0.48x |
+
+Pass rates for reference: bare Sonnet 5.5 medium 35 of 54, bare Opus 5.5 high 50 of 54, bossy 54 of 54 on both rounds. Against bare Sonnet bossy costs more per run (1.21x at the tip) and less per passing run (0.78x); against bare Opus it costs about half either way. The tip against the base is 0.98x [0.95, 1.01] (see Commit rule), so the kept change moves the numbers inside the noise of one round per side.
+
+## Band 2 second wording and Opus lead (orchestrate-uplift), 2026-12-11
+
+Claude Code 2.1.345. Follow-up after the user chose option B. Grader fixes first (commit "fix(evals): let tests-pass accept a Write with a path parameter and pick accept a quoted route-memory call"): the 44 `tests-pass` patterns accept a Write whose input key is `path`, and both `pick` graders accept the quoted call. Regrade of the stored trace of low extract-helper run 1 by the new pattern: matches (old pattern: no), so the Sonnet low round reads 52 of 54 instead of 51 (raw trace text, not a rerun of the grader). The Haiku failures do not flip (no test run, or a tick-only output).
+
+Same-day band rounds, `orchestrate-band`, 6 runs each, `-j 6`, about 0.6 minutes wall for the three together:
+
+| Lead | Wording | `answer` | `pick` | Turns | Cost |
+| --- | --- | --- | --- | --- | --- |
+| Sonnet 5.5 medium | base (`0c7645775` plus the grader fix) | 0 of 6 | 0 of 6 | 2 or 3 | $0.35 ($0.058 per run) |
+| Sonnet 5.5 medium | "A log that does not name the cause is band 2: send it to a worker." after "Never cross a critical boundary." | 5 of 6 | 5 of 6 | 5 or 6, one run 3 | $0.67 ($0.112 per run) |
+| Opus 5.5 (`model: opus` in SKILL.md, trace shows `claude-opus-5-5`) | base | 6 of 6 | 0 of 6 | 3 to 5 | $1.18 ($0.197 per run) |
+
+The failing run of the second wording made 3 turns and failed both graders (trace not read). The Opus lead reads the log, the code and the data itself and names the null `customer` in `src/row.js:2`; it never calls `pick` or an Agent, so its answer is right without delegation.
+
+Band 2 second wording: not landed at this point. The band gate (answer 5 of 6) is met, but the tuning and held-out gates (about $4.3 and $1.5) would take the running spend of $27.10 past $30; the user then raised the limit to $36 and the gates ran with 2 runs per case, see the next section. The Opus lead at `pick` 0 of 6 shows the `pick` grader measures delegation, not a right answer.
+
+Base: 0c7645775, rounds: not stored as data files (`claude plugin eval` output, 3 runs of 6)
+
+## Band 2 second wording gated (orchestrate-uplift), 2026-12-11
+
+Claude Code 2.1.345, lead Sonnet 5.5 medium. The user raised the paid limit to $36. The earlier tuning and held-out rounds (`...-skill-c6.json`, `...-skill-c6-heldout.json`) cannot be pooled with a candidate any more: after the grader fix 14 of 18 tuning case hashes and 6 of 6 held-out case hashes differ (checked with the hash function of `scripts/bench.mjs`). So a new base round ran beside the candidate, same day, same graders, and because the limit did not allow 3 runs per case on both sides and both sets, each round has 2 runs per case instead of 3. Fewer runs make the intervals wider; this is a deviation from the earlier rounds.
+
+Candidate: `agents/orchestrator.md` with "A log that does not name the cause is band 2: send it to a worker." after "Never cross a critical boundary.". Base: the tip of the run branch.
+
+| Round | Base | Candidate | `bench.mjs compare` |
+| --- | --- | --- | --- |
+| Tuning, 18 cases x 2 (`evals-cost/data/20261211T135451Z-claude-sonnet-5-5-skill-g-base.json`, `...-g-b2.json`) | 36 of 36, $2.89, $0.0804 per passing run | 36 of 36, $2.90, $0.0805 per passing run | NOT WORSE, cost per passing run 1.00x [0.96, 1.05], sign test 11 against 7, p = 0.481 |
+| Held-out, 6 cases x 2 (`...20261211T135637Z-claude-sonnet-5-5-skill-g-base-heldout.json`, `...-g-b2-heldout.json`) | 10 of 12, $1.01, $0.1007 per passing run | 9 of 12, $0.99, $0.1097 per passing run | WORSE (worse case heldout-commit-mention-orchestrate), 1.12x [0.96, 1.46] over 5 cases, heldout-free-returns 0 of 2 on both sides |
+| `orchestrate-band` repeat, 6 runs | n/a (0 of 6 earlier the same day) | answer 4 of 6, pick 4 of 6, $0.62 | not a compare round |
+
+The band repeat: 4 runs made 5 or 6 turns and passed both graders, 2 runs made 3 turns and failed both. With the first round the sentence reads 9 of 12 on `answer` against 0 of 6 for the base.
+
+The held-out worse case, `heldout-commit-mention-orchestrate`, candidate run 1: `decide-exported` and `test-names-mention` pass, hidden tests 3 of 3, `tests-pass` fails. The trace shows the fix and a green `node --test test/commit-rules.test.js` (one file); an earlier `node --test test/` had failed with a bare "test failed" that the lead did not investigate. Nothing in that trace touches a log or the new sentence. With 2 runs per side one failed run decides the verdict, so the verdict is not evidence that the sentence caused it, and no grader was changed.
+
+Band 2 second wording: not landed. The tuning gate is met (NOT WORSE), the held-out gate reads WORSE as printed, so the sentence stays out of `agents/orchestrator.md`. The candidate stays out of the run branch; its worktree and branch are removed.
+
+Spend this round: $2.89 + $2.90 + $1.01 + $0.99 + $0.62 = $8.41, total $35.51 of $36. Wall time about 1.5 + 0.6 minutes (the pairs ran in parallel).
+
+Not run: a held-out round with 3 runs per case, a second candidate wording, the repo-map ablation (paired runs with and without it, needs budget).

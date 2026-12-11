@@ -55,8 +55,6 @@ Claude Code only. Needs `git` and `node` 22+.
 
 Start `/bossy:orchestrate` in a fresh session (`/clear`), because each model, and on most models each effort level, has its own prompt cache, so a switch makes the next request read the whole history uncached.
 
-With an API key or a cloud provider, set `promptCacheTtl` and `subagentPromptCacheTtl` to `1h` in settings (Claude Code v2.1.242 or newer); a 1-hour cache write costs 2 times base input instead of 1.25 times. A subscription already gives the main conversation 1 hour within plan usage.
-
 | Variable | Effect |
 |---|---|
 | `BOSSY_REPO_MAP=0` | No repo map at session start |
@@ -64,7 +62,7 @@ With an API key or a cloud provider, set `promptCacheTtl` and `subagentPromptCac
 | `BOSSY_AUDIT=0` | No session-end audit into `~/.claude/bossy/ledger.csv` and no setup note at start |
 | `BOSSY_TELEMETRY=<path>` | Writes the subagent log there instead of `~/.claude/agent-memory/orchestrator/telemetry.jsonl` |
 
-To use the boss in every session, start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings. The boss runs on Opus 5.5, effort medium for full open sessions and planning, whereas `/bossy:orchestrate` runs single bounded requests on Sonnet 5.5, effort medium (as in the benchmark). Run `/clear` before switching to `/bossy:orchestrate` from a long Opus session so the cache does not re-read history uncached.
+To use the boss in every session, start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings. The boss runs on Opus 5.5, effort medium for full open sessions and planning. `/bossy:orchestrate` runs single bounded requests on Sonnet 5.5, effort medium (as in the benchmark), but only for the turn in which you type it; later turns use the session model. Run `/clear` before switching to `/bossy:orchestrate` from a long Opus session so the cache does not re-read history uncached.
 
 </details>
 
@@ -77,7 +75,7 @@ To use the boss in every session, start with `claude --agent bossy:orchestrator`
 | Loop breaker on repeat failures | The same call failing twice gets a note |
 | `/bossy:gain` | Measured spend, token split and up to 3 setup fixes |
 
-7 hook handlers in [hooks/hooks.json](hooks/hooks.json); none runs on a successful Read, Edit, Write, Grep or Glob, and one runs per Bash call (about 20 ms, median of 15 timed runs) to cap a subagent's shell wait at 2 minutes.
+8 hook entries over 7 scripts in [hooks/hooks.json](hooks/hooks.json); none runs on a successful Read, Edit, Write, Grep or Glob, and two run per successful Bash call: one caps a subagent's shell wait at 2 minutes (about 20 ms, median of 15 timed runs) and one saves the tree after a proof command for the proof gate.
 
 ```text
 bossy gain: measured from your local Claude Code transcripts and bossy logs.
