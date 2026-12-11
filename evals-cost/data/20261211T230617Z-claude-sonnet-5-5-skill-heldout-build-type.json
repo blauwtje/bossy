@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "startModel": "claude-sonnet-5-5",
+    "effort": "skill",
+    "runs": 1,
+    "jobs": 1,
+    "date": "2026-12-11",
+    "claudeVersion": "2.1.346",
+    "cases": [
+      "heldout-build-type-callers-orchestrate"
+    ],
+    "caseHashes": {
+      "heldout-build-type-callers-orchestrate": "c0676df9e29e326b"
+    },
+    "evalStatus": 0
+  },
+  "runs": [
+    {
+      "case": "heldout-build-type-callers-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": "17/17",
+      "score": 1,
+      "seconds": 152,
+      "costUsd": 0.7196735999999999,
+      "tokens": {
+        "input": 60,
+        "output": 16114,
+        "cacheRead": 601374,
+        "cacheWrite": 95015,
+        "total": 712563
+      },
+      "seniorTokens": 318997,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 694,
+      "turns": 8
+    }
+  ]
+}

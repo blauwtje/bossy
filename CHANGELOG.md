@@ -29,6 +29,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Added
 
+- Held-out delegating pairs (`heldout-build-*`: `split-big-batch`, `type-callers`, `diff-edge-cases`) rebuilt from recorded failed sessions; the bench skips them unless `--case` names them.
 - `node scripts/bench.mjs compare --base <usage.json>... --candidate <usage.json>...` judges a candidate against a base in a paired bench and prints one `VERDICT: BEATS`, `NOT WORSE` or `WORSE`; it replaces the "upper bound at most 1.032" keep rule of `evals-cost/README.md`.
 - The eval case `orchestrate-delegate` guards that a lead asked for a worker sends the task out after `route-memory.mjs pick`.
 

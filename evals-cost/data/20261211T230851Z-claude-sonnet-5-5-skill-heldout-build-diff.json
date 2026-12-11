@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "startModel": "claude-sonnet-5-5",
+    "effort": "skill",
+    "runs": 1,
+    "jobs": 1,
+    "date": "2026-12-11",
+    "claudeVersion": "2.1.346",
+    "cases": [
+      "heldout-build-diff-edge-cases-orchestrate"
+    ],
+    "caseHashes": {
+      "heldout-build-diff-edge-cases-orchestrate": "23a4daee6abcc819"
+    },
+    "evalStatus": 0
+  },
+  "runs": [
+    {
+      "case": "heldout-build-diff-edge-cases-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": "18/18",
+      "score": 1,
+      "seconds": 300,
+      "costUsd": 0.3075264,
+      "tokens": null,
+      "seniorTokens": null,
+      "leadModel": null,
+      "maxReplyTokens": null,
+      "turns": 19,
+      "note": "no trace"
+    }
+  ]
+}

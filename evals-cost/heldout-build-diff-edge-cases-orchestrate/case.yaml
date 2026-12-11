@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: heldout-build-diff-edge-cases-orchestrate
+why: "2026-12-03 session, brief-fail (infra, band 1): the brief prescribed an algorithm that missed edge cases of a diff-size count; outcome-log lines 335, 337, 340; rebuilt from the cause text, built larger than its log band 1"
+context:
+  scaffold_script: scaffold.sh

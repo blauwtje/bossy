@@ -589,3 +589,18 @@ Band 2 second wording: not landed. The tuning gate is met (NOT WORSE), the held-
 Spend this round: $2.89 + $2.90 + $1.01 + $0.99 + $0.62 = $8.41, total $35.51 of $36. Wall time about 1.5 + 0.6 minutes (the pairs ran in parallel).
 
 Not run: a held-out round with 3 runs per case, a second candidate wording, the repo-map ablation (paired runs with and without it, needs budget).
+
+## Held-out build cases, delegation trial, 2026-12-11
+
+Claude Code 2.1.345 and 2.1.346, `--arm bossy --keep-traces`, 1 run per case, the three new `heldout-build-*-orchestrate` cases. Lead Sonnet 5.5 for the first three rows, Opus 5.5 high for the fourth. The `Agent` count is `rg -c '"name":"Agent"'` over the kept trace; hidden tests are the case's `hidden/` tests on the final workspace.
+
+| Case | Lead | `Agent` calls | Hidden tests | Cost | Time | Data |
+| --- | --- | --- | --- | --- | --- | --- |
+| heldout-build-split-big-batch | Sonnet 5.5 | 6 | 43 of 43 | $0.81 | 300 s, timed out, all graders match | `evals-cost/data/20261211T230104Z-claude-sonnet-5-5-skill-heldout-build-split.json` |
+| heldout-build-type-callers | Sonnet 5.5 | 2 | 17 of 17 | $0.72 | 152 s | `evals-cost/data/20261211T230617Z-claude-sonnet-5-5-skill-heldout-build-type.json` |
+| heldout-build-diff-edge-cases | Sonnet 5.5 | 3 | 18 of 18 | $0.31 | 300 s, timed out, all graders match | `evals-cost/data/20261211T230851Z-claude-sonnet-5-5-skill-heldout-build-diff.json` |
+| heldout-build-split-big-batch | Opus 5.5 high | 6 | 43 of 43 | $0.84 | 300 s, timed out, all graders match | `evals-cost/data/20261211T145616Z-claude-opus-5-5-high-heldout-build-split.json` |
+
+The bench counted the two Sonnet runs and the Opus run that hit the 300 s limit as passed, because every grader matched when the time ran out. One run per case is not a pass rate: the table shows that the lead delegated and what the final workspace held, and says nothing about how often. The Opus run used the case files before two comment lines were dropped from the hidden tests of two cases, which is why its case hash differs from the Sonnet run of the same case.
+
+Before this round the lead delegated in 0 of 62 runs; here it delegated in 4 of 4. The first Opus attempt loaded 0 cases and cost $0: one grader had invalid YAML.
