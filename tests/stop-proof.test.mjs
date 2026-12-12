@@ -54,6 +54,7 @@ function assertBlocks(result, file = 'app.js') {
   assert.equal(result.status, 2, result.stderr);
   assert.match(result.stderr, new RegExp(`stop-proof: ${file.replace('.', '\\.')} changed after the last passing test, check or build run`));
   assert.match(result.stderr, /Run the task's proof or test command/);
+  assert.match(result.stderr, /do not repeat your earlier report/);
   assert.match(result.stderr, /scripts\/run-proof\.mjs" -- <command>/);
 }
 
@@ -259,7 +260,7 @@ test('a session that only edited markdown passes, even with a code file changed 
 });
 
 const RUN_PROOF = path.join(REPOSITORY_ROOT, 'scripts/run-proof.mjs');
-const blockText = (file) => `stop-proof: ${file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n`;
+const blockText = (file) => `stop-proof: ${file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nThen reply with only the proof result and any correction; do not repeat your earlier report.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n`;
 const billed = (entry, n) => ({ ...entry, message: { ...entry.message, id: `m${n}`, model: 'claude-sonnet-5-5', usage: { input_tokens: 10, output_tokens: 1 } } });
 const telemetryLog = () => path.join(tempDir('stop-proof-telemetry-'), 'telemetry.jsonl');
 const readLog = (log) => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trimEnd().split('\n').map((line) => JSON.parse(line)) : []);

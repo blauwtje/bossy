@@ -9,6 +9,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Fixed
 
+- `stop-proof` tells the model to reply with only the proof result and any correction after a block, so a stop no longer prints the same report twice.
 - Critique, design, architecture and planning work no longer goes to haiku or sonnet: `route-memory.mjs pick` takes `--judgment yes|no` and `--proof full|partial|none`, never goes below opus/medium for judgment work or below sonnet for build and write work, never returns fable unasked, and counts a pass only when its proof could judge that work. The recorded redesign prompt that gave 12 haiku builders now gives opus/medium against the real route log; `orchestrate-judgment-floor` passes 2 of 3 runs (0 of 3 before, the third does the 26-line job itself with no worker).
 - `build` runs the command the plan's Acceptance names red at run start and green with the Success criterion, fixing any file it needs, so a module the user's command never reaches no longer passes. `build-unwired-command` on claude-opus-5-5: 1 of 3 before, 3 of 3 after (n=3, provisional).
 - `build` goes on when the baseline `Commit check:` fails only because a file a task's `Files:` names does not exist yet; any other baseline failure still stops the run as `BLOCKED`. `build-unwired-command` on claude-opus-5-5: 0 of 3 before (all `BLOCKED` at baseline), 1 of 3 after (commit and module 3 of 3, command wired 1 of 3).

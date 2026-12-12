@@ -238,7 +238,7 @@ function proofBlock(event, agentText) {
   return {
     exitCode: 2,
     fingerprint: `${change.lastProofSeq}:${change.root}:${fileBlob(change.root, change.file) || 'deleted'}`,
-    stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n${change.isByIdentity ? IDENTITY_NOTE : ''}`
+    stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nThen reply with only the proof result and any correction; do not repeat your earlier report.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n${change.isByIdentity ? IDENTITY_NOTE : ''}`
   };
 }
 
