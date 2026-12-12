@@ -15,7 +15,7 @@ function makeSetup(extraEnv = {}) {
   const project = path.join(root, 'project');
   fs.mkdirSync(project, { recursive: true });
   const files = { ledger: path.join(root, 'bossy/ledger.csv'), telemetry: path.join(root, 'telemetry.jsonl'), outcomes: path.join(root, 'outcomes.jsonl') };
-  const env = { ...process.env, CLAUDE_CONFIG_DIR: config, BOSSY_LEDGER_PATH: files.ledger, BOSSY_FINDING_PATH: path.join(root, 'bossy/audit-finding.json'), BOSSY_TELEMETRY: files.telemetry, BOSSY_ROUTE_MEMORY: files.outcomes, CLAUDE_CODE_EFFORT_LEVEL: '', ...extraEnv };
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: config, BOSSY_HOME: path.join(root, 'home'), BOSSY_LEDGER_PATH: files.ledger, BOSSY_FINDING_PATH: path.join(root, 'bossy/audit-finding.json'), BOSSY_TELEMETRY: files.telemetry, BOSSY_ROUTE_MEMORY: files.outcomes, CLAUDE_CODE_EFFORT_LEVEL: '', ...extraEnv };
   return { root, config, project, env, ...files };
 }
 
@@ -86,4 +86,16 @@ test('up to 3 fixes are listed', () => {
   assert.match(output, /^2\. .*CLAUDE_CODE_EFFORT_LEVEL/m);
   assert.match(output, /^3\. .*300 lines/m);
   assert.doesNotMatch(output, /^4\. /m);
+});
+
+test('it prints a context weight block for the project files and the skill catalogue', () => {
+  const setup = makeSetup();
+  fs.writeFileSync(path.join(setup.project, 'CLAUDE.md'), 'x'.repeat(400));
+  const skillFile = path.join(setup.root, 'home/.claude/skills/demo/SKILL.md');
+  writeLines(skillFile, ['---', 'name: demo', 'description: Shows a demo.', '---', 'Body.']);
+  const output = gain(setup);
+  assert.match(output, /^Context weight \(est\. tokens, chars \/ 4\):$/m);
+  assert.match(output, /^1\. CLAUDE\.md: 100 est\. tokens$/m);
+  assert.match(output, /^Total: 105 est\. tokens \(1 files, 1 skills\)$/m);
+  assert.match(output, /^MCP tool schemas cannot be measured offline\./m);
 });

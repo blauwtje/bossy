@@ -26,6 +26,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 
+- `build` reruns the last landed task's proof on a resumed run and proves a regression fix by reverting it; the orchestrator never presents work as a subagent's result when that subagent is unavailable.
 - Hook texts are shorter with the same triggers and blocks: `agent-guard` floor texts 1146 to 847 chars, `stop-proof` 478 to 286, `loop-guard` 153 to 123, `route-correction` 75 to 55, the compaction recall 116 to 77, and each `bossy audit:` line for the user is one line of at most 100 chars. `stop-proof-short` on claude-sonnet-5-5: 3 of 3 with the short block, 3 of 3 with the old one.
 - The `agent-guard` hook denies a launch only on structure: a `bossy:builder` on haiku or an unknown model, a `bossy:checker` or Plan agent below opus/medium, a `bossy:builder` below its plan task's `Model:` field, or a live user floor. A floor read from prompt words is advice, after 80 of 445 replayed word-based denials on old session prompts proved wrong; the new replay of 6,453 calls gives 53 denials, 0 of them on prompts labelled wrong or unclear.
 - `/bossy:spec` and `/bossy:orchestrate` leads run on opus and `/bossy:build` stays on sonnet; a spec gives a design or critique task `Model: opus medium` and the build lead launches it so (`spec-design-model`, `build-model-field`).
@@ -38,6 +39,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Added
 
+- `scripts/cover.mjs <plan> --proofs` flags a proof that cannot fail (`true`, `:`, `exit 0`, a lone `echo` or `printf`); `spec` and `build` replace such a proof and go on.
+- `scripts/cover.mjs <plan> --base <ref> --task <n>` prints `NO RULE` for a changed file outside that one task; the checker runs it when the lead names a plan and task.
+- `/gain` shows a context-weight block: estimated tokens per always-loaded CLAUDE.md and rule file and the skill catalogue, duplicate paragraphs and shadowed skills (`BOSSY_HOME` overrides the home folder).
+- `route-memory.mjs record --outcome accepted-risk` (needs `--cause`) records a delivery shipped with a known unmet proof; it never counts as a pass.
+- The `plugin-hooks` check fails a hook `timeout` over 600, since the unit is seconds.
 - The `UserPromptSubmit` hook `route-correction` records a short instruction that names one model for the last launch ("dat had opus moeten zijn") as a 90-day floor for that kind of work in that repo; of 727 recorded prompts that name a model it fires once, rightly. Without a route pick, as in `/bossy:build`, the floor denies only a relaunch of the same task and advises on the rest.
 - `tests/route-scenarios.mjs` holds the routing scenario table with expectations fixed before each fix and runs in `npm run check`.
 - `npm run check` fails net growth in `agents/*.md` and `skills/**/*.md` since `origin/main` unless an eval `case.yaml` changes or a new `## Unreleased` line names an existing case in backticks (`text growth`).
@@ -47,6 +53,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Removed
 
+- The `stop-proof` hook (`Stop` and `SubagentStop`) and what existed only for it: the `proof-snapshot` `PostToolUse` hook, `scripts/lib/proof-tree.mjs`, `scripts/lib/telemetry.mjs` and the `stop-proof-short` eval case, so a stop never blocks the flow; `/gain` still reads an existing subagent log but nothing writes it now.
 - The README line on `promptCacheTtl`, because bossy is for people on a subscription, not for API-key use.
 
 ## 3.1.2 - 2026-12-10

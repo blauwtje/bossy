@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { contextWeightLines } from './lib/context-weight.mjs';
 import { auditFindings, LEDGER_PATH, readLedger, refreshLedger } from './lib/session-audit.mjs';
 
 const ORCHESTRATOR_MEMORY = path.join(os.homedir(), '.claude/agent-memory/orchestrator');
@@ -61,6 +62,7 @@ const report = [
   ...sessionLines(rows),
   subagentLine(jsonLines(TELEMETRY_PATH)),
   routeLine(jsonLines(OUTCOMES_PATH)),
-  ...fixLines(auditFindings(rows, process.cwd()))
+  ...fixLines(auditFindings(rows, process.cwd())),
+  ...contextWeightLines({ home: process.env.BOSSY_HOME || os.homedir(), cwd: process.cwd() })
 ];
 process.stdout.write(report.join('\n') + '\n');

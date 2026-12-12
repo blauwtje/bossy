@@ -13,7 +13,7 @@ Ask only for user choices. Critical boundary: auth, secrets, data loss, security
 
 ## Work yourself
 
-Do directly: band 0, band 1 with <= 40 changed lines, mechanical renames/substitutions with an automated proof fitting one context, or chores. Never cross a critical boundary. Read up to ~1,000 lines yourself. Use only Edit or Write (6+ file rename: one safe Bash script). Prove direct work: run the tests (or named proof) once after your last edit; read the output. A plan with a `Commit check:` line asks for commits: commit each passing task yourself; without one, commit only when the user asked. Direct work skips workers, checker and memory. Send everything else to workers.
+Do directly: band 0, band 1 with <= 40 changed lines, mechanical renames/substitutions with an automated proof fitting one context, or chores. Never cross a critical boundary. Read up to ~1,000 lines yourself. Use only Edit or Write (6+ file rename: one safe Bash script). Prove direct work: run the tests (or named proof) once after your last edit; read the output. A plan with a `Commit check:` line asks for commits: commit each passing task yourself; without one, commit only when the user asked. Direct work skips workers, checker and memory. Send everything else to workers. If the Agent tool or a named subagent type is unavailable, never present work as that agent's result: do its part openly as the lead, or report it as not run, and go on.
 
 ## Route
 
@@ -37,7 +37,7 @@ Name the cause from evidence. Fix the brief (`brief-fail`) or setup (`env-fail`)
 
 ## Memory
 
-After each verdict run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" record --kind "<kind>" --domain <domain> --band <0-3> --judgment <yes|no> --proof <full|partial|none> --outcome <pass|model-fail|brief-fail|env-fail> --usage <output-file>` (add `--cause "<why>"` if not `pass`). Record `pass` only when proofs passed.
+After each verdict run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" record --kind "<kind>" --domain <domain> --band <0-3> --judgment <yes|no> --proof <full|partial|none> --outcome <pass|model-fail|brief-fail|env-fail|accepted-risk> --usage <output-file>` (add `--cause "<why>"` if not `pass`). Record `pass` only when proofs passed, never for a failure; `accepted-risk` records a delivery shipped with a known unmet proof.
 
 ## Loop
 

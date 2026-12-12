@@ -53,6 +53,7 @@ const REJECTED = {
   'a proof outside the list': [{ proof: 'FULL' }, /proof FULL/],
   'a model-fail with no cause': [{ outcome: 'model-fail' }, /model-fail needs a cause/],
   'a brief-fail with a blank cause': [{ outcome: 'brief-fail', cause: '  ' }, /brief-fail needs a cause/],
+  'an accepted-risk with no cause': [{ outcome: 'accepted-risk' }, /accepted-risk needs a cause/],
   'tokens that are no number': [{ tokens: '12k' }, /tokens 12k/],
   'tokens of 0': [{ tokens: '0' }, /tokens 0/],
   'no model without --usage': [{ model: null }, /model/]
@@ -67,6 +68,12 @@ for (const [label, [changes, pattern]] of Object.entries(REJECTED)) {
     assert.equal(fs.existsSync(log), false);
   });
 }
+
+test('record stores an accepted-risk outcome with its cause', () => {
+  const log = newLog();
+  assert.equal(run(log, 'record', ...recordArgs({ outcome: 'accepted-risk', cause: 'shipped with one flaky test' })).status, 0);
+  assert.deepEqual([readLines(log)[0].outcome, readLines(log)[0].cause], ['accepted-risk', 'shipped with one flaky test']);
+});
 
 test('record stores --judgment and --proof when given', () => {
   const log = newLog();

@@ -58,9 +58,10 @@ Start `/bossy:orchestrate` in a fresh session (`/clear`), because each model, an
 | Variable | Effect |
 |---|---|
 | `BOSSY_REPO_MAP=0` | No repo map at session start |
-| `BOSSY_ALWAYS_ON=0` | Proof gate only in bossy sessions; loop breaker off |
+| `BOSSY_ALWAYS_ON=0` | Loop breaker off |
 | `BOSSY_AUDIT=0` | No session-end audit into `~/.claude/bossy/ledger.csv` and no setup note at start |
-| `BOSSY_TELEMETRY=<path>` | Writes the subagent log there instead of `~/.claude/agent-memory/orchestrator/telemetry.jsonl` |
+| `BOSSY_HOME=<dir>` | `/bossy:gain` measures context weight under that home instead of your own |
+| `BOSSY_TELEMETRY=<path>` | Reads the subagent log from there instead of `~/.claude/agent-memory/orchestrator/telemetry.jsonl` |
 
 To use the boss in every session, start with `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings. The boss runs on Opus 5.5, effort medium for full open sessions and planning. `/bossy:orchestrate` runs single bounded requests on Sonnet 5.5, effort medium (as in the benchmark), but only for the turn in which you type it; later turns use the session model. Run `/clear` before switching to `/bossy:orchestrate` from a long Opus session so the cache does not re-read history uncached.
 
@@ -71,11 +72,10 @@ To use the boss in every session, start with `claude --agent bossy:orchestrator`
 | Feature | What it does |
 |---|---|
 | Repo map on start | Lists exported symbols and the test command |
-| Proof gate before done | Needs a passing check after the last code edit |
 | Loop breaker on repeat failures | The same call failing twice gets a note |
-| `/bossy:gain` | Measured spend, token split and up to 3 setup fixes |
+| `/bossy:gain` | Measured spend, token split, up to 3 setup fixes and a Context weight block (est. tokens per always-loaded CLAUDE.md or rule file and the skill catalogue, duplicate paragraphs, shadowed skills; MCP schemas not measured) |
 
-8 hook entries over 7 scripts in [hooks/hooks.json](hooks/hooks.json); none runs on a successful Read, Edit, Write, Grep or Glob, and two run per successful Bash call: one caps a subagent's shell wait at 2 minutes (about 20 ms, median of 15 timed runs) and one saves the tree after a proof command for the proof gate.
+6 hook entries over 6 scripts in [hooks/hooks.json](hooks/hooks.json); none runs on a successful Read, Edit, Write, Grep or Glob, and one runs per successful Bash call: it caps a subagent's shell wait at 2 minutes (about 20 ms, median of 15 timed runs).
 
 ```text
 bossy gain: measured from your local Claude Code transcripts and bossy logs.
@@ -104,7 +104,7 @@ Routed tasks: 547 (58 brief-fail, 441 pass, 14 env-fail, 34 model-fail)
 
 - A small fix is up to 40 lines, with no security or data-loss risk. It gets no worker and no checker.
 - Everything else gets a runnable check.
-- Past verdicts go to a local log at `~/.claude/agent-memory/orchestrator/`. Delete it to reset.
+- Past verdicts (`pass`, `model-fail`, `brief-fail`, `env-fail`, or `accepted-risk` with `--cause`, which never counts as a pass) go to a local log at `~/.claude/agent-memory/orchestrator/`. Delete it to reset.
 - Each worker gets a short brief in a fresh context.
 - Each `bossy:*` subagent call without a route model, effort or reply budget gets one note per 5-second batch.
 - Full routing and escalation rules: [agents/orchestrator.md](agents/orchestrator.md).
@@ -157,13 +157,13 @@ Each row is bossy against Claude Code alone on the baseline model and effort; pa
 | Command or agent | What it does |
 |---|---|
 | `/bossy:orchestrate <request>` ([skill](skills/orchestrate/SKILL.md)) | Plans and runs one request. The boss runs on Sonnet 5.5, effort medium, as in the benchmark |
-| `/bossy:spec <request>` ([skill](skills/spec/SKILL.md)) | Turns a request into decisions and tasks with runnable checks |
-| `/bossy:build <plan>` ([skill](skills/build/SKILL.md)) | Runs a plan task by task, seeing each check fail then pass |
+| `/bossy:spec <request>` ([skill](skills/spec/SKILL.md)) | Turns a request into decisions and tasks with runnable checks; runs `scripts/cover.mjs <plan> --proofs` to flag proofs that cannot fail (`true`, `:`, `exit 0`, a lone `echo`) |
+| `/bossy:build <plan>` ([skill](skills/build/SKILL.md)) | Runs a plan task by task, seeing each check fail then pass; runs `cover.mjs <plan> --proofs` first |
 | `/bossy:gain` ([skill](skills/gain/SKILL.md)) | Shows measured spend, token split, subagent replies and up to 3 setup fixes |
 | [orchestrator](agents/orchestrator.md) | Splits work and picks tiers |
 | [researcher](agents/researcher.md) | Reads many files, answers from the web or docs |
 | [builder](agents/builder.md) | Writes code, skills, agents, docs, scripts and hooks |
-| [checker](agents/checker.md) | Runs every proof on big changes with fresh eyes |
+| [checker](agents/checker.md) | Runs every proof on big changes with fresh eyes; runs `cover.mjs <plan> --base <ref> --task <n>`, which prints NO RULE for files outside that task |
 
 </details>
 

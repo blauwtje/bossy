@@ -23,8 +23,6 @@ function splitAt(command, separator, masked = command) {
 const maskQuotes = (command) => command.replace(QUOTED, (quoted) => ' '.repeat(quoted.length));
 const splitShell = (command) => splitAt(command, SHELL_SEPARATOR, maskQuotes(command));
 
-export const unquotedShellSegments = (command) => splitAt(maskQuotes(command), SHELL_SEPARATOR).map((part) => part.text).filter(Boolean);
-
 function isRunAsCode(parts, index) {
   const before = parts[index - 1];
   if (before?.separator === '(' && RUNS_OUTPUT.test(before.text)) return true;

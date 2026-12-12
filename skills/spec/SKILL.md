@@ -3,6 +3,7 @@ name: spec
 description: "Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs."
 argument-hint: "outcome to shape"
 model: opus
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *)
 ---
 
 # Spec
@@ -39,7 +40,7 @@ A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 
 ## Write the brief
 
-Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). For over three tasks, a fresh `bossy:researcher` (`Sources: brief`, the plan path) reads it as a builder who cannot ask; put its questions to the user the same way.
+Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md). For over three tasks, a fresh `bossy:researcher` (`Sources: brief`, the plan path) reads it as a builder who cannot ask; put its questions to the user the same way. Then run `node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" <brief> --proofs`: replace the proof of each `TRIVIAL PROOF Task <n>` line with a command that fails before and passes after, without asking, and rerun until it prints `OK`.
 
 ## Hand off
 
@@ -50,7 +51,6 @@ On `PLAN WRONG` from `build`, edit only tasks with no `Plan-task:` commit yet, a
 ## Rules
 
 - Read only what you need of a long file.
-- Say with evidence when the user or a source is wrong.
-- A denial or failed pre-check ends the step: report it.
+- Say with evidence when the user or a source is wrong. A denial or failed pre-check ends the step: report it.
 - Write to the user in the request's one language, never mixed; keep code and names.
 - `<scratch>` is `${TMPDIR:-/tmp}/bossy/<repo folder>-<sha1(checkout path)[:8]>`. Make it with `mkdir -p -m 700` and write it double-quoted.

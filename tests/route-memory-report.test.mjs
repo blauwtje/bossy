@@ -32,3 +32,12 @@ test('report on a missing log says there are no entries', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /no entries/);
 });
+
+test('report shows accepted-risk under its own name and never as a pass', () => {
+  const source = path.join(newLog(), '..', 'accepted-risk.jsonl');
+  fs.mkdirSync(path.dirname(source), { recursive: true });
+  const entry = (outcome) => JSON.stringify({ date: '2026-12-01', model: 'opus', effort: 'high', outcome });
+  fs.writeFileSync(source, [entry('pass'), entry('accepted-risk')].join('\n') + '\n');
+  const [, row] = report(source);
+  assert.deepEqual(row.slice(2, 4), ['2', '1 of 2 (50%), 1 accepted-risk']);
+});

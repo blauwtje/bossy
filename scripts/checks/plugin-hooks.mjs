@@ -5,13 +5,11 @@ const HOOKS_FILE = 'hooks/hooks.json';
 const REQUIRED_HOOKS = [
   { event: 'PreToolUse', covers: ['Bash'], script: 'scripts/hooks/cap-subagent-timeout.mjs' },
   { event: 'PreToolUse', covers: ['Agent'], script: 'scripts/hooks/agent-guard.mjs' },
-  { event: 'PostToolUse', covers: ['Bash', 'REPL'], script: 'scripts/hooks/proof-snapshot.mjs' },
   { event: 'PostToolUseFailure', covers: [], script: 'scripts/hooks/loop-guard.mjs' },
   { event: 'SessionStart', covers: ['startup', 'compact', 'clear'], script: 'scripts/hooks/session-context.mjs' },
-  { event: 'Stop', covers: [], script: 'scripts/hooks/stop-proof.mjs' },
-  { event: 'SubagentStop', covers: [], script: 'scripts/hooks/stop-proof.mjs' },
   { event: 'UserPromptSubmit', covers: [], script: 'scripts/hooks/route-correction.mjs' }
 ];
+const MAX_TIMEOUT_SECONDS = 600;
 const PLUGIN_PATH = /\$\{CLAUDE_PLUGIN_ROOT\}"?\/([^\s"']+)/g;
 
 function commandHooks(config) {
@@ -19,7 +17,7 @@ function commandHooks(config) {
   if (events === null || typeof events !== 'object') return null;
   return Object.entries(events).flatMap(([event, groups]) => (Array.isArray(groups) ? groups : []).flatMap((group) =>
     (Array.isArray(group?.hooks) ? group.hooks : []).filter((hook) => hook?.type === 'command').map((hook) => ({
-      event, matcher: group.matcher ?? '', isExecForm: Array.isArray(hook.args), text: [hook.command, ...(Array.isArray(hook.args) ? hook.args : [])].join(' ')
+      event, matcher: group.matcher ?? '', timeout: hook.timeout, isExecForm: Array.isArray(hook.args), text: [hook.command, ...(Array.isArray(hook.args) ? hook.args : [])].join(' ')
     }))));
 }
 
@@ -55,6 +53,8 @@ function hookProblems(repository) {
     .map((target) => `${HOOKS_FILE} names \${CLAUDE_PLUGIN_ROOT}/${target}, which does not exist`);
   problems.push(...hooks.filter(({ isExecForm }) => !isExecForm)
     .map(({ event }) => `${HOOKS_FILE}: a ${event} hook runs a shell command; give "command": "node" and the script in "args"`));
+  problems.push(...hooks.filter(({ timeout }) => timeout > MAX_TIMEOUT_SECONDS)
+    .map(({ event, timeout }) => `${HOOKS_FILE}: a ${event} hook has timeout ${timeout}, over ${MAX_TIMEOUT_SECONDS} seconds; give the timeout in seconds`));
   return [...problems, ...missingHookProblems(hooks)];
 }
 

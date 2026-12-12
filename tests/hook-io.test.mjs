@@ -11,7 +11,7 @@ const HOOK_IO = pathToFileURL(path.join(REPOSITORY_ROOT, 'scripts/lib/hook-io.mj
 const SCRIPT = path.join(tempDir('hook-io-script-'), 'echo-hook.mjs');
 fs.writeFileSync(SCRIPT, `import { runHook } from ${JSON.stringify(HOOK_IO)};\nrunHook((event) => event.result);\n`);
 
-const BLOCK = { exitCode: 2, stderr: 'stop-proof: app.js changed\n' };
+const BLOCK = { exitCode: 2, stderr: 'hook: app.js changed\n' };
 const context = (hookEventName, text, extra = {}) => ({ json: { hookSpecificOutput: { hookEventName, additionalContext: text, ...extra } } });
 
 function newState() {

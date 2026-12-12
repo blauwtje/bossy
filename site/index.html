@@ -87,13 +87,12 @@ claude plugin update bossy@blauwtje</code></pre>
   <thead><tr><th>Feature</th><th>What it does</th></tr></thead>
   <tbody>
     <tr><td>Repo map on start</td><td>Lists exported symbols and the test command</td></tr>
-    <tr><td>Proof gate before done</td><td>Needs a passing check after the last code edit</td></tr>
     <tr><td>Loop breaker on repeat failures</td><td>The same call failing twice gets a note</td></tr>
     <tr><td><code>/bossy:gain</code></td><td>Measured spend, token split and up to 3 setup fixes</td></tr>
   </tbody>
 </table>
 </div>
-<p>7 hook handlers in <a href="https://github.com/blauwtje/bossy/blob/main/hooks/hooks.json">hooks/hooks.json</a>; none runs on a successful Read, Edit, Write, Grep or Glob, and one runs per Bash call (about 20 ms) to cap a subagent's shell wait at 2 minutes.</p>
+<p>6 hook handlers in <a href="https://github.com/blauwtje/bossy/blob/main/hooks/hooks.json">hooks/hooks.json</a>; none runs on a successful Read, Edit, Write, Grep or Glob, and one runs per Bash call (about 20 ms) to cap a subagent's shell wait at 2 minutes.</p>
 
 <h2 id="benchmarks">Benchmarks</h2>
 <div class="table-wrap">

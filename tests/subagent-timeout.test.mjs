@@ -75,27 +75,22 @@ test('broken or empty input ends quietly without blocking', () => {
 
 const execHook = (script, timeout) => ({ type: 'command', command: 'node', args: [`\${CLAUDE_PLUGIN_ROOT}/${script}`], timeout, onFailure: 'continue' });
 const CAP_HOOK = execHook('scripts/hooks/cap-subagent-timeout.mjs', 10);
-const STOP_HOOK = execHook('scripts/hooks/stop-proof.mjs', 15);
 const SESSION_HOOK = execHook('scripts/hooks/session-context.mjs', 5);
 const AGENT_HOOK = execHook('scripts/hooks/agent-guard.mjs', 5);
 const LOOP_HOOK = execHook('scripts/hooks/loop-guard.mjs', 5);
-const PROOF_HOOK = execHook('scripts/hooks/proof-snapshot.mjs', 15);
 const PROMPT_HOOK = execHook('scripts/hooks/route-correction.mjs', 5);
-const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', stopHook = STOP_HOOK, subagentStopHook = STOP_HOOK, sessionHook = SESSION_HOOK, sessionMatcher = 'startup|compact|clear', agentHook = AGENT_HOOK, agentMatcher = 'Agent', loopHook = LOOP_HOOK, proofHook = PROOF_HOOK, promptHook = PROMPT_HOOK } = {}) => JSON.stringify({
+const hooksFile = ({ capHook = CAP_HOOK, matcher = 'Bash', sessionHook = SESSION_HOOK, sessionMatcher = 'startup|compact|clear', agentHook = AGENT_HOOK, agentMatcher = 'Agent', loopHook = LOOP_HOOK, promptHook = PROMPT_HOOK } = {}) => JSON.stringify({
   hooks: {
     ...(promptHook ? { UserPromptSubmit: [{ hooks: [promptHook] }] } : {}),
     PreToolUse: [{ matcher, hooks: [capHook] }, ...(agentHook ? [{ matcher: agentMatcher, hooks: [agentHook] }] : [])],
-    ...(proofHook ? { PostToolUse: [{ matcher: 'Bash|REPL', hooks: [proofHook] }] } : {}),
     ...(loopHook ? { PostToolUseFailure: [{ hooks: [loopHook] }] } : {}),
     ...(sessionHook ? { SessionStart: [{ matcher: sessionMatcher, hooks: [sessionHook] }] } : {}),
-    ...(stopHook ? { Stop: [{ hooks: [stopHook] }] } : {}),
-    SubagentStop: [{ hooks: [subagentStopHook].filter(Boolean) }]
   }
 });
-const SCRIPT_FILE = Object.fromEntries(['cap-subagent-timeout', 'stop-proof', 'session-context', 'agent-guard', 'loop-guard', 'session-audit', 'proof-snapshot', 'route-correction'].map((name) => [`scripts/hooks/${name}.mjs`, '// hook\n']));
+const SCRIPT_FILE = Object.fromEntries(['cap-subagent-timeout', 'session-context', 'agent-guard', 'loop-guard', 'session-audit', 'route-correction'].map((name) => [`scripts/hooks/${name}.mjs`, '// hook\n']));
 const checkHooks = (files) => checkOutcome(checkPluginHooks, files);
 
-test('a hooks file that wires the cap and the proof gate to existing scripts in exec form passes', () => {
+test('a hooks file that wires the cap to existing scripts in exec form passes', () => {
   const result = checkHooks({ 'hooks/hooks.json': hooksFile(), ...SCRIPT_FILE });
   assert.equal(result.ok, true, result.detail);
 });
@@ -149,6 +144,14 @@ test('a hooks file without the Bash cap hook, or running it by a relative path, 
   }
 });
 
+test('a hook timeout over 600 seconds fails, since the unit is seconds', () => {
+  const result = checkHooks({ 'hooks/hooks.json': hooksFile({ capHook: execHook('scripts/hooks/cap-subagent-timeout.mjs', 10000) }), ...SCRIPT_FILE });
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /hooks\/hooks\.json: a PreToolUse hook has timeout 10000, over 600 seconds; give the timeout in seconds/);
+  const limit = checkHooks({ 'hooks/hooks.json': hooksFile({ capHook: execHook('scripts/hooks/cap-subagent-timeout.mjs', 600) }), ...SCRIPT_FILE });
+  assert.equal(limit.ok, true, limit.detail);
+});
+
 test('a hooks file without the repo map on SessionStart startup, compact and clear fails', () => {
   for (const hooks of [hooksFile({ sessionHook: null }), hooksFile({ sessionMatcher: 'startup' }), hooksFile({ sessionMatcher: 'startup|clear' })]) {
     const result = checkHooks({ 'hooks/hooks.json': hooks, ...SCRIPT_FILE });
@@ -157,15 +160,6 @@ test('a hooks file without the repo map on SessionStart startup, compact and cle
   }
   const result = checkHooks({ 'hooks/hooks.json': hooksFile({ sessionMatcher: '' }), ...SCRIPT_FILE });
   assert.equal(result.ok, true, result.detail);
-});
-
-test('a hooks file without the proof gate on Stop or on SubagentStop fails', () => {
-  const relative = { type: 'command', command: 'node', args: ['scripts/hooks/stop-proof.mjs'] };
-  for (const [event, hooks] of [['Stop', hooksFile({ stopHook: null })], ['Stop', hooksFile({ stopHook: relative })], ['SubagentStop', hooksFile({ subagentStopHook: null })]]) {
-    const result = checkHooks({ 'hooks/hooks.json': hooks, ...SCRIPT_FILE });
-    assert.equal(result.ok, false);
-    assert.match(result.detail, new RegExp(`no ${event} hook runs \\$\\{CLAUDE_PLUGIN_ROOT\\}/scripts/hooks/stop-proof\\.mjs`));
-  }
 });
 
 test('a hooks file without the agent guard on Agent or the loop guard on failures fails', () => {

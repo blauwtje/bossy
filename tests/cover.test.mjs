@@ -130,3 +130,65 @@ test('a diff whose file list is over 1 MB still reports', () => {
   assert.equal(run.status, 1, run.stderr);
   assert.match(slowReader.stdout, /NO RULE many\/n+-8999\.mjs/);
 });
+
+const withPlan = (lines, args, run = (plan) => spawnSync(process.execPath, [COVER, plan, ...args], { cwd: repo, encoding: 'utf8' })) => {
+  const plan = path.join(repo, '..', `${path.basename(repo)}-proofs.md`);
+  writeFileSync(plan, lines.join('\n'));
+  try {
+    return run(plan);
+  } finally {
+    rmSync(plan, { force: true });
+  }
+};
+
+test('--proofs names every trivial proof and exits 1', () => {
+  const run = withPlan([
+    '### Task 1: a', 'Depends on: none | Files: `a` | Proof: true | Model: x',
+    '### Task 2: b', 'Files: `a` | Proof: exit 0',
+    '### Task 3: c', 'Files: `a` | Proof: echo done',
+    '### Task 4: d', 'Files: `a` | Proof: true && echo ok | Model: x',
+    '### Task 5: e', 'Files: `a` | Proof: :',
+    '### Task 6: f', 'Files: `a` | Proof:  | Red: none (new)',
+    '### Task 7: g', 'Files: `a` | Proof: printf ok'
+  ], ['--proofs']);
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.deepEqual(run.stdout.trim().split('\n'), [
+    'TRIVIAL PROOF Task 1: true',
+    'TRIVIAL PROOF Task 2: exit 0',
+    'TRIVIAL PROOF Task 3: echo done',
+    'TRIVIAL PROOF Task 4: true && echo ok',
+    'TRIVIAL PROOF Task 5: :',
+    'TRIVIAL PROOF Task 6: ',
+    'TRIVIAL PROOF Task 7: printf ok'
+  ]);
+});
+
+test('--proofs accepts real proofs, also when chained with an echo', () => {
+  const run = withPlan([
+    '### Task 1: a', 'Files: `a` | Proof: npm test | Red: none (docs)',
+    '### Task 2: b', 'Files: `a` | Proof: echo start && node --test x.mjs | Model: x'
+  ], ['--proofs']);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(run.stdout, 'OK 2 proofs\n');
+});
+
+test('--proofs keeps pipes inside the proof command', () => {
+  const run = withPlan([
+    '### Task 1: a', 'Files: `a` | Proof: printf x | node check.mjs | Model: x',
+    '### Task 2: b', 'Files: `a` | Proof: echo a | cat'
+  ], ['--proofs']);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(run.stdout, 'OK 2 proofs\n');
+});
+
+test('--task limits covered paths to one task and refuses an unknown task', () => {
+  write('src/b.mjs');
+  const planFor = (args) => withPlan(PLAN.split('\n'), args);
+  const inScope = planFor(['--base', 'base', '--task', '1']);
+  assert.equal(inScope.status, 1, inScope.stdout + inScope.stderr);
+  assert.match(inScope.stdout, /NO RULE src\/b\.mjs/);
+  const unknown = planFor(['--base', 'base', '--task', '9']);
+  assert.equal(unknown.status, 2, unknown.stdout + unknown.stderr);
+  assert.match(unknown.stderr, /unknown task 9/);
+  rmSync(path.join(repo, 'src/b.mjs'), { force: true });
+});

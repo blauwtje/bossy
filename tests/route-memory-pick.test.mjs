@@ -167,6 +167,10 @@ const PICKS = {
   'brief-fail and env-fail never count for or against a pair': [
     [[at('sonnet/high', 'pass', UP), at('sonnet/high', 'brief-fail', { count: 5, tokens: 900000 }), at('sonnet/high', 'env-fail', { count: 3, tokens: 900000 }), at('sonnet/medium', 'brief-fail', { count: 4 })], 'sonnet medium']
   ],
+  'accepted-risk never counts as a pass or a model-fail': [
+    [[at('sonnet/high', 'accepted-risk', { count: 5 }), at('opus/medium', 'accepted-risk', { count: 5 })], 'sonnet high'],
+    [[at('sonnet/high', 'pass', UP), at('sonnet/high', 'accepted-risk', { count: 5 }), at('sonnet/medium', 'accepted-risk', { count: 4 })], 'sonnet medium']
+  ],
   'a log with only brief-fail and env-fail lines gives the Route default': [[[at('haiku/low', 'brief-fail', { count: 3 }), at('haiku/low', 'env-fail', { count: 3 })], 'sonnet high']],
   'lines older than 90 days are ignored and lines of 89 days count': [
     [[at('opus/high', 'pass', { count: 4, daysAgo: 91 })], 'sonnet high'],

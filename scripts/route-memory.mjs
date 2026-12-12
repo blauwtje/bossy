@@ -14,7 +14,7 @@ const CHOICES = {
   band: ['0', '1', '2', '3'],
   model: MODEL_FAMILIES,
   effort: ['low', 'medium', 'high', 'xhigh', 'max'],
-  outcome: ['pass', 'model-fail', 'brief-fail', 'env-fail']
+  outcome: ['pass', 'model-fail', 'brief-fail', 'env-fail', 'accepted-risk']
 };
 const TRAITS = { judgment: ['yes', 'no'], proof: ['full', 'partial', 'none'] };
 const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
@@ -262,10 +262,11 @@ function report() {
   const rows = [...groups.keys()].sort().map((key) => {
     const entries = groups.get(key);
     const passes = entries.filter((entry) => entry.outcome === 'pass').length;
+    const acceptedRisks = entries.filter((entry) => entry.outcome === 'accepted-risk').length;
     const costs = entries.map((entry) => entry.cost).filter((dollars) => typeof dollars === 'number');
     const mean = average(costs);
     const cost = mean === null ? 'no cost data' : `$${mean.toFixed(2)}`;
-    return [...key.split('\t'), String(entries.length), `${passes} of ${entries.length} (${Math.round((passes / entries.length) * 100)}%)`, `${cost} (${costs.length})`];
+    return [...key.split('\t'), String(entries.length), `${passes} of ${entries.length} (${Math.round((passes / entries.length) * 100)}%)${acceptedRisks ? `, ${acceptedRisks} accepted-risk` : ''}`, `${cost} (${costs.length})`];
   });
   const table = [['week', 'model', 'runs', 'pass rate', 'cost (n)'], ...rows];
   const widths = table[0].map((_, index) => Math.max(...table.map((cells) => cells[index].length)));

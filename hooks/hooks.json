@@ -61,22 +61,6 @@
         ]
       }
     ],
-    "PostToolUse": [
-      {
-        "matcher": "Bash|REPL",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/proof-snapshot.mjs"
-            ],
-            "timeout": 15,
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ],
     "PostToolUseFailure": [
       {
         "hooks": [
@@ -87,36 +71,6 @@
               "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/loop-guard.mjs"
             ],
             "timeout": 5,
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/stop-proof.mjs"
-            ],
-            "timeout": 15,
-            "onFailure": "continue"
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/hooks/stop-proof.mjs"
-            ],
-            "timeout": 15,
             "onFailure": "continue"
           }
         ]
