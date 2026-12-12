@@ -93,7 +93,7 @@ test('a 5-60 minute idle gap followed by a large cache rewrite counts as a TTL b
   assert.equal(finding.isShown, false);
   assert.match(finding.message, /promptCacheTtl/);
   assert.match(finding.message, /subagentPromptCacheTtl/);
-  assert.match(finding.message, /2 prompt-cache rewrites \(80,000 tokens\)/);
+  assert.match(finding.message, /\(2 idle cache rewrites\)/);
   assert.doesNotMatch(finding.message, /\$|less|saved/);
 });
 
@@ -283,5 +283,32 @@ test('broken SessionEnd input exits 0 quietly', () => {
     const result = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8' });
     assert.equal(result.status, 0);
     assert.equal(result.stdout + result.stderr, '');
+  }
+});
+
+test('every finding message is one line of at most 100 chars with its prefix, not counting inserted paths and numbers', () => {
+  const ttl = makeSetup();
+  ttlSession(ttl);
+  const effort = makeSetup({ CLAUDE_CODE_EFFORT_LEVEL: 'high' });
+  const claudeMd = makeSetup();
+  const claudeMdFile = path.join(claudeMd.project, 'CLAUDE.md');
+  fs.writeFileSync(claudeMdFile, Array.from({ length: 201 }, (_, i) => 'line ' + i).join('\n') + '\n');
+  const replies = makeSetup();
+  writeTranscript(replies, 'proj/s1.jsonl', [call('m1', 0, { input_tokens: 10, output_tokens: 10 })]);
+  writeTranscript(replies, 'proj/s1/subagents/agent-big.jsonl', [call('x1', 0, { input_tokens: 10, output_tokens: 9000 }), call('x2', 1, { input_tokens: 10, output_tokens: 12000 })]);
+  const cases = [
+    [ttl, 'cache-ttl', []],
+    [effort, 'effort-env', ['high']],
+    [claudeMd, 'claude-md', [claudeMdFile]],
+    [replies, 'subagent-replies', []]
+  ];
+  for (const [setup, kind, inserted] of cases) {
+    work(setup);
+    const { message, kind: found } = readFinding(setup);
+    assert.equal(found, kind);
+    assert.ok(message.startsWith('bossy audit: '), message);
+    assert.doesNotMatch(message, /\n/, kind);
+    const fixed = inserted.reduce((text, value) => text.replace(value, ''), message).replace(/\b\d[\d,]*\b/g, '');
+    assert.ok(fixed.length <= 100, kind + ' is ' + fixed.length + ' chars: ' + message);
   }
 });

@@ -40,8 +40,7 @@ test('the second identical failure with no edit in between gets a stop directive
   const session = newSession();
   assert.equal(fail(session, ...bash('npm test')), '');
   const context = fail(session, ...bash('npm test'));
-  assert.match(context, /^loop-guard: Bash \x60npm test\x60 failed 2 times in a row with no edit in between\./);
-  assert.match(context, /Stop retrying it/);
+  assert.match(context, /^loop-guard: Bash \x60npm test\x60 failed 2 times in a row with no edit between\. Stop retrying: fix the cause, change approach, or report blocked\.$/);
   assert.match(fail(session, ...bash('npm test')), /failed 3 times/);
 });
 

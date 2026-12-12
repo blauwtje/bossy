@@ -186,19 +186,18 @@ function ttlFinding({ rows }) {
   const net = sum(rows, (row) => row.ttl_net_usd);
   if (net / mainSessions(rows) < MIN_TTL_GAIN_USD) return [];
   const breaks = sum(rows, (row) => row.ttl_breaks);
-  const rewritten = tokenText(sum(rows, (row) => row.ttl_rewrite_tokens));
-  return [{ kind: 'cache-ttl', message: breaks + ' prompt-cache rewrites (' + rewritten + ' tokens) came after a 5-60 minute idle gap, which outweighs the higher price of 1-hour cache writes in these sessions. Set promptCacheTtl and subagentPromptCacheTtl to "1h" in settings.' }];
+  return [{ kind: 'cache-ttl', message: 'set promptCacheTtl and subagentPromptCacheTtl to "1h" (' + breaks + ' idle cache rewrites)' }];
 }
 
 function effortFinding({ effortLevel }) {
   if (!effortLevel) return [];
-  return [{ kind: 'effort-env', message: 'CLAUDE_CODE_EFFORT_LEVEL=' + effortLevel + ' is set and overrides the effort bossy picks per agent and skill. Unset it in your shell profile or settings env.' }];
+  return [{ kind: 'effort-env', message: 'unset CLAUDE_CODE_EFFORT_LEVEL=' + effortLevel + ', it overrides the effort bossy picks' }];
 }
 
 function claudeMdFinding({ bloated }) {
   if (bloated.length === 0) return [];
   const files = bloated.map(({ label, lines }) => label + ' has ' + lines + ' lines').join(', ');
-  return [{ kind: 'claude-md', message: files + ' (over ' + CLAUDE_MD_LINES + '), loaded into every session. Move rarely needed parts into skills or path-scoped rules.' }];
+  return [{ kind: 'claude-md', message: files + ': move rarely needed parts into skills or rules' }];
 }
 
 function replyFinding({ rows }) {
@@ -206,7 +205,7 @@ function replyFinding({ rows }) {
   const over = sum(replies, (row) => row.last_output - REPLY_BUDGET_TOKENS);
   if (over / mainSessions(rows) < MIN_WASTED_TOKENS) return [];
   const largest = tokenText(Math.max(...replies.map((row) => row.last_output)));
-  return [{ kind: 'subagent-replies', message: replies.length + ' subagent final replies ran over ' + tokenText(REPLY_BUDGET_TOKENS) + ' tokens (largest ' + largest + '), ' + tokenText(over) + ' tokens over budget in the lead context. Give each subagent call a reply budget.' }];
+  return [{ kind: 'subagent-replies', message: 'give each subagent call a reply budget (' + replies.length + ' replies over ' + tokenText(REPLY_BUDGET_TOKENS) + ' tokens, largest ' + largest + ')' }];
 }
 
 function lineCount(file) {

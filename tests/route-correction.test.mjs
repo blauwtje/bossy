@@ -44,7 +44,7 @@ test('a correction to a stronger model of a picked bossy launch records a kind f
   box.pickState({ kind: BUILD, domain: 'frontend', judgment: 'no' });
   box.launch(builder);
   const output = box.say('waarom sonnet? dit is designwerk, gebruik opus');
-  assert.match(output.additionalContext, /recorded a user floor of opus for "Build a task, or write a skill, agent or doc" in frontend/);
+  assert.match(output.additionalContext, /^route-correction: user floor opus for "Build a task, or write a skill, agent or doc" in frontend saved to .+ for 90 days\.$/);
   assert.deepEqual(box.entries().map(({ kind, domain, model, effort, outcome }) => ({ kind, domain, model, effort, outcome })), [{ kind: BUILD, domain: 'frontend', model: 'opus', effort: undefined, outcome: 'user-floor' }]);
 });
 
@@ -77,7 +77,7 @@ test('agent-guard denies the same agent work below a live user floor and allows 
   box.launch(polish('Polish landing copy'));
   box.say('dat had opus moeten zijn');
   assert.equal(box.launch(polish('Polish pricing copy')).permissionDecision, 'deny');
-  assert.match(box.launch(polish('Polish pricing copy')).permissionDecisionReason, /below the user floor opus/);
+  assert.match(box.launch(polish('Polish pricing copy')).permissionDecisionReason, /general-purpose would run sonnet on "polish" work, below the user floor opus\b.*[Rr]elaunch with (?:model )?opus or higher\./);
   assert.equal(box.launch(polish('Polish pricing copy', 'opus')).permissionDecision, undefined);
   assert.equal(box.launch(polish('Find linter config')).permissionDecision, undefined);
 });

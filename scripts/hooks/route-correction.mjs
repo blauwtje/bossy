@@ -120,6 +120,6 @@ runHook((event) => {
   const entry = floorEntry(launch, correction, typeof event.cwd === 'string' && event.cwd ? event.cwd : process.cwd());
   appendLine(ROUTE_LOG, JSON.stringify(entry));
   const floor = entry.model + (entry.effort ? '/' + entry.effort : '');
-  const text = 'route-correction: recorded a user floor of ' + floor + ' for ' + scopeText(entry) + ' in ' + ROUTE_LOG + '; it holds for ' + FLOOR_DAYS + ' days.';
+  const text = 'route-correction: user floor ' + floor + ' for ' + scopeText(entry) + ' saved to ' + ROUTE_LOG + ' for ' + FLOOR_DAYS + ' days.';
   return { json: { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } }, fingerprint: String(Date.now()) };
 });

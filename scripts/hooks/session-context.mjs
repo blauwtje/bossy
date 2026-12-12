@@ -52,7 +52,7 @@ function lastProof(transcriptPath) {
 
 function proofLine(transcriptPath) {
   const proof = lastProof(transcriptPath);
-  if (proof === null) return 'Last proof: none in this session.';
+  if (proof === null) return 'Last proof: none.';
   const command = proof.command.split(/\r?\n/)[0].slice(0, PROOF_COMMAND_LIMIT);
   return 'Last proof: ' + command + (proof.isPassed ? ' passed.' : ' failed.');
 }
@@ -60,7 +60,7 @@ function proofLine(transcriptPath) {
 function recall(root, transcriptPath) {
   const proof = proofLine(transcriptPath);
   const stat = gitLine(root, ['diff', '--stat', 'HEAD']);
-  const changes = stat ? ['Uncommitted changes (git diff --stat HEAD):', ...stat.split('\n')] : ['No uncommitted changes.'];
+  const changes = stat ? ['Uncommitted changes:', ...stat.split('\n')] : ['No uncommitted changes.'];
   const budget = RECALL_LIMIT - RECALL_HEADER.length - proof.length - 2;
   return [RECALL_HEADER, ...fitLines(changes, budget), proof].join('\n');
 }

@@ -32,6 +32,7 @@ const PLAN_FILE_MAX_BYTES = 2 * 1024 * 1024;
 const TRANSCRIPT_TAIL_BYTES = 1024 * 1024;
 const LAUNCHES_KEPT = 20;
 const JUDGMENT_FLOOR = 'opus/medium';
+const BUILD_FLOOR = 'sonnet/medium';
 const ROUTE_LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
 const USER_FLOOR_DAYS = 90;
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -172,9 +173,8 @@ function meetsJudgmentFloor(run) {
 function structuralDenial(call, run) {
   if (!run.model) return null;
   const type = String(call.subagent_type ?? '');
-  if (type === 'bossy:builder' && !BUILD_CAPABLE.has(familyOf(run.model))) return 'agent-guard: ' + runsOf(call, run) + '; haiku and unknown models never build, the build floor is sonnet/medium. Relaunch with model sonnet or stronger.';
-  if (type === 'bossy:checker' && !meetsJudgmentFloor(run)) return 'agent-guard: ' + runsOf(call, run) + '; a bossy:checker judges finished work, and the judgment floor is ' + JUDGMENT_FLOOR + '. Relaunch with model opus and effort medium or higher.';
-  if (type === 'Plan' && !meetsJudgmentFloor(run)) return 'agent-guard: ' + runsOf(call, run) + '; a Plan agent plans, and the judgment floor is ' + JUDGMENT_FLOOR + '. Relaunch with model opus and effort medium or higher.';
+  if (type === 'bossy:builder' && !BUILD_CAPABLE.has(familyOf(run.model))) return 'agent-guard: ' + runsOf(call, run) + ', below the build floor ' + BUILD_FLOOR + '. Relaunch with sonnet or higher.';
+  if ((type === 'bossy:checker' || type === 'Plan') && !meetsJudgmentFloor(run)) return 'agent-guard: ' + runsOf(call, run) + ', below the judgment floor ' + JUDGMENT_FLOOR + '. Relaunch with ' + JUDGMENT_FLOOR + ' or higher.';
   return null;
 }
 
@@ -183,7 +183,7 @@ function planFloorDenial(call, run, tasks) {
   const floor = tasks.map((task) => task.floor).find((entry) => entry && isBelow(run, entry));
   if (!floor) return null;
   const pair = floor.model + (floor.effort ? '/' + floor.effort : '');
-  return 'agent-guard: ' + runsOf(call, run) + ', below the Model field ' + pair + ' of the plan task it builds. Relaunch with model ' + pair.replace('/', ' and effort ') + ' or higher.';
+  return 'agent-guard: ' + runsOf(call, run) + ', below the plan task Model field ' + pair + '. Relaunch with ' + pair + ' or higher.';
 }
 
 function floorAdvice(call, run, work) {
@@ -191,10 +191,10 @@ function floorAdvice(call, run, work) {
   const cue = ' ("' + work.cue.slice(0, 80) + '")';
   if (work.kind === 'judgment') {
     if (meetsJudgmentFloor(run)) return null;
-    return 'agent-guard: ' + runsOf(call, run) + ' on what reads as judgment work' + cue + '; the judgment floor is ' + JUDGMENT_FLOOR + '. If the job judges, decides or designs, relaunch with model opus and effort medium or higher.';
+    return 'agent-guard: ' + runsOf(call, run) + ' on likely judgment work' + cue + ', below the judgment floor ' + JUDGMENT_FLOOR + '. If so, relaunch with ' + JUDGMENT_FLOOR + ' or higher.';
   }
   if (BUILD_CAPABLE.has(familyOf(run.model))) return null;
-  return 'agent-guard: ' + runsOf(call, run) + ' on what reads as build work' + cue + '; haiku and unknown models never build, the build floor is sonnet/medium. If the job builds, relaunch with model sonnet or stronger.';
+  return 'agent-guard: ' + runsOf(call, run) + ' on likely build work' + cue + ', below the build floor ' + BUILD_FLOOR + '. If so, relaunch with sonnet or higher.';
 }
 
 const firstWordOf = (text) => String(text ?? '').toLowerCase().match(/[\p{L}\d][\p{L}\d-]*/u)?.[0] ?? '';
@@ -240,9 +240,9 @@ function userFloorCheck(call, run, cwd) {
   const floor = floors.find(isHard) ?? floors[0];
   const pair = floor.model + (floor.effort ? '/' + floor.effort : '');
   const scope = floor.kind ? '"' + floor.kind + '" in ' + floor.domain : '"' + work + '" work';
-  const text = 'agent-guard: ' + agent + ' would run ' + run.model + (run.effort ? '/' + run.effort : '') + ' on ' + scope + ', below the user floor ' + pair + ' recorded ' + floor.date + ' in ' + ROUTE_LOG;
-  if (isHard(floor)) return { deny: text + '. Relaunch with model ' + pair.replace('/', ' and effort ') + ' or higher.' };
-  return { advice: text + ' for "' + (floor.description ?? floor.work) + '". If this is the same work, relaunch with model ' + pair.replace('/', ' and effort ') + ' or higher.' };
+  const text = 'agent-guard: ' + agent + ' would run ' + run.model + (run.effort ? '/' + run.effort : '') + ' on ' + scope + ', below the user floor ' + pair + ' set ' + floor.date + ' in ' + ROUTE_LOG;
+  if (isHard(floor)) return { deny: text + '. Relaunch with ' + pair + ' or higher.' };
+  return { advice: text + ' for "' + (floor.description ?? floor.work) + '". If it is the same work, relaunch with ' + pair + ' or higher.' };
 }
 
 function realCwd(cwd) {

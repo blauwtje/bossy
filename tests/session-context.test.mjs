@@ -174,6 +174,7 @@ test('compact adds the uncommitted diff stat and the last proof result', () => {
   assert.equal(map, contextOf(runHook(repo)));
   assert.ok(recall.length <= RECALL_LIMIT, String(recall.length));
   assert.match(recall, /src\/file1\.mjs \| 2 \+-/);
+  assert.match(recall, /^Uncommitted changes:$/m);
   assert.match(recall, /^Last proof: npm test failed\.$/m);
 });
 
@@ -186,7 +187,7 @@ test('compact reports a passing proof, or none, and keeps the recall within 1,00
   assert.ok(recall.length <= RECALL_LIMIT, String(recall.length));
   assert.match(recall, /^Last proof: CI=1 npm test passed\.$/m);
   const none = contextOf(runHook(repo, { source: 'compact', transcriptPath: writeTranscript([{ command: 'ls' }]) }));
-  assert.match(none, /^Last proof: none in this session\.$/m);
+  assert.match(none, /^Last proof: none\.$/m);
 });
 
 test('compact in a tiny repository still recalls the session', () => {

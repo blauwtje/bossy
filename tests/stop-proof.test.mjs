@@ -52,9 +52,8 @@ function runStopProof(cwd, transcriptPath, { env = {}, stdin, ...extra } = {}) {
 
 function assertBlocks(result, file = 'app.js') {
   assert.equal(result.status, 2, result.stderr);
-  assert.match(result.stderr, new RegExp(`stop-proof: ${file.replace('.', '\\.')} changed after the last passing test, check or build run`));
-  assert.match(result.stderr, /Run the task's proof or test command/);
-  assert.match(result.stderr, /do not repeat your earlier report/);
+  assert.match(result.stderr, new RegExp(`stop-proof: ${file.replace('.', '\\.')} changed after the last passing test, check or build\\. Run the proof now and reply with only its result\\.`));
+  assert.match(result.stderr, /reply with only its result/);
   assert.match(result.stderr, /scripts\/run-proof\.mjs" -- <command>/);
 }
 
@@ -260,7 +259,7 @@ test('a session that only edited markdown passes, even with a code file changed 
 });
 
 const RUN_PROOF = path.join(REPOSITORY_ROOT, 'scripts/run-proof.mjs');
-const blockText = (file) => `stop-proof: ${file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nThen reply with only the proof result and any correction; do not repeat your earlier report.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n`;
+const blockText = (file) => `stop-proof: ${file} changed after the last passing test, check or build. Run the proof now and reply with only its result. If this hook misses your check, run it as node "${RUN_PROOF}" -- <command>.\n`;
 const billed = (entry, n) => ({ ...entry, message: { ...entry.message, id: `m${n}`, model: 'claude-sonnet-5-5', usage: { input_tokens: 10, output_tokens: 1 } } });
 const telemetryLog = () => path.join(tempDir('stop-proof-telemetry-'), 'telemetry.jsonl');
 const readLog = (log) => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trimEnd().split('\n').map((line) => JSON.parse(line)) : []);
@@ -394,7 +393,7 @@ function repoBeforeSession() {
   return dir;
 }
 
-const IDENTITY_NOTE = /stop-proof: the reflog could not be read, so only the committer tells local commits from pulled ones; a pull or merge of your own commits can still be blamed here\./;
+const IDENTITY_NOTE = /stop-proof: reflog unreadable, so commits are matched by committer only; a pull of your own commits may be blamed\./;
 const pullWindow = () => writeTranscript([start(), ...bash(BASE + 1000, 'npm test'), ...bash(BASE + 3000, 'git pull && npm ci')]);
 const intoPullWindow = (dir, ...files) => files.forEach((file) => fs.utimesSync(path.join(dir, file), (BASE + 3200) / 1000, (BASE + 3200) / 1000));
 

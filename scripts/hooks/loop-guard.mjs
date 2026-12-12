@@ -71,6 +71,6 @@ runHook((event) => {
   const count = (state.counts[failure.key] ?? 0) + 1;
   writeAtomic(file, JSON.stringify({ ...state, counts: { ...state.counts, [failure.key]: count } }));
   if (count < REPEAT_LIMIT) return null;
-  const context = 'loop-guard: ' + failure.label + ' failed ' + count + ' times in a row with no edit in between. Stop retrying it: read the error, change the cause or the approach, or report it as blocked.';
+  const context = 'loop-guard: ' + failure.label + ' failed ' + count + ' times in a row with no edit between. Stop retrying: fix the cause, change approach, or report blocked.';
   return { json: { hookSpecificOutput: { hookEventName: 'PostToolUseFailure', additionalContext: context } } };
 });

@@ -20,7 +20,7 @@ const BOM = String.fromCharCode(0xfeff);
 const TOOL_USE = /"type"\s*:\s*"tool_use"/;
 const TOOL_USE_ID = /"tool_use_id"\s*:\s*("(?:[^"\\]|\\.)*")/g;
 const LOCAL_COMMIT = /^(?:commit|cherry-pick|revert|am)\b|\((?:pick|reword|edit|squash|fixup|continue)\)/;
-const IDENTITY_NOTE = 'stop-proof: the reflog could not be read, so only the committer tells local commits from pulled ones; a pull or merge of your own commits can still be blamed here.\n';
+const IDENTITY_NOTE = 'stop-proof: reflog unreadable, so commits are matched by committer only; a pull of your own commits may be blamed.\n';
 
 const isCodeFile = (file) => !file.toLowerCase().endsWith('.md');
 const RUN_PROOF = path.resolve(import.meta.dirname, '../run-proof.mjs');
@@ -238,7 +238,7 @@ function proofBlock(event, agentText) {
   return {
     exitCode: 2,
     fingerprint: `${change.lastProofSeq}:${change.root}:${fileBlob(change.root, change.file) || 'deleted'}`,
-    stderr: `stop-proof: ${change.file} changed after the last passing test, check or build run.\nRun the task's proof or test command now and read its output before reporting.\nThen reply with only the proof result and any correction; do not repeat your earlier report.\nIf this hook does not count your check, run it as node "${RUN_PROOF}" -- <command>.\n${change.isByIdentity ? IDENTITY_NOTE : ''}`
+    stderr: `stop-proof: ${change.file} changed after the last passing test, check or build. Run the proof now and reply with only its result. If this hook misses your check, run it as node "${RUN_PROOF}" -- <command>.\n${change.isByIdentity ? IDENTITY_NOTE : ''}`
   };
 }
 

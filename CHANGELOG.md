@@ -26,6 +26,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 
+- Hook texts are shorter with the same triggers and blocks: `agent-guard` floor texts 1146 to 847 chars, `stop-proof` 478 to 286, `loop-guard` 153 to 123, `route-correction` 75 to 55, the compaction recall 116 to 77, and each `bossy audit:` line for the user is one line of at most 100 chars. `stop-proof-short` on claude-sonnet-5-5: 3 of 3 with the short block, 3 of 3 with the old one.
 - The `agent-guard` hook denies a launch only on structure: a `bossy:builder` on haiku or an unknown model, a `bossy:checker` or Plan agent below opus/medium, a `bossy:builder` below its plan task's `Model:` field, or a live user floor. A floor read from prompt words is advice, after 80 of 445 replayed word-based denials on old session prompts proved wrong; the new replay of 6,453 calls gives 53 denials, 0 of them on prompts labelled wrong or unclear.
 - `/bossy:spec` and `/bossy:orchestrate` leads run on opus and `/bossy:build` stays on sonnet; a spec gives a design or critique task `Model: opus medium` and the build lead launches it so (`spec-design-model`, `build-model-field`).
 - The promise in the README, `package.json`, `plugin.json` and the marketplace entry is the cheapest model above the judgment floor; the README benchmark figures stay, with a note that they predate the floor.

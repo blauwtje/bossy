@@ -77,6 +77,47 @@ test('an allowed launch is recorded with the last route pick of its folder', () 
   assert.deepEqual(launches.map(({ at, ...launch }) => launch), [{ subagent_type: 'bossy:builder', model: 'sonnet', effort: 'high', description: 'Build it', pick }]);
 });
 
+function decide(toolInput, env = {}) {
+  const tmp = tempDir('agent-guard-tmp-');
+  const result = spawnSync(process.execPath, [HOOK], { input: eventOf(toolInput), encoding: 'utf8', env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp, ...env } });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout ? JSON.parse(result.stdout).hookSpecificOutput : {};
+}
+
+function assertNames(text, { agent, run, floor, relaunch }) {
+  assert.ok(text.includes(agent + ' would run ' + run), text);
+  assert.match(text, new RegExp('(?:floor|Model field) (?:is )?' + floor + '\\b'));
+  assert.match(text, new RegExp('[Rr]elaunch with (?:model )?' + relaunch.replace('/', '(?:/| and effort )') + ' or (?:higher|stronger)\\.'));
+}
+
+function assertDeny(output, names) {
+  assert.equal(output.permissionDecision, 'deny');
+  assertNames(output.permissionDecisionReason, names);
+}
+
+function assertAdvice(output, names) {
+  assert.equal(output.permissionDecision, undefined);
+  assertNames(output.additionalContext, names);
+}
+
+test('a deny below a structural or plan floor names the agent, its run, the floor and the relaunch pair', () => {
+  assertDeny(decide(call({ model: 'haiku', effort: 'low' })), { agent: 'bossy:builder', run: 'haiku/low', floor: 'sonnet/medium', relaunch: 'sonnet' });
+  assertDeny(decide(call({ subagent_type: 'bossy:checker', model: 'sonnet', effort: 'high' })), { agent: 'bossy:checker', run: 'sonnet/high', floor: 'opus/medium', relaunch: 'opus/medium' });
+  assertDeny(decide(call({ subagent_type: 'Plan', model: 'opus', effort: 'low' })), { agent: 'Plan', run: 'opus/low', floor: 'opus/medium', relaunch: 'opus/medium' });
+  const plan = path.join(tempDir('agent-guard-plan-'), 'plan.md');
+  fs.writeFileSync(plan, '# Plan\n\n### Task 4: build the cards\nModel: opus high\n');
+  assertDeny(decide(call({ prompt: 'Plan: ' + plan + ', Task 4. ' + GOOD_PROMPT })), { agent: 'bossy:builder', run: 'sonnet/high', floor: 'opus/high', relaunch: 'opus/high' });
+});
+
+test('advice below a soft user floor or a work floor names the same values and does not deny', () => {
+  const log = path.join(tempDir('agent-guard-log-'), 'outcomes.jsonl');
+  const today = new Date().toISOString().slice(0, 10);
+  fs.writeFileSync(log, JSON.stringify({ outcome: 'user-floor', date: today, agent: 'bossy:builder', work: 'build', model: 'opus', effort: 'high', description: 'Build other cards' }) + '\n');
+  assertAdvice(decide(call(), { BOSSY_ROUTE_MEMORY: log }), { agent: 'bossy:builder', run: 'sonnet/high', floor: 'opus/high', relaunch: 'opus/high' });
+  assertAdvice(decide({ subagent_type: 'general-purpose', description: 'Review the diff', prompt: 'Review it.', model: 'sonnet', effort: 'high' }), { agent: 'general-purpose', run: 'sonnet/high', floor: 'opus/medium', relaunch: 'opus/medium' });
+  assertAdvice(decide({ subagent_type: 'general-purpose', description: 'Fix the bug', prompt: 'Fix it.', model: 'haiku', effort: 'low' }), { agent: 'general-purpose', run: 'haiku/low', floor: 'sonnet/medium', relaunch: 'sonnet' });
+});
+
 test('broken input never blocks', () => {
   for (const input of ['', '{', '[]', JSON.stringify({ tool_name: 'Agent' }), JSON.stringify({ tool_name: 'Agent', tool_input: 'text' })]) {
     const result = spawnSync(process.execPath, [HOOK], { input, encoding: 'utf8' });
