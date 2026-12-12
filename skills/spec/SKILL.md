@@ -2,6 +2,7 @@
 name: spec
 description: "Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs."
 argument-hint: "outcome to shape"
+model: opus
 ---
 
 # Spec

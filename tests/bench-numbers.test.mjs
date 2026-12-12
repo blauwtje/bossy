@@ -84,7 +84,7 @@ const SITE_TABLE = [
 ].join('\n');
 const OLD_SITE_REQUIREMENT = '<p>Claude Code only. Needs git, <code>bash</code> on <code>PATH</code> and <code>node</code> 22 or newer.</p>';
 const NEW_SITE_REQUIREMENT = '<p>Claude Code only. Needs <code>git</code> and <code>node</code> 22 or newer.</p>';
-const DESCRIPTION = 'Claude Code plugin that routes each task to the cheapest model that passes.';
+const DESCRIPTION = 'Claude Code plugin that routes each task to the cheapest model above the judgment floor.';
 
 function manifests(description) {
   return {

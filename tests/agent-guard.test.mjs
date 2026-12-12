@@ -4,13 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
+import { keyOf } from '../scripts/lib/state-files.mjs';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
 const HOOK = path.join(REPOSITORY_ROOT, 'scripts/hooks/agent-guard.mjs');
 const GOOD_PROMPT = 'Goal: fix it. **Reply:** /tmp/x/task.md, at most 2,000 tokens.';
+const FIND_PROMPT = 'Goal: find it. **Reply:** /tmp/x/task.md, at most 2,000 tokens.';
 
 const eventOf = (toolInput, sessionId = 's1') => JSON.stringify({ session_id: sessionId, cwd: '/tmp', hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: toolInput });
 const call = (more) => ({ subagent_type: 'bossy:builder', description: 'Build it', prompt: GOOD_PROMPT, model: 'sonnet', effort: 'high', ...more });
+const find = (more) => call({ subagent_type: 'bossy:researcher', description: 'Find it', prompt: FIND_PROMPT, ...more });
 
 function guard(toolInput, tmp = tempDir('agent-guard-tmp-'), sessionId = 's1') {
   const result = spawnSync(process.execPath, [HOOK], { input: eventOf(toolInput, sessionId), encoding: 'utf8', env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp } });
@@ -25,21 +28,21 @@ function guard(toolInput, tmp = tempDir('agent-guard-tmp-'), sessionId = 's1') {
 
 test('a bossy call with a route pair and a reply budget passes silently', () => {
   for (const [model, effort] of [['haiku', 'low'], ['sonnet', 'high'], ['opus', 'xhigh'], ['fable', 'high'], ['opus', 'max']]) {
-    assert.equal(guard(call({ model, effort })), '');
+    assert.equal(guard((model === 'haiku' ? find : call)({ model, effort })), '');
   }
 });
 
-test('a call to any other agent is never touched', () => {
+test('a call to any other agent gets no route advice', () => {
   for (const subagentType of ['general-purpose', 'Explore', 'other:builder', undefined]) {
-    assert.equal(guard(call({ subagent_type: subagentType, model: undefined, effort: 'ultra', prompt: 'x' })), '');
+    assert.equal(guard(call({ subagent_type: subagentType, model: undefined, effort: 'ultra', description: 'Find it', prompt: 'x' })), '');
   }
 });
 
 test('a bossy call without a model or effort, or with a pair off the route ladder, gets one advisory naming it', () => {
   assert.match(guard(call({ model: undefined })), /^agent-guard: bossy:builder call has no model; pass model and effort from the ## Route table\.$/m);
-  assert.match(guard(call({ effort: undefined })), /^agent-guard: bossy:builder call has no effort;/m);
+  assert.match(guard(call({ subagent_type: 'bossy:unknown', effort: undefined })), /^agent-guard: bossy:unknown call has no effort;/m);
   assert.match(guard(call({ model: 'sonnet', effort: 'xhigh' })), /^agent-guard: bossy:builder call runs sonnet at xhigh, which is not a route pair; sonnet takes low, medium, high\.$/m);
-  assert.match(guard(call({ model: 'gpt', effort: 'high' })), /runs gpt at high, which is not a route pair; models are haiku, sonnet, opus\./);
+  assert.match(guard(find({ model: 'gpt', effort: 'high' })), /runs gpt at high, which is not a route pair; models are haiku, sonnet, opus\./);
 });
 
 test('a bossy brief without a reply budget gets the budget line', () => {
@@ -62,6 +65,16 @@ test('a parallel batch in one session gets one advisory, and the window reopens 
   for (const name of fs.readdirSync(path.join(tmp, 'bossy'))) fs.utimesSync(path.join(tmp, 'bossy', name), old, old);
   assert.ok(stamp);
   assert.notEqual(guard(call({ model: undefined }), tmp), '');
+});
+
+test('an allowed launch is recorded with the last route pick of its folder', () => {
+  const tmp = tempDir('agent-guard-tmp-');
+  fs.mkdirSync(path.join(tmp, 'bossy'), { recursive: true });
+  const pick = { kind: 'Build a task, or write a skill, agent or doc', domain: 'frontend', judgment: 'no' };
+  fs.writeFileSync(path.join(tmp, 'bossy', 'route-last-pick-' + keyOf(fs.realpathSync('/tmp')) + '.json'), JSON.stringify(pick));
+  guard(call(), tmp);
+  const launches = JSON.parse(fs.readFileSync(path.join(tmp, 'bossy', 'route-launches-' + keyOf('s1') + '.json'), 'utf8'));
+  assert.deepEqual(launches.map(({ at, ...launch }) => launch), [{ subagent_type: 'bossy:builder', model: 'sonnet', effort: 'high', description: 'Build it', pick }]);
 });
 
 test('broken input never blocks', () => {

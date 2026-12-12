@@ -9,6 +9,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Fixed
 
+- Critique, design, architecture and planning work no longer goes to haiku or sonnet: `route-memory.mjs pick` takes `--judgment yes|no` and `--proof full|partial|none`, never goes below opus/medium for judgment work or below sonnet for build and write work, never returns fable unasked, and counts a pass only when its proof could judge that work. The recorded redesign prompt that gave 12 haiku builders now gives opus/medium against the real route log; `orchestrate-judgment-floor` passes 2 of 3 runs (0 of 3 before, the third does the 26-line job itself with no worker).
 - The README says two hooks run per Bash call, not one, and that `/bossy:orchestrate` pins Sonnet 5.5 only for the turn you type it in.
 - The eval case `orchestrate-delegate` drops its `delegate-text` grader, which checked a deferred delegation text that did not land and so failed by construction.
 - `npm run check` refuses a per-passing-run saving in `site/llms.txt` under the same rule as the README hero, attributing each claim to the arm its sentence, line, paragraph or heading names and matching "per passing run" in any case, hyphenated or wrapped over two lines, and `llms.txt` no longer claims the non-significant Sonnet savings.
@@ -22,6 +23,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 
+- The `agent-guard` hook denies a launch only on structure: a `bossy:builder` on haiku or an unknown model, a `bossy:checker` or Plan agent below opus/medium, a `bossy:builder` below its plan task's `Model:` field, or a live user floor. A floor read from prompt words is advice, after 80 of 445 replayed word-based denials on old session prompts proved wrong; the new replay of 6,453 calls gives 53 denials, 0 of them on prompts labelled wrong or unclear.
+- `/bossy:spec` and `/bossy:orchestrate` leads run on opus and `/bossy:build` stays on sonnet; a spec gives a design or critique task `Model: opus medium` and the build lead launches it so (`spec-design-model`, `build-model-field`).
+- The promise in the README, `package.json`, `plugin.json` and the marketplace entry is the cheapest model above the judgment floor; the README benchmark figures stay, with a note that they predate the floor.
 - `.claude/CLAUDE.md` gains `## Improving`: start from a real failure turned into an eval case, rerun the evals on a new Claude model and delete text the bare model now does, and measure a skill with `/darwin-skill` or `/skill-creator`.
 - Every bossy hook shows the same message for the same state once per session; a repeated `stop-proof` block for unchanged content ends silently. `SessionStart` context is exempt.
 - `npm run check` fails an eval case whose `why:` starts with "unknown" and says to name the real failure or write "synthetic, no failure on record"; the 5 cases that carried it now name their origin.
@@ -30,6 +34,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Added
 
+- The `UserPromptSubmit` hook `route-correction` records a short instruction that names one model for the last launch ("dat had opus moeten zijn") as a 90-day floor for that kind of work in that repo; of 727 recorded prompts that name a model it fires once, rightly. Without a route pick, as in `/bossy:build`, the floor denies only a relaunch of the same task and advises on the rest.
+- `tests/route-scenarios.mjs` holds the routing scenario table with expectations fixed before each fix and runs in `npm run check`.
 - `npm run check` fails net growth in `agents/*.md` and `skills/**/*.md` since `origin/main` unless an eval `case.yaml` changes or a new `## Unreleased` line names an existing case in backticks (`text growth`).
 - Held-out delegating pairs (`heldout-build-*`: `split-big-batch`, `type-callers`, `diff-edge-cases`) rebuilt from recorded failed sessions; the bench skips them unless `--case` names them.
 - `node scripts/bench.mjs compare --base <usage.json>... --candidate <usage.json>...` judges a candidate against a base in a paired bench and prints one `VERDICT: BEATS`, `NOT WORSE` or `WORSE`; it replaces the "upper bound at most 1.032" keep rule of `evals-cost/README.md`.

@@ -49,6 +49,8 @@ const REJECTED = {
   'a model that is no family': [{ model: 'gpt', effort: 'high' }, /gpt/],
   'an effort outside the list': [{ effort: 'ultra' }, /ultra/],
   'an outcome outside the list': [{ outcome: 'maybe' }, /maybe/],
+  'a judgment other than yes or no': [{ judgment: 'No' }, /judgment No/],
+  'a proof outside the list': [{ proof: 'FULL' }, /proof FULL/],
   'a model-fail with no cause': [{ outcome: 'model-fail' }, /model-fail needs a cause/],
   'a brief-fail with a blank cause': [{ outcome: 'brief-fail', cause: '  ' }, /brief-fail needs a cause/],
   'tokens that are no number': [{ tokens: '12k' }, /tokens 12k/],
@@ -65,6 +67,12 @@ for (const [label, [changes, pattern]] of Object.entries(REJECTED)) {
     assert.equal(fs.existsSync(log), false);
   });
 }
+
+test('record stores --judgment and --proof when given', () => {
+  const log = newLog();
+  assert.equal(run(log, 'record', ...recordArgs({ judgment: 'no', proof: 'full' })).status, 0);
+  assert.deepEqual([readLines(log)[0].judgment, readLines(log)[0].proof], ['no', 'full']);
+});
 
 test('record accepts a run the user asked at fable and max, though pick never ranks it', () => {
   const log = newLog();

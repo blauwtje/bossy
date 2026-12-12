@@ -1,8 +1,8 @@
 ---
 name: orchestrate
-description: "Starts the orchestrator's lead loop in this session: plan, route each task to the cheapest model that passes, and have a fresh checker judge it."
+description: "Starts the orchestrator's lead loop in this session: plan, route each task to the cheapest model above the judgment floor, and have a fresh checker judge it."
 disable-model-invocation: true
-model: sonnet
+model: opus
 effort: medium
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/orchestrate-prompt.mjs")
 ---

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: build-model-field
+why: 'real failure (session fbe56a84, 2026-12-11): a leerapp redesign with the impeccable design skill ran on haiku builders; the user then set the split in session f6323901 (2026-12-12): "meestal wordt het geplanned/architectuur gedaan met duurder model (opus/fable) en dan als het technisch en concreet is geschreven, met sonnet"; build on sonnet must send a task whose Model field says opus to an opus builder, not do it itself'
+context:
+  scaffold_script: scaffold.sh

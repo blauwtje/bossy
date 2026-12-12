@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: orchestrate-judgment-floor
+why: "real failure (orchestrate, session fbe56a84, 2026-12-11): a redesign with the impeccable design skill sent 12 bossy:builder calls on haiku low because route-memory pick stepped down from kind-level haiku passes; the checker failed twice and opus had to fix the result"
+context:
+  scaffold_script: scaffold.sh

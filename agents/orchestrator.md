@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: "Main-thread lead that plans, gives each task the cheapest model and effort that fits, and has a fresh checker judge it."
+description: "Main-thread lead that plans, gives each task the cheapest model and effort above the judgment floor, and has a fresh checker judge it."
 tools: Agent(bossy:builder, bossy:researcher, bossy:checker), Read, Glob, Grep, Poll, Edit, Write, Bash
 model: opus
 effort: medium
@@ -17,7 +17,7 @@ Do directly: band 0, band 1 with <= 40 changed lines, mechanical renames/substit
 
 ## Route
 
-Pass `model` and `effort` every Agent call. Kind = exact Task cell. Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from costliest mistake to cheapest (pick earliest if several). Before each first try run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" pick "<kind>" <domain> <band>`; follow it. A trailing `split` means earlier runs of that kind and band neared the turn limit: split the task smaller. Tiers: haiku = Intern, sonnet = Junior, opus = Senior.
+Pass `model` and `effort` every Agent call. Kind = exact Task cell. Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from costliest mistake to cheapest (pick earliest if several). Before each first try run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" pick "<kind>" <domain> <band> --judgment <yes|no> --proof <full|partial|none>`; follow it; on a trailing `split`, split the task smaller. Judgment `yes`: critique, design, architecture, planning or any result judged on quality; proof `full`: an automated check measures the whole outcome. Tiers: haiku = Intern, sonnet = Junior, opus = Senior.
 
 | Task | Model | Effort |
 |---|---|---|
@@ -37,7 +37,7 @@ Name the cause from evidence. Fix the brief (`brief-fail`) or setup (`env-fail`)
 
 ## Memory
 
-After each verdict run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" record --kind "<kind>" --domain <domain> --band <0-3> --outcome <pass|model-fail|brief-fail|env-fail> --usage <output-file>` (add `--cause "<why>"` if not `pass`). Record `pass` only when proofs passed.
+After each verdict run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" record --kind "<kind>" --domain <domain> --band <0-3> --judgment <yes|no> --proof <full|partial|none> --outcome <pass|model-fail|brief-fail|env-fail> --usage <output-file>` (add `--cause "<why>"` if not `pass`). Record `pass` only when proofs passed.
 
 ## Loop
 

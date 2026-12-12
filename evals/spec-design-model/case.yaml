@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: spec-design-model
+why: 'real failure (session fbe56a84, 2026-12-11): a leerapp redesign with the impeccable design skill ran on haiku builders; the user then set the split in session f6323901 (2026-12-12): "meestal wordt het geplanned/architectuur gedaan met duurder model (opus/fable) en dan als het technisch en concreet is geschreven, met sonnet"; spec must mark the design task opus so build does not run it on sonnet'
+context:
+  scaffold_script: scaffold.sh

@@ -7,7 +7,7 @@
 
 # Sit down, Senior. That's an Intern job.
 
-**bossy hands each job to the cheapest Claude model that fits and calls Opus only when it must.**
+**bossy hands each job to the cheapest Claude model above the judgment floor and calls Opus only when it must.**
 
 [![quality](https://github.com/blauwtje/bossy/actions/workflows/quality.yml/badge.svg)](https://github.com/blauwtje/bossy/actions/workflows/quality.yml)
 [![release](https://img.shields.io/github/v/release/blauwtje/bossy?style=flat-square&color=111111)](https://github.com/blauwtje/bossy/releases)
@@ -33,7 +33,7 @@
 
 **large-find-callers: 49% cheaper, 0 Opus tokens.** Claude Code alone on Opus 5.5 high reads about 120 modules to find every caller; bossy, started on Sonnet 5.5, finds them without Opus. Both pass every check.
 
-<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 41% cheaper than Claude on this task, then hands a dark mode toggle to the Intern (Haiku), the Junior (Sonnet) and the Senior (Opus), who passes it" width="640">
+<img src="site/demo.svg" alt="Terminal demo: bossy does a small rename itself, 41% cheaper than Claude on this task, then hands a dark mode toggle up the tiers to the Senior (Opus), who passes it" width="640">
 
 ## Install in 30 seconds
 
@@ -96,7 +96,7 @@ Routed tasks: 547 (58 brief-fail, 441 pass, 14 env-fail, 34 model-fail)
 | Senior | Opus | Hard bugs, security, big checks | *"Fine. Call the Senior."* |
 
 - Small fix: the boss does it.
-- Bigger job: the cheapest worker that fits; a failed check goes one tier up.
+- Bigger job: the cheapest worker above the judgment floor (judgment work gets Opus, no build gets Haiku); a failed check goes one tier up.
 - Most jobs stay with the boss: 14 of 18 tasks needed no worker.
 
 <details>
@@ -115,7 +115,7 @@ Routed tasks: 547 (58 brief-fail, 441 pass, 14 env-fail, 34 model-fail)
 
 ## Benchmarks
 
-<sub>Measured at list prices on 2026-12-10 with Claude Code 2.1.341. Next runs are pre-registered in [#131](https://github.com/blauwtje/bossy/issues/131).</sub>
+<sub>Measured at list prices on 2026-12-10 with Claude Code 2.1.341, before the judgment floor. Next runs are pre-registered in [#131](https://github.com/blauwtje/bossy/issues/131).</sub>
 
 | Baseline · bossy mode | Cost | Cost per passing run | Tokens | Runs passing every check |
 |---|---|---|---|---|
