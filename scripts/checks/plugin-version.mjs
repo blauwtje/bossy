@@ -3,7 +3,7 @@ import { CHANGELOG_FILE, duplicateSubheadings, findReleaseHeading, hasHeading, i
 import { MANIFEST_FILES, MARKETPLACE_FILE, PACKAGE_FILE, PLUGIN_FILE, readJson } from '../lib/root.mjs';
 import { gitResult } from '#git';
 
-const BASE_REF = 'origin/main';
+export const BASE_REF = 'origin/main';
 
 function compareVersions(left, right) {
   const leftFields = parseVersion(left);

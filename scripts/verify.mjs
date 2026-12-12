@@ -18,6 +18,7 @@ import { checkBenchNumbers } from './checks/bench-numbers.mjs';
 import { checkScaffoldLeak } from './checks/scaffold-leak.mjs';
 import { checkCaseOrigin } from './checks/case-origin.mjs';
 import { checkPluginHooks } from './checks/plugin-hooks.mjs';
+import { checkTextGrowth } from './checks/text-growth.mjs';
 
 const MINIMUM_NODE_MAJOR = 22;
 
@@ -46,7 +47,10 @@ checkScaffoldLeak(report, repository);
 checkCaseOrigin(report, repository);
 checkPluginHooks(report, repository);
 checkScriptTests(report, repository);
-if (!values.static) checkPluginVersion(report, repository);
+if (!values.static) {
+  checkPluginVersion(report, repository);
+  checkTextGrowth(report, repository);
+}
 
 const counts = report.counts();
 console.log(`SUMMARY PASS=${counts.PASS} FAIL=${counts.FAIL} WARN=${counts.WARN} UNRUN=${counts.UNRUN}`);

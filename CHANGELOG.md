@@ -22,7 +22,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 
-- `.claude/CLAUDE.md` gains `## Improving`: start from a real failure turned into an eval case, keep a change only when the with-and-without eval scores better, put new behavior in a check, hook or script, rerun the evals on a new Claude model and delete text the bare model now does, and measure a skill with `/darwin-skill` or `/skill-creator`.
+- `.claude/CLAUDE.md` gains `## Improving`: start from a real failure turned into an eval case, rerun the evals on a new Claude model and delete text the bare model now does, and measure a skill with `/darwin-skill` or `/skill-creator`.
 - Every bossy hook shows the same message for the same state once per session; a repeated `stop-proof` block for unchanged content ends silently. `SessionStart` context is exempt.
 - `npm run check` fails an eval case whose `why:` starts with "unknown" and says to name the real failure or write "synthetic, no failure on record"; the 5 cases that carried it now name their origin.
 - `npm test` runs each `evals/` case with a file grader through its scaffold and a new `solution.sh`, and fails on a file grader that passes before or fails after the right change.
@@ -30,6 +30,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Added
 
+- `npm run check` fails net growth in `agents/*.md` and `skills/**/*.md` since `origin/main` unless an eval `case.yaml` changes or a new `## Unreleased` line names an existing case in backticks (`text growth`).
 - Held-out delegating pairs (`heldout-build-*`: `split-big-batch`, `type-callers`, `diff-edge-cases`) rebuilt from recorded failed sessions; the bench skips them unless `--case` names them.
 - `node scripts/bench.mjs compare --base <usage.json>... --candidate <usage.json>...` judges a candidate against a base in a paired bench and prints one `VERDICT: BEATS`, `NOT WORSE` or `WORSE`; it replaces the "upper bound at most 1.032" keep rule of `evals-cost/README.md`.
 - The eval case `orchestrate-delegate` guards that a lead asked for a worker sends the task out after `route-memory.mjs pick`.

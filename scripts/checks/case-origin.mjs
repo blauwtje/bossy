@@ -1,6 +1,6 @@
 import { assertNoProblems } from '../lib/report.mjs';
 
-const CASE = /^evals(?:-cost)?\/[^/]+\/case\.yaml$/;
+export const CASE = /^evals(?:-cost)?\/[^/]+\/case\.yaml$/;
 const ORIGIN = /^why:[ \t]*(.*)$/m;
 const QUOTED = /^(["'])(.*)\1$/;
 const NO_ORIGIN = /^(?:$|unknown\b)/i;
