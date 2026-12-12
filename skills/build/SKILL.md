@@ -13,8 +13,8 @@ allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *) Bash(n
 
 - **Branch.** Use the branch the request names, else the current one; on `main`, branch off.
 - **Plan.** Commit the plan file when it sits in the checkout untracked and not ignored (`git check-ignore` fails), then copy it to `<scratch>/<topic>.md`. With no plan, the decided change is one task.
-- **Run start.** Note `git rev-parse HEAD` after the plan commit.
-- **Baseline.** Run the plan's `Commit check:` once. If it fails already, report `BLOCKED` with the failing lines and stop the run.
+- **Run start.** Note `git rev-parse HEAD` after the plan commit, and run the command the plan's Acceptance names: it should fail (red).
+- **Baseline.** Run the plan's `Commit check:` once. If it fails only because a file a task's `Files:` names does not exist yet, go on; any other failure: report `BLOCKED` with the failing lines and stop the run.
 
 ## The loop
 
@@ -42,7 +42,7 @@ Cherry-pick each commit onto the run branch; on a conflict, run `git cherry-pick
 
 1. **Cover.** Run `node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" <plan copy> --base <run start>`; a `NO RULE` line means `PLAN WRONG`.
 2. **Scope.** Run `node "${CLAUDE_SKILL_DIR}/../../scripts/diff-scope.mjs" --base <run start>` and run its verify commands once. When it says `simplify: yes`, one fresh `bossy:builder` (the lead for a one-file diff) removes duplication, needless complexity and dead paths inside the diff only; rerun those verify commands once.
-3. **Success criterion.** Run the plan's `Success criterion` once; a failure gets one fix and rerun.
+3. **Success criterion.** Run the plan's `Success criterion` and that Acceptance command once; a failure gets one fix, in any file it needs, and a rerun.
 4. **Report** from `git log` and `git diff --stat`.
 
 ## Report
