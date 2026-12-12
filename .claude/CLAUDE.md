@@ -31,7 +31,14 @@ npm run validate:static  # commit check
 
 - Before a change to an agent or the README lands, a fresh reviewer checks it against `## The standard` in `CONTRIBUTING.md`.
 - Fix proven gaps from that review in one pass.
-- Change an agent only after a real session went wrong, and remove rather than add.
+
+## Improving
+
+- Start from a real failure: a session, issue or `gain` finding becomes an eval case before any change.
+- Test one hypothesis per change, and keep it only when the eval with and without it scores better.
+- Remove rather than add: put new behavior in a check, hook or script (`## The standard` in `CONTRIBUTING.md`), not in more agent or skill text.
+- On a new Claude model, rerun the evals with and without each skill and agent, and delete text the bare model now does unaided.
+- For a skill, ask the user to run `/darwin-skill` (blind with-and-without runs, keep or revert) or `/skill-creator` (trigger evals with should-not cases); both are user-invocable only.
 
 ## Release
 
