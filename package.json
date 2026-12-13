@@ -1,6 +1,6 @@
 {
   "name": "bossy",
-  "version": "5.2.1",
+  "version": "5.2.2",
   "description": "A cow in a suit runs your Claude Code team: Sonnet does the work, Opus only gets the hard part. Stop paying senior rates for intern jobs.",
   "license": "MIT",
   "private": true,

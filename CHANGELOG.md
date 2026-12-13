@@ -7,6 +7,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+## 5.2.2 - 2026-12-13
+
 ### Changed
 
 - The README hero is an image with four tiles against Opus 5.5 xhigh (-70% cost, -64% time, -62% output tokens, 9/9 passed), in light and dark; the Sonnet 5.5 medium comparison moved to the FAQ.
