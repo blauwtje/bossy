@@ -25,6 +25,6 @@ const routeStart = body.indexOf('\n## Route\n');
 if (delegateSections) {
   process.stdout.write(`${body.slice(routeStart).trim()}\n`);
 } else {
-  const handOff = `Before your first bossy:builder or bossy:checker call, run \`node "${path.join(ROOT, 'scripts/orchestrate-prompt.mjs')}" --delegate\` once and follow what it prints.`;
+  const handOff = `Before your first builder or checker call, run \`node "${path.join(ROOT, 'scripts/orchestrate-prompt.mjs')}" --delegate\` once and follow it.`;
   process.stdout.write(`${body.slice(0, routeStart).trim()}\n\n${handOff}\n\n${DELEGATE}\n`);
 }

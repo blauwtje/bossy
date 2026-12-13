@@ -58,6 +58,19 @@ test('node --test repo selects only the test that imports the changed file and k
   assert.deepEqual(result.verify, result.tests.commands);
 });
 
+test('a hidden eval test runs only inside its scaffold, so verify never names it', () => {
+  const root = repoWith({
+    'package.json': packageJson({ scripts: { test: NODE_TEST_SCRIPT } }),
+    'src/a.mjs': 'export const a = 1;\n',
+    'tests/a.test.mjs': "import { a } from '../src/a.mjs';\n",
+    'evals/demo/hidden/a.test.mjs': "import { a } from '../../../src/a.mjs';\n"
+  });
+  writeFiles(root, { 'evals/demo/hidden/a.test.mjs': "import { a } from '../../../src/a.mjs';\nconsole.log(a);\n" });
+  const result = scope(root);
+  assert.ok(!result.tests.files.includes('evals/demo/hidden/a.test.mjs'));
+  assert.ok(result.verify.every((command) => !command.includes('hidden/')), result.verify.join('\n'));
+});
+
 test('a caller is listed and a changed package.json runs the full test command', () => {
   const root = repoWith({
     'package.json': packageJson({ scripts: { test: NODE_TEST_SCRIPT } }),

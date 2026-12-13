@@ -7,9 +7,10 @@
 Against Opus 5.5 xhigh alone on the same 3 tasks, bossy used 70% less cost, 64% less time and 62% fewer output tokens.
 Same 9/9 pass rate as Opus 5.5 xhigh.
 
-3 tasks by the bossy author x 3 runs on a real FastAPI repo, bossy lead Sonnet 5.5 medium, no Opus call, Claude Code 2.1.346. Method and data: https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS.md#pinned-lead--d1466c001
+3 tasks by the bossy author, 3 runs each, on a real FastAPI repo. The bossy lead ran on Sonnet 5.5 medium in Claude Code 2.1.346; the runs made no Opus call. Method and data: https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS.md#pinned-lead--d1466c001
 
-Sonnet 5.5 medium alone is cheaper on these tasks: bossy costs 1.09x, 9% more. The Opus fallback bossy adds was never needed here, so it is not measured yet.
+Measured 2026-12-12, not rerun since the 2026-12-13 orchestrator changes.
+Cost 0.30x of Opus 5.5 xhigh alone, 95% interval [0.22, 0.37].
 
 ## Install
 
@@ -37,8 +38,7 @@ Shows that bossy is on, what this session cost so far and what the last turn cos
 
 ## Limits
 
-- Mostly tasks up to a few files are measured; no large refactors.
-- These are the project's own runs, on list prices, not your bill.
+- Where bossy loses (Sonnet 5.5 medium alone is cheaper, hard tasks, a fixed cost per session), the 95% intervals and what is not measured yet: https://github.com/blauwtje/bossy/blob/main/evals-cost/HONEST-NUMBERS.md
 - Claude Code only. It does not work with Codex, Cursor or other agents.
 
 ## Links

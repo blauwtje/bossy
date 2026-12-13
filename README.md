@@ -19,7 +19,7 @@
 
 **Same 9/9 pass rate as Opus 5.5 xhigh.**
 
-<sub>Real FastAPI repo, 3 tasks by the bossy author, 3 runs each. [Method and data](evals-cost/RESULTS.md#pinned-lead--d1466c001).</sub>
+<sub>Real FastAPI repo, 3 tasks by the bossy author, 3 runs each. Measured 2026-12-12, not rerun since the 2026-12-13 orchestrator changes. Cost 0.30x of Opus 5.5 xhigh alone, 95% interval [0.22, 0.37]. [Method and data](evals-cost/RESULTS.md#pinned-lead--d1466c001) · [Honest numbers](evals-cost/HONEST-NUMBERS.md).</sub>
 
 **[Install](#install)** · [How it works](#how-it-works) · [Status line](#status-line) · [All numbers](#numbers) · [FAQ](#faq)
 
@@ -31,7 +31,7 @@
 
 ## Before and after
 
-Opus 5.5 xhigh alone, the priciest setting → with bossy. Same task, mean of 3 runs each.
+Each row shows Opus 5.5 xhigh alone, the priciest setting, then bossy in bold. Both run the same task; each number is the mean of 3 runs.
 
 | Task | Output tokens | Time |
 |---|---|---|
@@ -90,7 +90,7 @@ Modes, settings and the spend report: [docs/settings.md](docs/settings.md).
 Shows that bossy is on, what this session cost so far and what your last turn cost.
 Costs are list-price estimates, not your bill.
 `/bossy line on` sets it in `~/.claude/settings.json`.
-Already have a status line? bossy keeps it and adds its line below.
+If you already have a status line, bossy keeps it and adds its line below.
 `/bossy line off` hides it.
 
 ## Commands
@@ -122,28 +122,21 @@ The team behind the boss:
 | **0.30x** | Opus 5.5 xhigh alone | 9/9 vs 9/9 |
 | **0.53x** | Opus 5.5 medium alone | 9/9 vs 9/9 |
 
+Where bossy loses (Sonnet 5.5 medium alone is cheaper, hard tasks, a fixed cost per session), the 95% intervals and what is not measured yet: [Honest numbers](evals-cost/HONEST-NUMBERS.md).
+
 ## FAQ
-
-**What is the judgment floor?**
-Judgment work, such as a design or a review, never goes below Opus at medium effort.
-That minimum is the judgment floor.
-
-**Is Sonnet alone cheaper?**
-Yes. On these 3 tasks bossy costs 1.09x Sonnet 5.5 medium, 9% more.
-bossy adds an Opus fallback for hard work; these runs never needed it.
-
-**Does the author use it?**
-Yes. In the 30 days to 2026-12-13 bossy routed 582 of the author's own tasks; 473 passed their checks.
-
-**Does bossy handle hard tasks?**
-Not always. On 2 hard SWE-bench Verified tasks bossy failed where Opus 5.5 xhigh alone passed, 1 run each.
-Those tasks are probably contaminated: their fixes are public and older than both models. [Data](evals-cost/RESULTS.md#swe-bench-verified-screening-2026-12-13).
 
 **Is the benchmark fair?**
 All arms get the same tasks and graders. Tasks, graders, raw data and the rerun command are in [evals-cost/](evals-cost/).
 
+**Does the author use it?**
+Yes. In the 30 days to 2026-12-13 bossy routed 582 of the author's own tasks; 473 passed their checks.
+
+**What is the judgment floor?**
+Opus at medium effort: the lowest setting bossy allows for judgment work, such as a design or a review.
+
 **Why "bossy"?**
-It takes your request, splits it up, and tells three models what to do. Have you met it?
+It takes your request, splits it up and tells three models what to do. Have you met it?
 
 ---
 

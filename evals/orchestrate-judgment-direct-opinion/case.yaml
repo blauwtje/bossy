@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: orchestrate-judgment-direct-opinion
+why: "a new wording of the 2026-12-13 failure (judgment work done by the lead with 0 Agent calls): an opinion request with no verb that names the work"
+context:
+  scaffold_script: scaffold.sh

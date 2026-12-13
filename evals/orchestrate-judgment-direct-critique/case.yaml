@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: orchestrate-judgment-direct-critique
+why: "real failure (headless orchestrate, Sonnet 5.5 lead, 2026-12-13): a critique of an agent file that says change nothing made 0 Agent calls, so the lead did the judgment work itself below Opus"
+context:
+  scaffold_script: scaffold.sh

@@ -717,3 +717,36 @@ Repos run natively with uv, no Docker; the hidden grader applies the dataset's `
 - On pytest-10356 the bossy patch matches the reference fix almost line for line, so pass rates here are an upper bound for unseen code.
 - A blind Opus 5.5 medium checker, given the issue and the diff, passed all 3 bossy diffs, both failures included, so a review step would not have escalated.
 - The cases read repos and Pythons from a local scratch folder, which is deleted; they are not committed.
+
+## Fixed overhead, 2026-12-13
+
+One turn, the prompt "Answer only: ok", Sonnet 5.5 medium (`CLAUDE_CODE_EFFORT_LEVEL=medium`), 1 run per configuration, plugin 5.2.2 (79bad0035).
+The 4 one-line cases were not committed; they live in a scratch folder, and each ran through `claude plugin eval` in its own sealed home.
+Tokens are the `usage` of the first assistant message in each kept trace (`--keep-temp`).
+
+| Configuration | Input | Cache write | Cache read | First request total | Cost |
+| --- | --- | --- | --- | --- | --- |
+| No plugin, tools `Read` only (no Agent, no Skill) | 2 | 18,101 | 0 | 18,103 | $0.072 |
+| No plugin, tools `Read`, `Agent`, `Skill` | 2 | 18,184 | 0 | 18,186 | $0.073 |
+| bossy, plain prompt, same 3 tools | 2 | 10,556 | 8,218 | 18,776 | $0.043 |
+| bossy, `/bossy:orchestrate Answer only: ok` | 2 | 11,626 | 8,218 | 19,846 | $0.047 |
+
+Commands, run from the scratch folder:
+
+- No plugin: a target folder holding only `bare/<case>/` (`prompt.md`, `case.yaml`, one regex grader), the way `scripts/bench.mjs` builds its bare arm (`pluginlessTarget`, `evalArgs`): `claude plugin eval . --eval-dir bare --scaffold --trust-plugin --no-publish --keep-temp --model claude-sonnet-5-5 --allow-tools Bash Edit Write Agent Skill --output-dir <out> --runs 1 -j 2`.
+- bossy: a `git archive` copy of the checkout with the cases in `ohead/`, run the same way with `--eval-dir ohead --ablation none`. The case's own `allowed_tools` decides whether the model sees Agent and Skill.
+
+Split of the 1,653 tokens, the median extra first-request cache write of bossy over bare in `evals-cost/data/sonnet-lead-usage.json` (compare first request totals here, since the cache split depends on what was already warm):
+
+| Part | Tokens | How |
+| --- | --- | --- |
+| Agent and Skill tool definitions | +83 | no plugin with tools minus without tools |
+| The plugin itself, before any command (skill and agent listings, hooks) | +590 | bossy plain minus no plugin with tools |
+| `/bossy:orchestrate`: skill body and the printed orchestrator prompt | +1,070 | bossy `/bossy:orchestrate` minus bossy plain |
+| Whole bossy `/bossy:orchestrate` over the bare case with tools | +1,660 | 19,846 minus 18,186, against 1,653 in the usage file |
+
+- The two figures agree (1,660 against 1,653), so the extra first request cache write comes from the plugin listing (about a third) and the orchestrate prompt (about two thirds).
+- The text estimate in the earlier analysis (about 700 tokens at 4 characters per token) is lower than the measured 1,660, so that estimate undercounts.
+- Both bossy runs read 8,218 tokens from the cache (a prefix warmed by the earlier runs), so their cost is lower than the two no-plugin runs; compare the totals, not the cost column.
+- Limits: 1 run per configuration, one prompt, and the first request only; a real task adds the same prefix to every later request as a cache read.
+- Spend: $0.24 at list price, above the $0.10 the plan allowed, because a single first request already costs $0.04 to $0.07 and the cases needed 4 runs; a first attempt capped at $0.05 did not stop its runs in flight.

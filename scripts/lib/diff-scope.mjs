@@ -28,6 +28,7 @@ const PACKAGE_MANAGERS = [
 const WORD_SPLIT = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/;
 
 const TEST_NAME = /\.(?:test|spec|e2e)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.(?:py|go)$|(?:^|\/)__tests__\//;
+const SCAFFOLD_ONLY_TEST = /(?:^|\/)evals\/[^/]+\/hidden\//;
 const CODE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/;
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro|s?css|sass|less|html|py|go|rs|rb|java|kt|swift|cs|php|c|cc|cpp|h|hpp|sh)$/;
 const TYPED_FILE = /\.(?:ts|tsx|mts|cts|vue)$/;
@@ -48,7 +49,7 @@ const ALL_SPECS_FILE = /^(?:tailwind\.config\..+|globals\.css)$/;
 const LAYOUT_FILE = /^\+?layout\./;
 
 const categoryOf = (file) => CATEGORY_RULES.find(([, pattern]) => pattern.test(file))?.[0] ?? 'logic';
-const isTestName = (file) => TEST_NAME.test(file);
+const isTestName = (file) => TEST_NAME.test(file) && !SCAFFOLD_ONLY_TEST.test(file);
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const unique = (items) => [...new Set(items)];
 const quote = (file) => (/^[\w@%+=:,./-]+$/.test(file) ? file : quoteWord(file, false));

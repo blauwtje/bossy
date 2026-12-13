@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: orchestrate-judgment-direct-design
+why: "real failure (headless orchestrate, Sonnet 5.5 lead, 2026-12-13): a design request that says build nothing made 0 Agent calls, so the lead did the judgment work itself below Opus"
+context:
+  scaffold_script: scaffold.sh

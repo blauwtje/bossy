@@ -13,7 +13,7 @@ const PINNED_LEAD_BASELINES = {
   'Sonnet medium': ['sonnet-medium', /\bSonnet (?:5\.5 )?medium\b/]
 };
 const ARM_PASSES = /^\| [^|]+ \| ([a-z-]+) \| (\d+) of (\d+) \|/gm;
-const TARGET_FILES = ['README.md', 'evals-cost/README.md', 'site/index.html', 'site/llms.txt', 'site/demo.svg'];
+const TARGET_FILES = ['README.md', 'evals-cost/README.md', 'site/index.html', 'site/llms.txt', 'site/demo.svg', 'evals-cost/HONEST-NUMBERS.md'];
 const SAVING_CLAIM = /\b(?:saves?|cuts? (?:the )?costs? by) \d[\d.]*\s*%|\d+\s*%(?:\s|<[^>]*>)*(?:cheaper|less|lower|saved|savings?|fewer|off|reduction|faster)\b|\b\d[\d.]*x (?:cheaper|faster)\b|\b0\.\d+x of\b|\bhalf the cost\b/gi;
 const RUN_ID = /`(\d{8}T\d{6}Z-[a-z0-9-]+)`/g;
 const COST_INTERVAL = /^\| geometric mean \| ([\d.]+)x \[([\d.]+),\s*([\d.]+)\]/m;

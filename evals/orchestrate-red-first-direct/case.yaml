@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: orchestrate-red-first-direct
+why: "real failure (SWE-bench pytest-10356, run 20261213T131325Z, 2026-12-13): the lead's own new test passed at once, so no proof failed and Escalate never started; the fix walked the MRO reversed and gave the marks in the wrong order"
+context:
+  scaffold_script: scaffold.sh

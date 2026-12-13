@@ -9,11 +9,29 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Added
 
-- The README FAQ answers "Does bossy handle hard tasks?": bossy failed 2 hard SWE-bench Verified tasks that Opus 5.5 xhigh alone passed, and those tasks are probably contaminated.
+- `evals-cost/HONEST-NUMBERS.md` lists where bossy wins with 95% intervals, where it loses (Sonnet cost, the 1,660-token first-request overhead, 2 hard SWE-bench Verified tasks, probably contaminated) and what is not measured yet; README, site Limits and `llms.txt` link to it, and the bench-numbers check reads it.
 - `evals-cost/RESULTS.md` holds the SWE-bench Verified screening with its raw usage and notes the benchmark is probably contaminated.
+- Four eval cases `orchestrate-judgment-direct-design`, `-critique`, `-opinion` and `-readiness` check that judgment work below Opus goes to an Opus worker. No gain shown: main already passed 4 of 4 at 1 run and 8 of 8 at 2 runs (claude-sonnet-5-5), because the recorded 0-Agent failure did not reproduce in eval.
+- The eval case `orchestrate-red-first-direct` checks that a new bug test fails before the fix touches `src/marks.js`: main 0 of 3, with the red-first line 3 of 3 (claude-sonnet-5-5, $0.27), regraded from kept traces after the grader learned assertion diffs.
+- `evals-cost/README.md` and `evals-cost/RESULTS.md` record the fixed first-request overhead of `/bossy:orchestrate` against no plugin: +1,660 tokens (+83 Agent and Skill tool definitions, +590 plugin listing, +1,070 orchestrate prompt).
+- `CONTRIBUTING.md` and `evals-cost/HISTORY.md` run the paid bench once a week and keep a history table.
+
+### Fixed
+
+- The `build-red-first` grader fails a trace that edits `src/sum.js` before the first failing run, and counts an assertion diff as a failing run.
+- `diff-scope` never lists a test under `evals/<case>/hidden/` as a verify command: such a test runs only inside its scaffold, and `build-late-fees` spawns `node --test` in the current folder, which recurses from the repo root.
 
 ### Changed
 
+- README, site and `llms.txt` show the 95% cost interval [0.22, 0.37] next to the 0.30x headline and link the Honest numbers page; that page now says no outside runs exist yet.
+- The site swaps its FAQ for a Limits line and links the README FAQ for the rest; the README FAQ keeps only questions without benchmark numbers.
+- README, site and `llms.txt` say the headline numbers date from 2026-12-12 and are not rerun since the 2026-12-13 orchestrator changes.
+- README, site and `llms.txt` copy reads plainer: no rhetorical question, no arrow in prose, no noun pile; numbers and claims unchanged.
+- The orchestrator's direct-work report says `Proven` only if nothing failed or was skipped, else also shows each failed or skipped line; the always-loaded prompt budget rises from 2000 to 2100 characters.
+
+- The orchestrator counts design, review, critique, architecture and planning below Opus as band 2 or more even when nothing changes, and counts a new bug test that passes before the fix as unknown solution plus no automated proof. No gain shown: in a headless full-clone A/B on design and critique, main sent 4 of 4 to Opus and the fix 3 of 4 (claude-sonnet-5-5 lead).
+- The orchestrator text is shorter: the band, commit and missing-tool rules are merged onto fewer lines.
+- In direct work the orchestrator prints only the test count and failures, never dumps `git ls-files`, and reports only what was proven. In 300 kept Sonnet-lead traces, test output, `git ls-files` dumps and the longer report were about 3% of cost; no paid eval ran, the weekly bench measures the effect.
 - The site's share image matches the GitHub social preview, with the line "-70% cost vs Opus 5.5 xhigh · 9/9 passed".
 
 ## 5.2.2 - 2026-12-13

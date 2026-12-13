@@ -8,6 +8,10 @@ Each task has two folders. The bare folder sends the plain request, and its `-or
 
 Each folder holds `case.yaml`, `prompt.md`, `scaffold.sh`, which builds the small repo the agent works in, and `graders/`, one file per check.
 
+## History
+
+The weekly bench adds one row per week to [HISTORY.md](HISTORY.md): the cost ratios, passes, the judgment floor and the `compare` verdict against last week.
+
 ## Rerun
 
 From the repository root:

@@ -28,7 +28,7 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 
 - A change is checked for free: `npm run check`, a replay of saved traces and fixtures without a model (the tests, `bench.mjs report`, `regrade` and `compare`), and the prompt size: the `always-loaded text` check fails when skill and agent descriptions grow without a new `## Unreleased` line with `always-loaded: <reason>`.
 - The `line length` check fails a new agent, skill or `.claude` markdown line of 40 words or more, outside code blocks and tables.
-- A paid bench runs only for a major release, or when a cost claim in the README changes.
+- A paid bench runs once a week, on the maintainer's machine before that week's release, since CI holds no model key: `npm run bench -- --arm leads --yes` plus the `orchestrate-judgment-direct-*` cases once each, at most $10 and 30 minutes. It also runs for a major release, or when a cost claim in the README changes. Add the week's row to [evals-cost/HISTORY.md](evals-cost/HISTORY.md).
 - A paid run costs at most $10 at list price and takes at most 30 minutes: `npm run bench -- --arm interleaved --runs 2`, which runs its own bare and control arms (see [Real-repo arm](evals-cost/README.md#real-repo-arm)). When the printed estimate is above $10, drop to 2 tasks with `--case` and keep the control arm. A claim about the Sonnet lead uses `npm run bench -- --arm leads` instead: bossy on an Opus 5.5 session, with no `CLAUDE_CODE_EFFORT_LEVEL`, against bare Opus 5.5 `xhigh`, bare Opus 5.5 `medium` and bare Sonnet 5.5 `medium`, 3 runs of each task tagged `delegate`; above $10, drop tasks with `--case` and keep every arm.
 - The bench runs nothing until `--yes`: without it, it prints the plan and the estimated cost.
 

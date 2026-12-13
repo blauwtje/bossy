@@ -36,16 +36,18 @@ test('the default prompt is only the intro and direct work, ending with the dele
   assert.equal(output.match(/scripts\//g).length, 1);
 });
 
-test('the default prompt holds the reuse ladder and the judgment rule below Opus in under 2000 characters', () => {
+test('the default prompt holds the reuse ladder and the judgment rule below Opus in under 2100 characters', () => {
   const output = prompt();
   assert.match(output, /check in order whether the repo, the standard library or an existing dependency already has it/);
-  assert.match(output, /Below Opus, never do critique, design, architecture, planning or other work judged on quality yourself: send it to a worker\./);
+  assert.match(output, /Below Opus, design, review, critique, architecture, planning and other work judged on quality is band 2 or more, even when nothing changes\./);
+  assert.ok(!output.includes('yourself: send it to a worker'));
   const measured = output.replaceAll(fs.realpathSync(REPOSITORY_ROOT), '');
-  assert.ok(measured.length < 2000, `${measured.length} characters`);
+  assert.ok(measured.length < 2100, `${measured.length} characters; 2100 is our own budget for the always-loaded prompt, not a Claude Code limit`);
 });
 
 test('the default prompt hands direct work that failed its proof twice to an opus builder', () => {
   const output = prompt();
+  assert.match(output, /Prove direct work: run a new bug test before the fix; if it passes, count unknown solution and no automated proof\./);
   assert.match(output, /second failure/);
   assert.match(output, /fresh `bossy:builder` with `model: opus`, `effort: medium`/);
   assert.match(output, /failure lines/);
@@ -53,6 +55,13 @@ test('the default prompt hands direct work that failed its proof twice to an opu
   assert.match(output, /as kind `Build a task, or write a skill, agent or doc`/);
   assert.match(output, /count toward neither `--fails` nor `--model-fails`/);
   assert.match(output, /Until handed off, direct work skips workers, checker/);
+});
+
+test('the default prompt keeps direct work output to counts, failures and what was proven', () => {
+  const output = prompt();
+  assert.match(output, /after your last edit, printing only count and failures/);
+  assert.match(output, /3 unknown files; never dump `git ls-files`/);
+  assert.match(output, /report `Proven` only if nothing failed or was skipped;\s+otherwise also show each failed or skipped line\./);
 });
 
 test('--delegate prints the delegation sections and no direct-work text', () => {
