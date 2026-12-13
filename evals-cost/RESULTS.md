@@ -720,7 +720,7 @@ Repos run natively with uv, no Docker; the hidden grader applies the dataset's `
 
 ## Fixed overhead, 2026-12-13
 
-One turn, the prompt "Answer only: ok", Sonnet 5.5 medium (`CLAUDE_CODE_EFFORT_LEVEL=medium`), 1 run per configuration, plugin 5.2.2 (79bad0035).
+One turn, the prompt "Answer only: ok", Sonnet 5.5 medium (`CLAUDE_CODE_EFFORT_LEVEL=medium`), 1 run per configuration, plugin 5.2.2 (fbc5acffe).
 The 4 one-line cases were not committed; they live in a scratch folder, and each ran through `claude plugin eval` in its own sealed home.
 Tokens are the `usage` of the first assistant message in each kept trace (`--keep-temp`).
 
