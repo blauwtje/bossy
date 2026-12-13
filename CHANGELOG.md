@@ -7,6 +7,11 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Added
+
+- The README FAQ answers "Does bossy handle hard tasks?": bossy failed 2 hard SWE-bench Verified tasks that Opus 5.5 xhigh alone passed, and those tasks are probably contaminated.
+- `evals-cost/RESULTS.md` holds the SWE-bench Verified screening with its raw usage and notes the benchmark is probably contaminated.
+
 ## 5.2.2 - 2026-12-13
 
 ### Changed

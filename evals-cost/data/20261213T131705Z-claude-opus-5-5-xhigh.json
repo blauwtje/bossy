@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "startModel": "claude-opus-5-5",
+    "effort": "xhigh",
+    "runs": 1,
+    "jobs": 2,
+    "date": "2026-12-13",
+    "claudeVersion": "2.1.346",
+    "cases": [
+      "swe-pytest-dev-pytest-10356",
+      "swe-sympy-sympy-17630"
+    ],
+    "caseHashes": {
+      "swe-pytest-dev-pytest-10356": "06dc84b04bde9271",
+      "swe-sympy-sympy-17630": "b82e11966f2ef7fb"
+    },
+    "evalStatus": 0
+  },
+  "runs": [
+    {
+      "case": "swe-pytest-dev-pytest-10356",
+      "arm": "bare",
+      "passed": true,
+      "hidden": "2/2",
+      "score": 1,
+      "seconds": 272,
+      "costUsd": 0.5318103999999999,
+      "tokens": {
+        "input": 30,
+        "output": 8300,
+        "cacheRead": 389532,
+        "cacheWrite": 35973,
+        "total": 433835
+      },
+      "seniorTokens": 433835,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 21,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "linesAdded": 65,
+      "linesRemoved": 7
+    },
+    {
+      "case": "swe-sympy-sympy-17630",
+      "arm": "bare",
+      "passed": true,
+      "hidden": "2/2",
+      "score": 1,
+      "seconds": 158,
+      "costUsd": 0.5659626000000001,
+      "tokens": {
+        "input": 28,
+        "output": 8627,
+        "cacheRead": 380593,
+        "cacheWrite": 39649,
+        "total": 428897
+      },
+      "seniorTokens": 428897,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 19,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "linesAdded": 20,
+      "linesRemoved": 1
+    }
+  ]
+}

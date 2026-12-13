@@ -694,3 +694,26 @@ Ratios are bossy over the bare arm: medians per case, geometric mean over the 3 
 Screening: 5 hard cases, bare Sonnet 5.5 medium, 1 run each, $0.46. Hidden tests passed 5 of 5 (16/16, 10/10, 10/10, 10/10, 10/10), so escalation could not be measured: no escalation check and no main run.
 
 2 of the 5 cases (`hard-password-policy`, `hard-sort-items`) failed only the `change-then-tests-pass` trace grader, because Sonnet did not run `npm test`. Run `20261213T010114Z-claude-sonnet-5-5-medium`; its raw data is not committed. The case folders were removed because every case passed.
+
+## SWE-bench Verified screening, 2026-12-13
+
+3 SWE-bench Verified tasks rated "1-4 hours", picked by a seed-1 shuffle of the django, sympy, pytest and sphinx rows, 1 run each.
+Repos run natively with uv, no Docker; the hidden grader applies the dataset's `test_patch` and needs every FAIL_TO_PASS and PASS_TO_PASS test.
+
+| Task | bossy | bossy cost | bossy time | Opus 5.5 xhigh alone | Opus cost | Opus time |
+| --- | --- | --- | --- | --- | --- | --- |
+| django-11400 | pass (2/2) | $0.111 | 34s | not run | | |
+| pytest-10356 | fail (1/2) | $0.119 | 26s | pass (2/2) | $0.532 | 272s |
+| sympy-17630 | fail (1/2) | $0.101 | 20s | pass (2/2) | $0.566 | 158s |
+
+- bossy: `node scripts/bench.mjs run --arm bossy --skill-effort --runs 1 --jobs 3 --case 'swe-*' --keep-traces --max-cost-usd 10 --yes`; raw usage `evals-cost/data/20261213T131325Z-claude-opus-5-5-skill.json`.
+- Opus: `node scripts/bench.mjs run --arm bare --model claude-opus-5-5 --effort xhigh --runs 1 --jobs 2 --case 'swe-*' --keep-traces --max-cost-usd 6 --yes`; raw usage `evals-cost/data/20261213T131705Z-claude-opus-5-5-xhigh.json`.
+- The bossy lead stayed on Sonnet 5.5 with 0 Agent calls in every run, so no Opus worker ran.
+- pytest-10356: the lead's own new test passed at once, so no proof failed and Escalate never started.
+- sympy-17630: the first proof failed on the lead's own edit, the fixed rerun passed (`handOff: 1 fails -> none`), and Escalate starts only at the second failure.
+- pytest-10356: the fix walks `reversed(obj.__mro__)`, so marks come in the wrong order for `test_mark_mro`.
+- sympy-17630: the fix patches `_blockmul`, a symptom; the cause is in `matexpr.py`, so `test_zero_matrix_add` still fails.
+- SWE-bench Verified is probably contaminated: its issues and fixes are public GitHub history from before both models were trained.
+- On pytest-10356 the bossy patch matches the reference fix almost line for line, so pass rates here are an upper bound for unseen code.
+- A blind Opus 5.5 medium checker, given the issue and the diff, passed all 3 bossy diffs, both failures included, so a review step would not have escalated.
+- The cases read repos and Pythons from a local scratch folder, which is deleted; they are not committed.

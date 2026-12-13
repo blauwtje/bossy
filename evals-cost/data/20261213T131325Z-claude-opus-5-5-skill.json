@@ -1,0 +1,98 @@
+{
+  "meta": {
+    "startModel": "claude-opus-5-5",
+    "effort": "skill",
+    "runs": 1,
+    "jobs": 3,
+    "date": "2026-12-13",
+    "claudeVersion": "2.1.346",
+    "cases": [
+      "swe-django-django-11400-orchestrate",
+      "swe-pytest-dev-pytest-10356-orchestrate",
+      "swe-sympy-sympy-17630-orchestrate"
+    ],
+    "caseHashes": {
+      "swe-django-django-11400-orchestrate": "e01af88b9621e5eb",
+      "swe-pytest-dev-pytest-10356-orchestrate": "38c432f72f709039",
+      "swe-sympy-sympy-17630-orchestrate": "05e7c7df58925b4c"
+    },
+    "evalStatus": 0
+  },
+  "runs": [
+    {
+      "case": "swe-django-django-11400-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": "2/2",
+      "score": 1,
+      "seconds": 34,
+      "costUsd": 0.1113261,
+      "tokens": {
+        "input": 10,
+        "output": 3166,
+        "cacheRead": 97901,
+        "cacheWrite": 17464,
+        "total": 118541
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 12,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "handOff": "0 fails -> none",
+      "linesAdded": 19,
+      "linesRemoved": 11
+    },
+    {
+      "case": "swe-pytest-dev-pytest-10356-orchestrate",
+      "arm": "bossy",
+      "passed": false,
+      "hidden": "1/2",
+      "score": 1,
+      "seconds": 26,
+      "costUsd": 0.11898660000000001,
+      "tokens": {
+        "input": 10,
+        "output": 2414,
+        "cacheRead": 113906,
+        "cacheWrite": 20859,
+        "total": 137189
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9,
+      "agentCalls": 0,
+      "bossyScriptCalls": 1,
+      "handOff": "0 fails -> none",
+      "linesAdded": 53,
+      "linesRemoved": 7
+    },
+    {
+      "case": "swe-sympy-sympy-17630-orchestrate",
+      "arm": "bossy",
+      "passed": false,
+      "hidden": "1/2",
+      "score": 1,
+      "seconds": 20,
+      "costUsd": 0.1013108,
+      "tokens": {
+        "input": 8,
+        "output": 1966,
+        "cacheRead": 81988,
+        "cacheWrite": 18359,
+        "total": 102321
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "handOff": "1 fails -> none",
+      "linesAdded": 8,
+      "linesRemoved": 1
+    }
+  ]
+}

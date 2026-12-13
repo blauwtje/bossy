@@ -135,6 +135,10 @@ bossy adds an Opus fallback for hard work; these runs never needed it.
 **Does the author use it?**
 Yes. In the 30 days to 2026-12-13 bossy routed 582 of the author's own tasks; 473 passed their checks.
 
+**Does bossy handle hard tasks?**
+Not always. On 2 hard SWE-bench Verified tasks bossy failed where Opus 5.5 xhigh alone passed, 1 run each.
+Those tasks are probably contaminated: their fixes are public and older than both models. [Data](evals-cost/RESULTS.md#swe-bench-verified-screening-2026-12-13).
+
 **Is the benchmark fair?**
 All arms get the same tasks and graders. Tasks, graders, raw data and the rerun command are in [evals-cost/](evals-cost/).
 
