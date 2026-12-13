@@ -9,9 +9,9 @@
 - **Facts:** each with `path:line` or URL.
 - **Acceptance:** what the user sees.
 - **Manual checks:** what only a person can check.
-- **Plan basis:** `Repository:`, `Branch:` and `Commit check:` (passes before each commit, and takes seconds: lint, typecheck, compile or the task's test file, never a suite CI runs).
+- **Plan basis:** `Repository:`, `Branch:` and `Commit check:` (passes at the end of each wave, and takes seconds: lint, typecheck, compile or the task's test file, never a suite CI runs).
 - **Success criterion:** one command proving the whole change.
-- **Tasks:** in build order.
+- **Tasks:** in build order: shared types or contracts first, then tasks with disjoint `Files:`, which build runs as one wave. Small edits to one screen or component are one task; its `Proof:` is the typecheck plus one targeted check of the touched route or component, or one Playwright spec (`npx playwright test <spec>`), never a DOM unit test or the whole E2E suite.
 - **Open points** and **Log**, when any.
 
 ## A task
@@ -27,5 +27,5 @@ Depends on: 1 | Files: `src/export.rs` | Data: rows from `list_orders()` | Proof
 - **Files:** every path it writes.
 - **Data:** what it reads or changes.
 - **Proof:** one command that fails before and passes after.
-- **Model: <model> <effort>**, optional: effort low, medium or high, such as `sonnet high`.
+- **Model: <model> <effort>**, optional: effort low, medium or high, such as `sonnet high`; `opus medium` when the task needs judgment or design.
 - **Red: none (<reason>)**, optional: when the proof cannot fail first.

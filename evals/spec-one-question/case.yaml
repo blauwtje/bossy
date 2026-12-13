@@ -1,4 +1,5 @@
 schema_version: "1.1"
 name: spec-one-question
+why: "real exo correction (commit 276d0a23b): spec put several questions in one message"
 context:
   scaffold_script: scaffold.sh

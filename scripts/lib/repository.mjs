@@ -8,7 +8,7 @@ export function isFile(target) {
 
 export const isModule = (file) => file.endsWith('.mjs');
 
-const PLUGIN_MARKDOWN_FOLDERS = ['skills', 'agents', 'output-styles'];
+const PLUGIN_MARKDOWN_FOLDERS = ['skills', 'agents'];
 
 export const posixRelative = (from, to) => path.relative(from, path.resolve(to)).split(path.sep).join('/');
 

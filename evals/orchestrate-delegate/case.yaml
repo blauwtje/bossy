@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: orchestrate-delegate
+why: "synthetic, no failure on record: guards that the lead loads the delegation text before its first Agent call"
+context:
+  scaffold_script: scaffold.sh

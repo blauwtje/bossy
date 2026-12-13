@@ -9,7 +9,7 @@ export const REPOSITORY_ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 const temporaryDirectories = [];
 
-export function tempDir(prefix = 'exo-test-') {
+export function tempDir(prefix = 'bossy-test-') {
   const directory = mkdtempSync(path.join(os.tmpdir(), prefix));
   temporaryDirectories.push(directory);
   return directory;
@@ -28,3 +28,10 @@ after(async () => {
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+export function modeHome(mode) {
+  const home = tempDir('mode-home-');
+  mkdirSync(path.join(home, '.claude', 'bossy'), { recursive: true });
+  if (mode) writeFileSync(path.join(home, '.claude', 'bossy', 'mode'), mode + '\n');
+  return home;
+}

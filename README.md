@@ -1,73 +1,152 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo-light.svg" alt="exo" width="280">
-  </picture>
-</p>
+<div align="center">
 
-# exo
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/logo-dark.svg">
+  <img src="site/logo.svg" alt="bossy logo: a cow boss in a suit and tie next to the word bossy" width="360">
+</picture>
 
-<p align="center">
-  <strong>exo makes Claude Code prove its work runs before it says done.</strong>
-</p>
+# Sit down, Senior. That's an Intern job.
 
-<p align="center">
-  <a href="https://github.com/blauwtje/exo/actions/workflows/quality.yml"><img src="https://github.com/blauwtje/exo/actions/workflows/quality.yml/badge.svg" alt="quality"></a>
-</p>
+[![quality](https://github.com/blauwtje/bossy/actions/workflows/quality.yml/badge.svg)](https://github.com/blauwtje/bossy/actions/workflows/quality.yml)
+[![release](https://img.shields.io/github/v/release/blauwtje/bossy?style=flat-square&color=111111)](https://github.com/blauwtje/bossy/releases)
+[![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
+[![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-C2410C?style=flat-square)](#install)
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
-    <img src="assets/demo-light.svg" alt="An exo session: exo:diagnose shows the discount test fail, fixes one line, shows both tests pass and commits the fix" width="860">
-  </picture>
-  <br>
-  <em>A real run: <code>/exo:diagnose</code> shows the discount test fail, fixes one line, shows both tests pass and commits. Quoted from the log, shortened.</em>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/hero-dark.svg">
+  <img src="site/hero.svg" alt="bossy against Opus 5.5 xhigh alone: 70% less cost, 64% less time, 62% fewer output tokens, 9 of 9 runs passed" width="760">
+</picture>
 
-Claude says it is done, but the test never ran. exo is built on one rule:
+**Same 9/9 pass rate as Opus 5.5 xhigh.**
 
-> **Nothing counts as done until you have seen it run.**
+<sub>Real FastAPI repo, 3 tasks by the bossy author, 3 runs each. [Method and data](evals-cost/RESULTS.md#pinned-lead--d1466c001).</sub>
 
-Each skill applies it at one point of the work, from a plan with a failing command per task to a push that waits for your yes.
+**[Install](#install)** · [How it works](#how-it-works) · [Status line](#status-line) · [All numbers](#numbers) · [FAQ](#faq)
+
+</div>
+
+---
+
+<img src="site/demo.svg" alt="Terminal demo: bossy on Sonnet 5.5 does a rename and a title limit itself and calls no Opus worker" width="640">
+
+## Before and after
+
+Opus 5.5 xhigh alone, the priciest setting → with bossy. Same task, mean of 3 runs each.
+
+| Task | Output tokens | Time |
+|---|---|---|
+| Cap item titles | 8452 → **2195** | 87s → **18s** |
+| Rename a function | 2078 → **1230** | 27s → **13s** |
+| Find admin-only routes | 2737 → **1611** | 26s → **13s** |
+
+<a id="install"></a>
 
 ## Install
 
-It needs git and `bash` on `PATH`, and `node` 22 or newer. In Claude Code, run these, then restart:
-
 ```text
-/plugin marketplace add blauwtje/exo
-/plugin install exo@blauwtje
+/plugin marketplace add blauwtje/bossy
+/plugin install bossy@blauwtje
 ```
 
-Then run [/exo:setup](skills/setup/SKILL.md) once, and again after an update. Type `/exo:` in a new session to see the skills.
+Restart Claude Code, then give the boss a job: `/bossy:orchestrate <request>`.
+
+**Lite is on after install.** `/bossy full` for more, `/bossy off` to stop.
+
+Claude Code only. Needs `git` and `node` 22+.
 
 <details>
-<summary>Update or uninstall</summary>
+<summary>From the shell, update or uninstall</summary>
 
-Update: `claude plugin update exo@blauwtje`, restart, then run `/exo:setup` again. Uninstall: `/plugin uninstall exo@blauwtje`, then delete `~/.claude/rules/exo-core.md` (or the one under `$CLAUDE_CONFIG_DIR`).
+```text
+claude plugin marketplace add blauwtje/bossy
+claude plugin install bossy@blauwtje
+```
+
+Update:
+
+```text
+claude plugin marketplace update blauwtje
+claude plugin update bossy@blauwtje
+```
+
+Uninstall: `/plugin uninstall bossy@blauwtje`.
 
 </details>
 
-## Skills
+<a id="how-it-works"></a>
 
-Say what you want and Claude starts the skill that fits. Type learn, search, ideas and interview yourself, as `/exo:learn`.
+## How it works
 
-| You say | Skill | What it does |
+1. **You ask.** `/bossy:orchestrate fix the login bug`
+2. **The boss splits it up.** It does small jobs itself.
+3. **The hard part goes to Opus.**
+
+Modes, settings and the spend report: [docs/settings.md](docs/settings.md).
+
+## Status line
+
+<img src="site/statusline.svg" alt="Claude Code status line with the bossy line: the BOSSY badge, the session cost and the last turn's cost" width="640">
+
+Shows that bossy is on, what this session cost so far and what your last turn cost.
+Costs are list-price estimates, not your bill.
+`/bossy line on` sets it in `~/.claude/settings.json`.
+Already have a status line? bossy keeps it and adds its line below.
+`/bossy line off` hides it.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| [`/bossy:orchestrate`](skills/orchestrate/SKILL.md) | Runs one request on the cheapest model that can do it |
+| [`/bossy:spec`](skills/spec/SKILL.md) | Turns a request into a plan with checks |
+| [`/bossy:build`](skills/build/SKILL.md) | Works through a plan, one step at a time |
+| [`/bossy off\|lite\|full`](skills/bossy/SKILL.md) | Shows the mode, or sets it to off, lite or full |
+| [`/bossy line on\|off`](skills/bossy/SKILL.md) | Shows or hides the status line |
+| [`/bossy:gain`](skills/gain/SKILL.md) | Shows what you spent, per model |
+
+The team behind the boss:
+
+| Agent | Job |
+|---|---|
+| [orchestrator](agents/orchestrator.md) | The boss: splits the work, picks a model |
+| [researcher](agents/researcher.md) | Reads and looks things up |
+| [builder](agents/builder.md) | Writes the change |
+| [checker](agents/checker.md) | Checks big changes with fresh eyes |
+
+<a id="numbers"></a>
+
+## All numbers
+
+| bossy costs | Compared with | Passed |
 |---|---|---|
-| "plan how we add CSV export" | [spec](skills/spec/SKILL.md) | Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs. |
-| "run the plan" | [build](skills/build/SKILL.md) | Builds a planned change task by task, each proof seen failing then passing, and reviews it once. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs. |
-| "the export writes duplicate rows, why" | [diagnose](skills/diagnose/SKILL.md) | Finds a bug's proven root cause, then fixes it with a test seen red first. Use when something fails, crashes or slows down ('why does X fail', 'this broke', 'fix this'). Not for missing features. |
-| "save this session", then "continue" | [save](skills/save/SKILL.md) | Writes a handoff for unfinished work and resumes it in a fresh session. Use when the user asks to save, pause or hand off, or says 'continue where I left off'. Not for finished work. |
-| "never leave `console.log` in `src/`" | [learn](skills/learn/SKILL.md) | Turns a correction into a design fix, a failing check or a note. Use when the user says remember this, or asks to mine past sessions or prune CLAUDE.md. Not for fixing a bug. |
-| "search what people say about X" | [search](skills/search/SKILL.md) | Writes a cited research report from pages read in the run. Use when the user says 'search for', 'research X' or 'find sources on' a question. Not for this repo's code or a video url. |
-| a video link and a question | [watch](skills/watch/SKILL.md) | Answers from a video's speech transcript, citing the moment of each fact. Use when the user gives a video url or YouTube id to summarise, question or mine. Not for web pages. |
-| "give me ideas for X" | [ideas](skills/ideas/SKILL.md) | Generates ideas on any question and judges them apart against what already exists. Use when the user says 'give me ideas' or asks for options on a problem. Not for design options on code. |
-| "interview me about X" | [interview](skills/interview/SKILL.md) | Asks the user every open choice, a few tabs at a time, and writes each answer to a notes file. Use when the user says 'interview me about X'. Not for writing a plan. |
+| **0.30x** | Opus 5.5 xhigh alone | 9/9 vs 9/9 |
+| **0.53x** | Opus 5.5 medium alone | 9/9 vs 9/9 |
 
-The [builder](agents/builder.md) and [researcher](agents/researcher.md) agents take work from the skills. The [orchestrator](agents/orchestrator.md) does small tasks itself, routes the rest to them and has the [checker](agents/checker.md) judge it. The [adhd](output-styles/adhd.md) output style keeps replies short.
+## FAQ
 
-Start it with `claude --agent exo:orchestrator`, or set `"agent": "exo:orchestrator"` in your settings so plain `claude` starts it. It runs on Opus at your session's effort.
+**What is the judgment floor?**
+Judgment work, such as a design or a review, never goes below Opus at medium effort.
+That minimum is the judgment floor.
 
-## More
+**Is Sonnet alone cheaper?**
+Yes. On these 3 tasks bossy costs 1.09x Sonnet 5.5 medium, 9% more.
+bossy adds an Opus fallback for hard work; these runs never needed it.
 
-A session holds the core rules after [/exo:setup](skills/setup/SKILL.md), and each exo skill and the builder, checker and researcher load [BASE.md](BASE.md) and [CODE.md](CODE.md), the agents through the skill [rules](skills/rules/SKILL.md). Work on exo: [CONTRIBUTING.md](CONTRIBUTING.md). Releases: [CHANGELOG.md](CHANGELOG.md). License: [MIT](LICENSE).
+**Does the author use it?**
+Yes. In the 30 days to 2026-12-13 bossy routed 582 of the author's own tasks; 473 passed their checks.
+
+**Is the benchmark fair?**
+All arms get the same tasks and graders. Tasks, graders, raw data and the rerun command are in [evals-cost/](evals-cost/).
+
+**Why "bossy"?**
+It takes your request, splits it up, and tells three models what to do. Have you met it?
+
+---
+
+<div align="center">
+
+**Install it. Get back to work.**
+
+<sub>[MIT](LICENSE) · [Settings](docs/settings.md) · [Contributing](CONTRIBUTING.md) (`npm run check`) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)</sub>
+
+</div>

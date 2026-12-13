@@ -1,23 +1,12 @@
 import { assertNoProblems } from '../lib/report.mjs';
 import { ROUTE_EFFORTS_BY_MODEL } from '#shared-values';
+import { NAMED_KINDS, ROUTES_FILE, routeRows, sectionLines } from '../lib/route-table.mjs';
 
 const ORCHESTRATOR = 'agents/orchestrator.md';
 const COLUMNS = 3;
+const EFFORT_NAMES = new Set([...Object.values(ROUTE_EFFORTS_BY_MODEL).flat(), 'max']);
 
-function sectionLines(lines, heading) {
-  const start = lines.findIndex((line) => line.trim() === heading);
-  if (start < 0) return [];
-  const section = lines.slice(start + 1);
-  const end = section.findIndex((line) => line.startsWith('#'));
-  return section.slice(0, end < 0 ? undefined : end);
-}
-
-function routeRows(lines) {
-  return sectionLines(lines, '## Route')
-    .filter((line) => line.trim().startsWith('|'))
-    .slice(2)
-    .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
-}
+const namesRoutePart = ([, model, effort]) => Object.hasOwn(ROUTE_EFFORTS_BY_MODEL, model) || EFFORT_NAMES.has(effort);
 
 function pairErrors(model, effort) {
   const models = Object.keys(ROUTE_EFFORTS_BY_MODEL);
@@ -27,28 +16,40 @@ function pairErrors(model, effort) {
 }
 
 function rowErrors(cells) {
-  if (cells.length !== COLUMNS) return [`has ${cells.length} columns, not ${COLUMNS}`];
+  if (cells?.length !== COLUMNS) return [`has ${cells?.length} columns, not ${COLUMNS}`];
   return pairErrors(cells[1], cells[2]);
 }
 
 function escalateProblems(lines) {
   const text = sectionLines(lines, '## Escalate').join(' ');
   return [...text.matchAll(/\b([a-z]+)\/([a-z]+)\b/g)]
+    .filter(namesRoutePart)
     .flatMap(([pair, model, effort]) => pairErrors(model, effort).map((error) => `${ORCHESTRATOR} Escalate: ${error} in ${pair}`));
 }
 
-function tableProblems(lines) {
-  const rows = routeRows(lines);
-  if (rows.length === 0) return [`${ORCHESTRATOR}: no table with rows under ## Route`];
+function rowProblems(rows, lines) {
+  const route = sectionLines(lines, '## Route').join(' ');
   return [
-    ...rows.flatMap((cells) => rowErrors(cells).map((error) => `${ORCHESTRATOR} row "${cells[0]}": ${error}`)),
-    ...escalateProblems(lines)
+    ...rows.flatMap((cells) => rowErrors(cells).map((error) => `${ROUTES_FILE} row "${cells?.[0]}": ${error}`)),
+    ...NAMED_KINDS.filter((kind) => !rows.some((cells) => cells?.[0] === kind)).map((kind) => `${ROUTES_FILE}: no row "${kind}", which scripts/route-memory.mjs names`),
+    ...rows.filter((cells) => !route.includes(cells?.[0])).map((cells) => `${ORCHESTRATOR}: ## Route does not name "${cells?.[0]}"`)
   ];
+}
+
+function tableProblems(root, lines) {
+  let rows;
+  try {
+    rows = routeRows(root);
+  } catch (error) {
+    return [`${ROUTES_FILE}: ${error.message}`];
+  }
+  if (!Array.isArray(rows) || rows.length === 0) return [`${ROUTES_FILE}: no rows`];
+  return [...rowProblems(rows, lines), ...escalateProblems(lines)];
 }
 
 export function checkRoutingTable(report, repository) {
   const agents = repository.markdownIn('agents');
   const orchestrator = repository.join(ORCHESTRATOR);
-  const problems = agents.includes(orchestrator) ? tableProblems(repository.lines(orchestrator)) : [`${ORCHESTRATOR} not found`];
+  const problems = agents.includes(orchestrator) ? tableProblems(repository.root, repository.lines(orchestrator)) : [`${ORCHESTRATOR} not found`];
   assertNoProblems(report, problems, agents.length, 'routing table', 'every route names a model and an effort');
 }

@@ -1,0 +1,1059 @@
+{
+  "meta": {
+    "startModel": "claude-opus-5-5",
+    "effort": "skill",
+    "runs": 3,
+    "jobs": 1,
+    "date": "2026-12-07",
+    "claudeVersion": "2.1.337",
+    "cases": [
+      "add-discount-feature-orchestrate",
+      "add-email-validation-orchestrate",
+      "add-json-flag-orchestrate",
+      "build-dependent-tests-orchestrate",
+      "change-config-default-orchestrate",
+      "extract-helper-orchestrate",
+      "find-and-answer-orchestrate",
+      "fix-pagination-bug-orchestrate",
+      "fix-sort-diagnosis-orchestrate",
+      "large-find-callers-orchestrate",
+      "large-rename-option-orchestrate",
+      "small-dead-export-orchestrate",
+      "small-default-param-orchestrate",
+      "small-docs-update-orchestrate",
+      "small-importer-skip-orchestrate",
+      "small-quote-style-orchestrate",
+      "small-rename-orchestrate",
+      "small-typo-message-orchestrate"
+    ],
+    "evalStatus": 0
+  },
+  "runs": [
+    {
+      "case": "add-discount-feature-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.0831649,
+      "tokens": {
+        "input": 10,
+        "output": 1426,
+        "cacheRead": 93369,
+        "cacheWrite": 14887,
+        "total": 109692
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "add-discount-feature-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 16,
+      "costUsd": 0.0865099,
+      "tokens": {
+        "input": 10,
+        "output": 1561,
+        "cacheRead": 94719,
+        "cacheWrite": 15352,
+        "total": 111642
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "add-discount-feature-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.0857601,
+      "tokens": {
+        "input": 10,
+        "output": 1518,
+        "cacheRead": 94641,
+        "cacheWrite": 15274,
+        "total": 111443
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "add-email-validation-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.0965949,
+      "tokens": {
+        "input": 12,
+        "output": 2177,
+        "cacheRead": 117849,
+        "cacheWrite": 15754,
+        "total": 135792
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 13
+    },
+    {
+      "case": "add-email-validation-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.0791085,
+      "tokens": {
+        "input": 10,
+        "output": 1318,
+        "cacheRead": 92245,
+        "cacheWrite": 14171,
+        "total": 107744
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "add-email-validation-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.07530160000000001,
+      "tokens": {
+        "input": 10,
+        "output": 1112,
+        "cacheRead": 91616,
+        "cacheWrite": 13750,
+        "total": 106488
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "add-json-flag-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.0893599,
+      "tokens": {
+        "input": 12,
+        "output": 1517,
+        "cacheRead": 117819,
+        "cacheWrite": 15596,
+        "total": 134944
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "add-json-flag-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 14,
+      "costUsd": 0.0896579,
+      "tokens": {
+        "input": 12,
+        "output": 1572,
+        "cacheRead": 116939,
+        "cacheWrite": 15555,
+        "total": 134078
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "add-json-flag-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.08779879999999998,
+      "tokens": {
+        "input": 12,
+        "output": 1437,
+        "cacheRead": 116608,
+        "cacheWrite": 15436,
+        "total": 133493
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "build-dependent-tests-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.08925709999999999,
+      "tokens": {
+        "input": 16,
+        "output": 1445,
+        "cacheRead": 155711,
+        "cacheWrite": 14801,
+        "total": 171973
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "build-dependent-tests-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.08915770000000002,
+      "tokens": {
+        "input": 16,
+        "output": 1302,
+        "cacheRead": 157577,
+        "cacheWrite": 15087,
+        "total": 173982
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "build-dependent-tests-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 18,
+      "costUsd": 0.08676299999999999,
+      "tokens": {
+        "input": 14,
+        "output": 1400,
+        "cacheRead": 134230,
+        "cacheWrite": 14828,
+        "total": 150472
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "change-config-default-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 16,
+      "costUsd": 0.09693339999999999,
+      "tokens": {
+        "input": 10,
+        "output": 2169,
+        "cacheRead": 96834,
+        "cacheWrite": 16385,
+        "total": 115398
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 16
+    },
+    {
+      "case": "change-config-default-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 16,
+      "costUsd": 0.0969165,
+      "tokens": {
+        "input": 10,
+        "output": 2191,
+        "cacheRead": 96585,
+        "cacheWrite": 16332,
+        "total": 115118
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 16
+    },
+    {
+      "case": "change-config-default-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.0956142,
+      "tokens": {
+        "input": 10,
+        "output": 2061,
+        "cacheRead": 96762,
+        "cacheWrite": 16327,
+        "total": 115160
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 16
+    },
+    {
+      "case": "extract-helper-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 14,
+      "costUsd": 0.08726759999999999,
+      "tokens": {
+        "input": 12,
+        "output": 1433,
+        "cacheRead": 117776,
+        "cacheWrite": 15284,
+        "total": 134505
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "extract-helper-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.09137799999999999,
+      "tokens": {
+        "input": 12,
+        "output": 1690,
+        "cacheRead": 118420,
+        "cacheWrite": 15653,
+        "total": 135775
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 13
+    },
+    {
+      "case": "extract-helper-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.0845613,
+      "tokens": {
+        "input": 10,
+        "output": 1441,
+        "cacheRead": 94993,
+        "cacheWrite": 15158,
+        "total": 111602
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "find-and-answer-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.0676616,
+      "tokens": {
+        "input": 8,
+        "output": 848,
+        "cacheRead": 69816,
+        "cacheWrite": 13046,
+        "total": 83718
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "find-and-answer-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.0674818,
+      "tokens": {
+        "input": 8,
+        "output": 871,
+        "cacheRead": 69598,
+        "cacheWrite": 12949,
+        "total": 83426
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "find-and-answer-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 24,
+      "costUsd": 0.08029158,
+      "tokens": {
+        "input": 16,
+        "output": 3576,
+        "cacheRead": 105908,
+        "cacheWrite": 28208,
+        "total": 137708
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 420,
+      "turns": 5
+    },
+    {
+      "case": "fix-pagination-bug-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 31,
+      "costUsd": 0.17603860000000002,
+      "tokens": {
+        "input": 16,
+        "output": 2884,
+        "cacheRead": 102397,
+        "cacheWrite": 26767,
+        "total": 132064
+      },
+      "seniorTokens": 45672,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 501,
+      "turns": 4
+    },
+    {
+      "case": "fix-pagination-bug-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 36,
+      "costUsd": 0.1771474,
+      "tokens": {
+        "input": 22,
+        "output": 3383,
+        "cacheRead": 154977,
+        "cacheWrite": 23521,
+        "total": 181903
+      },
+      "seniorTokens": 72710,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 551,
+      "turns": 5
+    },
+    {
+      "case": "fix-pagination-bug-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 31,
+      "costUsd": 0.15906600000000004,
+      "tokens": {
+        "input": 20,
+        "output": 2750,
+        "cacheRead": 130483,
+        "cacheWrite": 22421,
+        "total": 155674
+      },
+      "seniorTokens": 69648,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 472,
+      "turns": 4
+    },
+    {
+      "case": "fix-sort-diagnosis-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 49,
+      "costUsd": 0.2089982,
+      "tokens": {
+        "input": 26,
+        "output": 4495,
+        "cacheRead": 169171,
+        "cacheWrite": 24427,
+        "total": 198119
+      },
+      "seniorTokens": 111076,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 624,
+      "turns": 4
+    },
+    {
+      "case": "fix-sort-diagnosis-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 31,
+      "costUsd": 0.16020009999999998,
+      "tokens": {
+        "input": 20,
+        "output": 2969,
+        "cacheRead": 140795,
+        "cacheWrite": 22143,
+        "total": 165927
+      },
+      "seniorTokens": 57343,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 414,
+      "turns": 5
+    },
+    {
+      "case": "fix-sort-diagnosis-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 43,
+      "costUsd": 0.20810620000000002,
+      "tokens": {
+        "input": 24,
+        "output": 4387,
+        "cacheRead": 157841,
+        "cacheWrite": 25125,
+        "total": 187377
+      },
+      "seniorTokens": 100584,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 497,
+      "turns": 4
+    },
+    {
+      "case": "large-find-callers-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.06571039999999999,
+      "tokens": {
+        "input": 6,
+        "output": 887,
+        "cacheRead": 48964,
+        "cacheWrite": 12983,
+        "total": 62840
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 3
+    },
+    {
+      "case": "large-find-callers-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.066439,
+      "tokens": {
+        "input": 6,
+        "output": 904,
+        "cacheRead": 49150,
+        "cacheWrite": 13118,
+        "total": 63178
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 3
+    },
+    {
+      "case": "large-find-callers-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 8,
+      "costUsd": 0.0654485,
+      "tokens": {
+        "input": 6,
+        "output": 866,
+        "cacheRead": 48965,
+        "cacheWrite": 12970,
+        "total": 62807
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 3
+    },
+    {
+      "case": "large-rename-option-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 11,
+      "costUsd": 0.07520329999999999,
+      "tokens": {
+        "input": 8,
+        "output": 843,
+        "cacheRead": 73133,
+        "cacheWrite": 14861,
+        "total": 88845
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "large-rename-option-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 10,
+      "costUsd": 0.07422020000000001,
+      "tokens": {
+        "input": 8,
+        "output": 732,
+        "cacheRead": 73282,
+        "cacheWrite": 14889,
+        "total": 88911
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "large-rename-option-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 11,
+      "costUsd": 0.0781099,
+      "tokens": {
+        "input": 10,
+        "output": 937,
+        "cacheRead": 93759,
+        "cacheWrite": 14836,
+        "total": 109542
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "small-dead-export-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.0730352,
+      "tokens": {
+        "input": 10,
+        "output": 856,
+        "cacheRead": 91632,
+        "cacheWrite": 13823,
+        "total": 106321
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "small-dead-export-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 10,
+      "costUsd": 0.0741242,
+      "tokens": {
+        "input": 10,
+        "output": 934,
+        "cacheRead": 91722,
+        "cacheWrite": 13898,
+        "total": 106564
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-dead-export-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.07375129999999999,
+      "tokens": {
+        "input": 10,
+        "output": 862,
+        "cacheRead": 92193,
+        "cacheWrite": 13973,
+        "total": 107038
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "small-default-param-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 7,
+      "costUsd": 0.0632141,
+      "tokens": {
+        "input": 8,
+        "output": 497,
+        "cacheRead": 69481,
+        "cacheWrite": 12820,
+        "total": 82806
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "small-default-param-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 8,
+      "costUsd": 0.0672858,
+      "tokens": {
+        "input": 8,
+        "output": 729,
+        "cacheRead": 69518,
+        "cacheWrite": 13257,
+        "total": 83512
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "small-default-param-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 7,
+      "costUsd": 0.0635458,
+      "tokens": {
+        "input": 8,
+        "output": 498,
+        "cacheRead": 69698,
+        "cacheWrite": 12895,
+        "total": 83099
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "small-docs-update-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.08488129999999999,
+      "tokens": {
+        "input": 10,
+        "output": 1624,
+        "cacheRead": 93333,
+        "cacheWrite": 14822,
+        "total": 109789
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "small-docs-update-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 7,
+      "costUsd": 0.0642475,
+      "tokens": {
+        "input": 6,
+        "output": 650,
+        "cacheRead": 49035,
+        "cacheWrite": 13208,
+        "total": 62899
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 3
+    },
+    {
+      "case": "small-docs-update-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.0791753,
+      "tokens": {
+        "input": 8,
+        "output": 1503,
+        "cacheRead": 71093,
+        "cacheWrite": 14255,
+        "total": 86859
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-importer-skip-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 14,
+      "costUsd": 0.0821323,
+      "tokens": {
+        "input": 12,
+        "output": 1350,
+        "cacheRead": 113963,
+        "cacheWrite": 14303,
+        "total": 129628
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-importer-skip-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.0822321,
+      "tokens": {
+        "input": 12,
+        "output": 1352,
+        "cacheRead": 113921,
+        "cacheWrite": 14324,
+        "total": 129609
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-importer-skip-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.0818502,
+      "tokens": {
+        "input": 12,
+        "output": 1319,
+        "cacheRead": 114002,
+        "cacheWrite": 14309,
+        "total": 129642
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-quote-style-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 8,
+      "costUsd": 0.0653481,
+      "tokens": {
+        "input": 8,
+        "output": 556,
+        "cacheRead": 69961,
+        "cacheWrite": 13194,
+        "total": 83719
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "small-quote-style-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 11,
+      "costUsd": 0.0705789,
+      "tokens": {
+        "input": 10,
+        "output": 791,
+        "cacheRead": 90929,
+        "cacheWrite": 13389,
+        "total": 105119
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "small-quote-style-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.0693534,
+      "tokens": {
+        "input": 10,
+        "output": 717,
+        "cacheRead": 90794,
+        "cacheWrite": 13271,
+        "total": 104792
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "small-rename-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 10,
+      "costUsd": 0.07322920000000001,
+      "tokens": {
+        "input": 8,
+        "output": 1126,
+        "cacheRead": 70372,
+        "cacheWrite": 13729,
+        "total": 85235
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-rename-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 10,
+      "costUsd": 0.07642660000000001,
+      "tokens": {
+        "input": 10,
+        "output": 1132,
+        "cacheRead": 91706,
+        "cacheWrite": 13979,
+        "total": 106827
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 10
+    },
+    {
+      "case": "small-rename-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 10,
+      "costUsd": 0.07360350000000002,
+      "tokens": {
+        "input": 10,
+        "output": 956,
+        "cacheRead": 91475,
+        "cacheWrite": 13719,
+        "total": 106160
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-typo-message-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.0695214,
+      "tokens": {
+        "input": 8,
+        "output": 902,
+        "cacheRead": 70134,
+        "cacheWrite": 13368,
+        "total": 84412
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "small-typo-message-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.0686253,
+      "tokens": {
+        "input": 8,
+        "output": 876,
+        "cacheRead": 69693,
+        "cacheWrite": 13220,
+        "total": 83797
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "small-typo-message-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 8,
+      "costUsd": 0.0665498,
+      "tokens": {
+        "input": 8,
+        "output": 711,
+        "cacheRead": 69878,
+        "cacheWrite": 13109,
+        "total": 83706
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{"type":"system","subtype":"init","session_id":"fixture-direct-escalated","model":"claude-sonnet-5-5"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"grep -r total_price src"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","is_error":true,"content":"Exit code 1"}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2","name":"Edit","input":{"file_path":"src/cart.js","old_string":"a","new_string":"b"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t3","name":"Bash","input":{"command":"npm test"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t3","is_error":true,"content":"Exit code 1\nfail 2"}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t4","name":"Edit","input":{"file_path":"src/cart.js","old_string":"b","new_string":"c"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t5","name":"Bash","input":{"command":"npm test"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t5","is_error":true,"content":"Exit code 1\nfail 1"}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t6","name":"Agent","input":{"subagent_type":"bossy:builder","model":"opus","description":"Fix the failing proof","prompt":"fail 1"}}]}}
+{"type":"result","subtype":"success","modelUsage":{"claude-sonnet-5-5":{"inputTokens":10,"outputTokens":20,"cacheReadInputTokens":30,"cacheCreationInputTokens":40}}}

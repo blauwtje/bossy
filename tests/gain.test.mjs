@@ -1,0 +1,211 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import { test } from 'node:test';
+import { keyOf } from '../scripts/lib/state-files.mjs';
+import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
+
+const GAIN = path.join(REPOSITORY_ROOT, 'scripts/gain.mjs');
+const LEDGER_HEADER = 'key,session,kind,mtime_ms,size,date,model,turns,input,cache_write,cache_read,output,cost,ttl_breaks,ttl_rewrite_tokens,ttl_net_usd,last_output,parent,cost_haiku,cost_sonnet,cost_opus,cost_fable,opus_agents,cost_as_opus';
+const ALL_OPUS_NOTE = 'All-Opus: the same tokens repriced at Opus list price, an estimate and not a measurement. An Opus-only session would have used other tokens and no subagents, so the real difference can be smaller or reverse.';
+
+function makeSetup(extraEnv = {}) {
+  const root = tempDir('gain-');
+  const config = path.join(root, 'config');
+  const project = path.join(root, 'project');
+  fs.mkdirSync(project, { recursive: true });
+  const files = { ledger: path.join(root, 'bossy/ledger.csv'), telemetry: path.join(root, 'telemetry.jsonl'), outcomes: path.join(root, 'outcomes.jsonl') };
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: config, BOSSY_HOME: path.join(root, 'home'), BOSSY_LEDGER_PATH: files.ledger, BOSSY_TELEMETRY: files.telemetry, BOSSY_ROUTE_MEMORY: files.outcomes, CLAUDE_CODE_EFFORT_LEVEL: '', ...extraEnv };
+  return { root, config, project, env, ...files };
+}
+
+function gain(setup) {
+  const result = spawnSync(process.execPath, [GAIN], { cwd: setup.project, env: setup.env, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, '');
+  assert.doesNotMatch(result.stdout, /saved|savings/i);
+  return result.stdout;
+}
+
+function writeLines(file, lines) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, lines.join('\n') + '\n');
+}
+
+function ledgerRow(setup, name, columns, modified) {
+  const transcript = path.join(setup.config, 'projects/proj', name + '.jsonl');
+  writeLines(transcript, ['{}']);
+  if (modified) fs.utimesSync(transcript, modified, modified);
+  const { mtimeMs, size } = fs.statSync(transcript);
+  return [keyOf(transcript), name, columns[0], Math.trunc(mtimeMs), size, ...columns.slice(1)].join(',');
+}
+
+function assistantLine(id, model, usage) {
+  return JSON.stringify({ type: 'assistant', timestamp: '2026-12-01T10:00:00Z', message: { id, model, usage } });
+}
+
+function writtenRows(setup) {
+  const [header, ...lines] = fs.readFileSync(setup.ledger, 'utf8').trim().split('\n');
+  assert.equal(header, LEDGER_HEADER);
+  return lines.map((line) => Object.fromEntries(line.split(',').map((value, index) => [header.split(',')[index], value])));
+}
+
+test('with nothing measured it says so and invents no number', () => {
+  const output = gain(makeSetup());
+  assert.match(output, /^No sessions measured yet\.$/m);
+  assert.match(output, /^Subagent runs: none logged\.$/m);
+  assert.doesNotMatch(output, /\$/);
+});
+
+test('with no ledger yet it scans the transcripts live', () => {
+  const setup = makeSetup();
+  const usage = { input_tokens: 1000, cache_creation_input_tokens: 2000, cache_read_input_tokens: 6000, output_tokens: 1000 };
+  writeLines(path.join(setup.config, 'projects/proj/live.jsonl'), [JSON.stringify({ type: 'assistant', timestamp: '2026-12-01T10:00:00Z', message: { id: 'm1', model: 'claude-sonnet-5-5', usage } })]);
+  const output = gain(setup);
+  assert.match(output, /^Sessions: 1 main, 0 subagent transcripts/m);
+  assert.match(output, /^Tokens: cache write 2,000 \(20%\), cache read 6,000 \(60%\), input 1,000 \(10%\), output 1,000 \(10%\)$/m);
+  assert.ok(fs.existsSync(setup.ledger));
+});
+
+test('a ledger, telemetry and route outcomes give spend, token split, subagent and routing lines and setup fixes', () => {
+  const setup = makeSetup({ CLAUDE_CODE_EFFORT_LEVEL: 'high' });
+  writeLines(setup.ledger, [
+    LEDGER_HEADER,
+    ledgerRow(setup, 's1', ['main', '2026-12-01', 'sonnet', 10, 1000, 30000, 60000, 9000, 1.25, 0, 0, 0, 500, 's1', 0, 1.25, 0, 0, 0, 2.5]),
+    ledgerRow(setup, 's2', ['main', '2026-12-09', 'opus', 5, 0, 10000, 0, 0, 0.75, 0, 0, 0, 100, 's2', 0, 0, 0.75, 0, 0, 0.75]),
+    ledgerRow(setup, 'a1', ['subagent', '2026-12-05', 'haiku', 3, 0, 0, 0, 1000, 0.5, 0, 0, 0, 3000, 's1', 0.5, 0, 0, 0, 0, 1]),
+    'broken,row'
+  ]);
+  writeLines(setup.telemetry, [
+    JSON.stringify({ agent: 'bossy:builder', max_reply_tokens: 3000 }),
+    JSON.stringify({ agent: 'bossy:checker', max_reply_tokens: 800 }),
+    'not json'
+  ]);
+  writeLines(setup.outcomes, [JSON.stringify({ outcome: 'pass' }), JSON.stringify({ outcome: 'pass' }), JSON.stringify({ outcome: 'model-fail' }), '{']);
+  const output = gain(setup);
+  assert.match(output, /^Sessions: 2 main, 1 subagent transcripts, 2026-12-01 to 2026-12-09$/m);
+  assert.match(output, /^Spend at API list prices: \$2\.50$/m);
+  assert.match(output, /^Tokens: cache write 40,000 \(36%\), cache read 60,000 \(54%\), input 1,000 \(1%\), output 10,000 \(9%\)$/m);
+  assert.match(output, /^Subagent runs: 2 logged, largest single reply 3,000 tokens$/m);
+  assert.match(output, /^Routed tasks: 3 \(2 pass, 1 model-fail\)$/m);
+  assert.match(output, /^1\. .*CLAUDE_CODE_EFFORT_LEVEL=high/m);
+  assert.match(output, /^Facts \(30 days\): .* · \$1\.75 less than all-Opus$/m);
+  assert.ok(output.split('\n').includes(ALL_OPUS_NOTE), output);
+});
+
+test('up to 3 fixes are listed', () => {
+  const setup = makeSetup({ CLAUDE_CODE_EFFORT_LEVEL: 'high' });
+  fs.writeFileSync(path.join(setup.project, 'CLAUDE.md'), 'x\n'.repeat(300));
+  writeLines(setup.ledger, [
+    LEDGER_HEADER,
+    ledgerRow(setup, 's1', ['main', '2026-12-01', 'sonnet', 10, 0, 0, 0, 0, 1, 4, 80000, 0.5, 10, 's1', 0, 1, 0, 0, 0, 2]),
+    ledgerRow(setup, 'a1', ['subagent', '2026-12-01', 'sonnet', 10, 0, 0, 0, 0, 1, 0, 0, 0, 20000, 's1', 0, 1, 0, 0, 0, 2])
+  ]);
+  const output = gain(setup);
+  assert.match(output, /^1\. .*promptCacheTtl/m);
+  assert.match(output, /^2\. .*CLAUDE_CODE_EFFORT_LEVEL/m);
+  assert.match(output, /^3\. .*300 lines/m);
+  assert.doesNotMatch(output, /^4\. /m);
+});
+
+test('it prints a context weight block for the project files and the skill catalogue', () => {
+  const setup = makeSetup();
+  fs.writeFileSync(path.join(setup.project, 'CLAUDE.md'), 'x'.repeat(400));
+  const skillFile = path.join(setup.root, 'home/.claude/skills/demo/SKILL.md');
+  writeLines(skillFile, ['---', 'name: demo', 'description: Shows a demo.', '---', 'Body.']);
+  const output = gain(setup);
+  assert.match(output, /^Context weight \(est\. tokens, chars \/ 4\):$/m);
+  assert.match(output, /^1\. CLAUDE\.md: 100 est\. tokens$/m);
+  assert.match(output, /^Total: 105 est\. tokens \(1 files, 1 skills\)$/m);
+  assert.match(output, /^MCP tool schemas cannot be measured offline\./m);
+});
+
+test('refreshes a stale ledger', () => {
+  const setup = makeSetup();
+  writeLines(setup.ledger, [LEDGER_HEADER]);
+  const usage = { input_tokens: 1000, output_tokens: 1000 };
+  writeLines(path.join(setup.config, 'projects/proj/newer.jsonl'), [JSON.stringify({ type: 'assistant', timestamp: '2026-12-01T10:00:00Z', message: { id: 'm1', model: 'claude-sonnet-5-5', usage } })]);
+  assert.match(gain(setup), /^Sessions: 1 main, 0 subagent transcripts/m);
+});
+
+test('the ledger prices each message with its own family and links a subagent to its main session', () => {
+  const setup = makeSetup();
+  const usage = { input_tokens: 1000, output_tokens: 1000 };
+  const searched = { ...usage, server_tool_use: { web_search_requests: 1 } };
+  writeLines(path.join(setup.config, 'projects/proj/s9.jsonl'), [assistantLine('m1', 'claude-sonnet-5-5', searched), assistantLine('m2', 'claude-opus-5-5', usage)]);
+  writeLines(path.join(setup.config, 'projects/proj/s9/subagents/a.jsonl'), [assistantLine('m3', 'claude-opus-5-5', usage)]);
+  gain(setup);
+  const rows = new Map(writtenRows(setup).map((row) => [row.session, row]));
+  const pick = ({ parent, cost, cost_haiku, cost_sonnet, cost_opus, cost_fable, opus_agents, cost_as_opus }) => ({ parent, cost, cost_haiku, cost_sonnet, cost_opus, cost_fable, opus_agents, cost_as_opus });
+  assert.deepEqual(pick(rows.get('s9')), { parent: 's9', cost: '0.046', cost_haiku: '0', cost_sonnet: '0.022', cost_opus: '0.024', cost_fable: '0', opus_agents: '0', cost_as_opus: '0.058' });
+  assert.deepEqual(pick(rows.get('a')), { parent: 's9', cost: '0.024', cost_haiku: '0', cost_sonnet: '0', cost_opus: '0.024', cost_fable: '0', opus_agents: '1', cost_as_opus: '0.024' });
+});
+
+test('a ledger with the old header is rewritten with the new one', () => {
+  const setup = makeSetup();
+  const oldHeader = LEDGER_HEADER.split(',parent,')[0];
+  writeLines(setup.ledger, [oldHeader, ledgerRow(setup, 's1', ['main', '2026-12-01', 'sonnet', 10, 0, 0, 0, 0, 1.25, 0, 0, 0, 500])]);
+  gain(setup);
+  assert.deepEqual(writtenRows(setup).map(({ session, parent, cost }) => ({ session, parent, cost })), [{ session: 's1', parent: 's1', cost: '0' }]);
+});
+
+test('it totals the facts and lists each recent session with its subagents, newest first', () => {
+  const setup = makeSetup();
+  const row = (name, kind, daysOld, parent, [haiku, sonnet, opus], opusAgents, asOpus) => {
+    const mtime = new Date(Date.now() - daysOld * 24 * 60 * 60 * 1000);
+    const date = mtime.toISOString().slice(0, 10);
+    const columns = [kind, date, 'sonnet', 1, 0, 0, 0, 0, haiku + sonnet + opus, 0, 0, 0, 0, parent, haiku, sonnet, opus, 0, opusAgents, asOpus];
+    return { date, line: ledgerRow(setup, name, columns, mtime) };
+  };
+  const older = row('cccccccc-only-sub', 'subagent', 4, 'cccccccc-3333', [0.1, 0, 0], 0, 0.2);
+  const firstMain = row('aaaaaaaa-1111', 'main', 3, 'aaaaaaaa-1111', [0, 0.6, 0], 0, 1.2);
+  const middle = row('bbbbbbbb-2222', 'main', 2, 'bbbbbbbb-2222', [0, 0.3, 0], 0, 0.6);
+  const newestSub = row('a1', 'subagent', 1, 'aaaaaaaa-1111', [0, 0, 0.2], 1, 0.2);
+  writeLines(setup.ledger, [LEDGER_HEADER, older.line, firstMain.line, middle.line, newestSub.line]);
+  const lines = gain(setup).split('\n');
+  const start = lines.indexOf('Facts (30 days): ≥$1.20 · Sonnet 75% · Opus 17% · Haiku 8% · 1 Opus agent · $1.00 less than all-Opus');
+  assert.notEqual(start, -1, lines.join('\n'));
+  assert.deepEqual(lines.slice(start + 1, start + 7), [
+    'Recent sessions:',
+    newestSub.date + ' aaaaaaaa ≥$0.80 · Sonnet 75% · Opus 25% · 1 Opus agent · $0.60 less than all-Opus',
+    middle.date + ' bbbbbbbb ≥$0.30 · Sonnet 100% · 0 Opus agents · $0.30 less than all-Opus',
+    older.date + ' cccccccc ≥$0.10 · Haiku 100% · 0 Opus agents · $0.10 less than all-Opus',
+    ALL_OPUS_NOTE,
+    'Bench: https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS.md'
+  ]);
+});
+
+test('a message copied within a session or from a forked session is priced once', () => {
+  const setup = makeSetup();
+  const usage = { input_tokens: 1000, output_tokens: 1000 };
+  const forked = JSON.stringify({ ...JSON.parse(assistantLine('p1', 'claude-opus-5-5', usage)), forkedFrom: { sessionId: 'old' } });
+  writeLines(path.join(setup.config, 'projects/proj/s9.jsonl'), [forked, assistantLine('m1', 'claude-sonnet-5-5', usage)]);
+  writeLines(path.join(setup.config, 'projects/proj/s9/subagents/a.jsonl'), [assistantLine('m3', 'claude-opus-5-5', usage)]);
+  writeLines(path.join(setup.config, 'projects/proj/s9/subagents/b.jsonl'), [assistantLine('m3', 'claude-opus-5-5', usage), assistantLine('m1', 'claude-sonnet-5-5', usage)]);
+  gain(setup);
+  const costs = () => Object.fromEntries(writtenRows(setup).map((row) => [row.session, [row.cost_sonnet, row.cost_opus, row.turns]]));
+  assert.deepEqual(costs(), { s9: ['0.012', '0', '2'], a: ['0', '0.024', '1'], b: ['0', '0', '2'] });
+  fs.appendFileSync(path.join(setup.config, 'projects/proj/s9/subagents/b.jsonl'), assistantLine('m4', 'claude-sonnet-5-5', usage) + '\n');
+  gain(setup);
+  assert.deepEqual(costs(), { s9: ['0.012', '0', '2'], a: ['0', '0.024', '1'], b: ['0.012', '0', '3'] });
+});
+
+test('a Fable-heavy session shows a loss against all-Opus', () => {
+  const setup = makeSetup();
+  writeLines(setup.ledger, [LEDGER_HEADER, ledgerRow(setup, 'ffffffff-1', ['main', '2026-12-01', 'fable', 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 'ffffffff-1', 0, 0, 0, 1, 0, 0.5])]);
+  const output = gain(setup);
+  assert.match(output, /^Facts \(30 days\): ≥\$1\.00 · Fable 100% · 0 Opus agents · \$0\.50 more than all-Opus$/m);
+  assert.match(output, /^\S+ ffffffff ≥\$1\.00 · Fable 100% · 0 Opus agents · \$0\.50 more than all-Opus$/m);
+});
+
+test('a ledger row written before the all-Opus column is rescanned, not counted as zero', () => {
+  const setup = makeSetup();
+  const transcript = path.join(setup.config, 'projects/proj/s1.jsonl');
+  writeLines(transcript, [assistantLine('m1', 'claude-sonnet-5-5', { input_tokens: 1000, output_tokens: 1000 })]);
+  const { mtimeMs, size } = fs.statSync(transcript);
+  const previousHeader = LEDGER_HEADER.replace(',cost_as_opus', '');
+  writeLines(setup.ledger, [previousHeader, [keyOf(transcript), 's1', 'main', Math.trunc(mtimeMs), size, '2026-12-01', 'sonnet', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 's1', 0, 0, 0, 0, 0].join(',')]);
+  assert.match(gain(setup), /^Facts \(30 days\): ≥\$0\.01 · Sonnet 100% · 0 Opus agents · \$0\.01 less than all-Opus$/m);
+});

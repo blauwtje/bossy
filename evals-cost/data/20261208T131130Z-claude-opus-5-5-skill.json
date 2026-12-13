@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "startModel": "claude-opus-5-5",
+    "effort": "skill",
+    "runs": 3,
+    "jobs": 8,
+    "date": "2026-12-08",
+    "claudeVersion": "2.1.339",
+    "cases": [
+      "probe-lead-70-lines-orchestrate"
+    ],
+    "caseHashes": {
+      "probe-lead-70-lines-orchestrate": "843e0da69ed3407d"
+    },
+    "evalStatus": 0
+  },
+  "runs": [
+    {
+      "case": "probe-lead-70-lines-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.0976202,
+      "tokens": {
+        "input": 8,
+        "output": 2352,
+        "cacheRead": 74882,
+        "cacheWrite": 16649,
+        "total": 93891
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4
+    },
+    {
+      "case": "probe-lead-70-lines-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.0940199,
+      "tokens": {
+        "input": 8,
+        "output": 2043,
+        "cacheRead": 74859,
+        "cacheWrite": 16522,
+        "total": 93432
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4
+    },
+    {
+      "case": "probe-lead-70-lines-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 18,
+      "costUsd": 0.0983765,
+      "tokens": {
+        "input": 8,
+        "output": 2360,
+        "cacheRead": 75845,
+        "cacheWrite": 16794,
+        "total": 95007
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4
+    }
+  ]
+}

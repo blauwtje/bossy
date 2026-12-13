@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "startModel": "claude-opus-5-5",
+    "effort": "high",
+    "runs": 3,
+    "jobs": 3,
+    "date": "2026-12-06",
+    "claudeVersion": "2.1.337",
+    "cases": [
+      "fix-pagination-bug-orchestrate"
+    ],
+    "evalStatus": 0
+  },
+  "runs": [
+    {
+      "case": "fix-pagination-bug-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 11,
+      "costUsd": 0.07535649999999999,
+      "tokens": {
+        "input": 10,
+        "output": 823,
+        "cacheRead": 93385,
+        "cacheWrite": 14442,
+        "total": 108660
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "fix-pagination-bug-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.0713555,
+      "tokens": {
+        "input": 8,
+        "output": 723,
+        "cacheRead": 71335,
+        "cacheWrite": 14244,
+        "total": 86310
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "fix-pagination-bug-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.07064540000000001,
+      "tokens": {
+        "input": 8,
+        "output": 640,
+        "cacheRead": 71494,
+        "cacheWrite": 14270,
+        "total": 86412
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    }
+  ]
+}

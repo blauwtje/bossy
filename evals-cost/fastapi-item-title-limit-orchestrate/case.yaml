@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: fastapi-item-title-limit-orchestrate
+why: "the user chose real-repo tasks with read and search work on a pinned public repo (full-stack-fastapi-template @ cd83fc1); no failure on record"
+context:
+  scaffold_script: scaffold.sh
+execution:
+  timeout_seconds: 600

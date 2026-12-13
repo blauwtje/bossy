@@ -1,39 +1,20 @@
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { ROOT } from './lib/root.mjs';
+import { scratchDirectory } from './lib/scratch.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const core = path.join(root, 'rules', 'core.md');
-const installed = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'rules', 'exo-core.md');
+const [argument] = process.argv.slice(2);
+const scratch = scratchDirectory();
 
-function section(label, file) {
-  return `${label}, from ${file}:\n${fs.readFileSync(file, 'utf8')}`;
-}
-
-function isCurrent() {
-  try {
-    return fs.readFileSync(installed, 'utf8') === fs.readFileSync(core, 'utf8');
-  } catch {
-    return false;
-  }
-}
-
-function setup() {
-  fs.mkdirSync(path.dirname(installed), { recursive: true });
-  const tmp = `${installed}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, fs.readFileSync(core));
-  fs.renameSync(tmp, installed);
-  process.stdout.write(`${installed} copied\n`);
-}
-
-if (process.argv[2] === 'setup') {
-  setup();
+if (argument === '--scratch') {
+  console.log(scratch);
 } else {
-  const base = path.join(root, 'BASE.md');
-  const code = path.join(root, 'CODE.md');
-  let out = section('exo core rules', core) + section('exo rules', base) + section('exo code rules', code);
-  if (!isCurrent()) out += 'exo core rules are not installed or out of date: run /exo:setup\n';
-  process.stdout.write(out);
+  const runProof = argument ? `${argument}/../../scripts/run-proof.mjs` : path.join(ROOT, 'scripts/run-proof.mjs');
+  console.log([
+    '- Never weaken, skip or delete a test to get green; report one that looks wrong.',
+    `- Run each proof and check as \`node "${runProof}" [--timeout <s>] -- <command>\` (60 s default); report, never retry, a hanging check (\`TIMEOUT\`); rerun a passed check only after the code it covers changed.`,
+    '- A denial or failed pre-check ends the step: report it.',
+    '- Write to the user in the request\'s one language, never mixed; keep code and names.',
+    `- \`<scratch>\` is \`${scratch}\`; write it double-quoted.`
+  ].join('\n'));
 }

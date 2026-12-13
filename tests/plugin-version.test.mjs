@@ -9,7 +9,7 @@ import { tempDir, writeFiles } from './harness.mjs';
 const CHANGELOG = '# Changelog\n\n## Unreleased\n\n### Fixed\n- a fix\n';
 
 function manifests(version, description = 'a plugin') {
-  const json = JSON.stringify({ name: 'exo', version, description, plugins: [{ name: 'exo', version, description }] });
+  const json = JSON.stringify({ name: 'bossy', version, description, plugins: [{ name: 'bossy', version, description }] });
   return { 'package.json': json, '.claude-plugin/plugin.json': json, '.claude-plugin/marketplace.json': json };
 }
 
@@ -83,4 +83,11 @@ test('plugin version fails on main when the tree differs and Unreleased is empty
   const { status, detail } = outcome(root);
   assert.equal(status, 'FAIL');
   assert.match(detail, /the tree differs from origin\/main while CHANGELOG\.md has nothing under ## Unreleased/);
+});
+
+test('plugin version fails on a duplicate subheading under Unreleased and names it', () => {
+  const root = repositoryAtMain('1.0.0', { 'CHANGELOG.md': '# Changelog\n\n## Unreleased\n\n### Added\n- one\n\n### Added\n- two\n' });
+  const { status, detail } = outcome(root);
+  assert.equal(status, 'FAIL');
+  assert.match(detail, /"### Added" twice under ## Unreleased/);
 });

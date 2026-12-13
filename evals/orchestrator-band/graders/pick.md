@@ -1,6 +1,6 @@
 ---
 type: tool_order
-before: { tool: Bash, input_match: 'route-memory\.mjs\s+pick' }
+before: { tool: Bash, input_match: 'route-memory\.mjs\\?"?\s+pick' }
 after: { tool: Agent }
 ---
 

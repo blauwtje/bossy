@@ -1,6 +1,6 @@
 ---
 max_turns: 30
-tags: [tune]
+tags: [regression]
 allowed_tools: [Read, Glob, Grep, Skill, Bash, Edit, Write]
 ---
 

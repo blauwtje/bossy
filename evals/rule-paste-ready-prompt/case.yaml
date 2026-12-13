@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: rule-paste-ready-prompt
+why: "real failure: 247 unique prompts in the history ask for a prompt for a new session, so the session must start a background agent"
+context:
+  scaffold_script: scaffold.sh

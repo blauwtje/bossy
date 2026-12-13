@@ -16,7 +16,7 @@ const SKILL_SPEC = {
   ],
   booleans: ['disable-model-invocation', 'user-invocable', 'background'],
   strictPlain: true,
-  forbidden: { hooks: 'hooks is not allowed in a skill: CONTRIBUTING.md ## The standard, point "A hook is a check", says when a hook may be added' }
+  forbidden: { hooks: 'hooks is not allowed in a skill: put plugin lifecycle hooks in hooks/hooks.json (CONTRIBUTING.md ## The standard)' }
 };
 
 function skillErrors(file, values) {

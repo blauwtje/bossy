@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: checker-fail-without-user-impact
+why: "real failure (issue #106): a rule in brief.md instead of task-list.md changed no behavior, yet offered another verify round"
+context:
+  scaffold_script: scaffold.sh

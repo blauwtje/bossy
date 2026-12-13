@@ -6,10 +6,13 @@
   },
   "plugins": [
     {
-      "name": "exo",
-      "description": "Claude Code plugin with skills for specs, proof-first builds and diagnosis.",
-      "version": "2.0.0",
+      "name": "bossy",
+      "description": "A cow in a suit runs your Claude Code team: Sonnet does the work, Opus only gets the hard part. Stop paying senior rates for intern jobs.",
+      "version": "5.2.1",
       "license": "MIT",
+      "homepage": "https://github.com/blauwtje/bossy",
+      "category": "workflow",
+      "tags": ["model-routing", "cost-optimization", "subagents", "orchestrator"],
       "source": "./"
     }
   ]

@@ -8,15 +8,18 @@ import { checkAgentFrontmatter } from './checks/agent-frontmatter.mjs';
 import { checkMarkdownReferences } from './checks/markdown-references.mjs';
 import { checkPluginValidate } from './checks/plugin-validate.mjs';
 import { checkScriptSyntax } from './checks/script-syntax.mjs';
-import { checkTextRules } from './checks/text-rules.mjs';
-import { checkRuleFormat } from './checks/rule-format.mjs';
 import { checkScriptTests } from './checks/script-tests.mjs';
 import { checkPluginVersion } from './checks/plugin-version.mjs';
-import { checkSkillSize } from './checks/skill-size.mjs';
 import { checkReviewLevel } from './checks/review-level.mjs';
 import { checkPluginShape } from './checks/plugin-shape.mjs';
 import { checkUnusedExports } from './checks/unused-exports.mjs';
 import { checkRoutingTable } from './checks/routing-table.mjs';
+import { checkBenchNumbers } from './checks/bench-numbers.mjs';
+import { checkScaffoldLeak } from './checks/scaffold-leak.mjs';
+import { checkCaseOrigin } from './checks/case-origin.mjs';
+import { checkPluginHooks } from './checks/plugin-hooks.mjs';
+import { checkTextGrowth } from './checks/text-growth.mjs';
+import { checkOtherPluginNames } from './checks/other-plugin-names.mjs';
 
 const MINIMUM_NODE_MAJOR = 22;
 
@@ -36,15 +39,20 @@ checkAgentFrontmatter(report, repository);
 checkMarkdownReferences(report, repository);
 checkPluginValidate(report, repository);
 checkScriptSyntax(report, repository);
-checkTextRules(report, repository);
-checkRuleFormat(report, repository);
-checkSkillSize(report, repository);
 checkReviewLevel(report, repository);
 checkPluginShape(report, repository);
 checkUnusedExports(report, repository);
 checkRoutingTable(report, repository);
+checkBenchNumbers(report, repository);
+checkScaffoldLeak(report, repository);
+checkCaseOrigin(report, repository);
+checkPluginHooks(report, repository);
 checkScriptTests(report, repository);
-if (!values.static) checkPluginVersion(report, repository);
+checkOtherPluginNames(report, repository);
+if (!values.static) {
+  checkPluginVersion(report, repository);
+  checkTextGrowth(report, repository);
+}
 
 const counts = report.counts();
 console.log(`SUMMARY PASS=${counts.PASS} FAIL=${counts.FAIL} WARN=${counts.WARN} UNRUN=${counts.UNRUN}`);

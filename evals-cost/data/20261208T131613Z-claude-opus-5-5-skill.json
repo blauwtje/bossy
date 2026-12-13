@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "startModel": "claude-opus-5-5",
+    "effort": "skill",
+    "runs": 3,
+    "jobs": 8,
+    "date": "2026-12-08",
+    "claudeVersion": "2.1.339",
+    "cases": [
+      "extract-helper-orchestrate"
+    ],
+    "caseHashes": {
+      "extract-helper-orchestrate": "f7bfd456792df80d"
+    },
+    "evalStatus": 0
+  },
+  "runs": [
+    {
+      "case": "extract-helper-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.08640099999999998,
+      "tokens": {
+        "input": 12,
+        "output": 1439,
+        "cacheRead": 117190,
+        "cacheWrite": 15067,
+        "total": 133708
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "extract-helper-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.0801467,
+      "tokens": {
+        "input": 10,
+        "output": 1251,
+        "cacheRead": 94407,
+        "cacheWrite": 14544,
+        "total": 110212
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "extract-helper-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.07887500000000001,
+      "tokens": {
+        "input": 10,
+        "output": 1138,
+        "cacheRead": 94510,
+        "cacheWrite": 14506,
+        "total": 110164
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: heldout-free-returns
+why: "2026-12-03 session, model-fail (backend): parseDelivery read free returns as free shipping and a returns period as delivery days; rebuilt from the transcript"
+context:
+  scaffold_script: scaffold.sh

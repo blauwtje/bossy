@@ -1,6 +1,6 @@
 import { assertNoProblems } from '../lib/report.mjs';
 
-const SCRIPT = /^scripts\/(?:checks\/)?[^/]+\.mjs$/;
+const SCRIPT = /^scripts\/(?:(?:checks|hooks)\/)?[^/]+\.mjs$/;
 const CHECK = /^scripts\/checks\//;
 const TEST = /^tests\/[^/]+\.test\.mjs$/;
 

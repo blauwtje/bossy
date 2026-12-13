@@ -1,0 +1,49 @@
+# bossy
+
+> A Claude Code plugin that puts a boss in charge of the session. The boss runs on Sonnet, does small jobs itself and calls Opus only for judgment calls or after a failed check. It runs in lite mode after install; `/bossy off` stops it.
+
+## Results
+
+Against Opus 5.5 xhigh alone on the same 3 tasks, bossy used 70% less cost, 64% less time and 62% fewer output tokens.
+Same 9/9 pass rate as Opus 5.5 xhigh.
+
+3 tasks by the bossy author x 3 runs on a real FastAPI repo, bossy lead Sonnet 5.5 medium, no Opus call, Claude Code 2.1.346. Method and data: https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS.md#pinned-lead--d1466c001
+
+Sonnet 5.5 medium alone is cheaper on these tasks: bossy costs 1.09x, 9% more. The Opus fallback bossy adds was never needed here, so it is not measured yet.
+
+## Install
+
+/plugin marketplace add blauwtje/bossy
+/plugin install bossy@blauwtje
+
+Restart Claude Code, then run: /bossy:orchestrate <request>
+
+Update:
+claude plugin marketplace update blauwtje
+claude plugin update bossy@blauwtje
+
+Needs git and node 22 or newer.
+
+## How it works
+
+1. You ask: /bossy:orchestrate <request>
+2. The boss splits it up. It does small jobs itself.
+3. The hard part goes to Opus.
+Modes, settings and the spend report: https://github.com/blauwtje/bossy/blob/main/docs/settings.md
+
+## Status line
+
+Shows that bossy is on, what this session cost so far and what the last turn cost. Costs are list-price estimates, not your bill. /bossy line off hides it; /bossy line on brings it back.
+
+## Limits
+
+- Mostly tasks up to a few files are measured; no large refactors.
+- These are the project's own runs, on list prices, not your bill.
+- Claude Code only. It does not work with Codex, Cursor or other agents.
+
+## Links
+
+- Source and README: https://github.com/blauwtje/bossy
+- Site: https://blauwtje.github.io/bossy/
+- Changelog: https://github.com/blauwtje/bossy/blob/main/CHANGELOG.md
+- License: MIT

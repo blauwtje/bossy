@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" width="720" height="280" role="img" aria-label="bossy Claude Code plugin terminal demo: bossy on Sonnet 5.5 does a rename and a title limit itself and calls no Opus worker">
+  <style>
+    .t { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 14px; }
+    .title { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; fill: #8b949e; }
+    .p { fill: #6e7681; font-weight: 700; }
+    .cmd { fill: #f0f6fc; font-weight: 600; }
+    .boss { fill: #f5b700; font-weight: 700; }
+    .boss-tag { fill: #a8892f; font-size: 12px; font-weight: 400; }
+    .boss-m { fill: #fde68a; }
+    .done { fill: #3fb950; font-weight: 700; }
+    .done-m { fill: #3fb950; }
+  </style>
+
+  <defs>
+    <clipPath id="win">
+      <rect x="0" y="0" width="720" height="280" rx="10" ry="10"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#win)">
+    <rect x="0" y="0" width="720" height="280" fill="#0d1117"/>
+    <rect x="0" y="0" width="720" height="38" fill="#161b22"/>
+    <line x1="0" y1="38" x2="720" y2="38" stroke="#30363d" stroke-width="1"/>
+  </g>
+  <rect x="0.5" y="0.5" width="719" height="279" rx="10" ry="10" fill="none" stroke="#30363d" stroke-width="1"/>
+
+  <circle cx="20" cy="19" r="6" fill="#ff5f56"/>
+  <circle cx="38" cy="19" r="6" fill="#ffbd2e"/>
+  <circle cx="56" cy="19" r="6" fill="#27c93f"/>
+  <text x="360" y="23" text-anchor="middle" class="title">bossy: claude code</text>
+
+  <text x="24" y="68" class="t">
+    <tspan class="p">&gt;</tspan><tspan class="cmd" dx="8">/bossy:orchestrate rename get_user_by_email to find_user_by_email</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.02;0.04;0.97;1" dur="12s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="94" class="t">
+    <tspan class="boss">bossy</tspan><tspan class="boss-tag" dx="5">(Sonnet)</tspan><tspan class="boss">:</tspan><tspan class="boss-m" dx="8">A rename. I'll do it myself. Senior, sit down.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.1;0.12;0.97;1" dur="12s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="120" class="t">
+    <tspan class="done">done:</tspan><tspan class="done-m" dx="8">renamed in the app and its tests, npm test passes</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.2;0.22;0.97;1" dur="12s" repeatCount="indefinite"/>
+  </text>
+
+  <line x1="24" y1="144" x2="696" y2="144" stroke="#21262d" stroke-width="1" stroke-dasharray="4 4">
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.30;0.32;0.97;1" dur="12s" repeatCount="indefinite"/>
+  </line>
+
+  <text x="24" y="172" class="t">
+    <tspan class="p">&gt;</tspan><tspan class="cmd" dx="8">/bossy:orchestrate cap item titles at 100 characters</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.34;0.36;0.97;1" dur="12s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="198" class="t">
+    <tspan class="boss">bossy</tspan><tspan class="boss-tag" dx="5">(Sonnet)</tspan><tspan class="boss">:</tspan><tspan class="boss-m" dx="8">Backend model and two forms. Still a Sonnet job.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.44;0.46;0.97;1" dur="12s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="224" class="t">
+    <tspan class="done">done:</tspan><tspan class="done-m" dx="8">titles capped in 3 places, npm test passes</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.56;0.58;0.97;1" dur="12s" repeatCount="indefinite"/>
+  </text>
+
+  <text x="24" y="250" class="t">
+    <tspan class="boss">bossy</tspan><tspan class="boss-tag" dx="5">(Sonnet)</tspan><tspan class="boss">:</tspan><tspan class="boss-m" dx="8">No Senior needed. Next.</tspan>
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.66;0.68;0.97;1" dur="12s" repeatCount="indefinite"/>
+  </text>
+
+  <rect x="346" y="237" width="8" height="15" rx="1" fill="#f5b700">
+    <animate attributeName="opacity" values="0;0;1;0;1;0;1;0" keyTimes="0;0.68;0.70;0.76;0.82;0.88;0.94;1" dur="12s" repeatCount="indefinite"/>
+  </rect>
+</svg>

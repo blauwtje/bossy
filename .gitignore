@@ -3,5 +3,7 @@
 !.claude/landing.md
 node_modules/
 .DS_Store
-docs/
+docs/*
+!docs/settings.md
 evals/results/
+evals-cost/results/

@@ -7,12 +7,15 @@ const AGENT_FIELDS = [
   'name', 'description', 'model', 'effort', 'maxTurns', 'autoCompactWindow', 'tools', 'disallowedTools',
   'skills', 'memory', 'background', 'omitClaudeMd', 'isolation', 'color', 'experimental'
 ];
-const STYLE_FIELDS = ['name', 'description', 'keep-coding-instructions', 'force-for-plugin'];
 const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange', 'pink', 'cyan'];
 const NAME_LIMIT = 256;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 const TOOL = /[^,\s(]+(?:\([^)]*\))?/g;
 const SPAWN_TOOL = /^(?:Agent|Task)(?:\((.*)\))?$/;
+const CAP_WITH_FILE = /2,000 tokens.*\bfile\b|\bfile\b.*2,000 tokens/;
+const ONE_LANGUAGE = /\bone language\b/i;
+const TIERS = ['Intern', 'Junior', 'Senior'];
+const OLD_TIER = /\bEngineer\b/;
 const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Poll', 'Edit', 'Write', 'Bash', 'EnterWorktree'];
 
 function nameErrors(fields) {
@@ -47,8 +50,8 @@ function spawnErrors({ tools, spawns, listed }, agentNames) {
   const errors = [];
   if (spawns.some(([, list]) => list === undefined)) errors.push('list Agent only as Agent(<names>)');
   for (const name of listed) {
-    if (!name.startsWith('exo:')) errors.push(`Agent(${name}) must name exo:<agent>`);
-    else if (!agentNames.includes(name.slice('exo:'.length))) errors.push(`Agent(${name}) names no agent in agents/`);
+    if (!name.startsWith('bossy:')) errors.push(`Agent(${name}) must name bossy:<agent>`);
+    else if (!agentNames.includes(name.slice('bossy:'.length))) errors.push(`Agent(${name}) names no agent in agents/`);
   }
   for (const tool of tools) {
     if (!SPAWN_TOOL.test(tool) && !HOLDER_TOOLS.includes(tool)) errors.push(`an Agent holder must not have ${tool}`);
@@ -60,27 +63,37 @@ function agentErrors(repository, { file, name, values, errors }, context) {
   const prefix = repository.relative(file);
   if (errors.length > 0) return prefixErrors(prefix, errors);
   const held = parseTools(values);
-  const listedErrors = held.spawns.length > 0 && context.listed.has(`exo:${name}`) ? [`${name} is listed in an Agent(...) list and must not hold Agent`] : [];
+  const listedErrors = held.spawns.length > 0 && context.listed.has(`bossy:${name}`) ? [`${name} is listed in an Agent(...) list and must not hold Agent`] : [];
   return prefixErrors(prefix, [
     ...missingFieldErrors(values), ...nameErrors(values), ...valueErrors(values),
     ...spawnErrors(held, context.names), ...listedErrors
   ]);
 }
 
-function styleErrors(repository, file) {
-  const { errors } = readFrontmatter(repository.lines(file), { keys: STYLE_FIELDS });
-  return prefixErrors(repository.relative(file), errors);
+function replyProblems(repository, file) {
+  const name = repository.relative(file);
+  const text = repository.text(file);
+  const problems = [];
+  if (OLD_TIER.test(text)) problems.push(`${name} names the tier Engineer; the tiers are Intern, Junior and Senior`);
+  if (!name.startsWith('agents/')) return problems;
+  if (!repository.lines(file).some((line) => CAP_WITH_FILE.test(line))) {
+    problems.push(`${name} lacks the 2,000-token reply cap with the file rule: state that a longer result goes to the file the lead names`);
+  }
+  if (name === 'agents/orchestrator.md') {
+    if (!ONE_LANGUAGE.test(text)) problems.push(`${name} lacks the one-language rule for messages to the user`);
+    if (!TIERS.every((tier) => text.includes(tier))) problems.push(`${name} lacks the tier names Intern, Junior and Senior`);
+  }
+  return problems;
 }
 
 export function checkAgentFrontmatter(report, repository) {
   const agents = repository.markdownIn('agents').map((file) => ({
     file, name: basename(file, '.md'), ...readFrontmatter(repository.lines(file), { keys: AGENT_FIELDS })
   }));
-  const styles = repository.markdownIn('output-styles');
   const context = { names: agents.map(({ name }) => name), listed: new Set(agents.flatMap(({ values }) => parseTools(values).listed)) };
   const errors = [
     ...agents.flatMap((agent) => agentErrors(repository, agent, context)),
-    ...styles.flatMap((file) => styleErrors(repository, file))
+    ...repository.pluginMarkdownFiles().flatMap((file) => replyProblems(repository, file))
   ];
-  assertNoProblems(report, errors, agents.length + styles.length, 'Agent and output style frontmatter', 'every agent and output style uses the documented frontmatter');
+  assertNoProblems(report, errors, agents.length, 'Agent frontmatter', 'every agent uses the documented frontmatter, states the 2,000-token reply cap and the file rule, and no file names the tier Engineer');
 }

@@ -1,0 +1,5 @@
+{"type":"system","subtype":"init","session_id":"fixture-workspace-scripts","model":"claude-opus-5-5"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"bash scripts/test.sh"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"bash ./scripts/test.sh && bash /private/tmp/e-abc123/home/cwd/scripts/test.sh"}}]}}
+{"type":"assistant","parent_tool_use_id":"a0","message":{"content":[{"type":"tool_use","id":"t3","name":"Agent","input":{"prompt":"nested"}}]}}
+{"type":"result","subtype":"success","modelUsage":{"claude-opus-5-5":{"inputTokens":10,"outputTokens":20,"cacheReadInputTokens":30,"cacheCreationInputTokens":40}}}

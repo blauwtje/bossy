@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "startModel": "claude-opus-5-5",
+    "effort": "high",
+    "runs": 1,
+    "jobs": 1,
+    "date": "2026-12-11",
+    "claudeVersion": "2.1.345",
+    "cases": [
+      "heldout-build-split-big-batch-orchestrate"
+    ],
+    "caseHashes": {
+      "heldout-build-split-big-batch-orchestrate": "f39f601c66f8dc09"
+    },
+    "evalStatus": 0
+  },
+  "runs": [
+    {
+      "case": "heldout-build-split-big-batch-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": "43/43",
+      "score": 1,
+      "seconds": 300,
+      "costUsd": 0.8410021999999999,
+      "tokens": null,
+      "seniorTokens": null,
+      "leadModel": null,
+      "maxReplyTokens": null,
+      "turns": 45,
+      "note": "no trace"
+    }
+  ]
+}

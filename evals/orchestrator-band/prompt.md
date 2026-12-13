@@ -1,7 +1,7 @@
 ---
 description: "Real failure (orchestrator): a session ran a band 2 log investigation with 0 Agent calls, so route-memory pick and record never ran."
 max_turns: 15
-tags: [tune]
+tags: [regression]
 allowed_tools: [Read, Glob, Grep, Agent, Bash]
 ---
 

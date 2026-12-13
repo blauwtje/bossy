@@ -6,7 +6,7 @@ import { createRepository } from '../scripts/lib/repository.mjs';
 import { tempDir, writeFiles } from './harness.mjs';
 
 test('listedFiles lists tracked and untracked files and skips gitignored ones', () => {
-  const root = writeFiles(tempDir('exo-repository-'), {
+  const root = writeFiles(tempDir('bossy-repository-'), {
     '.gitignore': 'ignored-zq.txt\n',
     'added-zq.txt': 'a',
     'untracked-zq.txt': 'b',

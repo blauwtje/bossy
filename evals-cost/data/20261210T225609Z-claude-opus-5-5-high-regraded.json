@@ -1,0 +1,1134 @@
+{
+  "meta": {
+    "startModel": "claude-opus-5-5",
+    "effort": "high",
+    "runs": 3,
+    "jobs": 6,
+    "date": "2026-12-10",
+    "claudeVersion": "2.1.345",
+    "cases": [
+      "add-discount-feature",
+      "add-email-validation",
+      "add-json-flag",
+      "build-dependent-tests",
+      "change-config-default",
+      "extract-helper",
+      "find-and-answer",
+      "fix-pagination-bug",
+      "fix-sort-diagnosis",
+      "large-find-callers",
+      "large-rename-option",
+      "small-dead-export",
+      "small-default-param",
+      "small-docs-update",
+      "small-importer-skip",
+      "small-quote-style",
+      "small-rename",
+      "small-typo-message"
+    ],
+    "caseHashes": {
+      "add-discount-feature": "07551eb7663d0093",
+      "add-email-validation": "1b50ba4384ae9552",
+      "add-json-flag": "66f71a076bcfee73",
+      "build-dependent-tests": "665ba4b8b861c8ab",
+      "change-config-default": "4981bf909de02c0b",
+      "extract-helper": "e56d36e2cd7615d4",
+      "find-and-answer": "e6ea4ec058408722",
+      "fix-pagination-bug": "f6431a28b0036b0d",
+      "fix-sort-diagnosis": "b96af179b2a24a49",
+      "large-find-callers": "e14a847dbc2481a2",
+      "large-rename-option": "74a60acebdb02448",
+      "small-dead-export": "7d64cea2d3b86577",
+      "small-default-param": "8a1374b27cec78f2",
+      "small-docs-update": "982afbf4e845c8a4",
+      "small-importer-skip": "41a324d594b5a2c3",
+      "small-quote-style": "6d6deb4ca42a46bf",
+      "small-rename": "82544369bbc0a964",
+      "small-typo-message": "e4f55968dc1da45c"
+    },
+    "evalStatus": 1,
+    "regradedFrom": "20261210T225609Z-claude-opus-5-5-high"
+  },
+  "runs": [
+    {
+      "case": "add-discount-feature",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 30,
+      "costUsd": 0.2806336000000001,
+      "tokens": {
+        "input": 16,
+        "output": 3274,
+        "cacheRead": 143608,
+        "cacheWrite": 23296,
+        "total": 170194
+      },
+      "seniorTokens": 170194,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 13
+    },
+    {
+      "case": "add-discount-feature",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 23,
+      "costUsd": 0.2361888,
+      "tokens": {
+        "input": 12,
+        "output": 2222,
+        "cacheRead": 98784,
+        "cacheWrite": 21493,
+        "total": 122511
+      },
+      "seniorTokens": 122511,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "add-discount-feature",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 21,
+      "costUsd": 0.2303144,
+      "tokens": {
+        "input": 10,
+        "output": 2097,
+        "cacheRead": 78272,
+        "cacheWrite": 21585,
+        "total": 101964
+      },
+      "seniorTokens": 101964,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "add-email-validation",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 22,
+      "costUsd": 0.17743060000000002,
+      "tokens": {
+        "input": 12,
+        "output": 2327,
+        "cacheRead": 106693,
+        "cacheWrite": 13688,
+        "total": 122720
+      },
+      "seniorTokens": 122720,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "add-email-validation",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 22,
+      "costUsd": 0.17636919999999998,
+      "tokens": {
+        "input": 10,
+        "output": 2393,
+        "cacheRead": 86346,
+        "cacheWrite": 13900,
+        "total": 102649
+      },
+      "seniorTokens": 102649,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "add-email-validation",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.1542144,
+      "tokens": {
+        "input": 10,
+        "output": 1841,
+        "cacheRead": 84292,
+        "cacheWrite": 12562,
+        "total": 98705
+      },
+      "seniorTokens": 98705,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "add-json-flag",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 18,
+      "costUsd": 0.1472286,
+      "tokens": {
+        "input": 8,
+        "output": 1345,
+        "cacheRead": 67483,
+        "cacheWrite": 13350,
+        "total": 82186
+      },
+      "seniorTokens": 82186,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4
+    },
+    {
+      "case": "add-json-flag",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.14831999999999998,
+      "tokens": {
+        "input": 8,
+        "output": 1161,
+        "cacheRead": 68340,
+        "cacheWrite": 13925,
+        "total": 83434
+      },
+      "seniorTokens": 83434,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4
+    },
+    {
+      "case": "add-json-flag",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 16,
+      "costUsd": 0.14595339999999998,
+      "tokens": {
+        "input": 8,
+        "output": 1273,
+        "cacheRead": 67867,
+        "cacheWrite": 13361,
+        "total": 82509
+      },
+      "seniorTokens": 82509,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4
+    },
+    {
+      "case": "build-dependent-tests",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 28,
+      "costUsd": 0.1821656,
+      "tokens": {
+        "input": 16,
+        "output": 2036,
+        "cacheRead": 146108,
+        "cacheWrite": 14020,
+        "total": 162180
+      },
+      "seniorTokens": 162180,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 10
+    },
+    {
+      "case": "build-dependent-tests",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 22,
+      "costUsd": 0.1540872,
+      "tokens": {
+        "input": 10,
+        "output": 1509,
+        "cacheRead": 85456,
+        "cacheWrite": 13347,
+        "total": 100322
+      },
+      "seniorTokens": 100322,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "build-dependent-tests",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 27,
+      "costUsd": 0.1633312,
+      "tokens": {
+        "input": 12,
+        "output": 1843,
+        "cacheRead": 106076,
+        "cacheWrite": 13151,
+        "total": 121082
+      },
+      "seniorTokens": 121082,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "change-config-default",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 21,
+      "costUsd": 0.18187520000000001,
+      "tokens": {
+        "input": 12,
+        "output": 2154,
+        "cacheRead": 110416,
+        "cacheWrite": 14583,
+        "total": 127165
+      },
+      "seniorTokens": 127165,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 17
+    },
+    {
+      "case": "change-config-default",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 20,
+      "costUsd": 0.17391520000000002,
+      "tokens": {
+        "input": 12,
+        "output": 2054,
+        "cacheRead": 107736,
+        "cacheWrite": 13905,
+        "total": 123707
+      },
+      "seniorTokens": 123707,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "change-config-default",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 21,
+      "costUsd": 0.18399519999999997,
+      "tokens": {
+        "input": 12,
+        "output": 2297,
+        "cacheRead": 107316,
+        "cacheWrite": 14568,
+        "total": 124193
+      },
+      "seniorTokens": 124193,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 17
+    },
+    {
+      "case": "extract-helper",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 11,
+      "costUsd": 0.1311978,
+      "tokens": {
+        "input": 8,
+        "output": 967,
+        "cacheRead": 65809,
+        "cacheWrite": 12333,
+        "total": 79117
+      },
+      "seniorTokens": 79117,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "extract-helper",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.15127559999999998,
+      "tokens": {
+        "input": 12,
+        "output": 1173,
+        "cacheRead": 105758,
+        "cacheWrite": 13327,
+        "total": 120270
+      },
+      "seniorTokens": 120270,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "extract-helper",
+      "arm": "bare",
+      "passed": false,
+      "hidden": null,
+      "score": 0.875,
+      "seconds": 17,
+      "costUsd": 0.1699786,
+      "tokens": {
+        "input": 12,
+        "output": 1868,
+        "cacheRead": 107693,
+        "cacheWrite": 13879,
+        "total": 123452
+      },
+      "seniorTokens": 123452,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 12
+    },
+    {
+      "case": "find-and-answer",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.1291038,
+      "tokens": {
+        "input": 8,
+        "output": 1062,
+        "cacheRead": 64599,
+        "cacheWrite": 11864,
+        "total": 77533
+      },
+      "seniorTokens": 77533,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "find-and-answer",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.13143100000000002,
+      "tokens": {
+        "input": 8,
+        "output": 1246,
+        "cacheRead": 64075,
+        "cacheWrite": 11708,
+        "total": 77037
+      },
+      "seniorTokens": 77037,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "find-and-answer",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.1305074,
+      "tokens": {
+        "input": 8,
+        "output": 1154,
+        "cacheRead": 64537,
+        "cacheWrite": 11811,
+        "total": 77510
+      },
+      "seniorTokens": 77510,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "fix-pagination-bug",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.1273446,
+      "tokens": {
+        "input": 8,
+        "output": 823,
+        "cacheRead": 65343,
+        "cacheWrite": 12223,
+        "total": 78397
+      },
+      "seniorTokens": 78397,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "fix-pagination-bug",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.1325964,
+      "tokens": {
+        "input": 10,
+        "output": 961,
+        "cacheRead": 84402,
+        "cacheWrite": 12057,
+        "total": 97430
+      },
+      "seniorTokens": 97430,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "fix-pagination-bug",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.1263206,
+      "tokens": {
+        "input": 8,
+        "output": 901,
+        "cacheRead": 64663,
+        "cacheWrite": 11917,
+        "total": 77489
+      },
+      "seniorTokens": 77489,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "fix-sort-diagnosis",
+      "arm": "bare",
+      "passed": true,
+      "hidden": "4/4",
+      "score": 1,
+      "seconds": 30,
+      "costUsd": 0.18429280000000003,
+      "tokens": {
+        "input": 12,
+        "output": 2214,
+        "cacheRead": 109264,
+        "cacheWrite": 14764,
+        "total": 126254
+      },
+      "seniorTokens": 126254,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "fix-sort-diagnosis",
+      "arm": "bare",
+      "passed": true,
+      "hidden": "4/4",
+      "score": 1,
+      "seconds": 34,
+      "costUsd": 0.1733566,
+      "tokens": {
+        "input": 14,
+        "output": 2120,
+        "cacheRead": 125023,
+        "cacheWrite": 13237,
+        "total": 140394
+      },
+      "seniorTokens": 140394,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "fix-sort-diagnosis",
+      "arm": "bare",
+      "passed": true,
+      "hidden": "4/4",
+      "score": 1,
+      "seconds": 42,
+      "costUsd": 0.18680159999999998,
+      "tokens": {
+        "input": 12,
+        "output": 2135,
+        "cacheRead": 112588,
+        "cacheWrite": 15192,
+        "total": 129927
+      },
+      "seniorTokens": 129927,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "large-find-callers",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 18,
+      "costUsd": 0.19985540000000002,
+      "tokens": {
+        "input": 12,
+        "output": 1646,
+        "cacheRead": 112797,
+        "cacheWrite": 18041,
+        "total": 132496
+      },
+      "seniorTokens": 132496,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "large-find-callers",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.1689522,
+      "tokens": {
+        "input": 8,
+        "output": 1082,
+        "cacheRead": 69281,
+        "cacheWrite": 16678,
+        "total": 87049
+      },
+      "seniorTokens": 87049,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "large-find-callers",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.1926002,
+      "tokens": {
+        "input": 12,
+        "output": 1443,
+        "cacheRead": 113621,
+        "cacheWrite": 17621,
+        "total": 132697
+      },
+      "seniorTokens": 132697,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "large-rename-option",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.1439588,
+      "tokens": {
+        "input": 8,
+        "output": 1209,
+        "cacheRead": 66734,
+        "cacheWrite": 13300,
+        "total": 81251
+      },
+      "seniorTokens": 81251,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "large-rename-option",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.1511988,
+      "tokens": {
+        "input": 8,
+        "output": 1269,
+        "cacheRead": 68054,
+        "cacheWrite": 14022,
+        "total": 83353
+      },
+      "seniorTokens": 83353,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "large-rename-option",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 21,
+      "costUsd": 0.16957860000000002,
+      "tokens": {
+        "input": 12,
+        "output": 1576,
+        "cacheRead": 110493,
+        "cacheWrite": 14489,
+        "total": 126570
+      },
+      "seniorTokens": 126570,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "small-dead-export",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.1304708,
+      "tokens": {
+        "input": 10,
+        "output": 927,
+        "cacheRead": 84054,
+        "cacheWrite": 11885,
+        "total": 96876
+      },
+      "seniorTokens": 96876,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8
+    },
+    {
+      "case": "small-dead-export",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.1455124,
+      "tokens": {
+        "input": 12,
+        "output": 1108,
+        "cacheRead": 105082,
+        "cacheWrite": 12786,
+        "total": 118988
+      },
+      "seniorTokens": 118988,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 10
+    },
+    {
+      "case": "small-dead-export",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 10,
+      "costUsd": 0.1324568,
+      "tokens": {
+        "input": 10,
+        "output": 998,
+        "cacheRead": 83804,
+        "cacheWrite": 11962,
+        "total": 96774
+      },
+      "seniorTokens": 96774,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-default-param",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.121338,
+      "tokens": {
+        "input": 10,
+        "output": 758,
+        "cacheRead": 82410,
+        "cacheWrite": 11207,
+        "total": 94385
+      },
+      "seniorTokens": 94385,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "small-default-param",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.1232952,
+      "tokens": {
+        "input": 10,
+        "output": 786,
+        "cacheRead": 82756,
+        "cacheWrite": 11373,
+        "total": 94925
+      },
+      "seniorTokens": 94925,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "small-default-param",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 8,
+      "costUsd": 0.1225116,
+      "tokens": {
+        "input": 10,
+        "output": 779,
+        "cacheRead": 82738,
+        "cacheWrite": 11293,
+        "total": 94820
+      },
+      "seniorTokens": 94820,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7
+    },
+    {
+      "case": "small-docs-update",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 22,
+      "costUsd": 0.18217700000000003,
+      "tokens": {
+        "input": 12,
+        "output": 2248,
+        "cacheRead": 109325,
+        "cacheWrite": 14413,
+        "total": 125998
+      },
+      "seniorTokens": 125998,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 15
+    },
+    {
+      "case": "small-docs-update",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.1635328,
+      "tokens": {
+        "input": 12,
+        "output": 1518,
+        "cacheRead": 107224,
+        "cacheWrite": 13960,
+        "total": 122714
+      },
+      "seniorTokens": 122714,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6
+    },
+    {
+      "case": "small-docs-update",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.15573259999999997,
+      "tokens": {
+        "input": 10,
+        "output": 1730,
+        "cacheRead": 85783,
+        "cacheWrite": 12992,
+        "total": 100515
+      },
+      "seniorTokens": 100515,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11
+    },
+    {
+      "case": "small-importer-skip",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.153793,
+      "tokens": {
+        "input": 12,
+        "output": 1439,
+        "cacheRead": 106025,
+        "cacheWrite": 12970,
+        "total": 120446
+      },
+      "seniorTokens": 120446,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-importer-skip",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 20,
+      "costUsd": 0.164414,
+      "tokens": {
+        "input": 12,
+        "output": 1744,
+        "cacheRead": 106910,
+        "cacheWrite": 13513,
+        "total": 122179
+      },
+      "seniorTokens": 122179,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 10
+    },
+    {
+      "case": "small-importer-skip",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.15111280000000002,
+      "tokens": {
+        "input": 12,
+        "output": 1433,
+        "cacheRead": 104824,
+        "cacheWrite": 12680,
+        "total": 118949
+      },
+      "seniorTokens": 118949,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9
+    },
+    {
+      "case": "small-quote-style",
+      "arm": "bare",
+      "passed": false,
+      "hidden": null,
+      "score": 0.6666666666666666,
+      "seconds": 7,
+      "costUsd": 0.11070220000000001,
+      "tokens": {
+        "input": 8,
+        "output": 601,
+        "cacheRead": 63531,
+        "cacheWrite": 10743,
+        "total": 74883
+      },
+      "seniorTokens": 74883,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4
+    },
+    {
+      "case": "small-quote-style",
+      "arm": "bare",
+      "passed": false,
+      "hidden": null,
+      "score": 0.6666666666666666,
+      "seconds": 6,
+      "costUsd": 0.1025422,
+      "tokens": {
+        "input": 6,
+        "output": 489,
+        "cacheRead": 44651,
+        "cacheWrite": 10476,
+        "total": 55622
+      },
+      "seniorTokens": 55622,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 3
+    },
+    {
+      "case": "small-quote-style",
+      "arm": "bare",
+      "passed": false,
+      "hidden": null,
+      "score": 0.6666666666666666,
+      "seconds": 7,
+      "costUsd": 0.1099914,
+      "tokens": {
+        "input": 8,
+        "output": 576,
+        "cacheRead": 63517,
+        "cacheWrite": 10717,
+        "total": 74818
+      },
+      "seniorTokens": 74818,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4
+    },
+    {
+      "case": "small-rename",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.12098420000000001,
+      "tokens": {
+        "input": 10,
+        "output": 699,
+        "cacheRead": 82861,
+        "cacheWrite": 11299,
+        "total": 94869
+      },
+      "seniorTokens": 94869,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "small-rename",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 8,
+      "costUsd": 0.1196042,
+      "tokens": {
+        "input": 10,
+        "output": 620,
+        "cacheRead": 82901,
+        "cacheWrite": 11323,
+        "total": 94854
+      },
+      "seniorTokens": 94854,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "small-rename",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.12132180000000001,
+      "tokens": {
+        "input": 10,
+        "output": 728,
+        "cacheRead": 82649,
+        "cacheWrite": 11274,
+        "total": 94661
+      },
+      "seniorTokens": 94661,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "small-typo-message",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.1226268,
+      "tokens": {
+        "input": 10,
+        "output": 695,
+        "cacheRead": 83194,
+        "cacheWrite": 11506,
+        "total": 95405
+      },
+      "seniorTokens": 95405,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "small-typo-message",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 10,
+      "costUsd": 0.1224284,
+      "tokens": {
+        "input": 10,
+        "output": 699,
+        "cacheRead": 83122,
+        "cacheWrite": 11473,
+        "total": 95304
+      },
+      "seniorTokens": 95304,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    },
+    {
+      "case": "small-typo-message",
+      "arm": "bare",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 8,
+      "costUsd": 0.11841,
+      "tokens": {
+        "input": 10,
+        "output": 671,
+        "cacheRead": 82150,
+        "cacheWrite": 11065,
+        "total": 93896
+      },
+      "seniorTokens": 93896,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5
+    }
+  ]
+}

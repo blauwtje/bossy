@@ -1,0 +1,11 @@
+{"type":"system","subtype":"init","session_id":"fixture-direct-piped","model":"claude-sonnet-5-5"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"npm test 2>&1 | tail -15"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","is_error":false,"content":"✔ total adds the prices (0.4ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ duration_ms 33.9"}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2","name":"Edit","input":{"file_path":"src/cart.js","old_string":"a","new_string":"b"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t3","name":"Bash","input":{"command":"node --test 2>&1 | tail -12"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t3","is_error":false,"content":[{"type":"text","text":"    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 2.5,\n    expected: '2.50',\n    operator: 'strictEqual',\n    diff: 'simple'\n  }"}]}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t4","name":"Edit","input":{"file_path":"src/cart.js","old_string":"b","new_string":"c"}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t5","name":"Bash","input":{"command":"pytest -q 2>&1 | tail -5"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t5","is_error":false,"content":"FAILED tests/test_cart.py::test_total - assert 2.5 == 2.6\n1 failed, 3 passed in 0.12s"}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t6","name":"Agent","input":{"subagent_type":"bossy:builder","model":"opus","description":"Fix the failing proof","prompt":"1 failed"}}]}}
+{"type":"result","subtype":"success","modelUsage":{"claude-sonnet-5-5":{"inputTokens":10,"outputTokens":20,"cacheReadInputTokens":30,"cacheCreationInputTokens":40}}}

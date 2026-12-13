@@ -1,0 +1,1054 @@
+{
+  "meta": {
+    "arm": "leads",
+    "leadArms": {
+      "bossy": {
+        "model": "claude-opus-5-5",
+        "effort": null
+      },
+      "opus-xhigh": {
+        "model": "claude-opus-5-5",
+        "effort": "xhigh"
+      },
+      "opus-medium": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "sonnet-medium": {
+        "model": "claude-sonnet-5-5",
+        "effort": "medium"
+      }
+    },
+    "runs": 3,
+    "date": "2026-12-12",
+    "claudeVersion": "2.1.346",
+    "cases": [
+      "fastapi-item-title-limit",
+      "fastapi-item-title-limit-orchestrate",
+      "fastapi-rename-user-lookup",
+      "fastapi-rename-user-lookup-orchestrate",
+      "fastapi-superuser-routes",
+      "fastapi-superuser-routes-orchestrate"
+    ],
+    "caseHashes": {
+      "fastapi-item-title-limit": "2f5c86717407bcde",
+      "fastapi-item-title-limit-orchestrate": "fc64ca656bccd738",
+      "fastapi-rename-user-lookup": "2f4f433b1b532b87",
+      "fastapi-rename-user-lookup-orchestrate": "de1f6de0f39948fb",
+      "fastapi-superuser-routes": "091759615767a497",
+      "fastapi-superuser-routes-orchestrate": "5732a38c28f343b3"
+    },
+    "evalStatus": 0,
+    "stopReason": null
+  },
+  "runs": [
+    {
+      "case": "fastapi-item-title-limit-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.14176200000000003,
+      "tokens": {
+        "input": 12,
+        "output": 2216,
+        "cacheRead": 121500,
+        "cacheWrite": 26857,
+        "total": 150585
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 12,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 10,
+      "linesRemoved": 4
+    },
+    {
+      "case": "fastapi-item-title-limit",
+      "arm": "opus-xhigh",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 110,
+      "costUsd": 0.6068705999999999,
+      "tokens": {
+        "input": 38,
+        "output": 10409,
+        "cacheRead": 595613,
+        "cacheWrite": 34927,
+        "total": 640987
+      },
+      "seniorTokens": 640987,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 26,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 42,
+      "linesRemoved": 6
+    },
+    {
+      "case": "fastapi-item-title-limit",
+      "arm": "opus-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 22,
+      "costUsd": 0.2494004,
+      "tokens": {
+        "input": 12,
+        "output": 1878,
+        "cacheRead": 104162,
+        "cacheWrite": 23870,
+        "total": 129922
+      },
+      "seniorTokens": 129922,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 10,
+      "linesRemoved": 4
+    },
+    {
+      "case": "fastapi-item-title-limit",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 18,
+      "costUsd": 0.1359432,
+      "tokens": {
+        "input": 12,
+        "output": 2550,
+        "cacheRead": 104552,
+        "cacheWrite": 24991,
+        "total": 132105
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 15,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 10,
+      "linesRemoved": 4
+    },
+    {
+      "case": "fastapi-rename-user-lookup",
+      "arm": "opus-xhigh",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 26,
+      "costUsd": 0.18157700000000002,
+      "tokens": {
+        "input": 14,
+        "output": 1915,
+        "cacheRead": 130905,
+        "cacheWrite": 14630,
+        "total": 147464
+      },
+      "seniorTokens": 147464,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-rename-user-lookup",
+      "arm": "opus-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 11,
+      "costUsd": 0.132498,
+      "tokens": {
+        "input": 8,
+        "output": 864,
+        "cacheRead": 66010,
+        "cacheWrite": 12748,
+        "total": 79630
+      },
+      "seniorTokens": 79630,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-rename-user-lookup",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.061403200000000005,
+      "tokens": {
+        "input": 8,
+        "output": 703,
+        "cacheRead": 64852,
+        "cacheWrite": 11968,
+        "total": 77531
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-rename-user-lookup-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 11,
+      "costUsd": 0.0692324,
+      "tokens": {
+        "input": 8,
+        "output": 773,
+        "cacheRead": 71024,
+        "cacheWrite": 13596,
+        "total": 85401
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-superuser-routes",
+      "arm": "opus-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.160131,
+      "tokens": {
+        "input": 8,
+        "output": 1635,
+        "cacheRead": 67595,
+        "cacheWrite": 14235,
+        "total": 83473
+      },
+      "seniorTokens": 83473,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 20,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-superuser-routes",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.0916318,
+      "tokens": {
+        "input": 12,
+        "output": 2026,
+        "cacheRead": 110958,
+        "cacheWrite": 15063,
+        "total": 128059
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 20,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-superuser-routes-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.08354980000000001,
+      "tokens": {
+        "input": 8,
+        "output": 1540,
+        "cacheRead": 72338,
+        "cacheWrite": 15225,
+        "total": 89111
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 20,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-superuser-routes",
+      "arm": "opus-xhigh",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 26,
+      "costUsd": 0.2448948,
+      "tokens": {
+        "input": 12,
+        "output": 2876,
+        "cacheRead": 126754,
+        "cacheWrite": 20247,
+        "total": 149889
+      },
+      "seniorTokens": 149889,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 12,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 27,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-item-title-limit-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.1028588,
+      "tokens": {
+        "input": 14,
+        "output": 2265,
+        "cacheRead": 141488,
+        "cacheWrite": 16508,
+        "total": 160275
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 13,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 10,
+      "linesRemoved": 4
+    },
+    {
+      "case": "fastapi-item-title-limit",
+      "arm": "opus-xhigh",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 66,
+      "costUsd": 0.41674359999999994,
+      "tokens": {
+        "input": 30,
+        "output": 6229,
+        "cacheRead": 396418,
+        "cacheWrite": 26595,
+        "total": 429272
+      },
+      "seniorTokens": 429272,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 20,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 17,
+      "linesRemoved": 6
+    },
+    {
+      "case": "fastapi-item-title-limit",
+      "arm": "opus-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.1931468,
+      "tokens": {
+        "input": 14,
+        "output": 1595,
+        "cacheRead": 139154,
+        "cacheWrite": 16670,
+        "total": 157433
+      },
+      "seniorTokens": 157433,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 7,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 10,
+      "linesRemoved": 4
+    },
+    {
+      "case": "fastapi-item-title-limit",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 18,
+      "costUsd": 0.0873212,
+      "tokens": {
+        "input": 10,
+        "output": 1922,
+        "cacheRead": 87972,
+        "cacheWrite": 14821,
+        "total": 104725
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 11,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 10,
+      "linesRemoved": 4
+    },
+    {
+      "case": "fastapi-rename-user-lookup",
+      "arm": "opus-xhigh",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 26,
+      "costUsd": 0.1874874,
+      "tokens": {
+        "input": 16,
+        "output": 1927,
+        "cacheRead": 152857,
+        "cacheWrite": 14789,
+        "total": 169589
+      },
+      "seniorTokens": 169589,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 9,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-rename-user-lookup",
+      "arm": "opus-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 11,
+      "costUsd": 0.12844000000000003,
+      "tokens": {
+        "input": 8,
+        "output": 774,
+        "cacheRead": 66160,
+        "cacheWrite": 12462,
+        "total": 79404
+      },
+      "seniorTokens": 79404,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-rename-user-lookup",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 10,
+      "costUsd": 0.06136289999999999,
+      "tokens": {
+        "input": 8,
+        "output": 709,
+        "cacheRead": 64849,
+        "cacheWrite": 11943,
+        "total": 77509
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-rename-user-lookup-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.0997801,
+      "tokens": {
+        "input": 14,
+        "output": 2192,
+        "cacheRead": 142121,
+        "cacheWrite": 15905,
+        "total": 160232
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 15,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-superuser-routes",
+      "arm": "opus-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 19,
+      "costUsd": 0.1757856,
+      "tokens": {
+        "input": 10,
+        "output": 1866,
+        "cacheRead": 92328,
+        "cacheWrite": 14995,
+        "total": 109199
+      },
+      "seniorTokens": 109199,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 21,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-superuser-routes",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.0755202,
+      "tokens": {
+        "input": 10,
+        "output": 1550,
+        "cacheRead": 85562,
+        "cacheWrite": 12861,
+        "total": 99983
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 19,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-superuser-routes-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 13,
+      "costUsd": 0.08276530000000001,
+      "tokens": {
+        "input": 8,
+        "output": 1599,
+        "cacheRead": 72033,
+        "cacheWrite": 14889,
+        "total": 88529
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 19,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-superuser-routes",
+      "arm": "opus-xhigh",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 24,
+      "costUsd": 0.22722279999999997,
+      "tokens": {
+        "input": 10,
+        "output": 2451,
+        "cacheRead": 98574,
+        "cacheWrite": 19806,
+        "total": 120841
+      },
+      "seniorTokens": 120841,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 10,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 31,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-item-title-limit-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.09412340000000001,
+      "tokens": {
+        "input": 12,
+        "output": 2103,
+        "cacheRead": 117214,
+        "cacheWrite": 15337,
+        "total": 134666
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 12,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 10,
+      "linesRemoved": 4
+    },
+    {
+      "case": "fastapi-item-title-limit",
+      "arm": "opus-xhigh",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 84,
+      "costUsd": 0.4780156,
+      "tokens": {
+        "input": 28,
+        "output": 8719,
+        "cacheRead": 384938,
+        "cacheWrite": 28317,
+        "total": 422002
+      },
+      "seniorTokens": 422002,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 23,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 17,
+      "linesRemoved": 6
+    },
+    {
+      "case": "fastapi-item-title-limit",
+      "arm": "opus-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.16326480000000002,
+      "tokens": {
+        "input": 12,
+        "output": 1344,
+        "cacheRead": 108244,
+        "cacheWrite": 14336,
+        "total": 123936
+      },
+      "seniorTokens": 123936,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 6,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 10,
+      "linesRemoved": 4
+    },
+    {
+      "case": "fastapi-item-title-limit",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 15,
+      "costUsd": 0.0976283,
+      "tokens": {
+        "input": 12,
+        "output": 1921,
+        "cacheRead": 119263,
+        "cacheWrite": 16617,
+        "total": 137813
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 12,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 10,
+      "linesRemoved": 4
+    },
+    {
+      "case": "fastapi-rename-user-lookup",
+      "arm": "opus-xhigh",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 30,
+      "costUsd": 0.21328219999999998,
+      "tokens": {
+        "input": 18,
+        "output": 2393,
+        "cacheRead": 178111,
+        "cacheWrite": 16216,
+        "total": 196738
+      },
+      "seniorTokens": 196738,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 10,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-rename-user-lookup",
+      "arm": "opus-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.12899560000000002,
+      "tokens": {
+        "input": 8,
+        "output": 830,
+        "cacheRead": 65898,
+        "cacheWrite": 12398,
+        "total": 79134
+      },
+      "seniorTokens": 79134,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-rename-user-lookup",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 9,
+      "costUsd": 0.0616478,
+      "tokens": {
+        "input": 8,
+        "output": 683,
+        "cacheRead": 65098,
+        "cacheWrite": 12073,
+        "total": 77862
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-rename-user-lookup-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 10,
+      "costUsd": 0.0679266,
+      "tokens": {
+        "input": 8,
+        "output": 724,
+        "cacheRead": 70506,
+        "cacheWrite": 13405,
+        "total": 84643
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 14,
+      "linesRemoved": 14
+    },
+    {
+      "case": "fastapi-superuser-routes",
+      "arm": "opus-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 17,
+      "costUsd": 0.1622788,
+      "tokens": {
+        "input": 8,
+        "output": 1713,
+        "cacheRead": 68174,
+        "cacheWrite": 14294,
+        "total": 84189
+      },
+      "seniorTokens": 84189,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 4,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 26,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-superuser-routes",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 12,
+      "costUsd": 0.07623139999999999,
+      "tokens": {
+        "input": 8,
+        "output": 1561,
+        "cacheRead": 67014,
+        "cacheWrite": 13476,
+        "total": 82059
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 21,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-superuser-routes-orchestrate",
+      "arm": "bossy",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 14,
+      "costUsd": 0.0878482,
+      "tokens": {
+        "input": 10,
+        "output": 1693,
+        "cacheRead": 95502,
+        "cacheWrite": 15337,
+        "total": 112542
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 5,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 20,
+      "linesRemoved": 0
+    },
+    {
+      "case": "fastapi-superuser-routes",
+      "arm": "opus-xhigh",
+      "passed": true,
+      "hidden": null,
+      "score": 1,
+      "seconds": 28,
+      "costUsd": 0.2706056,
+      "tokens": {
+        "input": 14,
+        "output": 2883,
+        "cacheRead": 160088,
+        "cacheWrite": 22609,
+        "total": 185594
+      },
+      "seniorTokens": 185594,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 13,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "linesAdded": 35,
+      "linesRemoved": 0
+    }
+  ]
+}

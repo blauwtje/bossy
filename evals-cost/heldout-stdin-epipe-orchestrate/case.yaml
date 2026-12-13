@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: heldout-stdin-epipe-orchestrate
+why: "2026-12-03 session, model-fail (backend): the CLI child's stdin had no error handler, so an early exit crashed the server with an unhandled write EPIPE; rebuilt from the transcript"
+context:
+  scaffold_script: scaffold.sh

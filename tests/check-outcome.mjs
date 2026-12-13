@@ -13,7 +13,7 @@ function recorder() {
 
 function recordedResults(check, files) {
   const report = recorder();
-  check(report, createRepository(writeFiles(tempDir('exo-check-red-'), files)));
+  check(report, createRepository(writeFiles(tempDir('bossy-check-red-'), files)));
   return report.results;
 }
 

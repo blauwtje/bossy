@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: landing-one-word-land
+why: "22 prompts name landing.md and spell out its steps by hand, so one word does not land a worktree"
+context:
+  scaffold_script: scaffold.sh

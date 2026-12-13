@@ -32,11 +32,12 @@ function isolateSettings(root) {
   const config = path.join(root, 'claude-config');
   fs.mkdirSync(config);
   process.env.CLAUDE_CONFIG_DIR = config;
+  delete process.env.BOSSY_HOME;
 }
 
 function createRunRoot() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'exo-test-'));
-  process.env.EXO_TEST_TMP_ROOT = root;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bossy-test-'));
+  process.env.BOSSY_TEST_TMP_ROOT = root;
   process.env.TMPDIR = root;
   process.on('exit', () => {
     try {
@@ -48,7 +49,7 @@ function createRunRoot() {
   return root;
 }
 
-if (!process.env.EXO_TEST_TMP_ROOT) {
+if (!process.env.BOSSY_TEST_TMP_ROOT) {
   const root = createRunRoot();
   const home = path.join(root, 'home');
   fs.mkdirSync(home);

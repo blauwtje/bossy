@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: heldout-build-split-big-batch-orchestrate
+why: "2026-12-03 session, brief-fail (frontend, band 2): the worker stopped partway through a large batch at the time limit; outcome-log lines 286 to 288, 505; rebuilt from the cause text"
+context:
+  scaffold_script: scaffold.sh

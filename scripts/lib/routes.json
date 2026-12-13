@@ -1,0 +1,11 @@
+[
+  ["Find a file or a fact", "haiku", "medium"],
+  ["Read and summarise many files", "haiku", "medium"],
+  ["Answer from the web or docs", "sonnet", "medium"],
+  ["Build a task, or write a skill, agent or doc", "sonnet", "high"],
+  ["Build a hard script or hook", "opus", "high"],
+  ["Check the finished work", "opus", "medium"],
+  ["Diagnose an unknown failure", "sonnet", "high"],
+  ["Diagnose at a critical boundary or decide an architecture", "opus", "high"],
+  ["Find security vulnerabilities", "opus", "high"]
+]

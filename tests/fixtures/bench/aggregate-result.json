@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "name": "small-rename",
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.4,
+            "durationSeconds": 35,
+            "tracePath": "e-/bossy.jsonl",
+            "graders": [
+              {
+                "name": "renamed",
+                "passed": true
+              },
+              {
+                "name": "tests",
+                "passed": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.5,
+            "durationSeconds": 40,
+            "tracePath": "e-/bare.jsonl",
+            "graders": [
+              {
+                "name": "renamed",
+                "passed": true
+              },
+              {
+                "name": "tests",
+                "passed": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "small-rename-orchestrate",
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 7,
+            "costUsd": 0.3,
+            "durationSeconds": 30,
+            "tracePath": "e-/bossy.jsonl",
+            "graders": [
+              {
+                "name": "renamed",
+                "passed": true
+              },
+              {
+                "name": "tests",
+                "passed": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.6,
+            "durationSeconds": 45,
+            "tracePath": "e-/bare.jsonl",
+            "graders": [
+              {
+                "name": "renamed",
+                "passed": true
+              },
+              {
+                "name": "tests",
+                "passed": true
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

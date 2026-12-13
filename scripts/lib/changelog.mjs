@@ -33,6 +33,27 @@ export function sectionBody(changelog, heading) {
   return lines.slice(start + 1, end).join('\n').trim();
 }
 
+export function duplicateSubheadings(body) {
+  const seen = new Set();
+  const duplicates = new Set();
+  for (const line of splitLines(body)) {
+    if (!line.startsWith('### ')) continue;
+    const heading = line.trimEnd();
+    if (seen.has(heading)) duplicates.add(heading);
+    seen.add(heading);
+  }
+  return [...duplicates];
+}
+
+export const hasEntry = (body) => splitLines(body).some((line) => line.startsWith('- '));
+
+export function entryAboveSubheadings(body) {
+  const lines = splitLines(body);
+  const firstSubheading = lines.findIndex((line) => line.startsWith('### '));
+  if (firstSubheading === -1) return undefined;
+  return lines.slice(0, firstSubheading).find((line) => line.startsWith('- '))?.trimEnd();
+}
+
 export function releaseHeadingText(version, date) {
   return `## ${version} - ${date}`;
 }
@@ -43,7 +64,7 @@ export function findReleaseHeading(changelog, version) {
 
 export function releaseLevel(unreleased, version) {
   const [major] = parseVersion(version);
-  if (/^### Removed$/m.test(unreleased)) return major === 0 ? 'minor' : 'major';
-  if (/^### Added$/m.test(unreleased)) return 'minor';
+  if (/^### Removed\s*$/m.test(unreleased)) return major === 0 ? 'minor' : 'major';
+  if (/^### Added\s*$/m.test(unreleased)) return 'minor';
   return 'patch';
 }

@@ -1,136 +1,70 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import test from 'node:test';
+import process from 'node:process';
+import { test } from 'node:test';
+import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
-const SCRIPT = 'scripts/rules.mjs';
-const NOT_INSTALLED = 'exo core rules are not installed or out of date: run /exo:setup\n';
-const source = fs.readFileSync(SCRIPT, 'utf8');
+const SCRIPT = path.join(REPOSITORY_ROOT, 'scripts/rules.mjs');
+const INJECTION = /^!`(node "\$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/scripts\/rules\.mjs".*)`$/m;
+const SHARED = [/Never weaken, skip or delete a test/g, /a hanging check/g, /one language/g, /A denial or failed pre-check/g, /`<scratch>` is/g];
 
-function fixture({ git = false } = {}) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'exo-rules-')));
-  const root = path.join(dir, 'plugin');
-  const config = path.join(dir, 'config');
-  fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
-  fs.mkdirSync(path.join(root, 'rules'));
-  fs.writeFileSync(path.join(root, SCRIPT), source);
-  fs.writeFileSync(path.join(root, 'rules', 'core.md'), 'CORE-7731\n');
-  fs.writeFileSync(path.join(root, 'BASE.md'), 'BASE-4402\n');
-  fs.writeFileSync(path.join(root, 'CODE.md'), 'CODE-9158\n');
-  if (git) fs.mkdirSync(path.join(root, '.git'));
-  const installed = path.join(config, 'rules', 'exo-core.md');
-  const run = (...args) => {
-    const result = spawnSync(process.execPath, [path.join(root, SCRIPT), ...args], {
-      encoding: 'utf8',
-      env: { ...process.env, CLAUDE_CONFIG_DIR: config },
-    });
-    assert.equal(result.status, 0, result.stderr);
-    return result.stdout;
-  };
-  return { root, config, installed, run };
+function checkout() {
+  const tmp = fs.realpathSync(tempDir('rules-tmp-'));
+  const repo = fs.realpathSync(tempDir('rules-repo-'));
+  spawnSync('git', ['init', '-q', repo]);
+  fs.mkdirSync(path.join(repo, 'sub'));
+  const hash = crypto.createHash('sha1').update(repo).digest('hex').slice(0, 8);
+  return { tmp, repo, scratch: path.join(tmp, 'bossy', `${path.basename(repo)}-${hash}`) };
 }
 
-test('prints core, base and code rules in order with labels', () => {
-  const { root, run } = fixture();
-  const out = run();
-  assert.ok(out.startsWith(
-    `exo core rules, from ${path.join(root, 'rules', 'core.md')}:\nCORE-7731\n` +
-    `exo rules, from ${path.join(root, 'BASE.md')}:\nBASE-4402\n` +
-    `exo code rules, from ${path.join(root, 'CODE.md')}:\nCODE-9158\n`));
+function rules({ tmp, repo }, ...args) {
+  const result = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: path.join(repo, 'sub'), encoding: 'utf8', env: { ...process.env, TMPDIR: tmp } });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
+const skillText = (name) => fs.readFileSync(path.join(REPOSITORY_ROOT, 'skills', name, 'SKILL.md'), 'utf8');
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const commandPattern = (skill) => [...skill.match(/^allowed-tools: (.+)$/m)[1].matchAll(/Bash\((.+?)\)(?= Bash\(|$)/g)]
+  .map((match) => new RegExp(`^${match[1].split('*').map(escaped).join('.*')}$`));
+const isAllowed = (skill, command) => commandPattern(skill).some((pattern) => pattern.test(command));
+
+test('--scratch prints only the scratch path of the checkout and creates it for the owner', () => {
+  const where = checkout();
+  assert.equal(rules(where, '--scratch'), `${where.scratch}\n`);
+  assert.equal(fs.statSync(where.scratch).mode & 0o777, 0o700);
 });
 
-test('last line says run /exo:setup when the core file is missing', () => {
-  const { run } = fixture();
-  assert.ok(run().endsWith(`CODE-9158\n${NOT_INSTALLED}`));
+test('the rules hold each shared rule once, the run-proof command and the scratch path', () => {
+  const where = checkout();
+  const output = rules(where);
+  for (const pattern of SHARED) assert.equal(output.match(pattern)?.length, 1, `${pattern}`);
+  assert.ok(output.includes(`node "${path.join(REPOSITORY_ROOT, 'scripts/run-proof.mjs')}"`), output);
+  assert.ok(output.includes(`\`<scratch>\` is \`${where.scratch}\``), output);
+  assert.ok(fs.existsSync(where.scratch));
 });
 
-test('last line appears when the installed copy differs', () => {
-  const { installed, run } = fixture();
-  fs.mkdirSync(path.dirname(installed), { recursive: true });
-  fs.writeFileSync(installed, 'OLD\n');
-  assert.ok(run().endsWith(NOT_INSTALLED));
-});
-
-test('no last line when the installed file is current', () => {
-  const { installed, run } = fixture();
-  fs.mkdirSync(path.dirname(installed), { recursive: true });
-  fs.writeFileSync(installed, 'CORE-7731\n');
-  const out = run();
-  assert.ok(out.endsWith('CODE-9158\n'));
-  assert.ok(!out.includes('run /exo:setup'));
-});
-
-test('setup copies, not links, when the root holds .git', () => {
-  const { installed, run } = fixture({ git: true });
-  assert.equal(run('setup'), `${installed} copied\n`);
-  assert.ok(!fs.lstatSync(installed).isSymbolicLink());
-  assert.ok(!run().includes('run /exo:setup'));
-});
-
-test('setup copies when the root holds no .git', () => {
-  const { installed, run } = fixture();
-  assert.equal(run('setup'), `${installed} copied\n`);
-  assert.ok(!fs.lstatSync(installed).isSymbolicLink());
-  assert.equal(fs.readFileSync(installed, 'utf8'), 'CORE-7731\n');
-});
-
-test('setup replaces an old link and a second setup replaces the first', () => {
-  const { root, installed, run } = fixture();
-  fs.mkdirSync(path.dirname(installed), { recursive: true });
-  fs.symlinkSync(path.join(root, 'rules', 'core.md'), installed);
-  assert.equal(run('setup'), `${installed} copied\n`);
-  assert.ok(!fs.lstatSync(installed).isSymbolicLink());
-  assert.equal(run('setup'), `${installed} copied\n`);
-  assert.equal(fs.readFileSync(installed, 'utf8'), 'CORE-7731\n');
-});
-
-const LOAD_LINE = '!`node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs"`';
-const ALLOWED_TOOLS = 'allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs")';
-
-test('the skill rules runs the script from its own line and allows only that command', () => {
-  const skill = fs.readFileSync('skills/rules/SKILL.md', 'utf8');
-  assert.ok(skill.split('\n').includes(LOAD_LINE));
-  assert.ok(skill.split('\n').includes(ALLOWED_TOOLS));
-  assert.ok(skill.split('\n').includes('user-invocable: false'));
-  assert.doesNotMatch(skill, /disable-model-invocation/);
-});
-
-for (const agent of ['builder', 'checker', 'researcher']) {
-  test(`the agent ${agent} preloads the skill rules on one line`, () => {
-    const lines = fs.readFileSync(`agents/${agent}.md`, 'utf8').split('\n');
-    assert.ok(lines.slice(0, lines.indexOf('---', 1)).includes('skills: exo:rules'));
+for (const name of ['build', 'spec']) {
+  test(`the ${name} skill injects the shared rules and does not repeat them`, () => {
+    const skill = skillText(name);
+    const command = skill.match(INJECTION)?.[1];
+    assert.ok(command, 'no injection line');
+    assert.ok(isAllowed(skill, command), command);
+    for (const pattern of SHARED) assert.doesNotMatch(skill, new RegExp(pattern.source));
   });
 }
 
-const loadingSkills = fs.readdirSync('skills').filter((name) => name !== 'setup' && name !== 'rules');
-
-for (const name of loadingSkills) {
-  test(`the skill ${name} allows and runs the rules script once`, () => {
-    const lines = fs.readFileSync(`skills/${name}/SKILL.md`, 'utf8').split('\n');
-    const frontmatter = lines.slice(0, lines.indexOf('---', 1));
-    assert.equal(frontmatter.filter((line) => line === ALLOWED_TOOLS).length, 1);
-    assert.equal(lines.filter((line) => line === LOAD_LINE).length, 1);
-  });
-}
-
-test('the skill setup is user-only and names the setup command', () => {
-  const lines = fs.readFileSync('skills/setup/SKILL.md', 'utf8').split('\n');
-  const command = 'node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs" setup';
-  assert.ok(lines.includes('disable-model-invocation: true'));
-  assert.ok(lines.includes(`allowed-tools: Bash(${command})`));
-  assert.ok(lines.some((line) => line.includes(`\`${command}\``)));
-  assert.ok(!lines.some((line) => line.includes('!`')));
+test('the run-proof command in the build rules matches what the build skill allows', () => {
+  const skillDir = path.join(REPOSITORY_ROOT, 'skills/build');
+  const command = rules(checkout(), skillDir).match(/`(node "[^`]+run-proof\.mjs")/)[1];
+  const allowed = skillText('build').replaceAll('${CLAUDE_SKILL_DIR}', skillDir);
+  assert.ok(isAllowed(allowed, `${command} -- true`), command);
 });
 
-test('hooks.json holds only the PostToolUse event with one command', () => {
-  const { hooks } = JSON.parse(fs.readFileSync('hooks/hooks.json', 'utf8'));
-  assert.deepEqual(Object.keys(hooks), ['PostToolUse']);
-  assert.equal(hooks.PostToolUse.flatMap((entry) => entry.hooks).length, 1);
-});
-
-test('core.md has a rule line that says when to stop', () => {
-  const ruleLines = fs.readFileSync('rules/core.md', 'utf8').split('\n').filter((line) => line.startsWith('- '));
-  assert.ok(ruleLines.some((line) => line.toLowerCase().includes('stop')), 'no stop line in core.md');
+test('the orchestrator takes the scratch path from the script', () => {
+  const agent = fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents/orchestrator.md'), 'utf8');
+  assert.match(agent, /node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/rules\.mjs" --scratch/);
 });
