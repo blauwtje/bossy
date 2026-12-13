@@ -9,7 +9,7 @@
 
 [![quality](https://github.com/blauwtje/bossy/actions/workflows/quality.yml/badge.svg)](https://github.com/blauwtje/bossy/actions/workflows/quality.yml)
 [![release](https://img.shields.io/github/v/release/blauwtje/bossy?style=flat-square&color=111111)](https://github.com/blauwtje/bossy/releases)
-[![license](https://img.shields.io/badge/license-MIT-111111?style=flat-square)](LICENSE)
+[![license](https://img.shields.io/badge/license-Apache--2.0-111111?style=flat-square)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-C2410C?style=flat-square)](#install)
 
 <picture>
@@ -144,6 +144,6 @@ It takes your request, splits it up and tells three models what to do. Have you 
 
 **Install it. Get back to work.**
 
-<sub>[MIT](LICENSE) · [Settings](docs/settings.md) · [Contributing](CONTRIBUTING.md) (`npm run check`) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)</sub>
+<sub>[Apache-2.0](LICENSE) · [Settings](docs/settings.md) · [Contributing](CONTRIBUTING.md) (`npm run check`) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)</sub>
 
 </div>

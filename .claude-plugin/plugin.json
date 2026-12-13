@@ -7,6 +7,6 @@
   },
   "homepage": "https://github.com/blauwtje/bossy",
   "repository": "https://github.com/blauwtje/bossy",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": ["claude-code-plugin", "agent-skills", "subagents", "model-routing", "cost-optimization", "orchestrator", "llm-router"]
 }

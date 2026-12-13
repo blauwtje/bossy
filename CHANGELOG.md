@@ -23,6 +23,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 
+- The license is now Apache-2.0 instead of MIT; releases up to v5.2.2 stay available under MIT.
 - README, site and `llms.txt` show the 95% cost interval [0.22, 0.37] next to the 0.30x headline and link the Honest numbers page; that page now says no outside runs exist yet.
 - The site swaps its FAQ for a Limits line and links the README FAQ for the rest; the README FAQ keeps only questions without benchmark numbers.
 - README, site and `llms.txt` say the headline numbers date from 2026-12-12 and are not rerun since the 2026-12-13 orchestrator changes.

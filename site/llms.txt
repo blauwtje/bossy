@@ -46,4 +46,4 @@ Shows that bossy is on, what this session cost so far and what the last turn cos
 - Source and README: https://github.com/blauwtje/bossy
 - Site: https://blauwtje.github.io/bossy/
 - Changelog: https://github.com/blauwtje/bossy/blob/main/CHANGELOG.md
-- License: MIT
+- License: Apache-2.0

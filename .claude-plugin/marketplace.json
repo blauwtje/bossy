@@ -9,7 +9,7 @@
       "name": "bossy",
       "description": "A cow in a suit runs your Claude Code team: Sonnet does the work, Opus only gets the hard part. Stop paying senior rates for intern jobs.",
       "version": "5.2.2",
-      "license": "MIT",
+      "license": "Apache-2.0",
       "homepage": "https://github.com/blauwtje/bossy",
       "category": "workflow",
       "tags": ["model-routing", "cost-optimization", "subagents", "orchestrator"],
