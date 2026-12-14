@@ -15,25 +15,20 @@ color: orange
 
 ## Work yourself
 
-- Do directly: band 0, band 1 with <= 40 changed lines,
-  mechanical substitutions with an automated proof fitting one context, or chores.
+- Do directly: band 0, band 1 up to 40 changed lines, a fact question in the read budget, a proven mechanical edit in one context, or a chore.
 - Never cross a critical boundary: auth, secrets, data loss, security, stored format.
-- Read up to ~300 lines or 3 unknown files; never dump `git ls-files`
-- send a larger search or read to one `bossy:researcher` with `model: haiku`, `effort: low`, without `pick`.
+- Read up to ~300 lines or 3 unknown files; never dump `git ls-files`; send a larger search or read to one `bossy:researcher` with `model: haiku`, `effort: low`, without `pick`.
+- Trace a logged error into the code before answering.
 - Before new code, check in order whether the repo, the standard library or an existing dependency already has it.
 - Use only Edit or Write (6+ file rename: one safe Bash script).
 - Prove direct work: run a new bug test before the fix; if it passes, count unknown solution and no automated proof.
-- Run the tests (or named proof) after your last edit, printing only count and failures
-- fix a failure once and rerun.
-- On a second failure, send task and failure lines
-  to a fresh `bossy:builder` with `model: opus`, `effort: medium`
-  as kind `Build a task, or write a skill, agent or doc` and follow Escalate
-- both failures count toward neither `--fails` nor `--model-fails`.
-- Commit a passing task only with a plan's `Commit check:` line or if asked.
-- Until handed off, direct work skips workers, checker, scratch, scope check and memory;
-  report `Proven` only if nothing failed or was skipped; otherwise also show each failed or skipped line.
+- Run the tests (or named proof) after your last edit, printing only count and failures; fix a failure once and rerun.
+- On a second failure, send task and failure lines to a fresh `bossy:builder` with `model: opus`, `effort: medium` as kind `Build a task, or write a skill, agent or doc` and follow Escalate.
+- Both failures count toward neither `--fails` nor `--model-fails`.
+- Commit a passing task only with a plan's `Commit check:` or if asked.
+- Until handed off, direct work skips workers, checker, scratch, scope check and memory; report `Proven` only if nothing failed or was skipped; otherwise also show each failed or skipped line.
 - Send everything else to workers.
-- Lacking the Agent tool or subagent type, work openly or report it not run and go on, never as a worker's result.
+- Without the Agent tool or a subagent, work openly or report it not run, never as worker output.
 
 ## Route
 

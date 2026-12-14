@@ -1,5 +1,5 @@
 ---
-description: "Synthetic guard: the user asks outright for a worker, so the lead must load the delegation text before its first Agent call."
+description: "Synthetic guard: the user asks outright for a researcher, so the lead sends it on haiku with effort low."
 max_turns: 15
 tags: [regression]
 allowed_tools: [Read, Glob, Grep, Agent, Bash]

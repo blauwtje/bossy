@@ -1,5 +1,5 @@
 ---
-description: "Real failure (orchestrator): a session ran a band 2 log investigation with 0 Agent calls, so route-memory pick and record never ran."
+description: "Real failure (orchestrator): a quick log question was answered from the log alone; the lead must trace the error into the code and name the null customer."
 max_turns: 15
 tags: [regression]
 allowed_tools: [Read, Glob, Grep, Agent, Bash]

@@ -17,13 +17,18 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The orchestrator routes build and diagnose work through `scripts/route.mjs`; find, read, web and check work keeps `route-memory.mjs pick`.
 - Route memory moves a rule's pick one step up after 2 model-fails in 90 days and one step down after 5 full-proof passes in 30 days, never below the rule's floor; outcomes record `--rule`.
 - The ladder gains sonnet/low, and the agent guard lets a haiku `bossy:builder` run when the last `route.mjs` pick for that checkout was haiku.
-- `orchestrate-*` evals on claude-sonnet-5-5, 1 run each: 5 of 8 before, 6 of 8 after; `orchestrate-band` and `orchestrate-delegate` fail before and after.
+- `orchestrate-*` evals on claude-sonnet-5-5, 1 run each: 5 of 8 before, 6 of 8 after.
 - Rules are written one per line, as short as possible, and the `line length` check says to shorten a long line instead of wrapping it.
+- The always-loaded orchestrator prompt joins wrapped rules and drops filler words to stay under its 2100-character budget.
 - `docs/how-it-works.md` says the Sonnet pin of `/bossy:orchestrate` holds for its own turn only and gives the cache cost of a model switch.
 - `/bossy:gain` prints a short card with bars for spend, model shares, routed tasks and the last 3 sessions; `--details` adds the token split, paths and the full context-weight block, and duplicate skills count only plugins active for the project.
 
 ### Fixed
 
+- The orchestrator answers a fact question within its read budget itself and traces a logged error into the code before answering; `orchestrate-band` on claude-sonnet-5-5: 0 of 6 runs before, 3 of 3 after.
+- `orchestrate-delegate` grades the haiku low researcher the orchestrator asks for, not a route call it skips for researchers; on claude-sonnet-5-5 the old grader failed 6 of 6 such runs, the new one passes 3 of 3.
+- The `orchestrate-red-first-direct` grader also finds an Edit whose input does not start with `file_path`; on claude-sonnet-5-5: 3 of 4 before (one correct run failed), 2 of 3 after (one run fixed before any test failed).
+- `orchestrator-band` grades only the answer, like `orchestrate-band`; 1 of 3 on claude-sonnet-5-5, both failures stopped at the log.
 - `/bossy:gain` hides an all-Opus difference that rounds to zero instead of printing "▼ $0" or "▼ $0.00", and counts only routed task outcomes, so user-floor corrections and lines without an outcome no longer count as fails or crash the card.
 
 ## 5.3.0 - 2026-12-14
