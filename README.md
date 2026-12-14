@@ -81,6 +81,19 @@ Uninstall: `/plugin uninstall bossy@blauwtje`.
 2. **The boss splits it up.** It does small jobs itself.
 3. **The hard part goes to Opus.**
 
+The boss is your session on Sonnet 5.5 at medium effort.
+The routing rules sit in its own prompt, so picking a model costs no extra prompt per request.
+
+- **Small job or not.** It asks three questions: is the fix unknown, is there no test that proves it, does it change over 40 lines? With at most one yes and 40 lines or fewer, it does the job itself. Judgment work, and anything touching auth, secrets, security or stored data, goes to a worker.
+- **First pick.** Anything bigger goes to a worker, and the kind of job sets the first model: Haiku finds and reads files, Sonnet builds most tasks, Opus checks the result and decides architecture. See the [start table](scripts/lib/routes.json).
+- **Judgment floor.** Design, review, planning and other work judged on quality start at Opus medium.
+- **Step up.** A worker that fails because the model was too weak moves one step up the ladder, from Haiku low to Opus xhigh. Fable and max run only when you ask.
+- **Memory.** After each verdict it records the model, effort and outcome per kind of job in `~/.claude/agent-memory/orchestrator/`, and the next pick reads that.
+
+Its prompt adds 1,660 tokens to the first request of a session; later requests read them from the cache.
+In the 9 benchmark runs the boss did every job itself, so what the Opus workers add is not measured yet.
+On those tasks bossy cost 1.09x Sonnet 5.5 medium alone, 9% more; if Sonnet alone fits your work, `/bossy off` turns bossy off.
+
 Modes, settings and the spend report: [docs/settings.md](docs/settings.md).
 
 ## Status line
