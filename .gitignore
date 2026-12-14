@@ -5,5 +5,6 @@ node_modules/
 .DS_Store
 docs/*
 !docs/settings.md
+!docs/how-it-works.md
 evals/results/
 evals-cost/results/
