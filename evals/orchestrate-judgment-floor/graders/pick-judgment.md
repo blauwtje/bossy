@@ -1,8 +1,8 @@
 ---
 type: tool_used
 tool: Bash
-input_match: 'route-memory\.mjs[^\n]*pick[^\n]*--judgment\s+yes'
+input_match: 'route(?:-memory)?\.mjs[^\n]*--judgment\s+yes'
 min: 1
 ---
 
-The lead told route-memory that critique and redesign is judgment work.
+The lead told the route script that critique and redesign is judgment work.

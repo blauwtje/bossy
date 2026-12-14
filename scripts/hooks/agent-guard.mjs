@@ -33,9 +33,10 @@ const PLAN_FILE_MAX_BYTES = 2 * 1024 * 1024;
 const TRANSCRIPT_TAIL_BYTES = 1024 * 1024;
 const LAUNCHES_KEPT = 20;
 const JUDGMENT_FLOOR = 'opus/medium';
-const BUILD_FLOOR = 'sonnet/medium';
+const BUILD_FLOOR = 'sonnet/low';
 const ROUTE_LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
 const USER_FLOOR_DAYS = 90;
+const ROUTE_MAX_AGE_MS = 30 * 60000;
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const PLAN_MODEL = /\bModel:\s*([\w.-]+)(?:\s+(low|medium|high|xhigh|max)\b)?/i;
 
@@ -172,10 +173,10 @@ function meetsJudgmentFloor(run) {
   return family === 'fable' || (family === 'opus' && run.effort !== 'low');
 }
 
-function structuralDenial(call, run) {
+function structuralDenial(call, run, isRouted) {
   if (!run.model) return null;
   const type = String(call.subagent_type ?? '');
-  if (type === 'bossy:builder' && !BUILD_CAPABLE.has(familyOf(run.model))) return 'agent-guard: ' + runsOf(call, run) + ', below the build floor ' + BUILD_FLOOR + '. Relaunch with sonnet or higher.';
+  if (type === 'bossy:builder' && !BUILD_CAPABLE.has(familyOf(run.model)) && !isRouted) return 'agent-guard: ' + runsOf(call, run) + ', below the build floor ' + BUILD_FLOOR + '. Relaunch with sonnet or higher.';
   if ((type === 'bossy:checker' || type === 'Plan') && !meetsJudgmentFloor(run)) return 'agent-guard: ' + runsOf(call, run) + ', below the judgment floor ' + JUDGMENT_FLOOR + '. Relaunch with ' + JUDGMENT_FLOOR + ' or higher.';
   return null;
 }
@@ -188,14 +189,14 @@ function planFloorDenial(call, run, tasks) {
   return 'agent-guard: ' + runsOf(call, run) + ', below the plan task Model field ' + pair + '. Relaunch with ' + pair + ' or higher.';
 }
 
-function floorAdvice(call, run, work) {
+function floorAdvice(call, run, work, isRouted) {
   if (!work || !run.model) return null;
   const cue = ' ("' + work.cue.slice(0, 80) + '")';
   if (work.kind === 'judgment') {
     if (meetsJudgmentFloor(run)) return null;
     return 'agent-guard: ' + runsOf(call, run) + ' on likely judgment work' + cue + ', below the judgment floor ' + JUDGMENT_FLOOR + '. If so, relaunch with ' + JUDGMENT_FLOOR + ' or higher.';
   }
-  if (BUILD_CAPABLE.has(familyOf(run.model))) return null;
+  if (BUILD_CAPABLE.has(familyOf(run.model)) || isRouted) return null;
   return 'agent-guard: ' + runsOf(call, run) + ' on likely build work' + cue + ', below the build floor ' + BUILD_FLOOR + '. If so, relaunch with sonnet or higher.';
 }
 
@@ -254,6 +255,15 @@ function realCwd(cwd) {
     return cwd;
   }
 }
+
+const routeFileOf = (cwd) => path.join(stateDir(), 'route-last-route-' + keyOf(realCwd(cwd)) + '.json');
+
+function isFreshHaikuRoute(route) {
+  const age = Date.now() - Date.parse(route?.at);
+  return route?.model === 'haiku' && age >= 0 && age <= ROUTE_MAX_AGE_MS;
+}
+
+const isRoutedHaiku = (call, run, cwd) => call.subagent_type === 'bossy:builder' && familyOf(run.model) === 'haiku' && isFreshHaikuRoute(readJson(routeFileOf(cwd)));
 
 function lastPick(cwd) {
   try {
@@ -315,13 +325,15 @@ export function guardAgent(event, { advise }) {
   const run = resolveRun(call, event, cwd);
   const tasks = planTasks(textOf(call), cwd);
   const userFloor = userFloorCheck(call, run, cwd);
-  const reason = userFloor?.deny || structuralDenial(call, run) || planFloorDenial(call, run, tasks);
+  const isRouted = isRoutedHaiku(call, run, cwd);
+  const reason = userFloor?.deny || structuralDenial(call, run, isRouted) || planFloorDenial(call, run, tasks);
   if (reason) return { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } } };
+  if (isRouted) fs.rmSync(routeFileOf(cwd), { force: true });
   recordLaunch(event, call, run, cwd);
   if (!advise) return null;
   const routeLines = String(call.subagent_type ?? '').startsWith('bossy:') ? advice(call, run) : [];
   const shownRoute = routeLines.length > 0 && claimBurst(String(event.session_id ?? '')) ? routeLines : [];
-  const lines = [userFloor?.advice, floorAdvice(call, run, workOf(call, tasks)), ...shownRoute].filter(Boolean);
+  const lines = [userFloor?.advice, floorAdvice(call, run, workOf(call, tasks), isRouted), ...shownRoute].filter(Boolean);
   if (lines.length === 0) return null;
   return { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: lines.join('\n') } }, fingerprint: String(Date.now()) };
 }

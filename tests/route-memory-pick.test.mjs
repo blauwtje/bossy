@@ -73,7 +73,7 @@ test('the domain list may end with an Oxford comma', () => {
 test('the ladder is the steps listed under ## Escalate of the orchestrator', () => {
   const text = fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents/orchestrator.md'), 'utf8');
   const steps = text.match(/The steps run ([^.]+)\./)[1].split(/, | or |, and /).map((step) => step.replace('/', ' '));
-  assert.equal(steps.length, 8);
+  assert.equal(steps.length, 9);
   steps.forEach((step, index) => {
     const log = newLog();
     seed(log, { kind: FIND, pair: step.replace(' ', '/'), outcome: 'model-fail', count: 2 });
@@ -127,7 +127,7 @@ const PICKS = {
   ],
   'the specific level wins when it holds a good pair': [[[at('haiku/low', 'pass', { count: 5, domain: 'data' }), at('opus/xhigh', 'pass', UP)], 'opus high']],
   'a task of another band falls back to the kind level': [
-    [[at('sonnet/medium', 'pass', { ...UP, domain: 'docs', band: 1, kind: FIND }), at('opus/xhigh', 'pass', { count: 4 })], 'haiku high', [FIND, 'backend', 3]]
+    [[at('sonnet/medium', 'pass', { ...UP, domain: 'docs', band: 1, kind: FIND }), at('opus/xhigh', 'pass', { count: 4 })], 'sonnet low', [FIND, 'backend', 3]]
   ],
   'security takes no pick from another domain or band': [
     [[at('opus/high', 'pass', { ...UP, domain: 'backend', kind: FIND }), at('opus/high', 'pass', { ...UP, domain: 'security', band: 3, kind: FIND })], 'haiku medium', [FIND, 'security', 2]],
@@ -152,7 +152,7 @@ const PICKS = {
   'a critical boundary or architecture starts on opus/high and never takes a learned pair': [[[at('sonnet/high', 'pass', { count: 3, kind: CRITICAL })], 'opus high', [CRITICAL]]],
   'a too-weak pair sends the pick one step above its highest too-weak pair': [
     [[at('haiku/medium', 'model-fail', { ...UP, kind: FIND })], 'haiku high', [FIND]],
-    [[at('haiku/high', 'model-fail', { ...UP, kind: FIND })], 'sonnet medium', [FIND]],
+    [[at('haiku/high', 'model-fail', { ...UP, kind: FIND })], 'sonnet low', [FIND]],
     [[at('sonnet/medium', 'model-fail', { ...UP, kind: FIND }), at('sonnet/medium', 'pass', { kind: FIND })], 'sonnet high', [FIND]]
   ],
   'a too-weak pair never sends the Check pick below its Route default': [

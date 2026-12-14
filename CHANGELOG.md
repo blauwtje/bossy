@@ -7,8 +7,19 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Added
+
+- `scripts/route.mjs` picks a worker's model and effort from task signals by five ordered rules and prints the rule as the reason.
+- Ten build tasks in `tests/route-scenarios.mjs` get 8 different pairs from it, against 4 from `route-memory.mjs pick`; no input returns fable or `max`.
+
 ### Changed
 
+- The orchestrator routes build and diagnose work through `scripts/route.mjs`; find, read, web and check work keeps `route-memory.mjs pick`.
+- Route memory moves a rule's pick one step up after 2 model-fails in 90 days and one step down after 5 full-proof passes in 30 days, never below the rule's floor; outcomes record `--rule`.
+- The ladder gains sonnet/low, and the agent guard lets a haiku `bossy:builder` run when the last `route.mjs` pick for that checkout was haiku.
+- `orchestrate-*` evals on claude-sonnet-5-5, 1 run each: 5 of 8 before, 6 of 8 after; `orchestrate-band` and `orchestrate-delegate` fail before and after.
+- Rules are written one per line, as short as possible, and the `line length` check says to shorten a long line instead of wrapping it.
+- `docs/how-it-works.md` says the Sonnet pin of `/bossy:orchestrate` holds for its own turn only and gives the cache cost of a model switch.
 - `/bossy:gain` prints a short card with bars for spend, model shares, routed tasks and the last 3 sessions; `--details` adds the token split, paths and the full context-weight block, and duplicate skills count only plugins active for the project.
 
 ### Fixed

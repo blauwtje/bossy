@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { LADDER } from '../scripts/lib/route-table.mjs';
 import { BUILD, newLog, scriptRunner } from './route-memory-helpers.mjs';
 
 const run = scriptRunner('scripts/route-memory.mjs');
 const DIAGNOSE = 'Diagnose an unknown failure';
-const LADDER = ['haiku/low', 'haiku/medium', 'haiku/high', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
 
 function next(pair, outcome, fails, modelFails, kind = BUILD) {
   const [model, effort] = pair.split('/');
@@ -56,7 +56,7 @@ test('next rejects a pass, counts that do not fit, an unknown kind and a pair of
     ['sonnet/high', 'brief-fail', 0, 0],
     ['sonnet/high', 'brief-fail', 'two', 0],
     ['sonnet/high', 'brief-fail', 1, 0, 'Build a clear task'],
-    ['sonnet/low', 'model-fail', 1, 1]
+    ['haiku/xhigh', 'model-fail', 1, 1]
   ]) {
     const result = next(...args);
     assert.equal(result.status, 1, `${args.join(' ')}: ${result.stdout}`);

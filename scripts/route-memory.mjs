@@ -1,28 +1,20 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ROOT } from './lib/root.mjs';
-import { CHECK_KIND, DIAGNOSE_KINDS, RESEARCH_KINDS, ROUTES_FILE, routeRows, sectionLines, TASK_OUTCOMES } from './lib/route-table.mjs';
-import { appendLine, keyOf, stateDir, writeAtomic } from './lib/state-files.mjs';
+import { CHECK_KIND, DIAGNOSE_KINDS, familyOf, kindOf, LADDER, liveUserFloors, OUTCOMES_LOG as LOG, RESEARCH_KINDS, routeDefaults, routeDomains, TASK_OUTCOMES, writeLastPick } from './lib/route-table.mjs';
+import { appendLine, writeAtomic } from './lib/state-files.mjs';
 import { contextSize, MODEL_FAMILIES, readUsage, usageCost } from './lib/usage.mjs';
 
-const LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
-const ORCHESTRATOR = path.join(ROOT, 'agents/orchestrator.md');
-const LADDER = ['haiku/low', 'haiku/medium', 'haiku/high', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
 const CHOICES = {
   band: ['0', '1', '2', '3'],
   model: MODEL_FAMILIES,
   effort: ['low', 'medium', 'high', 'xhigh', 'max'],
-  outcome: TASK_OUTCOMES
+  outcome: TASK_OUTCOMES,
+  rule: ['R1', 'R2', 'R3', 'R4', 'R5']
 };
 const TRAITS = { judgment: ['yes', 'no'], proof: ['full', 'partial', 'none'] };
 const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
-const OLD_KINDS = new Map([
-  ['Answer from the web or docs, or build a clear task', 'Build a task, or write a skill, agent or doc'],
-  ['Build a harder or longer task', 'Build a hard script or hook'],
-  ['Diagnose an unknown failure or decide an architecture', 'Diagnose at a critical boundary or decide an architecture']
-]);
 const [DIAGNOSE_KIND, CRITICAL_KIND] = DIAGNOSE_KINDS;
 const JUDGMENT_KINDS = [CHECK_KIND, CRITICAL_KIND, 'Find security vulnerabilities'];
 const KIND_TRAITS = new Map([[DIAGNOSE_KIND, { judgment: 'no', proof: 'full' }], ...RESEARCH_KINDS.map((kind) => [kind, { judgment: 'no' }])]);
@@ -30,28 +22,12 @@ const JUDGMENT_FLOOR = 'opus/medium';
 const BUILD_FLOOR = 'sonnet/medium';
 const BUILD_KIND = 'Build a task, or write a skill, agent or doc';
 const SMALL_BANDS = [0, 1];
-const USER_FLOOR_OUTCOME = 'user-floor';
 const LEVELS = [['kind', 'domain', 'band'], ['kind', 'band'], ['kind']];
 const COSTLY_DOMAINS = new Set(['security', 'data']);
 const MIN_SAMPLES = 2;
 const SPLIT_TOKENS = { haiku: 80000, default: 100000 };
 const splitLimit = (pair) => SPLIT_TOKENS[pair.split('/')[0]] ?? SPLIT_TOKENS.default;
 const SPLIT_TURN_SHARE = 0.8;
-
-const orchestratorLines = () => fs.readFileSync(ORCHESTRATOR, 'utf8').split(/\r?\n/);
-const routeSection = () => sectionLines(orchestratorLines(), '## Route').join('\n');
-
-function routeDomains() {
-  const sentence = routeSection().match(/Its domain is one of ([^.]+?), listed from/);
-  if (!sentence) throw new Error(`${ORCHESTRATOR} has no "Its domain is one of" sentence under ## Route`);
-  return sentence[1].split(/,? or |, /);
-}
-
-function routeDefaults() {
-  const rows = routeRows();
-  if (rows.length === 0) throw new Error(`${ROUTES_FILE} has no rows`);
-  return new Map(rows.map(([kind, model, effort]) => [kind, `${model}/${effort}`]));
-}
 
 function agentMaxTurns(kind) {
   const fileName = RESEARCH_KINDS.includes(kind) ? 'researcher.md' : (kind === CHECK_KIND ? 'checker.md' : 'builder.md');
@@ -114,7 +90,7 @@ function record(values) {
   fields.model ??= transcript.model;
   if (usage !== undefined && fields.model === undefined) throw new Error(`model is not in usage file ${usage}; pass --model`);
   fields.effort ??= transcript.effort ?? (usage === undefined ? undefined : routeDefaultEffort(fields.kind, usage));
-  validate({ ...fields, outcome }, [...RECORDED, ...Object.keys(TRAITS).filter((name) => fields[name] !== undefined)]);
+  validate({ ...fields, outcome }, [...RECORDED, ...Object.keys(TRAITS).filter((name) => fields[name] !== undefined), ...(fields.rule === undefined ? [] : ['rule'])]);
   if (outcome !== 'pass' && !cause.trim()) throw new Error(`outcome ${outcome} needs a cause`);
   if (tokens !== undefined && !/^[1-9]\d*$/.test(tokens)) throw new Error(`tokens ${tokens} is not a whole number of at least 1`);
   const entry = { date: new Date().toISOString().slice(0, 10), ...fields, outcome, band: Number(values.band), cause };
@@ -157,8 +133,6 @@ function choose(entries, kind) {
 }
 
 const higher = (pair, other) => (LADDER.indexOf(pair) >= LADDER.indexOf(other) ? pair : other);
-const kindOf = (kind) => OLD_KINDS.get(kind) ?? kind;
-const familyOf = (model) => MODEL_FAMILIES.find((family) => new RegExp(`\\b${family}\\b`).test(String(model ?? '')));
 const isLesson = (entry) => entry.outcome === 'model-fail' || (entry.outcome === 'pass' && entry.proof === 'full' && TRAITS.judgment.includes(entry.judgment));
 
 function resolveTraits(input, defaults, domains) {
@@ -193,16 +167,6 @@ function floorOf(traits, userFloors) {
   return [floor, floors.filter(([pair]) => pair === floor).map(([, reason]) => reason).join(', ')];
 }
 
-function userFloorPair(entry) {
-  const efforts = LADDER.filter((pair) => pair.startsWith(`${entry.model}/`));
-  const pair = efforts.find((candidate) => candidate === `${entry.model}/${entry.effort}`) ?? efforts[0];
-  return pair ? [pair] : [];
-}
-
-function writeLastPick({ kind, domain, judgment }) {
-  writeAtomic(path.join(stateDir(), `route-last-pick-${keyOf(process.cwd())}.json`), JSON.stringify({ kind, domain, judgment }));
-}
-
 const meanTurnsFor = (recent, kind, bandNumber) =>
   average(recent.filter((entry) => entry.kind === kind && entry.band === bandNumber && entry.turns !== undefined).map((entry) => entry.turns));
 
@@ -223,7 +187,7 @@ function pick(input) {
   const { kind, domain, band: bandNumber } = traits;
   const oldest = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
   const recent = readLog().filter((entry) => entry.date >= oldest).map((entry) => ({ ...entry, kind: kindOf(entry.kind), model: familyOf(entry.model) }));
-  const userFloors = recent.filter((entry) => entry.outcome === USER_FLOOR_OUTCOME && entry.kind === kind && entry.domain === domain).flatMap(userFloorPair);
+  const userFloors = liveUserFloors(recent, kind, domain);
   const [floor, reason] = floorOf(traits, userFloors);
   writeLastPick(traits);
   const counted = DIAGNOSE_KINDS.includes(kind) ? [] : recent.filter(isLesson);
@@ -306,7 +270,7 @@ function report() {
 
 try {
   const [command, ...args] = process.argv.slice(2);
-  const options = Object.fromEntries([...RECORDED, ...Object.keys(TRAITS), 'cause', 'tokens', 'usage'].map((name) => [name, { type: 'string' }]));
+  const options = Object.fromEntries([...RECORDED, ...Object.keys(TRAITS), 'cause', 'tokens', 'usage', 'rule'].map((name) => [name, { type: 'string' }]));
   if (command === 'record') record(parseArgs({ args, options }).values);
   else if (command === 'pick') {
     const { values, positionals } = parseArgs({ args, options: { why: { type: 'boolean' }, judgment: { type: 'string' }, proof: { type: 'string' } }, allowPositionals: true });

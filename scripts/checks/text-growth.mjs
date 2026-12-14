@@ -109,7 +109,7 @@ function lineLengthVerdict(repository, base) {
     return count < LINE_WORD_LIMIT || line.startsWith('|') || earlier.has(line) ? [] : [`${file}:${index + 1} (${count} words)`];
   }));
   if (long.length === 0) return ['PASS', `no new line of ${LINE_WORD_LIMIT} words or more`];
-  return ['FAIL', `${long.join(', ')}: wrap onto indented lines, one point per line, each under ${LINE_WORD_LIMIT} words`];
+  return ['FAIL', `${long.join(', ')}: shorten each to one line under ${LINE_WORD_LIMIT} words`];
 }
 
 export function checkTextGrowth(report, repository) {

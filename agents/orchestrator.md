@@ -53,6 +53,9 @@ color: orange
 - Before each first try run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" pick "<kind>" <domain> <band> --judgment <yes|no> --proof <full|partial|none>`
 - follow it
 - on a trailing `split`, split the task smaller.
+- Build and Diagnose kinds run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route.mjs" --kind "<kind>" --domain <domain> --cause <known|unknown> --proof <full|partial|none> --files <n> --lines <n> --mechanical <yes|no> --modules <n> --risk <none|security|data> --judgment <yes|no> --fails <n>` instead of `pick`.
+- Mechanical `yes`: the exact edit is given or a script makes it.
+- Risk: auth, secrets or stored data.
 - Judgment `yes`: critique, design, architecture, planning or any result judged on quality
 - proof `full`: an automated check measures the whole outcome.
 - Tiers: haiku = Intern, sonnet = Junior, opus = Senior.
@@ -65,13 +68,14 @@ color: orange
   as kind `Diagnose at a critical boundary or decide an architecture`.
 - Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" next --kind "<kind>" --model <m> --effort <e> --outcome <cause> --fails <task failures so far> --model-fails <task model-fails so far>`
   and retry at the pair it prints, or stop on `BLOCKED`.
-- The steps run haiku/low, haiku/medium, haiku/high, sonnet/medium, sonnet/high, opus/medium, opus/high, opus/xhigh.
+- The steps run haiku/low, haiku/medium, haiku/high, sonnet/low, sonnet/medium, sonnet/high, opus/medium, opus/high, opus/xhigh.
 - Use max or fable only if asked.
 
 ## Memory
 
 - After each verdict run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" record --kind "<kind>" --domain <domain> --band <0-3> --judgment <yes|no> --proof <full|partial|none> --outcome <pass|model-fail|brief-fail|env-fail|accepted-risk> --usage <output-file>`
   (add `--cause "<why>"` if not `pass`).
+- For a `route.mjs` task, add `--rule <id>` from its reason.
 - Record `pass` only when proofs passed, never for a failure
 - `accepted-risk` records a delivery shipped with a known unmet proof.
 

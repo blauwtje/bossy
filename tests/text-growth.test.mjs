@@ -191,7 +191,7 @@ test('a new line of 40 words fails and names file and line', () => {
   const { status, detail } = lineLength(writeFiles(repositoryAtMain(), { 'skills/build/SKILL.md': `four\nfive\n${words(40)}\n` }));
   assert.equal(status, 'FAIL');
   assert.match(detail, /skills\/build\/SKILL\.md:3 \(40 words\)/);
-  assert.match(detail, /wrap/);
+  assert.match(detail, /shorten/);
 });
 
 test('a new bullet line of 39 words passes', () => {

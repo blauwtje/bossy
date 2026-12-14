@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LADDER } from '../scripts/lib/route-table.mjs';
 
 const BUILD = 'Build a task, or write a skill, agent or doc';
 const HARD = 'Build a hard script or hook';
@@ -13,7 +14,6 @@ const WEB = 'Answer from the web or docs';
 const DIAGNOSE = 'Diagnose an unknown failure';
 const CRITICAL = 'Diagnose at a critical boundary or decide an architecture';
 const SECURITY = 'Find security vulnerabilities';
-const LADDER = ['haiku/low', 'haiku/medium', 'haiku/high', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
 const JUDGMENT_FLOOR = 'opus/medium';
 const NO_JUDGMENT = ['--judgment', 'no', '--proof', 'full'];
 const JUDGMENT = ['--judgment', 'yes'];
@@ -41,6 +41,8 @@ const CRITIQUE = REPLY + ' Goal: critique every frontend page and improve it.';
 const critique = (more) => ({ subagent_type: 'bossy:builder', description: 'Critique pages', prompt: CRITIQUE, ...more });
 const designPlan = (task) => '### Task ' + task + ': redesign the export dialog so it matches the brand\nDepends on: none | Files: src/export.tsx | Proof: npx playwright test export | Model: sonnet high\n';
 const correctedLaunch = { subagent_type: 'bossy:builder', model: 'sonnet', effort: 'high', description: 'Build cards', prompt: REPLY + ' Build the cards. Proof: npm test' };
+
+const signals = (cause, proof, files, lines, ...more) => ['--cause', cause, '--proof', proof, '--files', files, '--lines', lines, ...more];
 
 export const SCENARIOS = [
   ...[0, 1, 2, 3].map((band) => ({ id: 'P0' + (band + 1), axis: 'example', what: 'critique + improve frontend pages, band ' + band + ', real-like memory', log: REAL_LOG_SHAPE_WITHOUT_TRAITS, pick: [BUILD, 'frontend', band, ...JUDGMENT], atLeast: JUDGMENT_FLOOR })),
@@ -211,7 +213,18 @@ export const SCENARIOS = [
   { id: 'L10', axis: 'promise', what: 'the orchestrate skill description states the floor', file: 'skills/orchestrate/SKILL.md', contains: /^description: "[^"]*floor/m },
   { id: 'L11', axis: 'promise', what: 'the README FAQ explains the judgment floor', file: 'README.md', contains: /^\*\*What is the judgment floor\?\*\*$/m },
   { id: 'L12', axis: 'frontmatter default', what: 'no bossy agent defaults to haiku', files: ['agents/builder.md', 'agents/checker.md', 'agents/researcher.md'], notFrontmatter: ['model', 'haiku'] },
-  { id: 'L13', axis: 'lead', what: 'the orchestrate skill leads at effort medium', file: 'skills/orchestrate/SKILL.md', frontmatter: ['effort', 'medium'] }
+  { id: 'L13', axis: 'lead', what: 'the orchestrate skill leads at effort medium', file: 'skills/orchestrate/SKILL.md', frontmatter: ['effort', 'medium'] },
+  { id: 'L14', axis: 'route', what: 'the orchestrator routes build and diagnose kinds through route.mjs', file: 'agents/orchestrator.md', contains: /scripts\/route\.mjs/ },
+  { id: 'B01', axis: 'build', what: 'typo', log: [], route: signals('known', 'full', 1, 1, '--mechanical', 'yes'), exactly: 'haiku/low' },
+  { id: 'B02', axis: 'build', what: 'rename over 30 files', log: [], route: signals('known', 'full', 30, 60, '--mechanical', 'yes', '--modules', 2), exactly: 'haiku/medium' },
+  { id: 'B03', axis: 'build', what: 'new test for existing code', log: [], route: signals('known', 'full', 1, 30), exactly: 'sonnet/low' },
+  { id: 'B04', axis: 'build', what: 'bug fix with a repro', log: [], route: signals('unknown', 'full', 2, 20), exactly: 'sonnet/medium' },
+  { id: 'B05', axis: 'build', what: 'feature over 3 modules', log: [], route: signals('known', 'partial', 6, 200, '--modules', 3), exactly: 'sonnet/high' },
+  { id: 'B06', axis: 'build', what: 'auth change', log: [], route: signals('known', 'full', 2, 30, '--risk', 'security'), exactly: 'opus/medium' },
+  { id: 'B07', axis: 'build', what: 'bug fix without a repro', log: [], route: signals('unknown', 'none', 2, 20), exactly: 'opus/high' },
+  { id: 'B08', axis: 'build', what: 'performance investigation', log: [], route: signals('unknown', 'partial', 3, 30, '--modules', 2), exactly: 'opus/high' },
+  { id: 'B09', axis: 'build', what: 'API design', log: [], route: signals('known', 'none', 3, 40, '--modules', 3, '--judgment', 'yes'), exactly: 'opus/high' },
+  { id: 'B10', axis: 'build', what: 'migration of stored data', log: [], route: signals('known', 'partial', 3, 80, '--risk', 'data'), exactly: 'opus/xhigh' }
 ];
 
 const pairOf = (line) => line.trim().split(/\s+/).slice(0, 2).join('/');
@@ -228,6 +241,13 @@ function env(sandbox) {
 function runPick(root, sandbox, args) {
   const result = spawnSync(process.execPath, [path.join(root, 'scripts/route-memory.mjs'), 'pick', ...args.map(String)], { cwd: path.join(sandbox, 'repo'), encoding: 'utf8', env: env(sandbox) });
   return result.status === 0 ? pairOf(result.stdout.split('\n')[0]) : 'error: ' + (result.stderr.trim().split('\n').at(-1) ?? '');
+}
+
+function runRoute(root, sandbox, args) {
+  const result = spawnSync(process.execPath, [path.join(root, 'scripts/route.mjs'), ...args.map(String)], { cwd: path.join(sandbox, 'repo'), encoding: 'utf8', env: env(sandbox) });
+  if (result.status !== 0) return 'error: ' + (result.stderr.trim().split('\n').at(-1) ?? '');
+  const { model, effort } = JSON.parse(result.stdout);
+  return model + '/' + effort;
 }
 
 function runHook(root, sandbox, script, event) {
@@ -274,6 +294,7 @@ function actualOf(root, scenario, sandbox) {
     return fs.readFileSync(log, 'utf8') === logBefore ? 'unchanged' : 'rewritten';
   }
   if (scenario.pick) return runPick(root, sandbox, scenario.pick);
+  if (scenario.route) return runRoute(root, sandbox, scenario.route);
   const transcript = scenario.session && writeTranscript(sandbox, scenario.session);
   const call = scenario.plan ? withPlan(sandbox, scenario) : scenario.call;
   const verdicts = Array.from({ length: scenario.repeat ?? 1 }, () => guardVerdict(root, sandbox, call, transcript));

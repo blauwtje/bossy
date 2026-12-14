@@ -30,7 +30,7 @@ npm run validate:static  # commit check
 ## Format
 
 - Write agent, skill, rule and `CLAUDE.md` text as one rule per line.
-- Wrap a long rule onto indented lines at a sentence or clause break.
+- Write each rule on one line, as short as possible; never wrap it onto indented lines.
 - Keep each new or changed line under 40 words; the `line length` check fails a longer one.
 - Name no other plugin, skill repo or person; the `other plugin names` check fails a plugin name.
 - Turn a rule into a check, hook or test before writing it as text, then delete the text.

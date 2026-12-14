@@ -103,7 +103,7 @@ function assertAdvice(output, names) {
 }
 
 test('a deny below a structural or plan floor names the agent, its run, the floor and the relaunch pair', () => {
-  assertDeny(decide(call({ model: 'haiku', effort: 'low' })), { agent: 'bossy:builder', run: 'haiku/low', floor: 'sonnet/medium', relaunch: 'sonnet' });
+  assertDeny(decide(call({ model: 'haiku', effort: 'low' })), { agent: 'bossy:builder', run: 'haiku/low', floor: 'sonnet/low', relaunch: 'sonnet' });
   assertDeny(decide(call({ subagent_type: 'bossy:checker', model: 'sonnet', effort: 'high' })), { agent: 'bossy:checker', run: 'sonnet/high', floor: 'opus/medium', relaunch: 'opus/medium' });
   assertDeny(decide(call({ subagent_type: 'Plan', model: 'opus', effort: 'low' })), { agent: 'Plan', run: 'opus/low', floor: 'opus/medium', relaunch: 'opus/medium' });
   const plan = path.join(tempDir('agent-guard-plan-'), 'plan.md');
@@ -117,7 +117,82 @@ test('advice below a soft user floor or a work floor names the same values and d
   fs.writeFileSync(log, JSON.stringify({ outcome: 'user-floor', date: today, agent: 'bossy:builder', work: 'build', model: 'opus', effort: 'high', description: 'Build other cards' }) + '\n');
   assertAdvice(decide(call(), { BOSSY_ROUTE_MEMORY: log }), { agent: 'bossy:builder', run: 'sonnet/high', floor: 'opus/high', relaunch: 'opus/high' });
   assertAdvice(decide({ subagent_type: 'general-purpose', description: 'Review the diff', prompt: 'Review it.', model: 'sonnet', effort: 'high' }), { agent: 'general-purpose', run: 'sonnet/high', floor: 'opus/medium', relaunch: 'opus/medium' });
-  assertAdvice(decide({ subagent_type: 'general-purpose', description: 'Fix the bug', prompt: 'Fix it.', model: 'haiku', effort: 'low' }), { agent: 'general-purpose', run: 'haiku/low', floor: 'sonnet/medium', relaunch: 'sonnet' });
+  assertAdvice(decide({ subagent_type: 'general-purpose', description: 'Fix the bug', prompt: 'Fix it.', model: 'haiku', effort: 'low' }), { agent: 'general-purpose', run: 'haiku/low', floor: 'sonnet/low', relaunch: 'sonnet' });
+});
+
+const TYPO_SIGNALS = ['--cause', 'known', '--proof', 'full', '--files', '1', '--lines', '1', '--mechanical', 'yes'];
+
+function routedLaunch({ routeArgs, callMore = {} }) {
+  const tmp = tempDir('agent-guard-tmp-');
+  const checkout = fs.realpathSync(tempDir('agent-guard-checkout-'));
+  const env = { ...process.env, HOME, USERPROFILE: HOME, TMPDIR: tmp, TMP: tmp, TEMP: tmp, BOSSY_ROUTE_MEMORY: path.join(tmp, 'none.jsonl') };
+  if (routeArgs) {
+    const routed = spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/route.mjs'), ...routeArgs], { cwd: checkout, encoding: 'utf8', env });
+    assert.equal(routed.status, 0, routed.stderr);
+  }
+  const event = JSON.stringify({ session_id: 's1', cwd: checkout, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: call({ model: 'haiku', effort: 'low', ...callMore }) });
+  const result = spawnSync(process.execPath, [HOOK], { input: event, encoding: 'utf8', env });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout ? JSON.parse(result.stdout).hookSpecificOutput : {};
+}
+
+test('a haiku builder passes when route.mjs routed haiku for its checkout', () => {
+  assert.deepEqual(routedLaunch({ routeArgs: TYPO_SIGNALS }), {});
+});
+
+test('a haiku builder is denied without a route file or when the route named another model', () => {
+  assert.equal(routedLaunch({}).permissionDecision, 'deny');
+  const other = routedLaunch({ routeArgs: ['--cause', 'unknown', '--proof', 'full', '--files', '2', '--lines', '20'] });
+  assert.equal(other.permissionDecision, 'deny');
+  assert.match(other.permissionDecisionReason, /below the build floor sonnet\/low/);
+});
+
+function routedCheckout() {
+  const tmp = tempDir('agent-guard-tmp-');
+  const checkout = fs.realpathSync(tempDir('agent-guard-checkout-'));
+  const env = { ...process.env, HOME, USERPROFILE: HOME, TMPDIR: tmp, TMP: tmp, TEMP: tmp, BOSSY_ROUTE_MEMORY: path.join(tmp, 'none.jsonl') };
+  const routeFile = path.join(tmp, 'bossy', 'route-last-route-' + keyOf(checkout) + '.json');
+  const route = (args) => spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/route.mjs'), ...args], { cwd: checkout, encoding: 'utf8', env });
+  const launch = () => {
+    const event = JSON.stringify({ session_id: 's1', cwd: checkout, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: call({ model: 'haiku', effort: 'low' }) });
+    const result = spawnSync(process.execPath, [HOOK], { input: event, encoding: 'utf8', env });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout ? JSON.parse(result.stdout).hookSpecificOutput : {};
+  };
+  return { route, launch, routeFile };
+}
+
+test('one haiku route allows one haiku builder launch', () => {
+  const checkout = routedCheckout();
+  assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
+  assert.deepEqual(checkout.launch(), {});
+  assert.equal(checkout.launch().permissionDecision, 'deny');
+});
+
+test('a haiku route older than 30 minutes no longer allows a haiku builder', () => {
+  const checkout = routedCheckout();
+  assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
+  const routed = JSON.parse(fs.readFileSync(checkout.routeFile, 'utf8'));
+  fs.writeFileSync(checkout.routeFile, JSON.stringify({ ...routed, at: new Date(Date.now() - 31 * 60000).toISOString() }));
+  assert.equal(checkout.launch().permissionDecision, 'deny');
+});
+
+test('a haiku route without a time does not allow a haiku builder', () => {
+  const checkout = routedCheckout();
+  assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
+  fs.writeFileSync(checkout.routeFile, JSON.stringify({ model: 'haiku', effort: 'low', rule: 'R4' }));
+  assert.equal(checkout.launch().permissionDecision, 'deny');
+});
+
+test('a failed route call after a haiku route does not allow a haiku builder', () => {
+  const checkout = routedCheckout();
+  assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
+  assert.equal(checkout.route([...TYPO_SIGNALS, '--risk', 'money']).status, 1);
+  assert.equal(checkout.launch().permissionDecision, 'deny');
+});
+
+test('a sonnet low builder stays allowed', () => {
+  assert.equal(decide(call({ model: 'sonnet', effort: 'low' })).permissionDecision, undefined);
 });
 
 test('broken input never blocks', () => {
