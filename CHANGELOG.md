@@ -7,6 +7,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+## 5.3.0 - 2026-12-14
+
 ### Added
 
 - `evals-cost/HONEST-NUMBERS.md` lists where bossy wins with 95% intervals, where it loses (Sonnet cost, the 1,660-token first-request overhead, 2 hard SWE-bench Verified tasks, probably contaminated) and what is not measured yet; README, site Limits and `llms.txt` link to it, and the bench-numbers check reads it.
