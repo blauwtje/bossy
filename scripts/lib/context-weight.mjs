@@ -30,12 +30,14 @@ export function frontmatter(text) {
 
 export const unquoted = (value = '') => value.replace(/^[>|][-+]?\s*/, '').replace(/^(["'])(.*)\1$/, '$2').trim();
 
-function pluginRoots(home) {
+function pluginRoots(home, cwd) {
   const text = readText(path.join(home, '.claude/plugins/installed_plugins.json'));
   if (text === null) return [];
   try {
     const entries = Object.values(JSON.parse(text).plugins ?? {}).flat();
-    return entries.map((entry) => entry?.installPath).filter((installPath) => typeof installPath === 'string');
+    const active = entries.filter((entry) => entry?.scope === 'user' || entry?.projectPath === cwd);
+    const installPaths = active.map((entry) => entry.installPath).filter((installPath) => typeof installPath === 'string');
+    return [...new Set(installPaths)];
   } catch {
     return [];
   }
@@ -53,8 +55,8 @@ function alwaysLoadedFiles(home, cwd) {
   });
 }
 
-function skillEntries(home) {
-  const roots = [path.join(home, '.claude/skills'), ...pluginRoots(home).map((root) => path.join(root, 'skills'))];
+function skillEntries(home, cwd) {
+  const roots = [path.join(home, '.claude/skills'), ...pluginRoots(home, cwd).map((root) => path.join(root, 'skills'))];
   return roots.flatMap((root) => listFiles(root, (directory) => {
     const file = path.join(directory, 'SKILL.md');
     const text = readText(file);
@@ -88,15 +90,29 @@ function skillDuplicates(skills, label) {
   return lines;
 }
 
-export function contextWeightLines({ home, cwd }) {
+function weigh({ home, cwd }) {
   const label = (file) => (file.startsWith(home + path.sep) ? '~' + file.slice(home.length) : file.startsWith(cwd + path.sep) ? path.relative(cwd, file) : file);
   const files = alwaysLoadedFiles(home, cwd);
-  const skills = skillEntries(home);
+  const skills = skillEntries(home, cwd);
   const items = [
     ...files.map(({ file, text }) => ({ name: label(file), tokens: estimate(text.length) })),
     ...skills.map((skill) => ({ name: 'skill ' + (skill.name || label(skill.file)), tokens: estimate(skill.name.length + skill.description.length) }))
   ];
   const total = items.reduce((sum, item) => sum + item.tokens, 0);
+  return { label, files, skills, items, total };
+}
+
+export function contextSummary({ home, cwd }) {
+  const { skills, total } = weigh({ home, cwd });
+  const places = new Map();
+  for (const { name } of skills) if (name !== '') places.set(name, (places.get(name) ?? 0) + 1);
+  const doubles = [...places.values()].filter((count) => count > 1).length;
+  const size = total >= 1000 ? (total / 1000).toFixed(1) + 'K' : String(total);
+  return '~' + size + ' tokens always loaded' + (doubles > 0 ? ' · ' + doubles + ' skills double' : '');
+}
+
+export function contextWeightLines({ home, cwd }) {
+  const { label, files, skills, items, total } = weigh({ home, cwd });
   const heaviest = [...items].sort((a, b) => b.tokens - a.tokens).slice(0, TOP_COUNT);
   return [
     'Context weight (est. tokens, chars / 4):',

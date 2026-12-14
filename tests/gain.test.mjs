@@ -21,13 +21,15 @@ function makeSetup(extraEnv = {}) {
   return { root, config, project, env, ...files };
 }
 
-function gain(setup) {
-  const result = spawnSync(process.execPath, [GAIN], { cwd: setup.project, env: setup.env, encoding: 'utf8' });
+function gain(setup, args = []) {
+  const result = spawnSync(process.execPath, [GAIN, ...args], { cwd: setup.project, env: setup.env, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
   assert.doesNotMatch(result.stdout, /saved|savings/i);
   return result.stdout;
 }
+
+const squashed = (output) => output.split('\n').map((line) => line.trim().replace(/\s+/g, ' '));
 
 function writeLines(file, lines) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -55,21 +57,21 @@ function writtenRows(setup) {
 test('with nothing measured it says so and invents no number', () => {
   const output = gain(makeSetup());
   assert.match(output, /^No sessions measured yet\.$/m);
-  assert.match(output, /^Subagent runs: none logged\.$/m);
   assert.doesNotMatch(output, /\$/);
+  assert.match(gain(makeSetup(), ['--details']), /^Subagent runs: none logged\.$/m);
 });
 
 test('with no ledger yet it scans the transcripts live', () => {
   const setup = makeSetup();
   const usage = { input_tokens: 1000, cache_creation_input_tokens: 2000, cache_read_input_tokens: 6000, output_tokens: 1000 };
   writeLines(path.join(setup.config, 'projects/proj/live.jsonl'), [JSON.stringify({ type: 'assistant', timestamp: '2026-12-01T10:00:00Z', message: { id: 'm1', model: 'claude-sonnet-5-5', usage } })]);
-  const output = gain(setup);
-  assert.match(output, /^Sessions: 1 main, 0 subagent transcripts/m);
+  assert.ok(squashed(gain(setup)).includes('bossy gain 30 days · 1 sessions · 0 subagents'));
+  const output = gain(setup, ['--details']);
   assert.match(output, /^Tokens: cache write 2,000 \(20%\), cache read 6,000 \(60%\), input 1,000 \(10%\), output 1,000 \(10%\)$/m);
   assert.ok(fs.existsSync(setup.ledger));
 });
 
-test('a ledger, telemetry and route outcomes give spend, token split, subagent and routing lines and setup fixes', () => {
+function detailedSetup() {
   const setup = makeSetup({ CLAUDE_CODE_EFFORT_LEVEL: 'high' });
   writeLines(setup.ledger, [
     LEDGER_HEADER,
@@ -84,15 +86,44 @@ test('a ledger, telemetry and route outcomes give spend, token split, subagent a
     'not json'
   ]);
   writeLines(setup.outcomes, [JSON.stringify({ outcome: 'pass' }), JSON.stringify({ outcome: 'pass' }), JSON.stringify({ outcome: 'model-fail' }), '{']);
+  return setup;
+}
+
+test('the card gives spend, the all-Opus comparison, model shares, task outcomes, recent sessions and setup fixes', () => {
+  const lines = squashed(gain(detailedSetup()));
+  assert.ok(lines.includes('bossy gain 30 days · 2 sessions · 1 subagents'), lines.join('\n'));
+  assert.ok(lines.includes('Spend ≥$2.50'), lines.join('\n'));
+  assert.ok(lines.includes('vs all-Opus ' + '█'.repeat(12) + '·'.repeat(8) + ' 59% ▼ $2 (estimate)'), lines.join('\n'));
+  assert.ok(lines.includes('Models Sonnet ' + '█'.repeat(10) + '·'.repeat(10) + ' 50%'), lines.join('\n'));
+  assert.ok(lines.includes('Opus ' + '█'.repeat(6) + '·'.repeat(14) + ' 30%'), lines.join('\n'));
+  assert.ok(lines.includes('Haiku ' + '█'.repeat(4) + '·'.repeat(16) + ' 20%'), lines.join('\n'));
+  assert.ok(lines.includes('Tasks ' + '█'.repeat(13) + '·'.repeat(7) + ' 67% pass (2 of 3)'), lines.join('\n'));
+  assert.ok(lines.includes('fails: 1 model'), lines.join('\n'));
+  assert.ok(lines.some((line) => /^(Last 3 )?12-0[15] \$1\.75 Sonnet 71% · Haiku 29% ▼ \$1\.75$/.test(line)), lines.join('\n'));
+  assert.ok(lines.some((line) => /^(Last 3 )?12-09 \$0\.75 Opus 100%$/.test(line)), lines.join('\n'));
+  assert.ok(lines.some((line) => /^Setup 1\. .*CLAUDE_CODE_EFFORT_LEVEL=high/.test(line)), lines.join('\n'));
+});
+
+test('the default view points to --details and leaves out the detail lines', () => {
+  const setup = detailedSetup();
+  const skills = ['one', 'two'].map((folder) => path.join(setup.root, 'home/.claude/skills', folder, 'SKILL.md'));
+  for (const skillFile of skills) writeLines(skillFile, ['---', 'name: demo', 'description: Shows a demo.', '---', 'Body.']);
   const output = gain(setup);
-  assert.match(output, /^Sessions: 2 main, 1 subagent transcripts, 2026-12-01 to 2026-12-09$/m);
-  assert.match(output, /^Spend at API list prices: \$2\.50$/m);
+  assert.match(output, /^\s+More: \/bossy:gain --details$/m);
+  assert.ok(squashed(output).includes('Context ~10 tokens always loaded · 1 skills double'), output);
+  assert.doesNotMatch(output, /dup:|Tokens:|Subagent runs|Context weight|All-Opus|Bench:/);
+  assert.ok(output.split('\n').length < 25, output);
+});
+
+test('--details adds the token split, subagent runs, the all-Opus note, the bench link and the context weight block', () => {
+  const output = gain(detailedSetup(), ['--details']);
+  const lines = output.split('\n');
   assert.match(output, /^Tokens: cache write 40,000 \(36%\), cache read 60,000 \(54%\), input 1,000 \(1%\), output 10,000 \(9%\)$/m);
   assert.match(output, /^Subagent runs: 2 logged, largest single reply 3,000 tokens$/m);
-  assert.match(output, /^Routed tasks: 3 \(2 pass, 1 model-fail\)$/m);
-  assert.match(output, /^1\. .*CLAUDE_CODE_EFFORT_LEVEL=high/m);
-  assert.match(output, /^Facts \(30 days\): .* · \$1\.75 less than all-Opus$/m);
-  assert.ok(output.split('\n').includes(ALL_OPUS_NOTE), output);
+  assert.ok(lines.includes(ALL_OPUS_NOTE), output);
+  assert.ok(lines.includes('Bench: https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS.md'), output);
+  assert.match(output, /^Context weight \(est\. tokens, chars \/ 4\):$/m);
+  assert.doesNotMatch(output, /More: \/bossy:gain --details/);
 });
 
 test('up to 3 fixes are listed', () => {
@@ -104,18 +135,18 @@ test('up to 3 fixes are listed', () => {
     ledgerRow(setup, 'a1', ['subagent', '2026-12-01', 'sonnet', 10, 0, 0, 0, 0, 1, 0, 0, 0, 20000, 's1', 0, 1, 0, 0, 0, 2])
   ]);
   const output = gain(setup);
-  assert.match(output, /^1\. .*promptCacheTtl/m);
-  assert.match(output, /^2\. .*CLAUDE_CODE_EFFORT_LEVEL/m);
-  assert.match(output, /^3\. .*300 lines/m);
-  assert.doesNotMatch(output, /^4\. /m);
+  assert.match(output, /^\s+Setup\s+1\. .*promptCacheTtl/m);
+  assert.match(output, /^\s+2\. .*CLAUDE_CODE_EFFORT_LEVEL/m);
+  assert.match(output, /^\s+3\. .*300 lines/m);
+  assert.doesNotMatch(output, /^\s+4\. /m);
 });
 
-test('it prints a context weight block for the project files and the skill catalogue', () => {
+test('with --details it prints a context weight block for the project files and the skill catalogue', () => {
   const setup = makeSetup();
   fs.writeFileSync(path.join(setup.project, 'CLAUDE.md'), 'x'.repeat(400));
   const skillFile = path.join(setup.root, 'home/.claude/skills/demo/SKILL.md');
   writeLines(skillFile, ['---', 'name: demo', 'description: Shows a demo.', '---', 'Body.']);
-  const output = gain(setup);
+  const output = gain(setup, ['--details']);
   assert.match(output, /^Context weight \(est\. tokens, chars \/ 4\):$/m);
   assert.match(output, /^1\. CLAUDE\.md: 100 est\. tokens$/m);
   assert.match(output, /^Total: 105 est\. tokens \(1 files, 1 skills\)$/m);
@@ -127,7 +158,7 @@ test('refreshes a stale ledger', () => {
   writeLines(setup.ledger, [LEDGER_HEADER]);
   const usage = { input_tokens: 1000, output_tokens: 1000 };
   writeLines(path.join(setup.config, 'projects/proj/newer.jsonl'), [JSON.stringify({ type: 'assistant', timestamp: '2026-12-01T10:00:00Z', message: { id: 'm1', model: 'claude-sonnet-5-5', usage } })]);
-  assert.match(gain(setup), /^Sessions: 1 main, 0 subagent transcripts/m);
+  assert.ok(squashed(gain(setup)).includes('bossy gain 30 days · 1 sessions · 0 subagents'));
 });
 
 test('the ledger prices each message with its own family and links a subagent to its main session', () => {
@@ -151,7 +182,7 @@ test('a ledger with the old header is rewritten with the new one', () => {
   assert.deepEqual(writtenRows(setup).map(({ session, parent, cost }) => ({ session, parent, cost })), [{ session: 's1', parent: 's1', cost: '0' }]);
 });
 
-test('it totals the facts and lists each recent session with its subagents, newest first', () => {
+test('it totals the spend and lists the last 3 sessions with their subagents, newest first', () => {
   const setup = makeSetup();
   const row = (name, kind, daysOld, parent, [haiku, sonnet, opus], opusAgents, asOpus) => {
     const mtime = new Date(Date.now() - daysOld * 24 * 60 * 60 * 1000);
@@ -164,16 +195,17 @@ test('it totals the facts and lists each recent session with its subagents, newe
   const middle = row('bbbbbbbb-2222', 'main', 2, 'bbbbbbbb-2222', [0, 0.3, 0], 0, 0.6);
   const newestSub = row('a1', 'subagent', 1, 'aaaaaaaa-1111', [0, 0, 0.2], 1, 0.2);
   writeLines(setup.ledger, [LEDGER_HEADER, older.line, firstMain.line, middle.line, newestSub.line]);
-  const lines = gain(setup).split('\n');
-  const start = lines.indexOf('Facts (30 days): ≥$1.20 · Sonnet 75% · Opus 17% · Haiku 8% · 1 Opus agent · $1.00 less than all-Opus');
+  const lines = squashed(gain(setup));
+  assert.ok(lines.includes('Spend ≥$1.20'), lines.join('\n'));
+  assert.ok(lines.includes('vs all-Opus ' + '█'.repeat(11) + '·'.repeat(9) + ' 55% ▼ $1 (estimate)'), lines.join('\n'));
+  assert.ok(lines.includes('Models Sonnet ' + '█'.repeat(15) + '·'.repeat(5) + ' 75%'), lines.join('\n'));
+  assert.ok(lines.includes('Opus ' + '█'.repeat(3) + '·'.repeat(17) + ' 17%'), lines.join('\n'));
+  assert.ok(lines.includes('Haiku ' + '█'.repeat(2) + '·'.repeat(18) + ' 8%'), lines.join('\n'));
+  const start = lines.indexOf('Last 3 ' + newestSub.date.slice(5) + ' $0.80 Sonnet 75% · Opus 25% ▼ $0.60');
   assert.notEqual(start, -1, lines.join('\n'));
-  assert.deepEqual(lines.slice(start + 1, start + 7), [
-    'Recent sessions:',
-    newestSub.date + ' aaaaaaaa ≥$0.80 · Sonnet 75% · Opus 25% · 1 Opus agent · $0.60 less than all-Opus',
-    middle.date + ' bbbbbbbb ≥$0.30 · Sonnet 100% · 0 Opus agents · $0.30 less than all-Opus',
-    older.date + ' cccccccc ≥$0.10 · Haiku 100% · 0 Opus agents · $0.10 less than all-Opus',
-    ALL_OPUS_NOTE,
-    'Bench: https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS.md'
+  assert.deepEqual(lines.slice(start + 1, start + 3), [
+    middle.date.slice(5) + ' $0.30 Sonnet 100% ▼ $0.30',
+    older.date.slice(5) + ' $0.10 Haiku 100% ▼ $0.10'
   ]);
 });
 
@@ -192,12 +224,20 @@ test('a message copied within a session or from a forked session is priced once'
   assert.deepEqual(costs(), { s9: ['0.012', '0', '2'], a: ['0', '0.024', '1'], b: ['0.012', '0', '3'] });
 });
 
+test('a ledger with no priced calls prints no NaN and no all-Opus row', () => {
+  const setup = makeSetup();
+  writeLines(setup.ledger, [LEDGER_HEADER, ledgerRow(setup, 'eeeeeeee-1', ['main', '2026-12-01', 'sonnet', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'eeeeeeee-1', 0, 0, 0, 0, 0, 0])]);
+  const output = gain(setup);
+  assert.doesNotMatch(output, /NaN/);
+  assert.doesNotMatch(output, /vs all-Opus/);
+});
+
 test('a Fable-heavy session shows a loss against all-Opus', () => {
   const setup = makeSetup();
   writeLines(setup.ledger, [LEDGER_HEADER, ledgerRow(setup, 'ffffffff-1', ['main', '2026-12-01', 'fable', 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 'ffffffff-1', 0, 0, 0, 1, 0, 0.5])]);
-  const output = gain(setup);
-  assert.match(output, /^Facts \(30 days\): ≥\$1\.00 · Fable 100% · 0 Opus agents · \$0\.50 more than all-Opus$/m);
-  assert.match(output, /^\S+ ffffffff ≥\$1\.00 · Fable 100% · 0 Opus agents · \$0\.50 more than all-Opus$/m);
+  const lines = squashed(gain(setup));
+  assert.ok(lines.includes('vs all-Opus ' + '█'.repeat(20) + ' 200% ▲ $1 (estimate)'), lines.join('\n'));
+  assert.ok(lines.some((line) => /^(Last 3 )?\d\d-\d\d \$1\.00 Fable 100% ▲ \$0\.50$/.test(line)), lines.join('\n'));
 });
 
 test('a ledger row written before the all-Opus column is rescanned, not counted as zero', () => {
@@ -207,5 +247,38 @@ test('a ledger row written before the all-Opus column is rescanned, not counted 
   const { mtimeMs, size } = fs.statSync(transcript);
   const previousHeader = LEDGER_HEADER.replace(',cost_as_opus', '');
   writeLines(setup.ledger, [previousHeader, [keyOf(transcript), 's1', 'main', Math.trunc(mtimeMs), size, '2026-12-01', 'sonnet', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 's1', 0, 0, 0, 0, 0].join(',')]);
-  assert.match(gain(setup), /^Facts \(30 days\): ≥\$0\.01 · Sonnet 100% · 0 Opus agents · \$0\.01 less than all-Opus$/m);
+  const lines = squashed(gain(setup));
+  assert.ok(lines.some((line) => /^Last 3 \d\d-\d\d \$0\.01 Sonnet 100% ▼ \$0\.01$/.test(line)), lines.join('\n'));
+});
+
+test('an all-Opus difference that rounds to zero shows no arrow, on the card and in a session row', () => {
+  const setup = makeSetup();
+  writeLines(setup.ledger, [LEDGER_HEADER, ledgerRow(setup, 'iiiiiiii-1', ['main', '2026-12-03', 'sonnet', 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 'iiiiiiii-1', 0, 1, 0, 0, 0, 1.007])]);
+  const lines = squashed(gain(setup));
+  assert.ok(lines.includes('vs all-Opus ' + '█'.repeat(20) + ' 99% (estimate)'), lines.join('\n'));
+  assert.ok(lines.some((line) => /^(Last 3 )?12-03 \$1\.00 Sonnet 100%$/.test(line)), lines.join('\n'));
+});
+
+test('a vs all-Opus difference under $0.50 shows no "$0" arrow in either direction', () => {
+  for (const [model, costs, asOpus] of [['sonnet', [0, 1, 0, 0], 1.3], ['fable', [0, 0, 0, 1], 0.8]]) {
+    const setup = makeSetup();
+    writeLines(setup.ledger, [LEDGER_HEADER, ledgerRow(setup, 'jjjjjjjj-1', ['main', '2026-12-01', model, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 'jjjjjjjj-1', ...costs, 0, asOpus])]);
+    const output = gain(setup);
+    assert.doesNotMatch(output, /[▼▲] \$0(?!\.)/, output);
+  }
+});
+
+test('user-floor corrections are not counted as tasks', () => {
+  const setup = detailedSetup();
+  fs.appendFileSync(setup.outcomes, JSON.stringify({ outcome: 'user-floor', cause: 'user correction of a sonnet launch' }) + '\n');
+  const lines = squashed(gain(setup));
+  assert.ok(lines.includes('Tasks ' + '█'.repeat(13) + '·'.repeat(7) + ' 67% pass (2 of 3)'), lines.join('\n'));
+  assert.ok(lines.includes('fails: 1 model'), lines.join('\n'));
+});
+
+test('an outcomes line without a known outcome is skipped, not a crash', () => {
+  const setup = detailedSetup();
+  fs.appendFileSync(setup.outcomes, [JSON.stringify({ date: '2026-12-01' }), JSON.stringify({ outcome: 5 }), JSON.stringify({ outcome: null })].join('\n') + '\n');
+  const lines = squashed(gain(setup));
+  assert.ok(lines.includes('Tasks ' + '█'.repeat(13) + '·'.repeat(7) + ' 67% pass (2 of 3)'), lines.join('\n'));
 });

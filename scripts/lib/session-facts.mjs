@@ -18,4 +18,3 @@ export const shares = (costs) => allot(costs, 100).map(({ family, count }) => ({
 export const cents = (cost) => `$${(Math.floor(cost * 100 + 1e-9) / 100).toFixed(2)}`;
 export const amount = (cost) => `≥${cents(cost)}`;
 export const shareText = ({ family, percent }) => `${family[0].toUpperCase()}${family.slice(1)} ${percent}%`;
-export const agentsText = (count) => `${count} Opus ${count === 1 ? 'agent' : 'agents'}`;

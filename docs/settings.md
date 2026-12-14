@@ -33,18 +33,33 @@ Each model has its own prompt cache, so a switch reads the whole history uncache
 
 ## The spend report
 
-`/bossy:gain` works in every mode. It shows, for the last 30 days and up to 10 recent sessions:
+`/bossy:gain` works in every mode. For the last 30 days it shows a short card:
 
-- measured spend, token split and cost per model;
-- Opus agents, and the estimated difference with running everything on Opus;
-- up to 3 setup fixes and a Context weight block.
+- measured spend, cost per model and the estimated difference with running everything on Opus;
+- routed tasks, the last 3 sessions, up to 3 setup fixes and the context weight.
 
+`/bossy:gain --details` adds the token split, subagent runs, the bench link and the full context-weight block.
 Its amounts are usually a little lower than what `/cost` shows.
 
 ```text
-bossy gain: measured from your local Claude Code transcripts and bossy logs.
-Sessions: 455 main, 2446 subagent transcripts, 2026-11-10 to 2026-12-10
-Tokens: cache write 219,966,224 (5%), cache read 4,444,907,033 (94%), input 143,328 (0%), output 53,065,191 (1%)
-Subagent runs: 5 logged, largest single reply 4,109 tokens
-Routed tasks: 547 (58 brief-fail, 441 pass, 14 env-fail, 34 model-fail)
+  bossy gain          30 days · 2063 sessions · 6453 subagents
+
+  Spend       ≥$4,086.93
+  vs all-Opus ███████████████·····   77%   ▼ $1,197  (estimate)
+
+  Models      Opus    ████████████········   61%
+              Sonnet  █████···············   27%
+              Fable   ██··················   12%
+
+  Tasks       ████████████████····  81% pass  (473 of 582)
+              fails: 60 brief · 35 model · 14 env
+
+  Last 3      12-14  $2.21  Opus 68% · Sonnet 32% ▼ $0.70
+              12-14  $7.27  Opus 100%
+              12-14  $2.55  Fable 100%            ▲ $1.19
+
+  Setup       no fixes
+  Context     ~3.3K tokens always loaded
+
+  More: /bossy:gain --details
 ```

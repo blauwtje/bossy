@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ROOT } from './lib/root.mjs';
-import { CHECK_KIND, DIAGNOSE_KINDS, RESEARCH_KINDS, ROUTES_FILE, routeRows, sectionLines } from './lib/route-table.mjs';
+import { CHECK_KIND, DIAGNOSE_KINDS, RESEARCH_KINDS, ROUTES_FILE, routeRows, sectionLines, TASK_OUTCOMES } from './lib/route-table.mjs';
 import { appendLine, keyOf, stateDir, writeAtomic } from './lib/state-files.mjs';
 import { contextSize, MODEL_FAMILIES, readUsage, usageCost } from './lib/usage.mjs';
 
@@ -14,7 +14,7 @@ const CHOICES = {
   band: ['0', '1', '2', '3'],
   model: MODEL_FAMILIES,
   effort: ['low', 'medium', 'high', 'xhigh', 'max'],
-  outcome: ['pass', 'model-fail', 'brief-fail', 'env-fail', 'accepted-risk']
+  outcome: TASK_OUTCOMES
 };
 const TRAITS = { judgment: ['yes', 'no'], proof: ['full', 'partial', 'none'] };
 const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];

@@ -7,6 +7,14 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+### Changed
+
+- `/bossy:gain` prints a short card with bars for spend, model shares, routed tasks and the last 3 sessions; `--details` adds the token split, paths and the full context-weight block, and duplicate skills count only plugins active for the project.
+
+### Fixed
+
+- `/bossy:gain` hides an all-Opus difference that rounds to zero instead of printing "▼ $0" or "▼ $0.00", and counts only routed task outcomes, so user-floor corrections and lines without an outcome no longer count as fails or crash the card.
+
 ## 5.3.0 - 2026-12-14
 
 ### Added

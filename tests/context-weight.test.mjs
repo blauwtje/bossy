@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { contextWeightLines } from '../scripts/lib/context-weight.mjs';
+import { contextSummary, contextWeightLines } from '../scripts/lib/context-weight.mjs';
 import { tempDir } from './harness.mjs';
 
 const SHARED = 'Never put personal names in files, pull requests or web requests; use placeholders instead.';
@@ -27,7 +27,7 @@ function makeFixture() {
   write(path.join(home, '.claude/skills/shared/SKILL.md'), skill('shared', 'Does one thing.'));
   write(path.join(home, '.claude/skills/other/SKILL.md'), skill('other', 'Does one thing.'));
   write(path.join(plugin, 'skills/shared/SKILL.md'), skill('shared', 'Something else entirely.'));
-  write(path.join(home, '.claude/plugins/installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'p@m': [{ installPath: plugin }, { installPath: path.join(root, 'missing') }] } }));
+  write(path.join(home, '.claude/plugins/installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'p@m': [{ scope: 'user', installPath: plugin }, { scope: 'user', installPath: path.join(root, 'missing') }] } }));
   return { home, cwd };
 }
 
@@ -49,4 +49,33 @@ test('an empty home and project give a zero total and no duplicates', () => {
   const text = contextWeightLines({ home: path.join(root, 'home'), cwd: path.join(root, 'project') }).join('\n');
   assert.match(text, /^Total: 0 est\. tokens \(0 files, 0 skills\)$/m);
   assert.doesNotMatch(text, /^dup:/m);
+});
+
+const padded = (name) => skill(name, 'x'.repeat(8 - name.length));
+
+test('the summary counts only skills from active plugin entries, each install once', () => {
+  const root = tempDir('context-weight-summary-');
+  const home = path.join(root, 'home');
+  const cwd = path.join(root, 'project');
+  const userPlugin = path.join(root, 'user-plugin');
+  const localPlugin = path.join(root, 'local-plugin');
+  const otherPlugin = path.join(root, 'other-plugin');
+  write(path.join(cwd, 'CLAUDE.md'), 'x'.repeat(32360));
+  write(path.join(home, '.claude/skills/alpha/SKILL.md'), padded('alpha'));
+  for (const name of ['alpha', 'beta', 'solo']) write(path.join(userPlugin, 'skills', name, 'SKILL.md'), padded(name));
+  write(path.join(localPlugin, 'skills/beta/SKILL.md'), padded('beta'));
+  for (const name of ['solo', 'ghost']) write(path.join(otherPlugin, 'skills', name, 'SKILL.md'), padded(name));
+  const plugins = {
+    'a@m': [{ scope: 'user', installPath: userPlugin }, { scope: 'user', installPath: userPlugin }],
+    'b@m': [{ scope: 'local', projectPath: cwd, installPath: localPlugin }],
+    'c@m': [{ scope: 'local', projectPath: path.join(root, 'elsewhere'), installPath: otherPlugin }]
+  };
+  write(path.join(home, '.claude/plugins/installed_plugins.json'), JSON.stringify({ version: 2, plugins }));
+  assert.equal(contextSummary({ home, cwd }), '~8.1K tokens always loaded · 2 skills double');
+  assert.match(contextWeightLines({ home, cwd }).join('\n'), /\(1 files, 5 skills\)$/m);
+});
+
+test('the summary has no double clause when nothing doubles', () => {
+  const root = tempDir('context-weight-summary-empty-');
+  assert.equal(contextSummary({ home: path.join(root, 'home'), cwd: path.join(root, 'project') }), '~0 tokens always loaded');
 });
