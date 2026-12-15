@@ -56,8 +56,6 @@ A release is cut when the maintainer decides, with `gh workflow run release.yml`
 
 `auto` raises the major for a line that starts with `Breaking:`, the minor for `### Added` or `### Removed`, and else the patch.
 
-A release skips the numbers in `RETIRED_VERSIONS`, used before the restart: Claude Code keeps the files of such a number in its cache and would run the old ones.
-
 A change the user should read first gets at most three bold sentences under `### Highlights` in `## Unreleased`. Write Highlights in the commit that records the change, not in a release commit. The release push uses `GITHUB_TOKEN` and starts no workflow.
 
 ## Conduct

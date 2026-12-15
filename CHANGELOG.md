@@ -8,6 +8,10 @@ Start the line of a breaking change with `Breaking:`.
 
 ## Unreleased
 
+### Changed
+
+- A release no longer skips the numbers used before the restart, so 1.1.0 and 2.0.0 can come again.
+
 ## 1.0.1 - 2026-12-15
 
 ### Highlights
