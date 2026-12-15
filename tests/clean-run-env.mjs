@@ -33,6 +33,7 @@ function isolateSettings(root) {
   fs.mkdirSync(config);
   process.env.CLAUDE_CONFIG_DIR = config;
   delete process.env.BOSSY_HOME;
+  delete process.env.BASH_DEFAULT_TIMEOUT_MS;
 }
 
 function createRunRoot() {

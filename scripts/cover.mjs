@@ -1,11 +1,10 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { parseArgs } from 'node:util';
+import { gitRecords, gitText } from '#git';
 
 const TASK_HEADING = /^### Task /;
 const SECTION_HEADING = /^#{1,3} /;
-const MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 const FILES_FIELD = /\bFiles:([^|]*)/;
 const BACKTICKED = /`([^`]+)`/g;
 
@@ -32,11 +31,9 @@ function parseTasks(planText) {
 
 const isTrivialProof = (proof = '') => proof.split(COMMAND_SEPARATOR).every((command) => TRIVIAL_COMMAND.test(command.trim()));
 
-const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-const git = (...args) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8', maxBuffer: MAX_BUFFER_BYTES }).split('\0').filter(Boolean);
-
 function changedFiles(base) {
-  const changed = [...git('diff', '--name-only', '-z', base), ...git('ls-files', '-z', '--others', '--exclude-standard')];
+  const root = gitText('.', ['rev-parse', '--show-toplevel']);
+  const changed = [...gitRecords(root, ['diff', '--name-only', '-z', base]), ...gitRecords(root, ['ls-files', '-z', '--others', '--exclude-standard'])];
   return [...new Set(changed)].filter((file) => !file.endsWith('.md'));
 }
 

@@ -2,12 +2,12 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { MAX_BUFFER } from '#git';
 import { assertNoProblems } from '../lib/report.mjs';
 
 const SCAFFOLD = /^evals-cost\/([^/]+)\/scaffold\.sh$/;
 const MIN_ANSWER_LINE = 20;
 const STEP_TIMEOUT_MS = 120_000;
-const MAX_BUFFER = 256 * 1024 * 1024;
 const DIFF_BODY = /^[-+ ]/;
 
 const NO_AUTO_MAINTENANCE = { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'maintenance.auto', GIT_CONFIG_VALUE_0: 'false' };

@@ -34,6 +34,11 @@ test('a bossy call with a route pair and a reply budget passes silently', () => 
   }
 });
 
+test('a reviewer below opus passes silently, because diff-scope picks its pair from the risk of the diff', () => {
+  const review = { subagent_type: 'bossy:reviewer', description: 'Review the diff', prompt: 'Review the diff for bugs. **Reply:** at most 2,000 tokens.' };
+  for (const effort of ['low', 'medium', 'high']) assert.equal(guard(call({ ...review, model: 'sonnet', effort })), '');
+});
+
 test('a call to any other agent gets no route advice', () => {
   for (const subagentType of ['general-purpose', 'Explore', 'other:builder', undefined]) {
     assert.equal(guard(call({ subagent_type: subagentType, model: undefined, effort: 'ultra', description: 'Find it', prompt: 'x' })), '');
@@ -41,7 +46,7 @@ test('a call to any other agent gets no route advice', () => {
 });
 
 test('a bossy call without a model or effort, or with a pair off the route ladder, gets one advisory naming it', () => {
-  assert.match(guard(call({ model: undefined })), /^agent-guard: bossy:builder call has no model; pass the model and effort that bossy route \(build, diagnose\) or bossy route-memory pick \(other kinds\) gives\.$/m);
+  assert.match(guard(call({ model: undefined })), /^agent-guard: bossy:builder call has no model; pass the model and effort that bossy route \(build, diagnose\), bossy diff-scope \(reviewer\) or bossy route-memory pick \(other kinds\) gives\.$/m);
   assert.match(guard(call({ subagent_type: 'bossy:unknown', effort: undefined })), /^agent-guard: bossy:unknown call has no effort;/m);
   assert.match(guard(call({ model: 'sonnet', effort: 'xhigh' })), /^agent-guard: bossy:builder call runs sonnet at xhigh, which is not a route pair; sonnet takes low, medium, high\.$/m);
   assert.match(guard(find({ model: 'gpt', effort: 'high' })), /runs gpt at high, which is not a route pair; models are haiku, sonnet, opus\./);

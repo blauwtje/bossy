@@ -19,9 +19,9 @@ const keep = (text) => text;
 
 function runWithAgents({ orchestrator = keep, builder = keep, researcher = keep, checker = keep, routes = keep }, log, ...args) {
   const root = tempDir('route-memory-root-');
-  fs.mkdirSync(path.join(root, 'scripts/lib'), { recursive: true });
+  fs.cpSync(path.join(REPOSITORY_ROOT, 'scripts/lib'), path.join(root, 'scripts/lib'), { recursive: true });
+  fs.copyFileSync(path.join(REPOSITORY_ROOT, 'scripts/route-memory.mjs'), path.join(root, 'scripts/route-memory.mjs'));
   fs.mkdirSync(path.join(root, 'agents'));
-  for (const file of ['scripts/route-memory.mjs', 'scripts/lib/root.mjs', 'scripts/lib/route-table.mjs', 'scripts/lib/routes.json', 'scripts/lib/state-files.mjs', 'scripts/lib/usage.mjs']) fs.copyFileSync(path.join(REPOSITORY_ROOT, file), path.join(root, file));
   const routesPath = path.join(root, 'scripts/lib/routes.json');
   fs.writeFileSync(routesPath, routes(fs.readFileSync(routesPath, 'utf8')));
   for (const [name, change] of [['orchestrator', orchestrator], ['builder', builder], ['researcher', researcher], ['checker', checker]]) {

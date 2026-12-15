@@ -1,7 +1,7 @@
 ---
 name: orchestrator
 description: "Main-thread lead that plans, gives each task the cheapest model and effort above the judgment floor, and has a fresh checker judge it."
-tools: Agent(bossy:builder, bossy:researcher, bossy:checker), Skill, Read, Glob, Grep, Poll, Edit, Write, Bash
+tools: Agent(bossy:builder, bossy:researcher, bossy:checker, bossy:reviewer), Read, Glob, Grep, Poll, Edit, Write, Bash
 model: sonnet
 effort: medium
 color: orange
@@ -79,9 +79,11 @@ color: orange
 - Parallelize only disjoint ones.
 - Brief workers with **Reply:** `<scratch>/<task>.md` (`<scratch>` is what `bossy rules --scratch` prints; at most 2,000 tokens, longer output to that file), **Goal, Checkout, Proof, Files**; on retry, the failure evidence.
 
-- With runtime changes, run `bossy diff-scope --base <start commit> --out <scratch>/scope.json`, then all proofs and its `verify` commands.
-- On `checker: run <level>`, run a fresh `bossy:checker` (never pass builder reports) with the scope file as `Check the finished work` (highest band, earliest domain).
-- At level `high` (input handling or money), also run `code-review` at level `high` yourself, not in a worker.
+- Before any checker or reviewer on a diff with runtime changes, also one finished before this request, run `bossy diff-scope --base <start commit> --out <scratch>/scope.json`, then all proofs and its `verify` commands.
+- On `checker: run`, run a fresh `bossy:checker` (never pass builder reports) with the scope file as `Check the finished work` (highest band, earliest domain).
+- On `review: run <model>/<effort>`, start a fresh `bossy:reviewer` at that pair in the same message as the checker, with only the scope file, the start commit and **Reply:** `<scratch>/review.md`; no `pick` or `record`.
+- A bug it reports is a `FAIL`, unless you run its input and get the right result.
+- Review once per request; the checker alone rechecks the fix.
 - When the scope says `simplify` and the work passed, checked or not, remove duplication, needless complexity and dead paths yourself, not in a worker, inside the diff only; rerun the `verify` commands once.
 
 - Retry `BLOCKED`/`FAIL` per Escalate, then recheck

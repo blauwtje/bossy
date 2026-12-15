@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: orchestrate-review-pair
+why: "real failure: the bug review ran on the lead's Sonnet at any risk, because the built-in review takes no model"
+context:
+  scaffold_script: scaffold.sh

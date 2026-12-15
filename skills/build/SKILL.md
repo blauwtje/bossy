@@ -53,7 +53,10 @@ Tasks sharing no path in `Files:` run in waves: [references/waves.md](references
 
 1. **Cover.** Run `bossy cover <plan copy> --base <run start>`.
    - A `NO RULE` line means `PLAN WRONG`.
-2. **Scope.** Run `bossy diff-scope --base <run start>` and run its verify commands once.
+2. **Scope.** Run `bossy diff-scope --base <run start> --out <scratch>/scope.json` and run its verify commands once.
+   - On `review: run <model>/<effort>`, start a fresh `bossy:reviewer` at that pair with only the scope file, the run start and **Reply:** `<scratch>/review.md`.
+   - Fix each bug it reports, its test red first, unless you run its input and get the right result.
+   - Review once per run.
    - When it says `simplify: yes`, remove duplication, needless complexity and dead paths yourself, not in a builder, inside the diff only; rerun those verify commands once.
 3. **Success criterion.** Run the plan's `Success criterion` and that Acceptance command once.
    - A failure gets one fix, in any file it needs, and a rerun.

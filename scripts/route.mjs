@@ -1,21 +1,7 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import process from 'node:process';
 import { route } from './lib/route-rules.mjs';
-import { KINDS, LADDER, liveUserFloors, OUTCOMES_LOG, routeDomains, TRAITS, writeLastPick } from './lib/route-table.mjs';
-import { keyOf, stateDir, writeAtomic } from './lib/state-files.mjs';
-
-function readOutcomes() {
-  if (!fs.existsSync(OUTCOMES_LOG)) return [];
-  return fs.readFileSync(OUTCOMES_LOG, 'utf8').split('\n').flatMap((line) => {
-    try {
-      const entry = JSON.parse(line);
-      return entry !== null && typeof entry === 'object' ? [entry] : [];
-    } catch {
-      return [];
-    }
-  });
-}
+import { clearLastRoute, readOutcomes, writeLastPick, writeLastRoute } from './lib/route-state.mjs';
+import { KINDS, LADDER, liveUserFloors, routeDomains, TRAITS } from './lib/route-table.mjs';
 
 const oneOf = (word, allowed, what) => {
   if (!allowed.includes(word)) throw new Error(`${what} ${word} is not one of: ${allowed.join(', ')}`);
@@ -45,14 +31,14 @@ if (process.argv[2] === '--list') {
   process.exit(0);
 }
 
-const routeFile = path.join(stateDir(), `route-last-route-${keyOf(fs.realpathSync(process.cwd()))}.json`);
+const cwd = process.cwd();
 try {
-  fs.rmSync(routeFile, { force: true });
+  clearLastRoute(cwd);
   const input = readInput(process.argv.slice(2));
   const outcomes = readOutcomes();
   const { model, effort, rule, reason } = raiseToUserFloors(route(input, outcomes, new Date().toISOString().slice(0, 10)), outcomes, input);
-  writeLastPick({ kind: input.kind, domain: input.domain, judgment: input.traits.includes('judgment') ? 'yes' : 'no' });
-  writeAtomic(routeFile, JSON.stringify({ model, effort, rule, at: new Date().toISOString() }));
+  writeLastPick(cwd, { kind: input.kind, domain: input.domain, judgment: input.traits.includes('judgment') ? 'yes' : 'no' });
+  writeLastRoute(cwd, { model, effort, rule });
   console.log(JSON.stringify({ model, effort, reason }));
 } catch (error) {
   console.error(error.message);

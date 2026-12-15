@@ -33,7 +33,7 @@
 
 ## Before and after
 
-Each row shows Opus 5.5 xhigh alone, the priciest setting, then bossy in bold. Both run the same task; each number is the mean of 3 runs.
+Each row shows Opus 5.5 xhigh alone, the highest setting bossy picks by itself, then bossy in bold. Both run the same task; each number is the mean of 3 runs.
 
 | Task | Output tokens | Time |
 |---|---|---|
@@ -116,6 +116,7 @@ The team behind the boss:
 | [researcher](agents/researcher.md) | Reads and looks things up |
 | [builder](agents/builder.md) | Writes the change |
 | [checker](agents/checker.md) | Checks big changes with fresh eyes |
+| [reviewer](agents/reviewer.md) | Looks for bugs in big or risky changes |
 
 <a id="numbers"></a>
 
@@ -137,7 +138,8 @@ All arms get the same tasks and graders. Tasks, graders, raw data and the rerun 
 Yes. In the 30 days to 2026-12-13 bossy routed 582 of the author's own tasks; 473 passed their checks.
 
 **What is the judgment floor?**
-Opus at medium effort: the lowest setting bossy allows for judgment work, such as a design or a review.
+Opus at medium effort: the lowest setting bossy allows for judgment work, such as a design or the check of finished work.
+The bug review has no such floor: [its model follows the risk that the changed paths show](docs/how-it-works.md#the-bug-review).
 
 **Why "bossy"?**
 It takes your request, splits it up and tells three models what to do. Have you met it?

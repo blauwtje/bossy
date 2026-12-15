@@ -40,7 +40,7 @@ The first matching rule sets the model:
 
 | Rule | When | Model | Lowest pick |
 |---|---|---|---|
-| R1 | the result is judged on quality (design, review, planning) | Opus | Opus medium |
+| R1 | the result is judged on quality (design, critique, planning) | Opus | Opus medium |
 | R6 | the domain is security or data, the exact edit is given, a test proves it and the cause is known | Opus | Opus low |
 | R2 | the domain is security or data | Opus | Opus medium |
 | R3 | the cause is unknown and no test proves the fix | Opus | Opus medium |
@@ -50,7 +50,7 @@ The first matching rule sets the model:
 Risk comes from the domain: security and data are the risky domains.
 Effort starts at low and goes up one step for each of: over 3 files or 40 lines, 3 or more modules, no full proof, an unknown cause and each earlier failure.
 Risk adds no step, because it already picks the model and the lowest pick.
-Haiku and Sonnet stop at high; only Opus reaches xhigh.
+bossy stops Haiku and Sonnet at high by choice, because a stronger model is the next step; only Opus goes to xhigh.
 
 Example jobs and their picks:
 
@@ -69,6 +69,27 @@ Example jobs and their picks:
 | Migrate stored data, no test, over 3 files | Opus high |
 
 A backend bug with an unknown cause and no test counts two steps, so it gets Opus high under R3, not Opus medium.
+
+## The bug review
+
+Next to the checker, which asks whether the work is done, a [reviewer](../agents/reviewer.md) looks only for bugs.
+`bossy diff-scope` reads the diff and prints the reviewer's model and effort, so the boss makes no choice.
+The model follows the risk that the file paths show: Opus when a path names a boundary (auth, secrets, security, input, stored data or money), Sonnet elsewhere.
+The effort follows the size, with the points above: over 3 code files or 40 code lines, 3 or more folders, no test that covers it.
+
+| Change | Review |
+|---|---|
+| Docs; or, outside a boundary, renames nobody imports or at most 40 source lines added and 40 deleted | none |
+| Over 40 lines, mostly tests | Sonnet low |
+| Over 40 code lines with a test | Sonnet medium |
+| The same without a test, or in 3 or more folders | Sonnet high |
+| A small change in auth | Opus medium |
+| Over 40 code lines in auth without a test | Opus high |
+| The same in 3 or more folders | Opus xhigh |
+
+On one 12-file diff with 8 known bugs, 2 runs each, Sonnet high found 5 and 4 and Opus medium found 4 and 5, at 2.6 times the cost.
+Two runs on one diff show no gain from Opus, so ordinary changes get the cheaper Sonnet.
+On 6 small diffs, 1 run each, Sonnet low found the same known bugs as Sonnet high.
 
 ## When a worker fails
 

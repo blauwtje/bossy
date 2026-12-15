@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
 const SCRIPT = 'scripts/orchestrate-prompt.mjs';
-const DELEGATE = 'You are the lead from here on: route work only to bossy:builder, bossy:researcher and bossy:checker, and send each Agent call with run_in_background: false.';
+const DELEGATE = 'You are the lead from here on: route work only to bossy:builder, bossy:researcher, bossy:checker and bossy:reviewer, and send each Agent call with run_in_background: false.';
 
 function prompt(root = REPOSITORY_ROOT, args = [], env = process.env) {
   const result = spawnSync(process.execPath, [path.join(root, SCRIPT), ...args], { encoding: 'utf8', env });
@@ -73,8 +73,19 @@ test('the delegate prompt calls route-memory through bossy', () => {
   assert.ok(output.match(/`bossy route-memory (?:pick|record|next)/g).length >= 3);
 });
 
+test('the delegate prompt starts the reviewer itself at the pair that diff-scope prints', () => {
+  const output = prompt(REPOSITORY_ROOT, ['--delegate']);
+  assert.match(output, /On `review: run <model>\/<effort>`, start a fresh `bossy:reviewer` at that pair .* with only the scope file, the start commit and \*\*Reply:\*\* `<scratch>\/review\.md`/);
+  assert.doesNotMatch(output, /code-review/);
+});
+
+test('the delegate prompt scopes a diff that was finished before the request too, before any checker or reviewer', () => {
+  const output = prompt(REPOSITORY_ROOT, ['--delegate']);
+  assert.match(output, /^- Before any checker or reviewer on a diff with runtime changes, also one finished before this request, run `bossy diff-scope --base /m);
+});
+
 test('no agent names a plugin path or a node call', () => {
-  for (const agent of ['orchestrator', 'builder', 'checker']) {
+  for (const agent of ['orchestrator', 'builder', 'checker', 'reviewer']) {
     const text = fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents', agent + '.md'), 'utf8');
     assert.doesNotMatch(text, /CLAUDE_PLUGIN_ROOT|node "/, agent);
   }

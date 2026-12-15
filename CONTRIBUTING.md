@@ -8,12 +8,13 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 
 ## Codemap
 
-- `agents/`: the four routing agents, `orchestrator`, `builder`, `checker` and `researcher`.
-- `skills/`: `spec`, `build`, `orchestrate` and `bossy` (the mode).
+- `agents/`: the five routing agents, `orchestrator`, `builder`, `checker`, `reviewer` and `researcher`.
+- `skills/`: `spec`, `build`, `orchestrate`, `gain` and `bossy` (the mode).
 - `hooks/` and `scripts/`: `hooks/hooks.json` registers 2 hooks, which do nothing in mode `off`: `PreToolUse` `Bash|Agent` runs `scripts/hooks/pre-tool.mjs` (subagent timeout cap, agent guard and trimming of noisy command output) and `UserPromptSubmit` runs `scripts/hooks/route-correction.mjs`; `verify.mjs` runs `checks/` and `lib/` helpers; the `plugin-hooks` check fails a hook timeout over 600 seconds.
 - `bin/bossy` is the one command on the PATH: `bossy <command>` runs `scripts/<command>.mjs`, so skills and agents name no script path.
 - `route-memory.mjs` keeps the orchestrator's outcome log. `hidden-tests.mjs` runs an eval case's hidden tests. `release.mjs` holds the release steps `bump`, `notes`, `start`, `tag` and `title`.
 - `tests/`, `evals/` and `evals-cost/`: the tests and the eval cases; eval runs write to the ignored `evals/results/`.
+- `claude plugin eval` leaves the plugin's `bin/` off the PATH, so start it as `PATH="$PWD/bin:$PATH" claude plugin eval .`; `npm run bench` does this itself.
 - `docs/`: gitignored plans and research notes, except `docs/settings.md` and `docs/how-it-works.md`.
 
 ## Checks
@@ -21,7 +22,7 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 | Command | What it runs |
 |---|---|
 | `npm run check` | The commit gate: `npm test`, then `node scripts/verify.mjs`, ending `SUMMARY PASS=n FAIL=n WARN=n UNRUN=n`. |
-| `npm run validate:static` | Every check in `scripts/checks/` except the plugin version. |
+| `npm run validate:static` | Every check in `scripts/checks/` except the plugin version, text growth, always-loaded text and line length. |
 | `npm test` | The tests. |
 | `npm run bench` | Prints the plan and estimated cost to measure bossy against bare Claude Code on the cost cases; with `--yes` (see [Bench rule](#bench-rule)) it runs them and prints tokens, time and cost saved and passes. It costs model usage. |
 
@@ -44,10 +45,10 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 
 ## Dispatch
 
-- `builder`, `researcher` and `checker` are plugin agents under `agents/`, because an agent file fixes tools, model, effort and turn limit. The lead sends one fresh agent per job with file paths in the prompt; parallel jobs share no file.
+- `builder`, `researcher`, `checker` and `reviewer` are plugin agents under `agents/`, because an agent file fixes tools, model, effort and turn limit. The lead sends one fresh agent per job with file paths in the prompt; parallel jobs share no file.
 - A subagent takes its model and effort from its agent file.
 - A skill sets no `model` or `effort`: both apply for one turn, and a model switch rereads the history uncached; the `YAML frontmatter` check fails both.
-- The orchestrator passes `model` and `effort` on every call, from `bossy route` for build and diagnose jobs and from `bossy route-memory pick` for the others.
+- The orchestrator passes `model` and `effort` on every call, from `bossy route` for build and diagnose jobs, from `bossy diff-scope` for the reviewer and from `bossy route-memory pick` for the others.
 
 ## Releasing
 

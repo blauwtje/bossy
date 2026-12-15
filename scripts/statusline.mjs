@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import { readJsonLines } from './lib/json-lines.mjs';
 import { lineState, modeFor } from './lib/mode.mjs';
 import { cents, totalOf } from './lib/session-facts.mjs';
 import { costByFamily, readMessages } from './lib/usage.mjs';
@@ -12,24 +13,6 @@ function readInput() {
   const { session_id: sessionId, transcript_path: transcriptPath } = JSON.parse(fs.readFileSync(0, 'utf8'));
   if (!sessionId || !transcriptPath) throw new Error('statusline: stdin needs session_id and transcript_path');
   return { sessionId, transcriptPath };
-}
-
-function readEntries(file) {
-  let text;
-  try {
-    text = fs.readFileSync(file, 'utf8');
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    return [];
-  }
-  return text.split('\n').flatMap((line) => {
-    try {
-      const entry = JSON.parse(line);
-      return entry && typeof entry === 'object' ? [entry] : [];
-    } catch {
-      return [];
-    }
-  });
 }
 
 function subagentFiles(transcriptPath) {
@@ -51,8 +34,8 @@ function isRealPrompt({ type, isMeta, isCompactSummary, origin, message }) {
 }
 
 function readCosts(transcriptPath) {
-  const main = readEntries(transcriptPath);
-  const messages = readMessages([...main, ...subagentFiles(transcriptPath).flatMap(readEntries)]);
+  const main = readJsonLines(transcriptPath);
+  const messages = readMessages([...main, ...subagentFiles(transcriptPath).flatMap(readJsonLines)]);
   const newest = (times) => times.filter(Number.isFinite).reduce((latest, ts) => Math.max(latest, ts), -Infinity);
   const newestReply = newest(messages.map(({ ts }) => ts));
   const lastPrompt = newest(main.filter(isRealPrompt).map(({ timestamp }) => Date.parse(timestamp)).filter((ts) => ts < newestReply));

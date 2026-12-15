@@ -75,6 +75,18 @@ test('a wrapped git diff prints its first 40 lines, how many were left out and t
   assert.equal(fs.readFileSync(lines[41].slice('log: '.length), 'utf8'), plain.stdout);
 });
 
+test('the --timeout follows BASH_DEFAULT_TIMEOUT_MS when the call sets no timeout', () => {
+  const home = modeHome('full');
+  const input = { command: 'npm test' };
+  process.env.BASH_DEFAULT_TIMEOUT_MS = '300000';
+  try {
+    assert.match(hookInput(home, input).command, /--timeout 295 -- /);
+    assert.match(hookInput(home, { ...input, timeout: 60000 }).command, /--timeout 55 -- /);
+  } finally {
+    delete process.env.BASH_DEFAULT_TIMEOUT_MS;
+  }
+});
+
 test('the --timeout follows the capped subagent timeout', () => {
   const tmp = tempDir('trim-hook-tmp-');
   const input = JSON.stringify({ session_id: 's1', agent_id: 'a1', hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'npm test', timeout: 600000 } });

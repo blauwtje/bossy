@@ -9,7 +9,7 @@ const IMPORTS = { '#git': './scripts/lib/git.mjs' };
 
 function checkout(files = {}) {
   const root = tempDir('release-');
-  for (const file of ['scripts/release.mjs', 'scripts/lib/changelog.mjs', 'scripts/lib/root.mjs', 'scripts/lib/git.mjs']) {
+  for (const file of ['scripts/release.mjs', 'scripts/lib/changelog.mjs', 'scripts/lib/release-notes.mjs', 'scripts/lib/root.mjs', 'scripts/lib/git.mjs']) {
     writeFiles(root, { [file]: fs.readFileSync(path.join(REPO, file), 'utf8') });
   }
   writeFiles(root, { 'package.json': JSON.stringify({ type: 'module', imports: IMPORTS }), ...files });

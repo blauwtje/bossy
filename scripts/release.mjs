@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { gitResult, gitText } from '#git';
 import { CHANGELOG_FILE, duplicateSubheadings, entryAboveSubheadings, findReleaseHeading, hasEntry, nextVersion, readChangelog, releaseHeadingText, releaseLevel, sectionBody, UNRELEASED_HEADING } from './lib/changelog.mjs';
+import { hasTag, releaseNotes } from './lib/release-notes.mjs';
 import { MANIFEST_FILES, PACKAGE_FILE, PLUGIN_FILE, readJson, ROOT } from './lib/root.mjs';
 
 const USAGE = 'usage: release.mjs bump [auto|patch|minor|major] | notes [version] | start <summary> | tag <version> | title <version> [summary]';
@@ -11,10 +11,6 @@ const LOCKFILE = 'package-lock.json';
 const UNRELEASED_LINE = new RegExp(`^${UNRELEASED_HEADING}$`, 'm');
 const RELEASES = ['auto', 'patch', 'minor', 'major'];
 const SUMMARY_LIMIT = 60;
-const SECTIONS = new Map([['Highlights', 'Highlights'], ['Added', 'New'], ['Changed', 'Improved'], ['Fixed', 'Fixed'], ['Removed', 'Removed']]);
-const SQUASH_SUBJECT = /\(#(\d+)\)$/;
-const PULL_REQUEST_MERGE = /^Merge pull request #(\d+) from /;
-const BRANCH_MERGE = /^Merge branch '([^']+)'/;
 
 function refuse(message) {
   console.error(message);
@@ -69,78 +65,14 @@ function bump(requested = 'auto') {
 }
 
 function notes(requested) {
-  const packageJson = readJson(ROOT, PACKAGE_FILE);
   const version = requested ?? readJson(ROOT, PLUGIN_FILE).version;
-
   const changelog = readChangelog(ROOT);
   const heading = findReleaseHeading(changelog, version);
   if (heading === undefined) refuse(`${CHANGELOG_FILE} has no "${releaseHeadingText(version, '<date>')}" section; run npm run release -- bump first`);
-
-  const tag = `v${version}`;
-  const reference = gitResult(ROOT, ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}`]).status === 0 ? tag : 'HEAD';
-  const described = gitResult(ROOT, ['describe', '--tags', '--abbrev=0', '--match', 'v*', `${reference}^`]);
-  const previous = described.status === 0 ? described.stdout.trim() : undefined;
-  const range = previous === undefined ? reference : `${previous}..${reference}`;
-  const repositoryUrl = String(packageJson.repository).replace(/\.git$/, '');
-
-  const firstParentShas = new Set(gitText(ROOT, ['rev-list', '--first-parent', range]).split('\n'));
-
-  function mergesBringing(sha) {
-    const merges = [];
-    for (const line of gitText(ROOT, ['log', '--merges', '--ancestry-path', '--format=%H%x09%P%x09%s', `${sha}..${reference}`]).split('\n')) {
-      if (line === '') continue;
-      const [hash, parents, subject] = line.split('\t');
-      const firstParent = parents.split(' ')[0];
-      if (gitResult(ROOT, ['merge-base', '--is-ancestor', sha, firstParent]).status !== 0) merges.push({ hash, subject });
-    }
-    return merges.filter((merge) => firstParentShas.has(merge.hash)).concat(merges.filter((merge) => !firstParentShas.has(merge.hash)));
-  }
-
-  function mergeSource(sha) {
-    const merges = mergesBringing(sha);
-    const pullRequestMerge = merges.map((merge) => merge.subject.match(PULL_REQUEST_MERGE)).find(Boolean);
-    if (pullRequestMerge) return `#${pullRequestMerge[1]}`;
-    const branchMerge = merges.map((merge) => merge.subject.match(BRANCH_MERGE)).find(Boolean);
-    return branchMerge ? `branch \`${branchMerge[1]}\`` : undefined;
-  }
-
-  function changelogLineSource(line) {
-    const addingCommit = gitText(ROOT, ['log', '--reverse', '--format=%H%x09%h%x09%s', `-S${line}`, range, '--', CHANGELOG_FILE]).split('\n')[0];
-    if (!addingCommit) return undefined;
-    const [sha, short, subject] = addingCommit.split('\t');
-    const squash = subject.match(SQUASH_SUBJECT);
-    if (squash) return `#${squash[1]}`;
-    return mergeSource(sha) ?? `[\`${short}\`](${repositoryUrl}/commit/${sha})`;
-  }
-
-  function attributed(text) {
-    return text.split('\n').map((line) => {
-      if (!line.startsWith('- ')) return line;
-      const origin = changelogLineSource(line.trimEnd());
-      return origin === undefined ? line : `${line.trimEnd()} (${origin})`;
-    }).join('\n');
-  }
-
   const body = sectionBody(changelog, heading);
   refuseDuplicates(body, heading);
-  const subsections = new Map();
-  for (const block of body.split(/^(?=### )/m)) {
-    const match = block.match(/^### (.+)\n([\s\S]*)$/);
-    if (match) subsections.set(match[1].trim(), match[2].trim());
-  }
-
-  const known = [...SECTIONS.keys()].filter((name) => subsections.has(name));
-  const unknown = [...subsections.keys()].filter((name) => !SECTIONS.has(name));
-  const parts = [...known, ...unknown].map((name) => `## ${SECTIONS.get(name) ?? name}\n\n${attributed(subsections.get(name))}`);
-  if (subsections.size === 0) parts.push(attributed(body));
-
-  if (previous !== undefined) {
-    parts.push(`Full diff: [${previous}...${tag}](${repositoryUrl}/compare/${previous}...${tag})`);
-  }
-
-  parts.push('Update: claude plugin marketplace update blauwtje, then claude plugin update bossy@blauwtje.');
-
-  console.log(parts.join('\n\n'));
+  const repositoryUrl = String(readJson(ROOT, PACKAGE_FILE).repository).replace(/\.git$/, '');
+  console.log(releaseNotes(ROOT, version, body, repositoryUrl));
 }
 
 function checkSummary(summary) {
@@ -158,7 +90,7 @@ function start(summary = '') {
 
 function tag(version) {
   const name = `v${version}`;
-  if (gitResult(ROOT, ['rev-parse', '--verify', '--quiet', `refs/tags/${name}`]).status === 0) refuse(`The tag ${name} already exists`);
+  if (hasTag(ROOT, name)) refuse(`The tag ${name} already exists`);
 }
 
 function title(version, summary = '') {

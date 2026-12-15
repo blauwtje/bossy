@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: build-review-pair
+why: "real failure: the build skill read only the simplify line of diff-scope, so a planned change at a boundary landed with no bug review"
+context:
+  scaffold_script: scaffold.sh

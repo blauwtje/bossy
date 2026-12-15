@@ -15,6 +15,8 @@ function allot(costs, slots) {
 
 export const shares = (costs) => allot(costs, 100).map(({ family, count }) => ({ family, percent: count }));
 
+export const sumOf = (items, read) => items.reduce((total, item) => total + read(item), 0);
+export const tokenText = (number) => number.toLocaleString('en-US');
 export const cents = (cost) => `$${(Math.floor(cost * 100 + 1e-9) / 100).toFixed(2)}`;
 export const amount = (cost) => `≥${cents(cost)}`;
 export const shareText = ({ family, percent }) => `${family[0].toUpperCase()}${family.slice(1)} ${percent}%`;

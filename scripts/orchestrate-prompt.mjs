@@ -4,7 +4,7 @@ import process from 'node:process';
 import { markSession } from './lib/mode.mjs';
 import { ROOT } from './lib/root.mjs';
 
-const DELEGATE = 'You are the lead from here on: route work only to bossy:builder, bossy:researcher and bossy:checker, and send each Agent call with run_in_background: false.';
+const DELEGATE = 'You are the lead from here on: route work only to bossy:builder, bossy:researcher, bossy:checker and bossy:reviewer, and send each Agent call with run_in_background: false.';
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n/;
 
 const args = process.argv.slice(2);

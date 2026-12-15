@@ -16,10 +16,16 @@ release, and a body rewrite that keeps the trigger is a patch.
 - Ten build tasks in `tests/route-scenarios.mjs` get 8 different pairs from it, against 4 from `route-memory.mjs pick`; no input returns fable or `max`.
 - Rule R6 routes a precise, tested, known-cause edit in the security or data domain to Opus low, and the ladder gains opus/low.
 - The spec skill runs `route.mjs` at plan time for each builder task and writes `Model: <model> <effort> <rule>`; a haiku builder runs when that rule's model is haiku.
+- The `reviewer` agent looks only for bugs in a diff, and `bossy diff-scope` picks its model from the risk of the change and its effort from the size.
+- The `shared constants` check fails a one-line constant that has the same name and value in two scripts.
+- always-loaded: the `reviewer` description is new, because the built-in `code-review` runs on the session's model, Sonnet under bossy, and takes no model.
 
 ### Changed
 
-- At level `high` the lead runs `code-review` itself, next to the fresh checker, which started it nested inside the agent before; the checker no longer holds `Skill`, and an Agent holder may.
+- The lead starts the bug review itself, next to the fresh checker, which started `code-review` nested inside the agent before; neither of them holds `Skill` any more, and an Agent holder may.
+- The lead runs `bossy diff-scope` before any checker or reviewer, also on work finished before the request: `orchestrate-review-pair` passes 3 of 3 on claude-sonnet-5-5, where the one run without that rule took the pair from `route-memory pick`.
+- `bossy diff-scope` prints `review: run <model>/<effort> (<reason>)` or `review: skip (<reason>)`, and its `checker` line no longer carries a level.
+- The bug review has no Opus floor: on one 12-file diff with 8 known bugs, 2 runs each, the reviewer found 5 and 4 on claude-sonnet-5-5 high and 4 and 5 on claude-opus-5-5 medium, at 2.6 times the cost, so no difference is shown.
 - The lead does the simplify pass itself in `orchestrate` and `build`, instead of a builder.
 - The `gain` skill injects its output with one `!` line, like `bossy`, instead of asking for a run, and shows the words the user typed instead of an example the model ran again.
 - The `YAML frontmatter` check fails `model` and `effort` in a skill; `orchestrate` no longer sets them, because a model switch rereads the history uncached and lasts one turn, and the orchestrator agent keeps sonnet medium.
@@ -41,9 +47,18 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `YAML frontmatter` check fails a Bash rule in a skill that also allows `bossy run-proof`, such as `Bash(bossy *)`, because it runs any shell command.
 - Usage lines and agent-guard advice name `bossy <command>` instead of the script file.
 - `/bossy:gain` prints a short card with bars for spend, model shares, routed tasks and the last 3 sessions; `--details` adds the token split, paths and the full context-weight block, and duplicate skills count only plugins active for the project.
+- `scripts/bench.mjs` only picks the subcommand; planning, running, reporting, comparing and regrading each have a module in `scripts/lib/bench/`, and the statistics sit in `scripts/lib/stats.mjs`.
+- `scripts/lib/diff-scope.mjs` holds the decisions and reads the checkout once; file classes, references, commands and e2e specs have modules in `scripts/lib/diff-scope/`.
+- The agent guard, the routing state and the plan tasks have one module each, and the model names and JSON-lines reading have one source.
+- `gain` reads transcripts, keeps the ledger and judges the findings in three modules; the release notes have their own module.
 
 ### Fixed
 
+- `bossy diff-scope` counts every file type except docs, lockfiles, data and images; before, a diff in Dart, a workflow or a Dockerfile skipped the checker and the bug review.
+- `/bossy:build` starts the bug review that `bossy diff-scope` prints; `build-review-pair` on claude-sonnet-5-5: 0 of 1 before, 3 of 3 after.
+- A trimmed command keeps the default timeout you set in `BASH_DEFAULT_TIMEOUT_MS`; before, `run-proof` stopped it after 115 seconds. In a subagent the 2-minute cap now also holds when that default lies above it.
+- The docs say that stopping Haiku and Sonnet at effort high is a choice, that the README baseline is not the highest setting there is, and which checks `validate:static` leaves out.
+- `npm run bench` finds the `bossy` command in every run, which `claude plugin eval` leaves off the PATH; without it `/bossy:orchestrate` stopped at 0 turns.
 - `bossy run-proof` stops its command when the terminal closes (`SIGHUP`); before, the command ran on.
 - The `orchestrate-judgment-floor` grader finds the `bossy route` call with the word `judgment`; before, it looked for a script path no call names any more.
 - `orchestrator-band` opens the code behind a logged error before a quick answer; on claude-sonnet-5-5 it failed 2 of 5 runs before.
@@ -53,6 +68,10 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `orchestrate-red-first-direct` grader also finds an Edit whose input does not start with `file_path`; on claude-sonnet-5-5: 3 of 4 before (one correct run failed), 2 of 3 after (one run fixed before any test failed).
 - `orchestrator-band` grades only the answer, like `orchestrate-band`; 1 of 3 on claude-sonnet-5-5, both failures stopped at the log.
 - `/bossy:gain` hides an all-Opus difference that rounds to zero instead of printing "▼ $0" or "▼ $0.00", and counts only routed task outcomes, so user-floor corrections and lines without an outcome no longer count as fails or crash the card.
+
+### Removed
+
+- The `review level` check: no agent names `code-review` any more, and a test fails when the lead's prompt does.
 
 ## 5.3.0 - 2026-12-14
 

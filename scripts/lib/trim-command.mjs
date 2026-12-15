@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { quoteWord } from './shell-quote.mjs';
 
@@ -5,7 +6,7 @@ const NOISY_COMMANDS = ['npm test', 'npm run test', 'npm run build', 'node --tes
 const HEAD_COMMANDS = ['git diff'];
 const SHELL_OPERATOR = /[|;&><`\n]|\$\(/;
 const RUN_PROOF = fileURLToPath(new URL('../run-proof.mjs', import.meta.url));
-const DEFAULT_TIMEOUT_MS = 120000;
+export const DEFAULT_TIMEOUT_MS = Number(process.env.BASH_DEFAULT_TIMEOUT_MS) || 120000;
 const RUN_PROOF_HEADROOM_SECONDS = 5;
 
 const startsWithAny = (command, prefixes) => prefixes.some((prefix) => command === prefix || command.startsWith(prefix + ' '));

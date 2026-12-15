@@ -1,16 +1,16 @@
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { contextSummary, contextWeightLines } from './lib/context-weight.mjs';
+import { readJsonLines } from './lib/json-lines.mjs';
+import { readOutcomes } from './lib/route-state.mjs';
 import { TASK_OUTCOMES } from './lib/route-table.mjs';
-import { auditFindings, refreshLedger } from './lib/session-audit.mjs';
-import { amount, cents, shareText, shares, totalOf } from './lib/session-facts.mjs';
+import { auditFindings } from './lib/session-audit.mjs';
+import { amount, cents, shareText, shares, sumOf, tokenText, totalOf } from './lib/session-facts.mjs';
+import { refreshLedger } from './lib/session-ledger.mjs';
 import { MODEL_FAMILIES } from './lib/usage.mjs';
 
-const ORCHESTRATOR_MEMORY = path.join(os.homedir(), '.claude/agent-memory/orchestrator');
-const TELEMETRY_PATH = process.env.BOSSY_TELEMETRY || path.join(ORCHESTRATOR_MEMORY, 'telemetry.jsonl');
-const OUTCOMES_PATH = process.env.BOSSY_ROUTE_MEMORY || path.join(ORCHESTRATOR_MEMORY, 'outcomes.jsonl');
+const TELEMETRY_PATH = process.env.BOSSY_TELEMETRY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/telemetry.jsonl');
 const FIX_LIMIT = 3;
 const RECENT_LIMIT = 3;
 const BAR_CELLS = 20;
@@ -20,27 +20,13 @@ const BENCH_URL = 'https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULT
 const ALL_OPUS_NOTE = 'All-Opus: the same tokens repriced at Opus list price, an estimate and not a measurement. An Opus-only session would have used other tokens and no subagents, so the real difference can be smaller or reverse.';
 const TOKEN_PARTS = [['cache write', 'cache_write'], ['cache read', 'cache_read'], ['input', 'input'], ['output', 'output']];
 
-const sum = (items, read) => items.reduce((total, item) => total + read(item), 0);
-const tokenText = (number) => number.toLocaleString('en-US');
-
-function parsedLine(line) {
-  try {
-    const entry = JSON.parse(line);
-    return entry !== null && typeof entry === 'object' ? [entry] : [];
-  } catch {
-    return [];
-  }
-}
-
-const jsonLines = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').flatMap(parsedLine) : []);
-
 const bar = (percent) => {
   const filled = Math.min(BAR_CELLS, Math.round(percent / 5));
   return '█'.repeat(filled) + '·'.repeat(BAR_CELLS - filled);
 };
 const thousands = (text) => text.replace(/\B(?=(\d{3})+\.)/g, ',');
 const block = (label, lines) => lines.map((line, index) => ('  ' + (index === 0 ? label : '').padEnd(LABEL_WIDTH) + line).trimEnd());
-const costsOf = (rows) => Object.fromEntries(MODEL_FAMILIES.map((family) => [family, sum(rows, (row) => row['cost_' + family])]));
+const costsOf = (rows) => Object.fromEntries(MODEL_FAMILIES.map((family) => [family, sumOf(rows, (row) => row['cost_' + family])]));
 const sharesText = (costs) => shares(costs).map(shareText).join(' · ');
 
 function differenceText(difference, show) {
@@ -51,7 +37,7 @@ function differenceText(difference, show) {
 
 function spendLines(rows) {
   const total = totalOf(costsOf(rows));
-  const allOpus = sum(rows, (row) => row.cost_as_opus);
+  const allOpus = sumOf(rows, (row) => row.cost_as_opus);
   const percent = Math.round((total * 100) / allOpus);
   const difference = allOpus - total;
   const wholeDollars = (cost) => '$' + Math.round(cost).toLocaleString('en-US');
@@ -92,7 +78,7 @@ function recentSessionLines(rows) {
     .slice(0, RECENT_LIMIT)
     .map(({ group, newest }) => {
       const costs = costsOf(group);
-      return [newest.date.slice(5), thousands(cents(totalOf(costs))), sharesText(costs), differenceText(sum(group, (row) => row.cost_as_opus) - totalOf(costs), (cost) => thousands(cents(cost)))];
+      return [newest.date.slice(5), thousands(cents(totalOf(costs))), sharesText(costs), differenceText(sumOf(group, (row) => row.cost_as_opus) - totalOf(costs), (cost) => thousands(cents(cost)))];
     });
   const widths = [1, 2].map((column) => Math.max(...recent.map((session) => session[column].length)));
   return block('Last ' + RECENT_LIMIT, recent.map(([date, cost, models, difference]) => (date + '  ' + cost.padEnd(widths[0]) + '  ' + models.padEnd(widths[1]) + ' ' + difference).trimEnd()));
@@ -123,8 +109,8 @@ function cardLines(rows, outcomes, findings, context) {
 }
 
 function tokenLine(rows) {
-  const parts = TOKEN_PARTS.map(([label, column]) => [label, sum(rows, (row) => row[column])]);
-  const allTokens = Math.max(1, sum(parts, ([, tokens]) => tokens));
+  const parts = TOKEN_PARTS.map(([label, column]) => [label, sumOf(rows, (row) => row[column])]);
+  const allTokens = Math.max(1, sumOf(parts, ([, tokens]) => tokens));
   return 'Tokens: ' + parts.map(([label, tokens]) => label + ' ' + tokenText(tokens) + ' (' + Math.round((tokens * 100) / allTokens) + '%)').join(', ');
 }
 
@@ -137,7 +123,7 @@ function subagentLine(runs) {
 function detailLines(rows, home) {
   return [
     ...(rows.length > 0 ? [tokenLine(rows)] : []),
-    subagentLine(jsonLines(TELEMETRY_PATH)),
+    subagentLine(readJsonLines(TELEMETRY_PATH)),
     ...(rows.length > 0 ? [ALL_OPUS_NOTE, 'Bench: ' + BENCH_URL] : []),
     ...contextWeightLines({ home, cwd: process.cwd() })
   ];
@@ -145,6 +131,6 @@ function detailLines(rows, home) {
 
 const rows = await refreshLedger();
 const home = process.env.BOSSY_HOME || os.homedir();
-const card = cardLines(rows, jsonLines(OUTCOMES_PATH), auditFindings(rows, process.cwd()), contextSummary({ home, cwd: process.cwd() }));
+const card = cardLines(rows, readOutcomes(), auditFindings(rows, process.cwd()), contextSummary({ home, cwd: process.cwd() }));
 const report = process.argv.includes('--details') ? [...card, '', ...detailLines(rows, home)] : [...card, '', '  ' + MORE_LINE];
 process.stdout.write(report.join('\n') + '\n');

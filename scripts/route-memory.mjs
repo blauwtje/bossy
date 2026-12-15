@@ -1,15 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { parseArgs } from 'node:util';
+import { EFFORTS, familyOf } from './lib/models.mjs';
 import { ROOT } from './lib/root.mjs';
-import { CHECK_KIND, DIAGNOSE_KINDS, familyOf, kindOf, LADDER, liveUserFloors, OUTCOMES_LOG as LOG, RESEARCH_KINDS, RISKY_DOMAINS, routeDefaults, routeDomains, RULES, stepDown, stepUp, TASK_OUTCOMES, writeLastPick } from './lib/route-table.mjs';
-import { appendLine, writeAtomic } from './lib/state-files.mjs';
+import { appendOutcome, OUTCOMES_LOG as LOG, writeLastPick } from './lib/route-state.mjs';
+import { BUILD_KIND, CHECK_KIND, DIAGNOSE_KINDS, JUDGMENT_FLOOR, kindOf, LADDER, liveUserFloors, RESEARCH_KINDS, RISKY_DOMAINS, routeDefaults, routeDomains, RULES, stepDown, stepUp, TASK_OUTCOMES } from './lib/route-table.mjs';
 import { contextSize, MODEL_FAMILIES, readUsage, usageCost } from './lib/usage.mjs';
 
 const CHOICES = {
   band: ['0', '1', '2', '3'],
   model: MODEL_FAMILIES,
-  effort: ['low', 'medium', 'high', 'xhigh', 'max'],
+  effort: EFFORTS,
   outcome: TASK_OUTCOMES,
   rule: RULES.map(({ id }) => id)
 };
@@ -18,9 +20,7 @@ const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
 const [DIAGNOSE_KIND, CRITICAL_KIND] = DIAGNOSE_KINDS;
 const JUDGMENT_KINDS = [CHECK_KIND, CRITICAL_KIND, 'Find security vulnerabilities'];
 const KIND_TRAITS = new Map([[DIAGNOSE_KIND, { judgment: 'no', proof: 'full' }], ...RESEARCH_KINDS.map((kind) => [kind, { judgment: 'no' }])]);
-const JUDGMENT_FLOOR = 'opus/medium';
 const BUILD_FLOOR = 'sonnet/medium';
-const BUILD_KIND = 'Build a task, or write a skill, agent or doc';
 const SMALL_BANDS = [0, 1];
 const LEVELS = [['kind', 'domain', 'band'], ['kind', 'band'], ['kind']];
 const COSTLY_DOMAINS = new Set(RISKY_DOMAINS);
@@ -101,7 +101,7 @@ function record(values) {
     const size = Math.max(...transcript.usages.map(contextSize));
     if (!tokens && size > 0) entry.tokens = size;
   }
-  appendLine(LOG, JSON.stringify(entry));
+  appendOutcome(entry);
 }
 
 const average = (numbers) => (numbers.length ? numbers.reduce((sum, number) => sum + number, 0) / numbers.length : null);
@@ -189,7 +189,7 @@ function pick(input) {
   const recent = readLog().filter((entry) => entry.date >= oldest).map((entry) => ({ ...entry, kind: kindOf(entry.kind), model: familyOf(entry.model) }));
   const userFloors = liveUserFloors(recent, kind, domain);
   const [floor, reason] = floorOf(traits, userFloors);
-  writeLastPick(traits);
+  writeLastPick(process.cwd(), traits);
   const counted = DIAGNOSE_KINDS.includes(kind) ? [] : recent.filter(isLesson);
   const meanTurns = meanTurnsFor(recent, kind, bandNumber);
   const turnLimit = SPLIT_TURN_SHARE * agentMaxTurns(kind);

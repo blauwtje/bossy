@@ -37,7 +37,7 @@ test('a docs-only diff needs no verification and no review', () => {
   writeFiles(root, { 'README.md': 'two\n' });
   const result = scope(root);
   assert.deepEqual(result.verify, []);
-  assert.equal(result.review.level, 'none');
+  assert.deepEqual(result.review, { run: false, reason: 'docs only' });
   assert.deepEqual(result.e2e.specs, []);
   assert.deepEqual(result.categories.docs, ['README.md']);
 });
@@ -156,14 +156,43 @@ test('a ui change that no spec covers says so', () => {
   assert.equal(result.e2e.reason, 'no spec covers 1 ui/api files: typecheck plus one targeted check');
 });
 
-test('a change under an auth path is a boundary and raises review to high', () => {
+test('a small change under an auth path is a boundary that still gets a review, a small change elsewhere gets none', () => {
   const root = repoWith({ 'src/auth/session.ts': 'export const s = 1;\n', 'src/other.ts': 'export const o = 1;\n' });
   writeFiles(root, { 'src/auth/session.ts': 'export const s = 2;\n' });
   const result = scope(root);
   assert.deepEqual(result.boundaries, [{ path: 'src/auth/session.ts', kind: 'auth' }]);
-  assert.equal(result.review.level, 'high');
+  assert.equal(result.review.run, true);
   writeFiles(root, { 'src/auth/session.ts': 'export const s = 1;\n', 'src/other.ts': 'export const o = 2;\n' });
-  assert.equal(scope(root).review.level, 'medium');
+  assert.deepEqual(scope(root).review, { run: false, reason: '+1 -1 lines' });
+});
+
+const TESTED = { 'package.json': packageJson({ scripts: { test: NODE_TEST_SCRIPT } }) };
+const TEST_OF_A = { 'tests/a.test.mjs': "import '../src/a.mjs';\n" };
+const REVIEW_PAIRS = [
+  ['a tested diff over 40 lines', { 'src/a.mjs': 45 }, TEST_OF_A, 'sonnet/medium', '+45 -1 lines, big'],
+  ['an untested diff over 40 lines', { 'src/a.mjs': 45 }, {}, 'sonnet/high', '+45 -1 lines, big, no-proof'],
+  ['an untested diff over 40 lines under vitest', { 'src/a.mjs': 45 }, { 'package.json': packageJson({ devDependencies: { vitest: '^3.0.0' } }) }, 'sonnet/high', '+45 -1 lines, big, no-proof'],
+  ['a tested diff in 3 modules', { 'src/a.mjs': 45, 'lib/b.mjs': 2, 'cli/c.mjs': 2 }, TEST_OF_A, 'sonnet/high', '+49 -3 lines, big, coupled'],
+  ['a small tested change at a boundary', { 'src/auth/a.mjs': 2 }, { 'tests/a.test.mjs': "import '../src/auth/a.mjs';\n" }, 'opus/medium', 'boundary auth src/auth/a.mjs'],
+  ['a large untested change at a boundary', { 'src/auth/a.mjs': 45 }, {}, 'opus/high', 'boundary auth src/auth/a.mjs, big, no-proof'],
+  ['a large untested change in 3 modules at a boundary', { 'src/auth/a.mjs': 45, 'lib/b.mjs': 2, 'cli/c.mjs': 2 }, {}, 'opus/xhigh', 'boundary auth src/auth/a.mjs, big, coupled, no-proof']
+];
+
+for (const [what, changed, tests, pair, reason] of REVIEW_PAIRS) {
+  test(`the review of ${what} runs at ${pair}`, () => {
+    const files = Object.keys(changed);
+    const root = repoWith({ ...TESTED, ...tests, ...Object.fromEntries(files.map((file) => [file, 'export const old = 1;\n'])) });
+    writeFiles(root, Object.fromEntries(files.map((file) => [file, lines(changed[file])])));
+    const [model, effort] = pair.split('/');
+    assert.deepEqual(scope(root).review, { run: true, model, effort, reason, files: files.toSorted() });
+  });
+}
+
+test('test lines make a review run but do not raise its effort', () => {
+  const root = repoWith({ ...TESTED, ...TEST_OF_A, 'src/a.mjs': 'export const old = 1;\n' });
+  writeFiles(root, { 'src/a.mjs': 'export const old = 2;\n', 'tests/a.test.mjs': "import '../src/a.mjs';\n" + lines(60) });
+  const { model, effort, reason } = scope(root).review;
+  assert.deepEqual({ model, effort, reason }, { model: 'sonnet', effort: 'low', reason: '+61 -1 lines' });
 });
 
 test('simplify runs on more than 40 added lines or on a new code file only', () => {
@@ -200,6 +229,7 @@ test('--base picks up committed changes', () => {
   writeFiles(root, { 'src/a.mjs': 'export const a = 2;\n' });
   git(root, 'commit', '-q', '-am', 'second');
   assert.deepEqual(scope(root).files, []);
+  assert.deepEqual(scope(root).review, { run: false, reason: 'no changes' });
   assert.deepEqual(scope(root, '--base', first).files.map((file) => file.path), ['src/a.mjs']);
 });
 
@@ -305,41 +335,44 @@ test('a renamed file keeps its old path so callers of the old path are listed an
   git(root, 'mv', 'src/foo.js', 'src/bar.js');
   const result = scope(root);
   assert.deepEqual(result.callers, ['src/use.js']);
-  assert.deepEqual(result.checker, { run: true, level: 'medium', reason: 'renames with callers' });
+  assert.deepEqual(result.checker, { run: true, reason: 'renames with callers' });
   assert.equal(result.simplify.run, false);
 });
 
 test('checker skips a docs-only diff', () => {
   const root = repoWith({ 'README.md': 'one\n', 'src/a.mjs': 'export const a = 1;\n' });
   writeFiles(root, { 'README.md': 'two\n' });
-  assert.deepEqual(scope(root).checker, { run: false, level: null, reason: 'docs only' });
+  assert.deepEqual(scope(root).checker, { run: false, reason: 'docs only' });
 });
 
-test('checker runs high on a boundary even for a small diff', () => {
+test('checker runs on a boundary even for a small diff', () => {
   const root = repoWith({ 'src/auth/session.ts': 'export const s = 1;\n' });
   writeFiles(root, { 'src/auth/session.ts': 'export const s = 2;\n' });
-  assert.deepEqual(scope(root).checker, { run: true, level: 'high', reason: 'boundary auth src/auth/session.ts' });
+  assert.deepEqual(scope(root).checker, { run: true, reason: 'boundary auth src/auth/session.ts' });
 });
 
 test('checker skips renames only and skips a small diff', () => {
   const root = repoWith({ 'src/big.ts': lines(45) });
   git(root, 'mv', 'src/big.ts', 'src/renamed.ts');
-  assert.deepEqual(scope(root).checker, { run: false, level: null, reason: 'renames only' });
+  assert.deepEqual(scope(root).checker, { run: false, reason: 'renames only' });
   const small = repoWith({ 'src/a.ts': 'export const a = 1;\n' });
   writeFiles(small, { 'src/a.ts': 'export const a = 2;\n' });
-  assert.deepEqual(scope(small).checker, { run: false, level: null, reason: '+1 -1 lines' });
+  assert.deepEqual(scope(small).checker, { run: false, reason: '+1 -1 lines' });
 });
 
-test('checker runs at the review level on a larger diff and the text form says so after the review line', () => {
-  const root = repoWith({ 'src/big.ts': 'export const x = 1;\n' });
+test('checker and review run on a larger diff and the text form names the review pair, files and callers', () => {
+  const root = repoWith({ 'src/big.ts': 'export const x = 1;\n', 'src/use.ts': "import './big';\n" });
   writeFiles(root, { 'src/big.ts': lines(45) });
-  assert.deepEqual(scope(root).checker, { run: true, level: 'medium', reason: '+45 -1 lines' });
+  assert.deepEqual(scope(root).checker, { run: true, reason: '+45 -1 lines' });
   const text = run(root).stdout.split('\n');
   const review = text.findIndex((line) => line.startsWith('review:'));
-  assert.equal(text[review + 1], 'checker: run medium (+45 -1 lines)');
+  assert.equal(text[review], 'review: run sonnet/high (+45 -1 lines, big, no-proof) src/big.ts; callers src/use.ts');
+  assert.equal(text[review + 1], 'checker: run (+45 -1 lines)');
   writeFiles(root, { 'src/big.ts': 'export const x = 1;\n' });
   writeFiles(root, { 'README.md': 'x\n' });
-  assert.ok(run(root).stdout.split('\n').includes('checker: skip (docs only)'));
+  const skipped = run(root).stdout.split('\n');
+  assert.ok(skipped.includes('checker: skip (docs only)'));
+  assert.ok(skipped.includes('review: skip (docs only)'));
 });
 
 test('--out writes the json scope to a new folder and still prints the text form', () => {
@@ -451,11 +484,30 @@ test('typecheck without a script runs tsc through the lockfile package manager',
   assert.equal(scope(root).typecheck, 'pnpm exec tsc --noEmit');
 });
 
-test('checker counts only source lines, not lockfile, docs or asset lines', () => {
-  const root = repoWith({ 'src/a.ts': 'export const a = 1;\n', 'README.md': 'x\n', 'pnpm-lock.yaml': 'x\n', 'public/logo.svg': '<svg/>\n' });
-  const many = (count) => Array.from({ length: count }, (_, index) => `line ${index}`).join('\n') + '\n';
-  writeFiles(root, { 'src/a.ts': 'export const a = 2;\n', 'README.md': many(60), 'pnpm-lock.yaml': many(60), 'public/logo.svg': many(60) });
-  assert.deepEqual(scope(root).checker, { run: false, level: null, reason: '+1 -1 lines' });
+const NO_BEHAVIOUR = ['README.md', 'pnpm-lock.yaml', 'go.sum', 'public/logo.svg', 'public/data.json', 'data/rates.csv', 'src/__snapshots__/a.snap'];
+
+test('checker counts no docs, lockfile, data or asset lines', () => {
+  const root = repoWith({ 'src/a.ts': 'export const a = 1;\n', ...Object.fromEntries(NO_BEHAVIOUR.map((file) => [file, 'x\n'])) });
+  writeFiles(root, { 'src/a.ts': 'export const a = 2;\n', ...Object.fromEntries(NO_BEHAVIOUR.map((file) => [file, lines(60)])) });
+  assert.deepEqual(scope(root).checker, { run: false, reason: '+1 -1 lines' });
+});
+
+for (const file of ['lib/cart.dart', '.github/workflows/deploy.yml', 'Dockerfile', 'infra/main.tf', 'src/Main.scala', 'Makefile']) {
+  test(`a large change in ${file} gets a checker and a review, whatever its file type`, () => {
+    const root = repoWith({ [file]: 'old\n' });
+    writeFiles(root, { [file]: lines(45) });
+    const { checker, review } = scope(root);
+    assert.deepEqual(checker, { run: true, reason: '+45 -1 lines' });
+    assert.deepEqual(review, { run: true, model: 'sonnet', effort: 'high', reason: '+45 -1 lines, big, no-proof', files: [file] });
+  });
+}
+
+test('a new code file of any type is a reason to simplify, a new binary file is not', () => {
+  const root = repoWith({ 'lib/cart.dart': 'old\n' });
+  writeFiles(root, { 'assets/intro.bin': 'a\0b\n' });
+  assert.equal(scope(root).simplify.run, false);
+  writeFiles(root, { 'lib/price.dart': 'new\n' });
+  assert.deepEqual(scope(root).simplify, { run: true, reason: 'new code file lib/price.dart' });
 });
 
 test('input, parser and validate are boundary words', () => {

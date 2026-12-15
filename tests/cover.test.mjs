@@ -192,3 +192,10 @@ test('--task limits covered paths to one task and refuses an unknown task', () =
   assert.match(unknown.stderr, /unknown task 9/);
   rmSync(path.join(repo, 'src/b.mjs'), { force: true });
 });
+
+test('a file name that starts with a space keeps it', () => {
+  write(' first.mjs');
+  const run = cover();
+  rmSync(path.join(repo, ' first.mjs'));
+  assert.ok(run.stdout.split('\n').includes('NO RULE  first.mjs'), run.stdout + run.stderr);
+});

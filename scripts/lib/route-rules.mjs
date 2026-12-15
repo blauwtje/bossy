@@ -35,9 +35,13 @@ function memoryStep(rule, start, outcomes, today) {
   return passes >= DOWN_PASSES && belowFails === 0 ? below : start;
 }
 
-export function route(input, outcomes, today) {
+export function startRoute(input) {
   const rule = ruleOf(input);
-  const start = startPair(rule, pointsOf(input));
+  return { rule, pair: startPair(rule, pointsOf(input)) };
+}
+
+export function route(input, outcomes, today) {
+  const { rule, pair: start } = startRoute(input);
   const [model, effort] = memoryStep(rule, start, outcomes, today).split('/');
   const moved = `${model}/${effort}` === start ? 'memory kept it' : `memory moved it from ${start}`;
   return { model, effort, rule: rule.id, reason: `${rule.id} ${rule.says}; ${moved}` };
