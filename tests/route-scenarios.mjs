@@ -42,7 +42,7 @@ const critique = (more) => ({ subagent_type: 'bossy:builder', description: 'Crit
 const designPlan = (task) => '### Task ' + task + ': redesign the export dialog so it matches the brand\nDepends on: none | Files: src/export.tsx | Proof: npx playwright test export | Model: sonnet high\n';
 const correctedLaunch = { subagent_type: 'bossy:builder', model: 'sonnet', effort: 'high', description: 'Build cards', prompt: REPLY + ' Build the cards. Proof: npm test' };
 
-const signals = (cause, proof, files, lines, ...more) => ['--cause', cause, '--proof', proof, '--files', files, '--lines', lines, ...more];
+const words = (domain, ...traits) => [BUILD, domain, ...traits];
 
 export const SCENARIOS = [
   ...[0, 1, 2, 3].map((band) => ({ id: 'P0' + (band + 1), axis: 'example', what: 'critique + improve frontend pages, band ' + band + ', real-like memory', log: REAL_LOG_SHAPE_WITHOUT_TRAITS, pick: [BUILD, 'frontend', band, ...JUDGMENT], atLeast: JUDGMENT_FLOOR })),
@@ -215,16 +215,20 @@ export const SCENARIOS = [
   { id: 'L12', axis: 'frontmatter default', what: 'no bossy agent defaults to haiku', files: ['agents/builder.md', 'agents/checker.md', 'agents/researcher.md'], notFrontmatter: ['model', 'haiku'] },
   { id: 'L13', axis: 'lead', what: 'the orchestrate skill leads at effort medium', file: 'skills/orchestrate/SKILL.md', frontmatter: ['effort', 'medium'] },
   { id: 'L14', axis: 'route', what: 'the orchestrator routes build and diagnose kinds through route.mjs', file: 'agents/orchestrator.md', contains: /scripts\/route\.mjs/ },
-  { id: 'B01', axis: 'build', what: 'typo', log: [], route: signals('known', 'full', 1, 1, '--mechanical', 'yes'), exactly: 'haiku/low' },
-  { id: 'B02', axis: 'build', what: 'rename over 30 files', log: [], route: signals('known', 'full', 30, 60, '--mechanical', 'yes', '--modules', 2), exactly: 'haiku/medium' },
-  { id: 'B03', axis: 'build', what: 'new test for existing code', log: [], route: signals('known', 'full', 1, 30), exactly: 'sonnet/low' },
-  { id: 'B04', axis: 'build', what: 'bug fix with a repro', log: [], route: signals('unknown', 'full', 2, 20), exactly: 'sonnet/medium' },
-  { id: 'B05', axis: 'build', what: 'feature over 3 modules', log: [], route: signals('known', 'partial', 6, 200, '--modules', 3), exactly: 'sonnet/high' },
-  { id: 'B06', axis: 'build', what: 'auth change', log: [], route: signals('known', 'full', 2, 30, '--risk', 'security'), exactly: 'opus/medium' },
-  { id: 'B07', axis: 'build', what: 'bug fix without a repro', log: [], route: signals('unknown', 'none', 2, 20), exactly: 'opus/high' },
-  { id: 'B08', axis: 'build', what: 'performance investigation', log: [], route: signals('unknown', 'partial', 3, 30, '--modules', 2), exactly: 'opus/high' },
-  { id: 'B09', axis: 'build', what: 'API design', log: [], route: signals('known', 'none', 3, 40, '--modules', 3, '--judgment', 'yes'), exactly: 'opus/high' },
-  { id: 'B10', axis: 'build', what: 'migration of stored data', log: [], route: signals('known', 'partial', 3, 80, '--risk', 'data'), exactly: 'opus/xhigh' }
+  { id: 'L15', axis: 'plan Model field', what: 'spec fills the Model field of each builder task from route.mjs at plan time', file: 'skills/spec/SKILL.md', contains: /scripts\/route\.mjs" "<kind>" <domain> \[trait \.\.\.\][^\n]*`Model: <model> <effort> <rule>`/ },
+  { id: 'L16', axis: 'plan Model field', what: 'spec may run route.mjs', file: 'skills/spec/SKILL.md', contains: /^allowed-tools:[^\n]*Bash\(node "\$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/scripts\/route\.mjs" \*\)/m },
+  { id: 'B01', axis: 'build', what: 'typo', log: [], route: words('docs', 'mechanical'), exactly: 'haiku/low' },
+  { id: 'B02', axis: 'build', what: 'rename over 30 files', log: [], route: words('other', 'mechanical', 'big'), exactly: 'haiku/medium' },
+  { id: 'B03', axis: 'build', what: 'new test for existing code', log: [], route: words('tests'), exactly: 'sonnet/low' },
+  { id: 'B04', axis: 'build', what: 'bug fix with a repro', log: [], route: words('backend', 'unknown-cause'), exactly: 'sonnet/medium' },
+  { id: 'B05', axis: 'build', what: 'feature over 3 modules', log: [], route: words('backend', 'no-proof', 'big', 'coupled'), exactly: 'sonnet/high' },
+  { id: 'B06', axis: 'build', what: 'auth change', log: [], route: words('security'), exactly: 'opus/medium' },
+  { id: 'B07', axis: 'build', what: 'bug fix without a repro', log: [], route: words('backend', 'unknown-cause', 'no-proof'), exactly: 'opus/high' },
+  { id: 'B08', axis: 'build', what: 'performance investigation', log: [], route: words('backend', 'unknown-cause', 'no-proof'), exactly: 'opus/high' },
+  { id: 'B09', axis: 'build', what: 'API design', log: [], route: words('backend', 'judgment', 'no-proof', 'coupled'), exactly: 'opus/high' },
+  { id: 'B10', axis: 'build', what: 'migration of stored data (Decision 15)', log: [], route: words('data', 'no-proof', 'big'), exactly: 'opus/high' },
+  { id: 'B11', axis: 'build', what: 'precise auth edit (Decision 15)', log: [], route: words('security', 'mechanical'), exactly: 'opus/low' },
+  { id: 'B12', axis: 'build', what: 'big mechanical auth edit (Decision 15)', log: [], route: words('security', 'mechanical', 'big'), exactly: 'opus/medium' }
 ];
 
 const pairOf = (line) => line.trim().split(/\s+/).slice(0, 2).join('/');

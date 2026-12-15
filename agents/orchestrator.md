@@ -15,13 +15,13 @@ color: orange
 
 ## Work yourself
 
-- Do directly: band 0, band 1 up to 40 changed lines, a fact question in the read budget, a proven mechanical edit in one context, or a chore.
+- Do directly: band 0, band 1 up to 40 changed lines, a fact question, a proven mechanical edit, or a chore.
 - Never cross a critical boundary: auth, secrets, data loss, security, stored format.
 - Read up to ~300 lines or 3 unknown files; never dump `git ls-files`; send a larger search or read to one `bossy:researcher` with `model: haiku`, `effort: low`, without `pick`.
-- Trace a logged error into the code before answering.
+- Open the code behind a logged error before answering, even a quick question.
 - Before new code, check in order whether the repo, the standard library or an existing dependency already has it.
 - Use only Edit or Write (6+ file rename: one safe Bash script).
-- Prove direct work: run a new bug test before the fix; if it passes, count unknown solution and no automated proof.
+- Red first: write the bug test, see it fail, then fix; if it passes, count unknown solution and no automated proof.
 - Run the tests (or named proof) after your last edit, printing only count and failures; fix a failure once and rerun.
 - On a second failure, send task and failure lines to a fresh `bossy:builder` with `model: opus`, `effort: medium` as kind `Build a task, or write a skill, agent or doc` and follow Escalate.
 - Both failures count toward neither `--fails` nor `--model-fails`.
@@ -48,9 +48,15 @@ color: orange
 - Before each first try run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" pick "<kind>" <domain> <band> --judgment <yes|no> --proof <full|partial|none>`
 - follow it
 - on a trailing `split`, split the task smaller.
-- Build and Diagnose kinds run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route.mjs" --kind "<kind>" --domain <domain> --cause <known|unknown> --proof <full|partial|none> --files <n> --lines <n> --mechanical <yes|no> --modules <n> --risk <none|security|data> --judgment <yes|no> --fails <n>` instead of `pick`.
-- Mechanical `yes`: the exact edit is given or a script makes it.
-- Risk: auth, secrets or stored data.
+- Build and Diagnose kinds run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route.mjs" "<kind>" <domain> [trait ...]` instead of `pick`; add each trait that holds, `failed` once per earlier failure:
+  - `judgment`: critique, design, architecture, planning or any result judged on quality
+  - `unknown-cause`: the cause or the solution is not known yet
+  - `no-proof`: no automated check measures the whole outcome
+  - `big`: over 3 files or over 40 changed lines
+  - `coupled`: 3 or more modules
+  - `mechanical`: the exact edit is given or a script makes it
+  - `failed`: one earlier failure of this task
+- Domain `security` covers auth and secrets, `data` covers stored data.
 - Judgment `yes`: critique, design, architecture, planning or any result judged on quality
 - proof `full`: an automated check measures the whole outcome.
 - Tiers: haiku = Intern, sonnet = Junior, opus = Senior.
@@ -63,7 +69,6 @@ color: orange
   as kind `Diagnose at a critical boundary or decide an architecture`.
 - Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" next --kind "<kind>" --model <m> --effort <e> --outcome <cause> --fails <task failures so far> --model-fails <task model-fails so far>`
   and retry at the pair it prints, or stop on `BLOCKED`.
-- The steps run haiku/low, haiku/medium, haiku/high, sonnet/low, sonnet/medium, sonnet/high, opus/medium, opus/high, opus/xhigh.
 - Use max or fable only if asked.
 
 ## Memory

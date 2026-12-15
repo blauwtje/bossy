@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
+import { stepUp } from '../scripts/lib/route-table.mjs';
 import { BUILD, isoDay, newLog, scriptRunner } from './route-memory-helpers.mjs';
 
 const run = scriptRunner('scripts/route-memory.mjs');
@@ -16,18 +17,18 @@ const CRITICAL = 'Diagnose at a critical boundary or decide an architecture';
 const PLAIN = ['--judgment', 'no', '--proof', 'full'];
 const keep = (text) => text;
 
-function runWithAgents({ orchestrator = keep, builder = keep, researcher = keep, checker = keep }, log, ...args) {
+function runWithAgents({ orchestrator = keep, builder = keep, researcher = keep, checker = keep, routes = keep }, log, ...args) {
   const root = tempDir('route-memory-root-');
   fs.mkdirSync(path.join(root, 'scripts/lib'), { recursive: true });
   fs.mkdirSync(path.join(root, 'agents'));
   for (const file of ['scripts/route-memory.mjs', 'scripts/lib/root.mjs', 'scripts/lib/route-table.mjs', 'scripts/lib/routes.json', 'scripts/lib/state-files.mjs', 'scripts/lib/usage.mjs']) fs.copyFileSync(path.join(REPOSITORY_ROOT, file), path.join(root, file));
+  const routesPath = path.join(root, 'scripts/lib/routes.json');
+  fs.writeFileSync(routesPath, routes(fs.readFileSync(routesPath, 'utf8')));
   for (const [name, change] of [['orchestrator', orchestrator], ['builder', builder], ['researcher', researcher], ['checker', checker]]) {
     fs.writeFileSync(path.join(root, `agents/${name}.md`), change(fs.readFileSync(path.join(REPOSITORY_ROOT, `agents/${name}.md`), 'utf8')));
   }
   return spawnSync(process.execPath, [path.join(root, 'scripts/route-memory.mjs'), ...args], { encoding: 'utf8', env: { ...process.env, BOSSY_ROUTE_MEMORY: log } });
 }
-
-const runWithOrchestrator = (change, ...args) => runWithAgents({ orchestrator: change }, newLog(), ...args);
 
 function seed(log, { kind = BUILD, domain = 'backend', band = 2, pair, outcome, tokens = 1000, cost, turns, count = 1, daysAgo = 0 }) {
   const [model, effort] = pair.split('/');
@@ -52,32 +53,19 @@ test('pick routes a kind, a domain and a band outside the lists to the judgment 
   }
 });
 
-test('the Route section is read from a file with CRLF line ends and trailing spaces', () => {
-  const result = runWithOrchestrator((text) => text.replace(/^## Route$/gm, '$&  ').replaceAll('\n', '\r\n'), 'pick', BUILD, 'backend', '2', ...PLAIN);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), 'sonnet high');
+test('the domains are the list in routes.json', () => {
+  const change = (text) => text.replace('"docs", "other"', '"docs", "mobile"');
+  assert.equal(runWithAgents({ routes: change }, newLog(), 'pick', BUILD, 'mobile', '2', ...PLAIN).stdout.trim(), 'sonnet high');
+  assert.equal(runWithAgents({ routes: change }, newLog(), 'pick', BUILD, 'other', '2', ...PLAIN).stdout.trim(), 'opus medium');
 });
 
-test('the domains are the list under ## Route of the orchestrator', () => {
-  const change = (text) => text.replace('docs or other, listed', 'docs or mobile, listed');
-  assert.equal(runWithOrchestrator(change, 'pick', BUILD, 'mobile', '2', ...PLAIN).stdout.trim(), 'sonnet high');
-  assert.equal(runWithOrchestrator(change, 'pick', BUILD, 'other', '2', ...PLAIN).stdout.trim(), 'opus medium');
-});
-
-test('the domain list may end with an Oxford comma', () => {
-  const result = runWithOrchestrator((text) => text.replace('docs or other, listed', 'docs, or other, listed'), 'pick', BUILD, 'other', '1', ...PLAIN);
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), 'sonnet medium');
-});
-
-test('the ladder is the steps listed under ## Escalate of the orchestrator', () => {
-  const text = fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents/orchestrator.md'), 'utf8');
-  const steps = text.match(/The steps run ([^.]+)\./)[1].split(/, | or |, and /).map((step) => step.replace('/', ' '));
-  assert.equal(steps.length, 9);
-  steps.forEach((step, index) => {
+test('the ladder is the ladder of routes.json and two model-fails step up with stepUp (Decision 10)', () => {
+  const { ladder } = JSON.parse(fs.readFileSync(path.join(REPOSITORY_ROOT, 'scripts/lib/routes.json'), 'utf8'));
+  assert.equal(ladder.length, 10);
+  ladder.forEach((pair) => {
     const log = newLog();
-    seed(log, { kind: FIND, pair: step.replace(' ', '/'), outcome: 'model-fail', count: 2 });
-    assert.equal(pick(log, FIND), steps[Math.min(index + 1, steps.length - 1)]);
+    seed(log, { kind: FIND, pair, outcome: 'model-fail', count: 2 });
+    assert.equal(pick(log, FIND), (stepUp(pair) ?? pair).replace('/', ' '));
   });
 });
 
@@ -90,31 +78,31 @@ const PICKS = {
     [[at('opus/max', 'pass', { count: 3 }), at('fable/high', 'model-fail', { count: 3 })], 'sonnet high'],
     [[at('opus/high', 'pass', UP)], 'opus medium']
   ],
-  '2 passes make a pair good and the pick steps one lower to explore': [[[at('opus/medium', 'pass', UP)], 'sonnet high']],
+  '2 passes make a pair good and the pick steps one lower to explore (Decision 10)': [[[at('opus/medium', 'pass', UP)], 'opus low']],
   '1 pass is not enough': [[[at('opus/xhigh', 'pass')], 'sonnet high']],
   '2 passes on two different pairs make no pair good': [[[at('opus/xhigh', 'pass'), at('haiku/low', 'pass')], 'sonnet high']],
   'a pair with 2 passes and 2 model-fails is not good': [[[at('opus/high', 'pass', UP), at('opus/high', 'model-fail', UP)], 'opus xhigh']],
-  'the lower step is skipped when that pair is too-weak': [[[at('opus/medium', 'pass', UP), at('sonnet/high', 'model-fail', UP)], 'opus medium']],
+  'the lower step is skipped when that pair is too-weak (Decision 10)': [[[at('opus/medium', 'pass', UP), at('opus/low', 'model-fail', UP)], 'opus medium']],
   'a lower pair with 1 pass is still explored': [[[at('opus/high', 'pass', UP), at('opus/medium', 'pass')], 'opus medium']],
   'the lowest rung has no step lower': [[[at('haiku/low', 'pass', { ...UP, kind: FIND })], 'haiku low', [FIND]]],
   'cost per pass ranks above the ladder, so more tokens at a lower cost wins': [
     [[at('opus/high', 'pass', { ...UP, tokens: 90000, cost: 0.1 }), at('sonnet/high', 'pass', { ...UP, tokens: 20000, cost: 0.5 }), at('opus/medium', 'model-fail', UP)], 'opus high']
   ],
   'split follows the mean tokens, whatever the cost': [[[at('opus/high', 'pass', { ...UP, tokens: 150000, cost: 0.01 }), at('opus/medium', 'model-fail', UP)], 'opus high split']],
-  'a dearer rung that is cheaper per pass beats a lower good pair': [
-    [[at('sonnet/high', 'pass', { ...UP, tokens: 100000, cost: 0.4 }), at('opus/medium', 'pass', { ...UP, cost: 0.2 })], 'opus medium']
+  'a dearer rung that is cheaper per pass beats a lower good pair (Decision 10)': [
+    [[at('sonnet/high', 'pass', { ...UP, tokens: 100000, cost: 0.4 }), at('opus/medium', 'pass', { ...UP, cost: 0.2 }), at('opus/low', 'model-fail', UP)], 'opus medium']
   ],
   'the same cost per pass keeps the lower rung': [
     [[at('sonnet/high', 'pass', { ...UP, cost: 0.2 }), at('opus/high', 'pass', { ...UP, cost: 0.2 }), at('sonnet/medium', 'model-fail', UP)], 'sonnet high']
   ],
-  'model-fail cost counts in the cost per pass': [
-    [[at('sonnet/high', 'pass', { count: 3, cost: 0.01 }), at('sonnet/high', 'model-fail', { ...UP, cost: 0.05 }), at('opus/medium', 'pass', { ...UP, cost: 0.02 })], 'opus medium']
+  'model-fail cost counts in the cost per pass (Decision 10)': [
+    [[at('sonnet/high', 'pass', { count: 3, cost: 0.01 }), at('sonnet/high', 'model-fail', { ...UP, cost: 0.05 }), at('opus/medium', 'pass', { ...UP, cost: 0.02 }), at('opus/low', 'model-fail', UP)], 'opus medium']
   ],
   'cost per pass divides the cost of every run by the passes only': [
     [[at('sonnet/high', 'pass', { count: 4, cost: 0.01 }), at('sonnet/high', 'model-fail', { cost: 0.01 }), at('opus/medium', 'pass', { ...UP, cost: 0.02 }), at('sonnet/medium', 'model-fail', UP)], 'sonnet high']
   ],
-  'an attempt without cost takes the mean of the pair': [
-    [[at('sonnet/high', 'pass', { ...UP, cost: 0.04 }), at('sonnet/high', 'pass', { tokens: 0 }), at('opus/medium', 'pass', { ...UP, cost: 0.03 })], 'opus medium']
+  'an attempt without cost takes the mean of the pair (Decision 10)': [
+    [[at('sonnet/high', 'pass', { ...UP, cost: 0.04 }), at('sonnet/high', 'pass', { tokens: 0 }), at('opus/medium', 'pass', { ...UP, cost: 0.03 }), at('opus/low', 'model-fail', UP)], 'opus medium']
   ],
   'one good pair without cost makes the ranking fall back to ladder order': [
     [[at('haiku/medium', 'pass', { ...UP, tokens: 0, kind: FIND }), at('opus/xhigh', 'pass', { ...UP, cost: 50, kind: FIND })], 'haiku low', [FIND]]
@@ -143,16 +131,16 @@ const PICKS = {
   'a level with only one-pass pairs or brief-fails falls through to the coarser level': [
     [[at('haiku/low', 'pass', { count: 5, domain: 'data', kind: FIND }), at('sonnet/high', 'pass', { domain: 'frontend', kind: FIND }), at('opus/high', 'pass', { domain: 'frontend', kind: FIND }), at('sonnet/high', 'brief-fail', { count: 4, kind: FIND })], 'haiku low', [FIND, 'frontend', 2]]
   ],
-  'Check the finished work never steps below its pair': [
+  'Check the finished work never steps below its pair (Decision 10)': [
     [[at('opus/medium', 'pass', { count: 3, kind: CHECK })], 'opus medium', [CHECK]],
-    [[at('opus/medium', 'pass', { count: 3 })], 'sonnet high']
+    [[at('opus/medium', 'pass', { count: 3 })], 'opus low']
   ],
   'Check the finished work keeps a good pair above its default': [[[at('opus/high', 'pass', { ...UP, kind: CHECK })], 'opus high', [CHECK]]],
   'an unknown failure starts on sonnet/high and never takes a learned pair': [[[at('haiku/high', 'pass', { count: 3, kind: DIAGNOSE })], 'sonnet high', [DIAGNOSE]]],
   'a critical boundary or architecture starts on opus/high and never takes a learned pair': [[[at('sonnet/high', 'pass', { count: 3, kind: CRITICAL })], 'opus high', [CRITICAL]]],
   'a too-weak pair sends the pick one step above its highest too-weak pair': [
     [[at('haiku/medium', 'model-fail', { ...UP, kind: FIND })], 'haiku high', [FIND]],
-    [[at('haiku/high', 'model-fail', { ...UP, kind: FIND })], 'sonnet low', [FIND]],
+    [[at('haiku/high', 'model-fail', { ...UP, kind: FIND })], 'sonnet medium', [FIND]],
     [[at('sonnet/medium', 'model-fail', { ...UP, kind: FIND }), at('sonnet/medium', 'pass', { kind: FIND })], 'sonnet high', [FIND]]
   ],
   'a too-weak pair never sends the Check pick below its Route default': [

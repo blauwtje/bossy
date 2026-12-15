@@ -4,7 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { ROUTE_EFFORTS_BY_MODEL } from '#shared-values';
-import { agentOfKind, repoOf } from '../lib/route-table.mjs';
+import { RULES, agentOfKind, repoOf } from '../lib/route-table.mjs';
 import { keyOf, sessionStateFile, stateDir, withLock, writeAtomic } from '../lib/state-files.mjs';
 
 const BURST_MS = 5000;
@@ -38,7 +38,7 @@ const ROUTE_LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.cl
 const USER_FLOOR_DAYS = 90;
 const ROUTE_MAX_AGE_MS = 30 * 60000;
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
-const PLAN_MODEL = /\bModel:\s*([\w.-]+)(?:\s+(low|medium|high|xhigh|max)\b)?/i;
+const PLAN_MODEL = /\bModel:\s*([\w.-]+)(?:\s+(low|medium|high|xhigh|max)\b(?:\s+(R\d+)\b)?)?/i;
 
 const familyOf = (model) => String(model ?? '').toLowerCase().split(/[^a-z]+/).find((word) => FAMILIES.includes(word));
 
@@ -144,7 +144,7 @@ function planTasks(text, cwd) {
       const match = fs.readFileSync(file, 'utf8').match(section);
       if (!match) return [];
       const model = match[2].match(PLAN_MODEL);
-      return [{ heading: match[1], floor: model && familyOf(model[1]) ? { model: model[1], effort: model[2]?.toLowerCase() } : null }];
+      return [{ heading: match[1], floor: model && familyOf(model[1]) ? { model: model[1], effort: model[2]?.toLowerCase() } : null, haikuRule: RULES.some((rule) => rule.id === model?.[3] && rule.model === 'haiku') }];
     } catch {
       return [];
     }
@@ -325,10 +325,12 @@ export function guardAgent(event, { advise }) {
   const run = resolveRun(call, event, cwd);
   const tasks = planTasks(textOf(call), cwd);
   const userFloor = userFloorCheck(call, run, cwd);
-  const isRouted = isRoutedHaiku(call, run, cwd);
+  const planHaiku = call.subagent_type === 'bossy:builder' && familyOf(run.model) === 'haiku' && tasks.some((task) => task.haikuRule);
+  const routedHaiku = isRoutedHaiku(call, run, cwd);
+  const isRouted = routedHaiku || planHaiku;
   const reason = userFloor?.deny || structuralDenial(call, run, isRouted) || planFloorDenial(call, run, tasks);
   if (reason) return { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } } };
-  if (isRouted) fs.rmSync(routeFileOf(cwd), { force: true });
+  if (routedHaiku) fs.rmSync(routeFileOf(cwd), { force: true });
   recordLaunch(event, call, run, cwd);
   if (!advise) return null;
   const routeLines = String(call.subagent_type ?? '').startsWith('bossy:') ? advice(call, run) : [];

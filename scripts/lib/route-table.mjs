@@ -7,8 +7,26 @@ import { keyOf, stateDir, writeAtomic } from './state-files.mjs';
 import { MODEL_FAMILIES } from './usage.mjs';
 
 export const OUTCOMES_LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
-export const LADDER = ['haiku/low', 'haiku/medium', 'haiku/high', 'sonnet/low', 'sonnet/medium', 'sonnet/high', 'opus/medium', 'opus/high', 'opus/xhigh'];
 export const ROUTES_FILE = 'scripts/lib/routes.json';
+export const routeTable = (root = ROOT) => JSON.parse(fs.readFileSync(path.join(root, ROUTES_FILE), 'utf8'));
+const TABLE = routeTable();
+export const LADDER = TABLE.ladder;
+export const RISKY_DOMAINS = TABLE.risky;
+export const TRAITS = TABLE.traits;
+export const POINTS = TABLE.points;
+export const RULES = TABLE.rules;
+export const KINDS = TABLE.kinds;
+
+export function stepUp(pair) {
+  const index = LADDER.indexOf(pair);
+  const step = index < 0 ? undefined : LADDER[index + 1];
+  if (!step) return null;
+  const [model] = pair.split('/');
+  const [next] = step.split('/');
+  return next === model ? step : (LADDER.includes(`${next}/medium`) ? `${next}/medium` : step);
+}
+
+export const stepDown = (pair) => LADDER[LADDER.indexOf(pair) - 1] ?? null;
 
 export const CHECK_KIND = 'Check the finished work';
 export const RESEARCH_KINDS = ['Find a file or a fact', 'Read and summarise many files', 'Answer from the web or docs'];
@@ -35,9 +53,6 @@ export function sectionLines(lines, heading) {
   return section.slice(0, end < 0 ? undefined : end);
 }
 
-export const routeRows = (root = ROOT) => JSON.parse(fs.readFileSync(path.join(root, ROUTES_FILE), 'utf8'));
-
-const ORCHESTRATOR = path.join(ROOT, 'agents/orchestrator.md');
 const USER_FLOOR_DAYS = 90;
 const OLD_KINDS = new Map([
   ['Answer from the web or docs, or build a clear task', 'Build a task, or write a skill, agent or doc'],
@@ -48,22 +63,17 @@ const OLD_KINDS = new Map([
 export const kindOf = (kind) => OLD_KINDS.get(kind) ?? kind;
 export const familyOf = (model) => MODEL_FAMILIES.find((family) => new RegExp(`\\b${family}\\b`).test(String(model ?? '')));
 
-export function routeDomains() {
-  const section = sectionLines(fs.readFileSync(ORCHESTRATOR, 'utf8').split(/\r?\n/), '## Route').join('\n');
-  const sentence = section.match(/Its domain is one of ([^.]+?), listed from/);
-  if (!sentence) throw new Error(`${ORCHESTRATOR} has no "Its domain is one of" sentence under ## Route`);
-  return sentence[1].split(/,? or |, /);
-}
+export const routeDomains = () => TABLE.domains;
 
 export function routeDefaults() {
-  const rows = routeRows();
-  if (rows.length === 0) throw new Error(`${ROUTES_FILE} has no rows`);
-  return new Map(rows.map(([kind, model, effort]) => [kind, `${model}/${effort}`]));
+  const { kinds } = routeTable();
+  if (kinds.length === 0) throw new Error(`${ROUTES_FILE} has no kinds`);
+  return new Map(kinds.map(({ kind, start }) => [kind, start]));
 }
 
 function userFloorPair(model, effort) {
   const efforts = LADDER.filter((pair) => pair.startsWith(`${model}/`));
-  const pair = efforts.find((candidate) => candidate === `${model}/${effort}`) ?? efforts[0];
+  const pair = efforts.find((candidate) => candidate === `${model}/${effort}`) ?? (model === 'opus' ? 'opus/medium' : efforts[0]);
   return pair ? [pair] : [];
 }
 

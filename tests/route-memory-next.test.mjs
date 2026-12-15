@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LADDER } from '../scripts/lib/route-table.mjs';
+import { LADDER, stepUp } from '../scripts/lib/route-table.mjs';
 import { BUILD, newLog, scriptRunner } from './route-memory-helpers.mjs';
 
 const run = scriptRunner('scripts/route-memory.mjs');
@@ -17,8 +17,14 @@ function nextLine(...args) {
   return result.stdout.trim();
 }
 
-test('a model-fail moves one step up the ladder', () => {
-  LADDER.slice(0, -1).forEach((pair, index) => assert.equal(nextLine(pair, 'model-fail', 1, 1), LADDER[index + 1].replace('/', ' ')));
+test('a model-fail moves one step up the ladder (Decision 10)', () => {
+  LADDER.slice(0, -1).forEach((pair) => assert.equal(nextLine(pair, 'model-fail', 1, 1), stepUp(pair).replace('/', ' ')));
+});
+
+test('a model-fail from the top effort of haiku or sonnet restarts at medium on the next model (Decision 10)', () => {
+  assert.equal(nextLine('haiku/high', 'model-fail', 1, 1), 'sonnet medium');
+  assert.equal(nextLine('sonnet/high', 'model-fail', 1, 1), 'opus medium');
+  assert.equal(nextLine('opus/low', 'model-fail', 1, 1), 'opus medium');
 });
 
 test('a model-fail past the top step, at max or on fable is BLOCKED', () => {

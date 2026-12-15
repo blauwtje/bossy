@@ -75,11 +75,11 @@ test('record stores an accepted-risk outcome with its cause', () => {
   assert.deepEqual([readLines(log)[0].outcome, readLines(log)[0].cause], ['accepted-risk', 'shipped with one flaky test']);
 });
 
-test('record stores --rule R1 to R5 and rejects any other value', () => {
+test('record stores --rule R1 to R6 and rejects R0, R7, r1 and empty (Decision 14)', () => {
   const log = newLog();
-  for (const rule of ['R1', 'R5']) assert.equal(run(log, 'record', ...recordArgs({ rule })).status, 0);
-  assert.deepEqual(readLines(log).map((line) => line.rule), ['R1', 'R5']);
-  for (const rule of ['R0', 'R6', 'r1', '']) {
+  for (const rule of ['R1', 'R6']) assert.equal(run(log, 'record', ...recordArgs({ rule })).status, 0);
+  assert.deepEqual(readLines(log).map((line) => line.rule), ['R1', 'R6']);
+  for (const rule of ['R0', 'R7', 'r1', '']) {
     const result = run(log, 'record', ...recordArgs({ rule }));
     assert.equal(result.status, 1);
     assert.match(result.stderr, /rule/);

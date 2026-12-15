@@ -1,11 +1,34 @@
-[
-  ["Find a file or a fact", "haiku", "medium"],
-  ["Read and summarise many files", "haiku", "medium"],
-  ["Answer from the web or docs", "sonnet", "medium"],
-  ["Build a task, or write a skill, agent or doc", "sonnet", "high"],
-  ["Build a hard script or hook", "opus", "high"],
-  ["Check the finished work", "opus", "medium"],
-  ["Diagnose an unknown failure", "sonnet", "high"],
-  ["Diagnose at a critical boundary or decide an architecture", "opus", "high"],
-  ["Find security vulnerabilities", "opus", "high"]
-]
+{
+  "ladder": ["haiku/low", "haiku/medium", "haiku/high", "sonnet/low", "sonnet/medium", "sonnet/high", "opus/low", "opus/medium", "opus/high", "opus/xhigh"],
+  "domains": ["security", "data", "backend", "infra", "frontend", "tests", "docs", "other"],
+  "risky": ["security", "data"],
+  "kinds": [
+    {"kind": "Find a file or a fact", "start": "haiku/medium"},
+    {"kind": "Read and summarise many files", "start": "haiku/medium"},
+    {"kind": "Answer from the web or docs", "start": "sonnet/medium"},
+    {"kind": "Build a task, or write a skill, agent or doc", "start": "sonnet/high"},
+    {"kind": "Build a hard script or hook", "start": "opus/high"},
+    {"kind": "Check the finished work", "start": "opus/medium"},
+    {"kind": "Diagnose an unknown failure", "start": "sonnet/high"},
+    {"kind": "Diagnose at a critical boundary or decide an architecture", "start": "opus/high", "traits": ["judgment"]},
+    {"kind": "Find security vulnerabilities", "start": "opus/high"}
+  ],
+  "traits": {
+    "judgment": "critique, design, architecture, planning or any result judged on quality",
+    "unknown-cause": "the cause or the solution is not known yet",
+    "no-proof": "no automated check measures the whole outcome",
+    "big": "over 3 files or over 40 changed lines",
+    "coupled": "3 or more modules",
+    "mechanical": "the exact edit is given or a script makes it",
+    "failed": "one earlier failure of this task; repeat it per failure"
+  },
+  "points": ["unknown-cause", "no-proof", "big", "coupled", "failed"],
+  "rules": [
+    {"id": "R1", "when": ["judgment"], "unless": [], "model": "opus", "floor": "opus/medium", "says": "judgment work"},
+    {"id": "R6", "when": ["risky", "mechanical"], "unless": ["no-proof", "unknown-cause"], "model": "opus", "floor": "opus/low", "says": "precise edit in a risky domain"},
+    {"id": "R2", "when": ["risky"], "unless": [], "model": "opus", "floor": "opus/medium", "says": "risk of security or data"},
+    {"id": "R3", "when": ["unknown-cause", "no-proof"], "unless": [], "model": "opus", "floor": "opus/medium", "says": "unknown cause without a full proof"},
+    {"id": "R4", "when": ["mechanical"], "unless": ["no-proof", "unknown-cause"], "model": "haiku", "floor": "haiku/low", "says": "mechanical change with a full proof"},
+    {"id": "R5", "when": [], "unless": [], "model": "sonnet", "floor": "sonnet/low", "says": "ordinary build"}
+  ]
+}

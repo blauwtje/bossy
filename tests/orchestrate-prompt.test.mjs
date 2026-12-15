@@ -41,13 +41,14 @@ test('the default prompt holds the reuse ladder and the judgment rule below Opus
   assert.match(output, /check in order whether the repo, the standard library or an existing dependency already has it/);
   assert.match(output, /Below Opus, design, review, critique, architecture, planning and other work judged on quality is band 2 or more, even when nothing changes\./);
   assert.ok(!output.includes('yourself: send it to a worker'));
+  assert.match(output, /- Open the code behind a logged error before answering, even a quick question\./);
   const measured = output.replaceAll(fs.realpathSync(REPOSITORY_ROOT), '');
   assert.ok(measured.length < 2100, `${measured.length} characters; 2100 is our own budget for the always-loaded prompt, not a Claude Code limit`);
 });
 
 test('the default prompt hands direct work that failed its proof twice to an opus builder', () => {
   const output = prompt();
-  assert.match(output, /Prove direct work: run a new bug test before the fix; if it passes, count unknown solution and no automated proof\./);
+  assert.match(output, /Red first: write the bug test, see it fail, then fix; if it passes, count unknown solution and no automated proof\./);
   assert.match(output, /second failure/);
   assert.match(output, /fresh `bossy:builder` with `model: opus`, `effort: medium`/);
   assert.match(output, /failure lines/);

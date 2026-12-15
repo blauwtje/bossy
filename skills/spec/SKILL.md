@@ -2,7 +2,7 @@
 name: spec
 description: "Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs."
 argument-hint: "outcome to shape"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/rules.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/rules.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/route.mjs" *)
 ---
 
 # Spec
@@ -60,6 +60,8 @@ A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 - For over three tasks, a fresh `bossy:researcher` (`Sources: brief`, the plan path)
   reads it as a builder who cannot ask
 - put its questions to the user the same way.
+- For each task a builder will run (over one file, or judgment), run `node "${CLAUDE_SKILL_DIR}/../../scripts/route.mjs" "<kind>" <domain> [trait ...]` and write `Model: <model> <effort> <rule>`.
+- Take kind, domain and trait words from `${CLAUDE_SKILL_DIR}/../../scripts/lib/routes.json`; a one-file task without judgment gets no `Model:`; design or critique work gets the `judgment` word.
 - Then run `node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" <brief> --proofs`:
   replace the proof of each `TRIVIAL PROOF Task <n>` line
   with a command that fails before and passes after, without asking,

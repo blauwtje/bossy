@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ROOT } from './lib/root.mjs';
-import { CHECK_KIND, DIAGNOSE_KINDS, familyOf, kindOf, LADDER, liveUserFloors, OUTCOMES_LOG as LOG, RESEARCH_KINDS, routeDefaults, routeDomains, TASK_OUTCOMES, writeLastPick } from './lib/route-table.mjs';
+import { CHECK_KIND, DIAGNOSE_KINDS, familyOf, kindOf, LADDER, liveUserFloors, OUTCOMES_LOG as LOG, RESEARCH_KINDS, RISKY_DOMAINS, routeDefaults, routeDomains, RULES, stepDown, stepUp, TASK_OUTCOMES, writeLastPick } from './lib/route-table.mjs';
 import { appendLine, writeAtomic } from './lib/state-files.mjs';
 import { contextSize, MODEL_FAMILIES, readUsage, usageCost } from './lib/usage.mjs';
 
@@ -11,7 +11,7 @@ const CHOICES = {
   model: MODEL_FAMILIES,
   effort: ['low', 'medium', 'high', 'xhigh', 'max'],
   outcome: TASK_OUTCOMES,
-  rule: ['R1', 'R2', 'R3', 'R4', 'R5']
+  rule: RULES.map(({ id }) => id)
 };
 const TRAITS = { judgment: ['yes', 'no'], proof: ['full', 'partial', 'none'] };
 const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
@@ -23,7 +23,7 @@ const BUILD_FLOOR = 'sonnet/medium';
 const BUILD_KIND = 'Build a task, or write a skill, agent or doc';
 const SMALL_BANDS = [0, 1];
 const LEVELS = [['kind', 'domain', 'band'], ['kind', 'band'], ['kind']];
-const COSTLY_DOMAINS = new Set(['security', 'data']);
+const COSTLY_DOMAINS = new Set(RISKY_DOMAINS);
 const MIN_SAMPLES = 2;
 const SPLIT_TOKENS = { haiku: 80000, default: 100000 };
 const splitLimit = (pair) => SPLIT_TOKENS[pair.split('/')[0]] ?? SPLIT_TOKENS.default;
@@ -123,13 +123,13 @@ function choose(entries, kind) {
   const isPriced = good.every((pair) => pairs.get(pair).cost !== null);
   const anchor = (isPriced ? good.sort((a, b) => pairs.get(a).cost - pairs.get(b).cost) : good)[0];
   if (anchor) {
-    const lower = LADDER[LADDER.indexOf(anchor) - 1];
+    const lower = stepDown(anchor);
     const stepsDown = lower && kind !== CHECK_KIND && pairs.get(lower).passes < MIN_SAMPLES && !pairs.get(lower).isTooWeak;
     return result(stepsDown ? lower : anchor, anchor);
   }
   const weakest = LADDER.filter((pair) => pairs.get(pair).isTooWeak).at(-1);
   const floor = kind === CHECK_KIND ? LADDER.indexOf(routeDefaults().get(kind)) : 0;
-  return weakest && result(LADDER[Math.max(Math.min(LADDER.indexOf(weakest) + 1, LADDER.length - 1), floor)], weakest);
+  return weakest && result(LADDER[Math.max(LADDER.indexOf(stepUp(weakest) ?? weakest), floor)], weakest);
 }
 
 const higher = (pair, other) => (LADDER.indexOf(pair) >= LADDER.indexOf(other) ? pair : other);
@@ -234,7 +234,7 @@ function next({ kind: input, model, effort, outcome, fails: failsText, 'model-fa
   if (!isModelFail) return pair.replace('/', ' ');
   if (effort === 'max' || !LADDER.some((step) => step.startsWith(`${model}/`))) return `BLOCKED past the top step ${LADDER.at(-1)}`;
   if (!LADDER.includes(pair)) throw new Error(`pair ${pair} is not on the ladder: ${LADDER.join(', ')}`);
-  const step = LADDER[LADDER.indexOf(pair) + 1];
+  const step = stepUp(pair);
   if (!step) return `BLOCKED past the top step ${pair}`;
   return (kind === DIAGNOSE_KIND ? higher(step, DIAGNOSE_STEP) : step).replace('/', ' ');
 }

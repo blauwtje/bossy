@@ -120,7 +120,7 @@ test('advice below a soft user floor or a work floor names the same values and d
   assertAdvice(decide({ subagent_type: 'general-purpose', description: 'Fix the bug', prompt: 'Fix it.', model: 'haiku', effort: 'low' }), { agent: 'general-purpose', run: 'haiku/low', floor: 'sonnet/low', relaunch: 'sonnet' });
 });
 
-const TYPO_SIGNALS = ['--cause', 'known', '--proof', 'full', '--files', '1', '--lines', '1', '--mechanical', 'yes'];
+const TYPO_SIGNALS = ['Build a task, or write a skill, agent or doc', 'docs', 'mechanical'];
 
 function routedLaunch({ routeArgs, callMore = {} }) {
   const tmp = tempDir('agent-guard-tmp-');
@@ -142,7 +142,7 @@ test('a haiku builder passes when route.mjs routed haiku for its checkout', () =
 
 test('a haiku builder is denied without a route file or when the route named another model', () => {
   assert.equal(routedLaunch({}).permissionDecision, 'deny');
-  const other = routedLaunch({ routeArgs: ['--cause', 'unknown', '--proof', 'full', '--files', '2', '--lines', '20'] });
+  const other = routedLaunch({ routeArgs: ['Build a task, or write a skill, agent or doc', 'backend', 'unknown-cause'] });
   assert.equal(other.permissionDecision, 'deny');
   assert.match(other.permissionDecisionReason, /below the build floor sonnet\/low/);
 });
@@ -187,7 +187,7 @@ test('a haiku route without a time does not allow a haiku builder', () => {
 test('a failed route call after a haiku route does not allow a haiku builder', () => {
   const checkout = routedCheckout();
   assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
-  assert.equal(checkout.route([...TYPO_SIGNALS, '--risk', 'money']).status, 1);
+  assert.equal(checkout.route([...TYPO_SIGNALS, 'money']).status, 1);
   assert.equal(checkout.launch().permissionDecision, 'deny');
 });
 
@@ -207,4 +207,19 @@ test('without advice the guard still denies but adds no text', () => {
   const event = (toolInput) => ({ session_id: 's1', cwd: '/tmp', tool_name: 'Agent', tool_input: toolInput });
   assert.equal(guardAgent(event(call({ model: undefined })), { advise: false }), null);
   assert.equal(guardAgent(event(call({ model: 'haiku', effort: 'low' })), { advise: false }).json.hookSpecificOutput.permissionDecision, 'deny');
+});
+
+function planHaiku(modelLine) {
+  const plan = path.join(tempDir('agent-guard-plan-'), 'plan.md');
+  fs.writeFileSync(plan, '# Plan\n\n### Task 2: fix the docs\n' + modelLine + '\n');
+  return decide(call({ model: 'haiku', effort: 'low', prompt: 'Plan: ' + plan + ', Task 2. ' + GOOD_PROMPT }));
+}
+
+test('a plan Model field with a haiku rule lets a haiku builder through (Decision 17)', () => {
+  assert.deepEqual(planHaiku('Model: haiku low R4'), {});
+});
+
+test('a plan Model field with a non-haiku rule or no rule still denies a haiku builder (Decision 17)', () => {
+  assert.equal(planHaiku('Model: haiku low R5').permissionDecision, 'deny');
+  assert.equal(planHaiku('Model: haiku low').permissionDecision, 'deny');
 });

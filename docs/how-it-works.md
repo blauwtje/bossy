@@ -19,21 +19,27 @@ Judgment work, and anything touching auth, secrets, security or stored data, goe
 ## The first pick for a worker
 
 Find, read, web and check jobs start from the [start table](../scripts/lib/routes.json).
-For build and diagnose jobs the boss runs [`scripts/route.mjs`](../scripts/route.mjs) with what it knows about the task.
+For build and diagnose jobs the boss runs [`scripts/route.mjs`](../scripts/route.mjs) with the kind, one domain and a word for each trait that holds.
+The call is `node scripts/route.mjs "<kind>" <domain> [trait ...]`, and [`routes.json`](../scripts/lib/routes.json) is the one source of the kinds, domains, traits, rules and ladder.
+The traits are judgment, unknown-cause, no-proof, big, coupled, mechanical and failed, and `failed` repeats once per earlier failure.
+Spec runs it at plan time for each task a builder will run and writes `Model: <model> <effort> <rule>`, so build makes no route call.
 The first matching rule sets the model:
 
 | Rule | When | Model | Lowest pick |
 |---|---|---|---|
 | R1 | the result is judged on quality (design, review, planning) | Opus | Opus medium |
-| R2 | it touches auth, secrets or stored data | Opus | Opus medium |
+| R6 | the domain is security or data, the exact edit is given, a test proves it and the cause is known | Opus | Opus low |
+| R2 | the domain is security or data | Opus | Opus medium |
 | R3 | the cause is unknown and no test proves the fix | Opus | Opus medium |
 | R4 | the exact edit is given or a script makes it, and a test proves it | Haiku | Haiku low |
 | R5 | everything else | Sonnet | Sonnet low |
 
-Effort starts at low and goes up one step for each of: over 3 files or 40 lines, 3 or more modules, no full proof, an unknown cause, a risky area, and each earlier failure.
+Risk comes from the domain: security and data are the risky domains.
+Effort starts at low and goes up one step for each of: over 3 files or 40 lines, 3 or more modules, no full proof, an unknown cause and each earlier failure.
+Risk adds no step, because it already picks the model and the lowest pick.
 Haiku and Sonnet stop at high; only Opus reaches xhigh.
 
-Ten example jobs and their picks:
+Example jobs and their picks:
 
 | Job | Pick |
 |---|---|
@@ -43,14 +49,19 @@ Ten example jobs and their picks:
 | Fix a bug that has a failing test | Sonnet medium |
 | Build a feature over 3 modules | Sonnet high |
 | Change auth | Opus medium |
+| Make a precise, tested edit in auth | Opus low |
 | Fix a bug with no repro | Opus high |
 | Find why something is slow | Opus high |
 | Design an API | Opus high |
-| Migrate stored data | Opus xhigh |
+| Migrate stored data, no test, over 3 files | Opus high |
+
+A backend bug with an unknown cause and no test counts two steps, so it gets Opus high under R3, not Opus medium.
 
 ## When a worker fails
 
-If the model was too weak, the task moves one step up the ladder, from Haiku low to Opus xhigh.
+If the model was too weak, the task moves one step up the ladder: Haiku low, medium, high, Sonnet low, medium, high, Opus low, medium, high, xhigh.
+A step up from a model's highest effort goes to the next model's medium, so Haiku high goes to Sonnet medium and Sonnet high goes to Opus medium, skipping Opus low.
+A step down goes to the previous pair, so Opus medium goes to Opus low.
 Fable and max run only when you ask.
 
 After each verdict the boss records the model, effort, outcome and rule in `~/.claude/agent-memory/orchestrator/`.

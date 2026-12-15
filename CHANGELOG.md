@@ -12,8 +12,15 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `scripts/route.mjs` picks a worker's model and effort from task signals by five ordered rules and prints the rule as the reason.
 - Ten build tasks in `tests/route-scenarios.mjs` get 8 different pairs from it, against 4 from `route-memory.mjs pick`; no input returns fable or `max`.
 
+- Rule R6 routes a precise, tested, known-cause edit in the security or data domain to Opus low, and the ladder gains opus/low.
+- The spec skill runs `route.mjs` at plan time for each builder task and writes `Model: <model> <effort> <rule>`; a haiku builder runs when that rule's model is haiku.
+
 ### Changed
 
+- `scripts/route.mjs` takes `"<kind>" <domain> [trait ...]` instead of 11 flags, and `scripts/lib/routes.json` holds the ladder, domains, kinds, traits and rules as the one source.
+- Risk comes from the domain (security and data) and adds no effort point, so stored data with no proof and over 3 files routes to Opus high, not xhigh.
+- A step up from a model's highest effort goes to the next model's medium and skips Opus low, so Haiku high goes to Sonnet medium.
+- `docs/how-it-works.md` shows the rule table with R6, the effort points without risk, the full ladder and the word form of `route.mjs`.
 - The orchestrator routes build and diagnose work through `scripts/route.mjs`; find, read, web and check work keeps `route-memory.mjs pick`.
 - Route memory moves a rule's pick one step up after 2 model-fails in 90 days and one step down after 5 full-proof passes in 30 days, never below the rule's floor; outcomes record `--rule`.
 - The ladder gains sonnet/low, and the agent guard lets a haiku `bossy:builder` run when the last `route.mjs` pick for that checkout was haiku.
@@ -25,6 +32,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Fixed
 
+- `orchestrator-band` opens the code behind a logged error before a quick answer; on claude-sonnet-5-5 it failed 2 of 5 runs before.
+- `orchestrate-red-first-direct` states the order red first, then fix; on claude-sonnet-5-5 it passed 7 of 8 saved runs before.
 - The orchestrator answers a fact question within its read budget itself and traces a logged error into the code before answering; `orchestrate-band` on claude-sonnet-5-5: 0 of 6 runs before, 3 of 3 after.
 - `orchestrate-delegate` grades the haiku low researcher the orchestrator asks for, not a route call it skips for researchers; on claude-sonnet-5-5 the old grader failed 6 of 6 such runs, the new one passes 3 of 3.
 - The `orchestrate-red-first-direct` grader also finds an Edit whose input does not start with `file_path`; on claude-sonnet-5-5: 3 of 4 before (one correct run failed), 2 of 3 after (one run fixed before any test failed).
