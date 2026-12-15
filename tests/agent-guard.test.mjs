@@ -77,8 +77,8 @@ test('a parallel batch in one session gets one advisory, and the window reopens 
 test('an allowed launch is recorded with the last route pick of its folder', () => {
   const tmp = tempDir('agent-guard-tmp-');
   fs.mkdirSync(path.join(tmp, 'bossy'), { recursive: true });
-  const pick = { kind: 'Build a task, or write a skill, agent or doc', domain: 'frontend', judgment: 'no' };
-  fs.writeFileSync(path.join(tmp, 'bossy', 'route-last-pick-' + keyOf(fs.realpathSync('/tmp')) + '.json'), JSON.stringify(pick));
+  const pick = { kind: 'Build a task, or write a skill, agent or doc', domain: 'frontend' };
+  fs.writeFileSync(path.join(tmp, 'bossy', 'route-recent-' + keyOf(fs.realpathSync('/tmp')) + '.json'), JSON.stringify([{ ...pick, at: new Date().toISOString() }]));
   guard(call(), tmp);
   const launches = JSON.parse(fs.readFileSync(path.join(tmp, 'bossy', 'route-launches-' + keyOf('s1') + '.json'), 'utf8'));
   assert.deepEqual(launches.map(({ at, ...launch }) => launch), [{ subagent_type: 'bossy:builder', model: 'sonnet', effort: 'high', description: 'Build it', pick }]);
@@ -106,6 +106,22 @@ function assertAdvice(output, names) {
   assert.equal(output.permissionDecision, undefined);
   assertNames(output.additionalContext, names);
 }
+
+test('a damaged log line is named on stderr and does not change the decision of the hook', () => {
+  const log = path.join(tempDir('agent-guard-log-'), 'outcomes.jsonl');
+  const floor = { date: new Date().toISOString().slice(0, 10), agent: 'general-purpose', work: 'build', model: 'opus', effort: 'medium', outcome: 'user-floor' };
+  const launch = (text) => {
+    fs.writeFileSync(log, text);
+    const tmp = tempDir('agent-guard-tmp-');
+    return spawnSync(process.execPath, [HOOK], { input: eventOf(call({ subagent_type: 'general-purpose', model: 'sonnet' })), encoding: 'utf8', env: { ...process.env, HOME, USERPROFILE: HOME, TMPDIR: tmp, BOSSY_ROUTE_MEMORY: log } });
+  };
+  const healthy = launch(JSON.stringify(floor) + '\n');
+  const damaged = launch('{"outcome":"user-fl\n' + JSON.stringify(floor) + '\n');
+  assert.equal(JSON.parse(healthy.stdout).hookSpecificOutput.permissionDecision, 'deny');
+  assert.equal(damaged.status, 0);
+  assert.equal(damaged.stdout, healthy.stdout);
+  assert.equal(damaged.stderr, log + ' line 1 is not a log entry and is skipped\n');
+});
 
 test('a deny below a structural or plan floor names the agent, its run, the floor and the relaunch pair', () => {
   assertDeny(decide(call({ model: 'haiku', effort: 'low' })), { agent: 'bossy:builder', run: 'haiku/low', floor: 'sonnet/low', relaunch: 'sonnet' });
@@ -156,16 +172,34 @@ function routedCheckout() {
   const tmp = tempDir('agent-guard-tmp-');
   const checkout = fs.realpathSync(tempDir('agent-guard-checkout-'));
   const env = { ...process.env, HOME, USERPROFILE: HOME, TMPDIR: tmp, TMP: tmp, TEMP: tmp, BOSSY_ROUTE_MEMORY: path.join(tmp, 'none.jsonl') };
-  const routeFile = path.join(tmp, 'bossy', 'route-last-route-' + keyOf(checkout) + '.json');
-  const route = (args) => spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/route.mjs'), ...args], { cwd: checkout, encoding: 'utf8', env });
-  const launch = () => {
-    const event = JSON.stringify({ session_id: 's1', cwd: checkout, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: call({ model: 'haiku', effort: 'low' }) });
+  const routeFile = path.join(tmp, 'bossy', 'route-recent-' + keyOf(checkout) + '.json');
+  const script = (name, args) => spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts', name), ...args], { cwd: checkout, encoding: 'utf8', env });
+  const route = (args) => script('route.mjs', args);
+  const pick = (...args) => script('route-memory.mjs', ['pick', ...args]);
+  const launch = (callMore = {}) => {
+    const event = JSON.stringify({ session_id: 's1', cwd: checkout, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: call({ model: 'haiku', effort: 'low', ...callMore }) });
     const result = spawnSync(process.execPath, [HOOK], { input: event, encoding: 'utf8', env });
     assert.equal(result.status, 0, result.stderr);
     return result.stdout ? JSON.parse(result.stdout).hookSpecificOutput : {};
   };
-  return { route, launch, routeFile };
+  return { route, pick, launch, routeFile };
 }
+
+const SONNET_SIGNALS = [TYPO_SIGNALS[0], 'backend', 'unknown-cause'];
+
+test('a haiku route still allows its builder after another task is routed to sonnet', () => {
+  const checkout = routedCheckout();
+  assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
+  assert.equal(checkout.route(SONNET_SIGNALS).status, 0);
+  assert.deepEqual(checkout.launch(), {});
+});
+
+test('two haiku routes allow two haiku builder launches and no third', () => {
+  const checkout = routedCheckout();
+  for (let count = 0; count < 2; count += 1) assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
+  assert.deepEqual([checkout.launch(), checkout.launch()], [{}, {}]);
+  assert.equal(checkout.launch().permissionDecision, 'deny');
+});
 
 test('one haiku route allows one haiku builder launch', () => {
   const checkout = routedCheckout();
@@ -174,18 +208,36 @@ test('one haiku route allows one haiku builder launch', () => {
   assert.equal(checkout.launch().permissionDecision, 'deny');
 });
 
+test('a haiku launch that its plan task allows leaves the haiku route for the routed builder', () => {
+  const checkout = routedCheckout();
+  const plan = path.join(tempDir('agent-guard-plan-'), 'plan.md');
+  fs.writeFileSync(plan, '# Plan\n\n### Task 2: fix the docs\nModel: haiku low R4\n');
+  assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
+  assert.deepEqual(checkout.launch({ prompt: 'Plan: ' + plan + ', Task 2. ' + GOOD_PROMPT }), {});
+  assert.deepEqual(checkout.launch(), {});
+  assert.equal(checkout.launch().permissionDecision, 'deny');
+});
+
+test('a haiku builder is denied while the route list stays locked', () => {
+  const checkout = routedCheckout();
+  assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
+  fs.mkdirSync(checkout.routeFile + '.lock');
+  assert.equal(checkout.launch().permissionDecision, 'deny');
+});
+
 test('a haiku route older than 30 minutes no longer allows a haiku builder', () => {
   const checkout = routedCheckout();
   assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
-  const routed = JSON.parse(fs.readFileSync(checkout.routeFile, 'utf8'));
-  fs.writeFileSync(checkout.routeFile, JSON.stringify({ ...routed, at: new Date(Date.now() - 31 * 60000).toISOString() }));
+  const [routed] = JSON.parse(fs.readFileSync(checkout.routeFile, 'utf8'));
+  fs.writeFileSync(checkout.routeFile, JSON.stringify([{ ...routed, at: new Date(Date.now() - 31 * 60000).toISOString() }]));
   assert.equal(checkout.launch().permissionDecision, 'deny');
 });
 
 test('a haiku route without a time does not allow a haiku builder', () => {
   const checkout = routedCheckout();
   assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
-  fs.writeFileSync(checkout.routeFile, JSON.stringify({ model: 'haiku', effort: 'low', rule: 'R4' }));
+  const [{ at, ...routed }] = JSON.parse(fs.readFileSync(checkout.routeFile, 'utf8'));
+  fs.writeFileSync(checkout.routeFile, JSON.stringify([routed]));
   assert.equal(checkout.launch().permissionDecision, 'deny');
 });
 
@@ -193,6 +245,12 @@ test('a failed route call after a haiku route does not allow a haiku builder', (
   const checkout = routedCheckout();
   assert.equal(checkout.route(TYPO_SIGNALS).status, 0);
   assert.equal(checkout.route([...TYPO_SIGNALS, 'money']).status, 1);
+  assert.equal(checkout.launch().permissionDecision, 'deny');
+});
+
+test('a haiku pick for a researcher does not allow a haiku builder', () => {
+  const checkout = routedCheckout();
+  assert.equal(checkout.pick('Find a file or a fact', 'docs', '1').stdout, 'haiku medium\n');
   assert.equal(checkout.launch().permissionDecision, 'deny');
 });
 

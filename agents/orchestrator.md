@@ -44,7 +44,7 @@ color: orange
   - Diagnose at a critical boundary or decide an architecture
   - Find security vulnerabilities.
 - Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from costliest mistake to cheapest (pick earliest if several).
-- Before each first try run `bossy route-memory pick "<kind>" <domain> <band> --judgment <yes|no> --proof <full|partial|none>`; follow it
+- Before each first try run `bossy route-memory pick "<kind>" <domain> <band> --judgment <yes|no>`; follow it
 - On a trailing `split`, split the task smaller.
 - Build and Diagnose kinds run `bossy route "<kind>" <domain> [trait ...]` instead of `pick`; add each trait that holds, `failed` once per earlier failure:
   - `judgment`: critique, design, architecture, planning or any result judged on quality
@@ -84,7 +84,7 @@ color: orange
 - On `review: run <model>/<effort>`, start a fresh `bossy:reviewer` at that pair in the same message as the checker, with only the scope file, the start commit and **Reply:** `<scratch>/review.md`; no `pick` or `record`.
 - A bug it reports is a `FAIL`, unless you run its input and get the right result.
 - Review once per request; the checker alone rechecks the fix.
-- When the scope says `simplify` and the work passed, checked or not, remove duplication, needless complexity and dead paths yourself, not in a worker, inside the diff only; rerun the `verify` commands once.
+- On `simplify: yes`, once the work passed, checked or not, do the steps on that line yourself, not in a worker; rerun the `verify` commands once.
 
 - Retry `BLOCKED`/`FAIL` per Escalate, then recheck
 - Forward `NEEDS ANSWER`

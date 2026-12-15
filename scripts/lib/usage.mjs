@@ -7,6 +7,7 @@ const PRICE = {
 const HAIKU_LONG_CONTEXT = 100000;
 const HAIKU_LONG_MULTIPLIER = 5;
 const WEB_SEARCH_PER_MILLION = 10000;
+export const PRICE_DATA = JSON.stringify({ PRICE, HAIKU_LONG_CONTEXT, HAIKU_LONG_MULTIPLIER, WEB_SEARCH_PER_MILLION });
 const MODEL_FAMILY = /claude-([a-z]+)/;
 
 export const MODEL_FAMILIES = Object.keys(PRICE);

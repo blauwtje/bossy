@@ -38,6 +38,38 @@ test('a command without words prints usage on stderr and exits 2', () => {
   assert.equal(result.stdout, '');
 });
 
+test('parallel failing runs in one scratch directory each keep their own log', async () => {
+  const env = cleanEnv();
+  const runs = Array.from({ length: 24 }, () => new Promise((resolve) => {
+    const child = spawn(process.execPath, [SCRIPT, '--', 'false'], { env, stdio: 'ignore' });
+    child.on('close', resolve);
+  }));
+  await Promise.all(runs);
+  const logs = fs.readdirSync(path.join(env.TMPDIR, 'bossy'), { recursive: true }).filter((name) => name.endsWith('.log'));
+  assert.equal(logs.length, 24);
+});
+
+test('--timeout=1 is read like --timeout 1', () => {
+  const result = runProof(['--timeout=1', '--', 'sleep', '30'], tempDir());
+  assert.equal(result.status, 124);
+  assert.match(result.lines[0], /^TIMEOUT 1\.\ds$/);
+});
+
+test('an unknown option names itself, prints usage and exits 2', () => {
+  const result = runProof(['--timeuot', '1', '--', 'true'], tempDir());
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /--timeuot/);
+  assert.match(result.stderr, /usage: bossy run-proof/);
+  assert.equal(result.stdout, '');
+});
+
+test('a timeout that is not a positive number names the option and exits 2', () => {
+  const result = runProof(['--timeout', 'abc', '--', 'true'], tempDir());
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /--timeout must be a positive number of seconds, got 'abc'/);
+  assert.match(result.stderr, /usage: bossy run-proof/);
+});
+
 test('a passing node test run prints one PASS line with the test counts', () => {
   const cwd = proofWorkspace("test('a', () => {});\ntest('b', () => {});");
   const result = runProof(['--', process.execPath, '--test', 'sample.test.mjs'], cwd);

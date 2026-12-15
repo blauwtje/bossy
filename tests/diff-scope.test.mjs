@@ -289,6 +289,17 @@ test('the text form prints one line per section', () => {
   for (const prefix of ['boundaries:', 'verify:', 'e2e:', 'review:', 'simplify:']) assert.ok(text.some((line) => line.startsWith(prefix)), prefix);
 });
 
+test('the simplify line carries the steps only when the pass runs', () => {
+  const root = repoWith({ 'src/a.mjs': 'export const a = 1;\n' });
+  writeFiles(root, { 'src/a.mjs': 'export const a = 2;\n' });
+  const simplifyLine = () => run(root).stdout.split('\n').find((line) => line.startsWith('simplify:'));
+  assert.equal(simplifyLine(), 'simplify: no (1 added code lines, no new code file)');
+  writeFiles(root, { 'src/b.mjs': 'export const b = 1;\n' });
+  const line = simplifyLine();
+  assert.match(line, /^simplify: yes \(new code file src\/b\.mjs\): inside the diff only, /);
+  for (const step of ['duplication', 'two jobs', 'reading, writing and showing', 'cap', 'error']) assert.ok(line.includes(step), step);
+});
+
 test('markdown under a spec folder is docs, and a new image is no reason to simplify', () => {
   const root = repoWith({ 'skills/spec/SKILL.md': 'one\n', 'src/a.mjs': 'export const a = 1;\n' });
   writeFiles(root, { 'skills/spec/SKILL.md': 'two\n', 'assets/logo.png': 'png\n' });

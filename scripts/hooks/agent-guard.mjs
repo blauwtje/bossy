@@ -6,7 +6,7 @@ import { ROUTE_EFFORTS_BY_MODEL } from '#shared-values';
 import { resolveRun } from '../lib/agent-run.mjs';
 import { familyOf, isBelow } from '../lib/models.mjs';
 import { planTasks } from '../lib/plan-tasks.mjs';
-import { clearLastRoute, isLiveUserFloor, lastPick, lastRoute, OUTCOMES_LOG, readOutcomes, recordLaunch, workNameOf } from '../lib/route-state.mjs';
+import { claimRoute, isLiveUserFloor, OUTCOMES_LOG, readOutcomes, recentRoutes, recordLaunch, workNameOf } from '../lib/route-state.mjs';
 import { agentOfKind, JUDGMENT_FLOOR } from '../lib/route-table.mjs';
 import { keyOf, stateDir } from '../lib/state-files.mjs';
 import { textOf, workOf } from '../lib/work-kind.mjs';
@@ -17,7 +17,6 @@ const OPEN_EFFORTS = new Set(['max']);
 const ROUTE_HINT = 'pass the model and effort that bossy route (build, diagnose), bossy diff-scope (reviewer) or bossy route-memory pick (other kinds) gives.';
 const BUILD_CAPABLE = new Set(['sonnet', 'opus', 'fable']);
 const BUILD_FLOOR = 'sonnet/low';
-const ROUTE_MAX_AGE_MS = 30 * 60000;
 const runsOf = (call, run) => (call.subagent_type || 'general-purpose') + ' would run ' + run.model + (run.effort ? '/' + run.effort : '');
 
 function meetsJudgmentFloor(run) {
@@ -52,27 +51,31 @@ function floorAdvice(call, run, work, isRouted) {
   return 'agent-guard: ' + runsOf(call, run) + ' on likely build work' + cue + ', below the build floor ' + BUILD_FLOOR + '. If so, relaunch with sonnet or higher.';
 }
 
-function outcomesOrNone() {
-  try {
-    return readOutcomes();
-  } catch {
-    return [];
-  }
+function routesFitting(call, run, routes) {
+  const ofAgent = routes.filter((route) => agentOfKind(route.kind) === call.subagent_type);
+  const samePair = ofAgent.filter((route) => route.model === familyOf(run.model) && route.effort === run.effort);
+  const fitting = samePair.length > 0 ? samePair : ofAgent;
+  const open = fitting.filter((route) => !route.isLaunched);
+  return open.length > 0 ? open : fitting;
+}
+
+function pickOf(routes) {
+  const { kind, domain } = routes[0] ?? {};
+  return kind && domain && routes.every((route) => !route.isAmbiguous && route.kind === kind && route.domain === domain) ? { kind, domain } : null;
 }
 
 function userFloors(agent, work, pick) {
-  const pickScope = agent.startsWith('bossy:') && pick?.kind && pick?.domain ? pick : null;
-  const inPickScope = (entry) => pickScope && agentOfKind(entry.kind) === agent && entry.kind === pickScope.kind && entry.domain === pickScope.domain;
-  return outcomesOrNone().filter((entry) => isLiveUserFloor(entry) && familyOf(entry.model) && ((entry.agent === agent && entry.work === work) || inPickScope(entry)));
+  const inPickScope = (entry) => pick && entry.kind === pick.kind && entry.domain === pick.domain;
+  return readOutcomes().filter((entry) => isLiveUserFloor(entry) && familyOf(entry.model) && ((entry.agent === agent && entry.work === work) || inPickScope(entry)));
 }
 
-function userFloorCheck(call, run, cwd) {
+function userFloorCheck(call, run, cwd, pick) {
   if (!run.model) return null;
   const agent = call.subagent_type || 'general-purpose';
   const work = workNameOf(call.description);
   let repo;
   const inRepo = (entry) => typeof entry.repo !== 'string' || entry.repo === (repo ??= repoOf(cwd));
-  const floors = userFloors(agent, work, lastPick(cwd)).filter((entry) => isBelow(run, entry) && inRepo(entry));
+  const floors = userFloors(agent, work, pick).filter((entry) => isBelow(run, entry) && inRepo(entry));
   if (floors.length === 0) return null;
   const sameTask = (entry) => typeof entry.description === 'string' && typeof entry.repo === 'string' && entry.description === String(call.description ?? '') && entry.repo === (repo ??= repoOf(cwd));
   const isHard = (entry) => Boolean(entry.kind) || !agent.startsWith('bossy:') || sameTask(entry);
@@ -84,16 +87,20 @@ function userFloorCheck(call, run, cwd) {
   return { advice: text + ' for "' + (floor.description ?? floor.work) + '". If it is the same work, relaunch with ' + pair + ' or higher.' };
 }
 
-function isFreshHaikuRoute(route) {
-  const age = Date.now() - Date.parse(route?.at);
-  return route?.model === 'haiku' && age >= 0 && age <= ROUTE_MAX_AGE_MS;
+const haikuBuilds = (routes) => routes.filter((route) => route.model === 'haiku' && agentOfKind(route.kind) === 'bossy:builder');
+
+function claimOpenRoute(cwd, fitting) {
+  try {
+    return fitting(recentRoutes(cwd)).some((route) => !route.isLaunched) && claimRoute(cwd, fitting);
+  } catch (error) {
+    console.error('agent-guard: ' + error.message);
+    return false;
+  }
 }
 
-const isRoutedHaiku = (call, run, cwd) => call.subagent_type === 'bossy:builder' && familyOf(run.model) === 'haiku' && isFreshHaikuRoute(lastRoute(cwd));
-
-function rememberLaunch(event, call, run, cwd) {
+function rememberLaunch(event, call, run, pick) {
   try {
-    recordLaunch(event.session_id, { at: new Date().toISOString(), subagent_type: call.subagent_type ?? null, model: run.model ?? null, effort: run.effort ?? null, description: call.description ?? null, pick: lastPick(cwd) });
+    recordLaunch(event.session_id, { at: new Date().toISOString(), subagent_type: call.subagent_type ?? null, model: run.model ?? null, effort: run.effort ?? null, description: call.description ?? null, pick });
   } catch {}
 }
 
@@ -136,14 +143,18 @@ export function guardAgent(event, { advise }) {
   const cwd = typeof event.cwd === 'string' && event.cwd ? event.cwd : process.cwd();
   const run = resolveRun(call, event, cwd);
   const tasks = planTasks(textOf(call), cwd);
-  const userFloor = userFloorCheck(call, run, cwd);
-  const planHaiku = call.subagent_type === 'bossy:builder' && familyOf(run.model) === 'haiku' && tasks.some((task) => task.haikuRule);
-  const routedHaiku = isRoutedHaiku(call, run, cwd);
+  const fitting = (routes) => routesFitting(call, run, routes);
+  const pick = pickOf(fitting(recentRoutes(cwd)));
+  const userFloor = userFloorCheck(call, run, cwd, pick);
+  const isHaikuBuild = call.subagent_type === 'bossy:builder' && familyOf(run.model) === 'haiku';
+  const planHaiku = isHaikuBuild && tasks.some((task) => task.haikuRule);
+  const floorDenial = userFloor?.deny || planFloorDenial(call, run, tasks);
+  const routedHaiku = isHaikuBuild && !planHaiku && !floorDenial && claimOpenRoute(cwd, haikuBuilds);
   const isRouted = routedHaiku || planHaiku;
-  const reason = userFloor?.deny || structuralDenial(call, run, isRouted) || planFloorDenial(call, run, tasks);
+  const reason = floorDenial || structuralDenial(call, run, isRouted);
   if (reason) return { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } } };
-  if (routedHaiku) clearLastRoute(cwd);
-  rememberLaunch(event, call, run, cwd);
+  if (!isHaikuBuild) claimOpenRoute(cwd, fitting);
+  rememberLaunch(event, call, run, pick);
   if (!advise) return null;
   const routeLines = String(call.subagent_type ?? '').startsWith('bossy:') ? advice(call, run) : [];
   const shownRoute = routeLines.length > 0 && claimBurst(String(event.session_id ?? '')) ? routeLines : [];

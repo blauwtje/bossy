@@ -13,7 +13,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `bossy route --list` prints the kinds, domains and traits, so `spec` no longer reads `routes.json`.
 - The `build` skill reads `references/stuck.md` and `references/waves.md` only when a task is stuck or runs in a wave.
 - `scripts/route.mjs` picks a worker's model and effort from task signals by six ordered rules and prints the rule as the reason.
-- Ten build tasks in `tests/route-scenarios.mjs` get 8 different pairs from it, against 4 from `route-memory.mjs pick`; no input returns fable or `max`.
+- Ten build tasks in `tests/route-scenarios.mjs` get 8 different pairs from it; no input returns fable or `max`.
 - Rule R6 routes a precise, tested, known-cause edit in the security or data domain to Opus low, and the ladder gains opus/low.
 - The spec skill runs `route.mjs` at plan time for each builder task and writes `Model: <model> <effort> <rule>`; a haiku builder runs when that rule's model is haiku.
 - The `reviewer` agent looks only for bugs in a diff, and `bossy diff-scope` picks its model from the risk of the change and its effort from the size.
@@ -38,7 +38,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `docs/how-it-works.md` shows the rule table with R6, the effort points without risk, the full ladder and the word form of `route.mjs`.
 - The orchestrator routes build and diagnose work through `scripts/route.mjs`; find, read, web and check work keeps `route-memory.mjs pick`.
 - Route memory moves a rule's pick one step up after 2 model-fails in 90 days and one step down after 5 full-proof passes in 30 days, never below the rule's floor; outcomes record `--rule`.
-- The ladder gains sonnet/low, and the agent guard lets a haiku `bossy:builder` run when the last `route.mjs` pick for that checkout was haiku.
+- The ladder gains sonnet/low, and the agent guard lets one haiku `bossy:builder` run per haiku route of that checkout from the last 30 minutes.
 - `orchestrate-*` evals on claude-sonnet-5-5, 1 run each: 5 of 8 before, 6 of 8 after.
 - Rules are written one per line, as short as possible, and the `line length` check says to shorten a long line instead of wrapping it.
 - The always-loaded orchestrator prompt joins wrapped rules and drops filler words to stay under its 2100-character budget.
@@ -51,6 +51,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `scripts/lib/diff-scope.mjs` holds the decisions and reads the checkout once; file classes, references, commands and e2e specs have modules in `scripts/lib/diff-scope/`.
 - The agent guard, the routing state and the plan tasks have one module each, and the model names and JSON-lines reading have one source.
 - `gain` reads transcripts, keeps the ledger and judges the findings in three modules; the release notes have their own module.
+- The `simplify: yes` line of `bossy diff-scope` carries the steps of the pass, so `orchestrate` and `build` share one source; it also asks to split a file or function with two jobs, to keep reading and showing out of the computing, to cap work that the input sizes and to make each error name its input.
+- `bossy route-memory pick` refuses the Build and Diagnose kinds and names `bossy route`; it no longer takes `--proof`, which only those kinds used.
+- `bossy run-proof` gives each log its own name and stops on an unknown option.
 
 ### Fixed
 
@@ -68,6 +71,12 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `orchestrate-red-first-direct` grader also finds an Edit whose input does not start with `file_path`; on claude-sonnet-5-5: 3 of 4 before (one correct run failed), 2 of 3 after (one run fixed before any test failed).
 - `orchestrator-band` grades only the answer, like `orchestrate-band`; 1 of 3 on claude-sonnet-5-5, both failures stopped at the log.
 - `/bossy:gain` hides an all-Opus difference that rounds to zero instead of printing "▼ $0" or "▼ $0.00", and counts only routed task outcomes, so user-floor corrections and lines without an outcome no longer count as fails or crash the card.
+- Two tasks routed at the same time no longer overwrite each other's route: each checkout keeps a list of the last 50 routes for 30 minutes, and one haiku route allows one haiku builder.
+- `bossy wave` names each worktree after its topic and task, stops on a branch whose commits lack the task trailer, and names the files of a merge conflict.
+- `bossy gain`, `bossy route` and the agent guard name a damaged line in the outcomes log by file and line number, as `route-memory` did.
+- `bossy wave land` gives git's reason and keeps the worktree when a cherry-pick stops without a conflict, such as on an uncommitted edit.
+- `bossy gain` names a session transcript it cannot read instead of leaving out its spend in silence.
+- `/bossy:gain` recomputes the stored costs after a price change.
 
 ### Removed
 

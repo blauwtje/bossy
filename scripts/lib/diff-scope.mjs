@@ -10,6 +10,13 @@ import { startRoute } from './route-rules.mjs';
 const SMALL_DIFF_LINES = 40;
 const SMALL_DIFF_FILES = 3;
 const COUPLED_MODULES = 3;
+const SIMPLIFY_STEPS = [
+  'cut duplication, needless complexity and dead paths',
+  'split a file or function with two jobs',
+  'move reading, writing and showing out of the computing',
+  'cap parallel or queued work that the input sizes',
+  'make each error name what failed, where and with which input'
+].join('; ');
 const linesOf = (files, side) => files.reduce((sum, file) => sum + file[side], 0);
 const codeOf = (files) => files.filter((file) => ['ui', 'api', 'logic'].includes(file.category) && holdsBehaviour(file));
 
@@ -89,7 +96,7 @@ export function textOf(scope) {
     `e2e: ${scope.e2e.specs.length} specs${specs} (${scope.e2e.reason})`,
     scope.review.run ? `review: run ${scope.review.model}/${scope.review.effort} (${scope.review.reason}) ${scope.review.files.join(' ')}${callers}` : `review: skip (${scope.review.reason})`,
     `checker: ${scope.checker.run ? 'run' : 'skip'} (${scope.checker.reason})`,
-    `simplify: ${scope.simplify.run ? 'yes' : 'no'} (${scope.simplify.reason})`,
+    scope.simplify.run ? `simplify: yes (${scope.simplify.reason}): inside the diff only, ${SIMPLIFY_STEPS}` : `simplify: no (${scope.simplify.reason})`,
     ...scope.warnings.map((warning) => `warning: ${warning}`),
     ''
   ].join('\n');

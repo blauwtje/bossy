@@ -4,7 +4,6 @@ import { runHook } from '../lib/hook-io.mjs';
 import { modeFor } from '../lib/mode.mjs';
 import { EFFORTS, familyOf } from '../lib/models.mjs';
 import { appendOutcome, launchesOf, OUTCOMES_LOG, USER_FLOOR_DAYS, workNameOf } from '../lib/route-state.mjs';
-import { agentOfKind, BUILD_KIND, CHECK_KIND } from '../lib/route-table.mjs';
 import { MODEL_FAMILIES } from '../lib/usage.mjs';
 
 const INSTRUCTION = /\b(?:should|moet\w*|had|use|gebruik\w*|instead|liever|switch|redo|again|opnieuw)\b/i;
@@ -16,7 +15,6 @@ const NEGATION_ENDS = new Set(['maar', 'but', 'instead', 'wel']);
 const CONTRAST = new RegExp('\\b(?:' + [...NEGATIONS].join('|') + ')\\s+(?:' + MODEL_FAMILIES.join('|') + ')\\b[^.,;:!?\\n]*\\b(?:' + [...NEGATION_ENDS].join('|') + ')\\b', 'i');
 const VERSION = /^\.?\d[\d.]*$/;
 const TOP_EFFORT = 'xhigh';
-const DEFAULT_KIND_OF_AGENT = new Map([['bossy:builder', BUILD_KIND], ['bossy:checker', CHECK_KIND]]);
 const MIN_SHARED_WORD = 4;
 const CLAUSE_END = /[.,;:!?\n]/;
 
@@ -70,17 +68,10 @@ function correctionOf(fullPrompt, launch) {
   return null;
 }
 
-function kindScope(agent, pick) {
-  if (!agent.startsWith('bossy:') || !pick?.kind || !pick?.domain) return null;
-  if (agentOfKind(pick.kind) === agent) return { kind: pick.kind, domain: pick.domain };
-  const kind = DEFAULT_KIND_OF_AGENT.get(agent);
-  return kind ? { kind, domain: pick.domain } : null;
-}
-
 function floorEntry(launch, correction, cwd) {
   const agent = launch.subagent_type || 'general-purpose';
   const date = new Date().toISOString().slice(0, 10);
-  const scope = kindScope(agent, launch.pick) ?? { agent, work: workNameOf(launch.description), description: String(launch.description ?? ''), repo: repoOf(cwd) };
+  const scope = launch.pick ?? { agent, work: workNameOf(launch.description), description: String(launch.description ?? ''), repo: repoOf(cwd) };
   return { date, ...scope, ...correction, outcome: 'user-floor', cause: 'user correction of a ' + launch.model + ' launch' };
 }
 

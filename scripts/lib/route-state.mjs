@@ -6,6 +6,8 @@ import { readJsonLines } from './json-lines.mjs';
 import { appendLine, keyOf, sessionStateFile, stateDir, withLock, writeAtomic } from './state-files.mjs';
 
 const LAUNCHES_KEPT = 20;
+const ROUTES_KEPT = 50;
+const ROUTE_MAX_AGE_MS = 30 * 60000;
 
 export const OUTCOMES_LOG = process.env.BOSSY_ROUTE_MEMORY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/outcomes.jsonl');
 export const USER_FLOOR_DAYS = 90;
@@ -36,16 +38,39 @@ function checkoutFile(name, cwd) {
   return path.join(stateDir(), name + '-' + keyOf(checkout) + '.json');
 }
 
-const pickFile = (cwd) => checkoutFile('route-last-pick', cwd);
-const routeFile = (cwd) => checkoutFile('route-last-route', cwd);
+const routesFile = (cwd) => checkoutFile('route-recent', cwd);
 const launchesFile = (sessionId) => sessionStateFile('route-launches', String(sessionId ?? ''));
 
-export const lastPick = (cwd) => readState(pickFile, cwd);
-export const writeLastPick = (cwd, { kind, domain, judgment }) => writeAtomic(pickFile(cwd), JSON.stringify({ kind, domain, judgment }));
+function isFresh(route) {
+  const age = Date.now() - Date.parse(route?.at);
+  return age >= 0 && age <= ROUTE_MAX_AGE_MS;
+}
 
-export const lastRoute = (cwd) => readState(routeFile, cwd);
-export const writeLastRoute = (cwd, { model, effort, rule }) => writeAtomic(routeFile(cwd), JSON.stringify({ model, effort, rule, at: new Date().toISOString() }));
-export const clearLastRoute = (cwd) => fs.rmSync(routeFile(cwd), { force: true });
+export function recentRoutes(cwd) {
+  const routes = readState(routesFile, cwd);
+  return Array.isArray(routes) ? routes.filter(isFresh) : [];
+}
+
+function changeRoutes(cwd, change) {
+  const file = routesFile(cwd);
+  withLock(file, () => writeAtomic(file, JSON.stringify(change(recentRoutes(cwd)).slice(-ROUTES_KEPT))));
+}
+
+export const addRoute = (cwd, { kind, domain, judgment, model, effort, rule }) =>
+  changeRoutes(cwd, (routes) => [...routes, { at: new Date().toISOString(), kind, domain, judgment, model, effort, rule, isLaunched: false }]);
+
+export function claimRoute(cwd, fitting) {
+  let claimed;
+  changeRoutes(cwd, (routes) => {
+    const open = fitting(routes).filter((route) => !route.isLaunched);
+    claimed = open[0];
+    const isAmbiguous = open.some((route) => route.kind !== claimed.kind || route.domain !== claimed.domain);
+    return routes.map((route) => (open.includes(route) ? { ...route, isLaunched: route === claimed, isAmbiguous: isAmbiguous || route.isAmbiguous } : route));
+  });
+  return claimed !== undefined;
+}
+
+export const closeHaikuRoutes = (cwd) => changeRoutes(cwd, (routes) => routes.map((route) => (route.model === 'haiku' ? { ...route, isLaunched: true } : route)));
 
 export function launchesOf(sessionId) {
   const launches = readState(launchesFile, sessionId);

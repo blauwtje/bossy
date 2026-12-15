@@ -24,7 +24,7 @@ function report(task, text, isFailure = false) {
 
 const firstLine = (result) => (result.stderr || result.stdout).trim().split('\n')[0];
 const branchOf = (task) => `${topic}-${task}`;
-const worktreeOf = (task) => path.join(scratch, `wt-${task}`);
+const worktreeOf = (task) => path.join(scratch, `wt-${topic}-${task}`);
 const branchExists = (task) => gitResult(root, ['rev-parse', '--verify', '--quiet', `refs/heads/${branchOf(task)}`]).status === 0;
 
 function taskCommits(task) {
@@ -67,7 +67,12 @@ function keptReason(task) {
 
 function start(task) {
   const worktree = worktreeOf(task);
-  if (taskCommits(task).some((commit) => commit.namesTask)) return report(task, `built ${worktree}`);
+  const commits = taskCommits(task);
+  if (commits.some((commit) => commit.namesTask)) return report(task, `built ${worktree}`);
+  if (commits.length > 0) {
+    const last = gitText(root, ['rev-parse', '--short', branchOf(task)]);
+    return report(task, `BLOCKED branch ${branchOf(task)} holds ${commits.length} commits without the Plan-task trailer ${topic}/${task}, last ${last}: amend the trailer or delete the branch`, true);
+  }
   const kept = keptReason(task);
   if (kept) return report(task, `BLOCKED ${kept}`, true);
   const added = gitResult(root, ['worktree', 'add', '--quiet', worktree, '-b', branchOf(task)]);
@@ -81,9 +86,12 @@ function land(task) {
   if (!commits.some((commit) => commit.namesTask)) return report(task, `BLOCKED no commit names ${topic}/${task}`, true);
   const picked = gitResult(root, ['cherry-pick', ...commits.map((commit) => commit.sha)]);
   if (picked.status !== 0) {
+    const files = gitText(root, ['diff', '--name-only', '--diff-filter=U']);
     gitResult(root, ['cherry-pick', '--abort']);
+    if (!files) return report(task, `BLOCKED ${firstLine(picked)}`, true);
+    const conflict = `CONFLICT in ${files.split('\n').join(', ')}, branch ${branchOf(task)} last ${gitText(root, ['rev-parse', '--short', branchOf(task)])}`;
     const kept = keptReason(task);
-    return report(task, kept ? `CONFLICT, worktree kept: ${kept}` : 'CONFLICT', true);
+    return report(task, kept ? `${conflict}, worktree kept: ${kept}` : conflict, true);
   }
   const kept = keptReason(task);
   const landed = `landed ${gitText(root, ['rev-parse', '--short', 'HEAD'])}`;

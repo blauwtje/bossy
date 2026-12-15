@@ -26,8 +26,9 @@ function sandbox(mode = 'full') {
   return {
     pickState: (pick) => {
       fs.mkdirSync(path.join(tmp, 'bossy'), { recursive: true });
-      fs.writeFileSync(path.join(tmp, 'bossy', 'route-last-pick-' + keyOf(fs.realpathSync(root)) + '.json'), JSON.stringify(pick));
+      fs.writeFileSync(path.join(tmp, 'bossy', 'route-recent-' + keyOf(fs.realpathSync(root)) + '.json'), JSON.stringify([{ ...pick, at: new Date().toISOString() }]));
     },
+    route: (...args) => assert.equal(spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/route.mjs'), ...args], { cwd: root, encoding: 'utf8', env }).status, 0),
     launch: (call) => run(GUARD_HOOK, { hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: call }),
     say: (prompt) => run(CORRECTION_HOOK, { hook_event_name: 'UserPromptSubmit', prompt }),
     entries: () => {
@@ -47,6 +48,49 @@ test('a correction to a stronger model of a picked bossy launch records a kind f
   const output = box.say('waarom sonnet? dit is designwerk, gebruik opus');
   assert.match(output.additionalContext, /^route-correction: user floor opus for "Build a task, or write a skill, agent or doc" in frontend saved to .+ for 90 days\.$/);
   assert.deepEqual(box.entries().map(({ kind, domain, model, effort, outcome }) => ({ kind, domain, model, effort, outcome })), [{ kind: BUILD, domain: 'frontend', model: 'opus', effort: undefined, outcome: 'user-floor' }]);
+});
+
+test('with two routed tasks a correction records the domain of the launch it names', () => {
+  const box = sandbox();
+  box.route(BUILD, 'docs', 'mechanical');
+  box.route(BUILD, 'tests');
+  box.launch({ ...builder, model: 'haiku', effort: 'low', description: 'Fix glossary page' });
+  box.launch({ ...builder, effort: 'low', description: 'Write cart tests' });
+  box.say('use opus high for the glossary page');
+  assert.deepEqual(box.entries().map(({ kind, domain, model, effort }) => ({ kind, domain, model, effort })), [{ kind: BUILD, domain: 'docs', model: 'opus', effort: 'high' }]);
+});
+
+test('a launch that fits two routed tasks records no kind floor', () => {
+  const box = sandbox();
+  box.route(BUILD, 'docs');
+  box.route(BUILD, 'tests');
+  box.launch({ ...builder, effort: 'low', description: 'Fix glossary page' });
+  box.launch({ ...builder, effort: 'low', description: 'Write cart tests' });
+  box.say('use opus high for the glossary page');
+  assert.deepEqual(box.entries().map(({ agent, work, kind, domain }) => ({ agent, work, kind, domain })), [{ agent: 'bossy:builder', work: 'fix', kind: undefined, domain: undefined }]);
+});
+
+test('the route of a finished task does not hide the domain of the next launch', () => {
+  const box = sandbox();
+  box.route(BUILD, 'docs');
+  box.launch({ ...builder, effort: 'low', description: 'Fix glossary page' });
+  box.route(BUILD, 'frontend');
+  box.launch({ ...builder, effort: 'low', description: 'Build cards' });
+  box.say('Dat had opus moeten zijn.');
+  assert.deepEqual(box.entries().map(({ kind, domain, model }) => ({ kind, domain, model })), [{ kind: BUILD, domain: 'frontend', model: 'opus' }]);
+});
+
+test('after two launches that fit each other\'s route, neither records a kind and the next routed launch does', () => {
+  const box = sandbox();
+  box.route(BUILD, 'docs');
+  box.route(BUILD, 'tests');
+  box.launch({ ...builder, effort: 'low', description: 'Write cart tests' });
+  box.launch({ ...builder, effort: 'low', description: 'Fix glossary page' });
+  box.route(BUILD, 'frontend');
+  box.launch({ ...builder, effort: 'low', description: 'Build cards' });
+  box.say('use opus high for the glossary page');
+  box.say('use opus high for the cards');
+  assert.deepEqual(box.entries().map(({ work, domain }) => ({ work, domain })), [{ work: 'fix', domain: undefined }, { work: undefined, domain: 'frontend' }]);
 });
 
 test('a correction of a launch without a pick records an agent floor on the first description word', () => {

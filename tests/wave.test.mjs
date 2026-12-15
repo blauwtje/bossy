@@ -46,38 +46,59 @@ test('start adds a worktree and branch per task under the scratch dir with node_
   const { status, lines } = wave(where, 'start', 'topic', '1', '2');
   assert.equal(status, 0, lines.join('\n'));
   for (const n of ['1', '2']) {
-    const worktree = path.join(where.scratch, `wt-${n}`);
+    const worktree = path.join(where.scratch, `wt-topic-${n}`);
     assert.ok(lines.includes(`${n} ready ${worktree}`), lines.join('\n'));
     assert.equal(git(worktree, 'branch', '--show-current'), `topic-${n}`);
     assert.equal(fs.realpathSync(path.join(worktree, 'node_modules')), path.join(where.repo, 'node_modules'));
   }
 });
 
-test('start picks up a leftover whose commit names the task and replaces one that does not', () => {
+test('start keeps the clean worktree of another topic with the same task number', () => {
+  const where = checkout();
+  wave(where, 'start', 'alpha', '1');
+  const { status, lines } = wave(where, 'start', 'beta', '1');
+  assert.equal(status, 0, lines.join('\n'));
+  assert.ok(fs.existsSync(path.join(where.scratch, 'wt-alpha-1')));
+  assert.ok(fs.existsSync(path.join(where.scratch, 'wt-beta-1')));
+  assert.deepEqual(branches(where.repo), ['alpha-1', 'beta-1', 'run']);
+});
+
+test('start keeps a branch whose commits lack the task trailer and says how to go on', () => {
+  const where = checkout();
+  wave(where, 'start', 'topic', '2');
+  const worktree = path.join(where.scratch, 'wt-topic-2');
+  commit(worktree, 'two.txt', 'two\n', 'feat: two\n\nPlan-task: topic/9');
+  const last = git(worktree, 'rev-parse', '--short', 'HEAD');
+  const { status, lines } = wave(where, 'start', 'topic', '2');
+  assert.equal(status, 1, lines.join('\n'));
+  assert.equal(lines[0], `2 BLOCKED branch topic-2 holds 1 commits without the Plan-task trailer topic/2, last ${last}: amend the trailer or delete the branch`);
+  assert.ok(fs.existsSync(path.join(worktree, 'two.txt')));
+  assert.ok(branches(where.repo).includes('topic-2'));
+});
+
+test('start picks up a leftover whose commit names the task and replaces an empty one', () => {
   const where = checkout();
   wave(where, 'start', 'topic', '1', '2');
-  commit(path.join(where.scratch, 'wt-1'), 'one.txt', 'one\n', 'feat: one\n\nPlan-task: topic/1');
-  commit(path.join(where.scratch, 'wt-2'), 'two.txt', 'two\n', 'feat: two\n\nPlan-task: topic/9');
+  commit(path.join(where.scratch, 'wt-topic-1'), 'one.txt', 'one\n', 'feat: one\n\nPlan-task: topic/1');
   const { status, lines } = wave(where, 'start', 'topic', '1', '2');
   assert.equal(status, 0, lines.join('\n'));
-  assert.ok(lines.includes(`1 built ${path.join(where.scratch, 'wt-1')}`), lines.join('\n'));
-  assert.ok(lines.includes(`2 ready ${path.join(where.scratch, 'wt-2')}`), lines.join('\n'));
-  assert.ok(fs.existsSync(path.join(where.scratch, 'wt-1', 'one.txt')));
-  assert.ok(!fs.existsSync(path.join(where.scratch, 'wt-2', 'two.txt')));
+  assert.ok(lines.includes(`1 built ${path.join(where.scratch, 'wt-topic-1')}`), lines.join('\n'));
+  assert.ok(lines.includes(`2 ready ${path.join(where.scratch, 'wt-topic-2')}`), lines.join('\n'));
+  assert.ok(fs.existsSync(path.join(where.scratch, 'wt-topic-1', 'one.txt')));
 });
 
 test('land cherry-picks each task onto the run branch and removes its worktree and branch', () => {
   const where = checkout();
   wave(where, 'start', 'topic', '1', '2');
-  commit(path.join(where.scratch, 'wt-1'), 'one.txt', 'one\n', 'feat: one\n\nPlan-task: topic/1');
-  commit(path.join(where.scratch, 'wt-2'), 'two.txt', 'two\n', 'feat: two\n\nPlan-task: topic/2');
+  commit(path.join(where.scratch, 'wt-topic-1'), 'one.txt', 'one\n', 'feat: one\n\nPlan-task: topic/1');
+  commit(path.join(where.scratch, 'wt-topic-2'), 'two.txt', 'two\n', 'feat: two\n\nPlan-task: topic/2');
   const { status, lines } = wave(where, 'land', 'topic', '1', '2');
   assert.equal(status, 0, lines.join('\n'));
   assert.match(lines.join('\n'), /^1 landed \w+$/m);
   assert.match(lines.join('\n'), /^2 landed \w+$/m);
   assert.equal(git(where.repo, 'log', '--format=%s', '-2'), 'feat: two\nfeat: one');
-  assert.ok(!fs.existsSync(path.join(where.scratch, 'wt-1')));
-  assert.ok(!fs.existsSync(path.join(where.scratch, 'wt-2')));
+  assert.ok(!fs.existsSync(path.join(where.scratch, 'wt-topic-1')));
+  assert.ok(!fs.existsSync(path.join(where.scratch, 'wt-topic-2')));
   assert.deepEqual(branches(where.repo), ['run']);
   assert.ok(fs.existsSync(path.join(where.repo, 'node_modules')));
 });
@@ -85,23 +106,37 @@ test('land cherry-picks each task onto the run branch and removes its worktree a
 test('land aborts a conflicting cherry-pick, names the task and still lands the others', () => {
   const where = checkout();
   wave(where, 'start', 'topic', '1', '2');
-  commit(path.join(where.scratch, 'wt-1'), 'shared.txt', 'one\n', 'feat: one\n\nPlan-task: topic/1');
-  commit(path.join(where.scratch, 'wt-2'), 'shared.txt', 'two\n', 'feat: two\n\nPlan-task: topic/2');
+  commit(path.join(where.scratch, 'wt-topic-1'), 'shared.txt', 'one\n', 'feat: one\n\nPlan-task: topic/1');
+  commit(path.join(where.scratch, 'wt-topic-2'), 'shared.txt', 'two\n', 'feat: two\n\nPlan-task: topic/2');
+  const last = git(where.repo, 'rev-parse', '--short', 'topic-2');
   const { status, lines } = wave(where, 'land', 'topic', '1', '2');
   assert.notEqual(status, 0);
   assert.match(lines.join('\n'), /^1 landed \w+$/m);
-  assert.ok(lines.includes('2 CONFLICT'), lines.join('\n'));
+  assert.ok(lines.includes(`2 CONFLICT in shared.txt, branch topic-2 last ${last}`), lines.join('\n'));
   assert.equal(git(where.repo, 'status', '--porcelain'), '');
   assert.equal(fs.readFileSync(path.join(where.repo, 'shared.txt'), 'utf8'), 'one\n');
-  assert.ok(!fs.existsSync(path.join(where.scratch, 'wt-2')));
+  assert.ok(!fs.existsSync(path.join(where.scratch, 'wt-topic-2')));
   assert.deepEqual(branches(where.repo), ['run']);
-  assert.ok(wave(where, 'start', 'topic', '2').lines.includes(`2 ready ${path.join(where.scratch, 'wt-2')}`));
+  assert.ok(wave(where, 'start', 'topic', '2').lines.includes(`2 ready ${path.join(where.scratch, 'wt-topic-2')}`));
+});
+
+test('land keeps the worktree and gives the git reason when a cherry-pick stops without a conflict', () => {
+  const where = checkout();
+  wave(where, 'start', 'topic', '1');
+  commit(path.join(where.scratch, 'wt-topic-1'), 'shared.txt', 'one\n', 'feat: one\n\nPlan-task: topic/1');
+  fs.writeFileSync(path.join(where.repo, 'shared.txt'), 'not committed\n');
+  const { status, lines } = wave(where, 'land', 'topic', '1');
+  assert.notEqual(status, 0);
+  assert.match(lines.join('\n'), /^1 BLOCKED .*would be overwritten/m);
+  assert.equal(fs.readFileSync(path.join(where.repo, 'shared.txt'), 'utf8'), 'not committed\n');
+  assert.ok(fs.existsSync(path.join(where.scratch, 'wt-topic-1')));
+  assert.ok(branches(where.repo).includes('topic-1'));
 });
 
 test('land reports a landed task with a dirty worktree as landed and keeps the worktree', () => {
   const where = checkout();
   wave(where, 'start', 'topic', '1');
-  const worktree = path.join(where.scratch, 'wt-1');
+  const worktree = path.join(where.scratch, 'wt-topic-1');
   commit(worktree, 'one.txt', 'one\n', 'feat: one\n\nPlan-task: topic/1');
   fs.writeFileSync(path.join(worktree, 'stray.txt'), 'stray\n');
   const { status, lines } = wave(where, 'land', 'topic', '1');

@@ -203,26 +203,51 @@ test('unknown-cause and no-proof print an opus R3 route (Decision 11)', () => {
   assert.match(printed.reason, /^R3 /);
 });
 
-test('the CLI writes the last route for this checkout', () => {
-  const result = runCli(WORDS);
-  const file = path.join(result.home, 'bossy', `route-last-route-${keyOf(fs.realpathSync(result.repo))}.json`);
-  const { at, ...rest } = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.deepEqual(rest, { model: 'haiku', effort: 'low', rule: 'R4' });
+const routesOf = (result) => JSON.parse(fs.readFileSync(path.join(result.home, 'bossy', `route-recent-${keyOf(fs.realpathSync(result.repo))}.json`), 'utf8'));
+
+test('the CLI adds the route to the recent routes of this checkout', () => {
+  const [{ at, kind, domain, judgment, ...rest }] = routesOf(runCli(WORDS));
+  assert.deepEqual(rest, { model: 'haiku', effort: 'low', rule: 'R4', isLaunched: false });
   assert.ok(Math.abs(Date.now() - Date.parse(at)) < 60000, at);
 });
 
-test('a failed CLI call leaves no last route behind', () => {
+test('the CLI names the file and line of a damaged log line and still routes', () => {
+  const log = path.join(tempDir('route-log-'), 'outcomes.jsonl');
+  fs.writeFileSync(log, '{"outcome":"user-floor","model":"op\nnull\n\n');
+  const result = spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/route.mjs'), ...WORDS], { cwd: tempDir('route-repo-'), encoding: 'utf8', env: { ...process.env, TMPDIR: tempDir('route-tmp-'), BOSSY_ROUTE_MEMORY: log } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).model, 'haiku');
+  assert.deepEqual(result.stderr.trim().split('\n'), [1, 2].map((line) => `${log} line ${line} is not a log entry and is skipped`));
+});
+
+test('an unreadable log counts as empty for the CLI and says so', () => {
+  const log = tempDir('route-log-');
+  const result = spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/route.mjs'), ...WORDS], { cwd: tempDir('route-repo-'), encoding: 'utf8', env: { ...process.env, TMPDIR: tempDir('route-tmp-'), BOSSY_ROUTE_MEMORY: log } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /cannot be read and counts as empty/);
+});
+
+test('a failed CLI call leaves no open haiku route behind', () => {
   const first = runCli(WORDS);
-  const file = path.join(first.home, 'bossy', `route-last-route-${keyOf(fs.realpathSync(first.repo))}.json`);
   const failed = spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/route.mjs'), ...WORDS, 'money'], { cwd: first.repo, encoding: 'utf8', env: { ...process.env, BOSSY_ROUTE_MEMORY: path.join(first.home, 'outcomes.jsonl'), TMPDIR: first.home } });
   assert.equal(failed.status, 1);
-  assert.equal(fs.existsSync(file), false);
+  assert.deepEqual(routesOf(first).map(({ model, isLaunched }) => ({ model, isLaunched })), [{ model: 'haiku', isLaunched: true }]);
+});
+
+test('a failed CLI call under a lock left by a killed process names the lock and prints no stack trace', () => {
+  const first = runCli(WORDS);
+  const lock = path.join(first.home, 'bossy', `route-recent-${keyOf(fs.realpathSync(first.repo))}.json.lock`);
+  fs.mkdirSync(lock);
+  const failed = spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/route.mjs'), ...WORDS, 'money'], { cwd: first.repo, encoding: 'utf8', env: { ...process.env, BOSSY_ROUTE_MEMORY: path.join(first.home, 'outcomes.jsonl'), TMPDIR: first.home } });
+  assert.equal(failed.status, 1);
+  assert.equal(failed.stderr.trim().split('\n').length, 2, failed.stderr);
+  assert.match(failed.stderr, /trait money is not one of.*\n.*route-recent-.*stays locked/);
 });
 
 const HARD = 'Build a hard script or hook';
 const CRITICAL = 'Diagnose at a critical boundary or decide an architecture';
 const today = () => new Date().toISOString().slice(0, 10);
-const lastPickOf = (result) => JSON.parse(fs.readFileSync(path.join(result.home, 'bossy', `route-last-pick-${keyOf(fs.realpathSync(result.repo))}.json`), 'utf8'));
+const lastPickOf = (result) => routesOf(result).map(({ kind, domain, judgment }) => ({ kind, domain, judgment })).at(-1);
 const userFloor = (more) => ({ date: today(), kind: HARD, domain: 'infra', model: 'opus', effort: 'high', outcome: 'user-floor', ...more });
 
 test('a live user floor for that kind and domain raises the result (Decision 11)', () => {
@@ -239,7 +264,7 @@ test('a user floor of another kind, another domain or over 90 days old does not 
   assert.equal(JSON.parse(result.stdout).model, 'sonnet');
 });
 
-test('the CLI writes the last pick as pick does (Decision 11)', () => {
+test('the CLI stores the kind, domain and judgment of the route (Decision 11)', () => {
   assert.deepEqual(lastPickOf(runCli([HARD, 'infra'])), { kind: HARD, domain: 'infra', judgment: 'no' });
   assert.deepEqual(lastPickOf(runCli([HARD, 'infra', 'judgment'])), { kind: HARD, domain: 'infra', judgment: 'yes' });
 });

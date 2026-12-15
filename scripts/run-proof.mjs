@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+import { parseArgs } from 'node:util';
 import { scratchDirectory } from './lib/scratch.mjs';
 import { quoteWord } from './lib/shell-quote.mjs';
 
@@ -48,10 +49,11 @@ function parseArguments(argv) {
   const options = separator === -1 ? argv : argv.slice(0, separator);
   const words = separator === -1 ? [] : argv.slice(separator + 1);
   const command = words.length === 1 ? words[0] : words.map((word) => quoteWord(word, IS_WINDOWS)).join(' ');
-  const flag = options.indexOf('--timeout');
-  const timeoutSeconds = flag === -1 ? DEFAULT_TIMEOUT_SECONDS : Number(options[flag + 1]);
-  if (command.trim() === '' || !(timeoutSeconds > 0)) return null;
-  return { command, timeoutSeconds, isLogAlways: options.includes('--log'), isHead: options.includes('--head') };
+  const { values } = parseArgs({ args: options, options: { log: { type: 'boolean' }, head: { type: 'boolean' }, timeout: { type: 'string' } } });
+  const timeoutSeconds = values.timeout === undefined ? DEFAULT_TIMEOUT_SECONDS : Number(values.timeout);
+  if (!(timeoutSeconds > 0)) throw new Error(`--timeout must be a positive number of seconds, got '${values.timeout}'`);
+  if (command.trim() === '') throw new Error('no command after --');
+  return { command, timeoutSeconds, isLogAlways: values.log === true, isHead: values.head === true };
 }
 
 const signalExitCode = (signal) => 128 + os.constants.signals[signal];
@@ -142,14 +144,16 @@ function headLines(output) {
 
 function writeLog(output) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const file = path.join(scratchDirectory(), `proof-${stamp}.log`);
+  const file = path.join(scratchDirectory(), `proof-${stamp}-${process.pid}.log`);
   fs.writeFileSync(file, output);
   return file;
 }
 
-const parsed = parseArguments(process.argv.slice(2));
-if (parsed === null) {
-  process.stderr.write(USAGE);
+let parsed;
+try {
+  parsed = parseArguments(process.argv.slice(2));
+} catch (error) {
+  process.stderr.write(`${error.message}\n${USAGE}`);
   process.exit(2);
 }
 const started = Date.now();

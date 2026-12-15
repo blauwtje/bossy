@@ -14,7 +14,7 @@ const FIND = 'Find a file or a fact';
 const DIAGNOSE = 'Diagnose an unknown failure';
 const CRITICAL = 'Diagnose at a critical boundary or decide an architecture';
 
-const PLAIN = ['--judgment', 'no', '--proof', 'full'];
+const PLAIN = ['--judgment', 'no'];
 const keep = (text) => text;
 
 function runWithAgents({ orchestrator = keep, builder = keep, researcher = keep, checker = keep, routes = keep }, log, ...args) {
@@ -30,33 +30,44 @@ function runWithAgents({ orchestrator = keep, builder = keep, researcher = keep,
   return spawnSync(process.execPath, [path.join(root, 'scripts/route-memory.mjs'), ...args], { encoding: 'utf8', env: { ...process.env, BOSSY_ROUTE_MEMORY: log } });
 }
 
-function seed(log, { kind = BUILD, domain = 'backend', band = 2, pair, outcome, tokens = 1000, cost, turns, count = 1, daysAgo = 0 }) {
+function seed(log, { kind = FIND, domain = 'backend', band = 2, pair, outcome, tokens = 1000, cost, turns, count = 1, daysAgo = 0 }) {
   const [model, effort] = pair.split('/');
   const entry = { date: isoDay(daysAgo), kind, domain, band, model, effort, judgment: 'no', proof: 'full', outcome, cause: outcome === 'pass' ? '' : 'seeded', tokens: tokens || undefined, cost, turns };
   fs.mkdirSync(path.dirname(log), { recursive: true });
   fs.appendFileSync(log, `${JSON.stringify(entry)}\n`.repeat(count));
 }
 
-function pick(log, kind = BUILD, domain = 'backend', band = 2) {
+function pick(log, kind = FIND, domain = 'backend', band = 2) {
   const result = run(log, 'pick', kind, domain, String(band), ...PLAIN);
   assert.equal(result.status, 0, result.stderr);
   return result.stdout.trim();
 }
 
-test('pick routes a kind, a domain and a band outside the lists to the judgment floor, naming the reason', () => {
+test('pick routes a kind, a domain and a band outside the lists to a safe pair, naming the reason', () => {
   const log = newLog();
-  for (const [args, pattern] of [[['Build a clear task', 'backend', '1'], /judgment work/], [[BUILD, 'devops', '1'], /costly domain devops/], [[BUILD, 'backend', '7'], /build of band 3/]]) {
+  for (const [args, pair, pattern] of [[['Build a clear task', 'backend', '1'], 'opus medium', /judgment work/], [['Find security vulnerabilities', 'devops', '1'], 'opus high', /costly domain devops/], ...['7', '4', 'x', ''].map((band) => [[FIND, 'backend', band], 'haiku medium', /mean turns of band 3/])]) {
     const result = run(log, 'pick', ...args, ...PLAIN, '--why');
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout.split('\n')[0], 'opus medium');
+    assert.equal(result.stdout.split('\n')[0], pair);
     assert.match(result.stdout, pattern);
+  }
+});
+
+test('pick refuses the Build and Diagnose kinds and names the bossy route call', () => {
+  for (const kind of [BUILD, 'Build a hard script or hook', DIAGNOSE, CRITICAL, 'Build a harder or longer task']) {
+    const result = run(newLog(), 'pick', kind, 'backend', '2', ...PLAIN);
+    assert.equal(result.status, 1, kind);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /bossy route "(Build|Diagnose) [^"]+" backend/);
   }
 });
 
 test('the domains are the list in routes.json', () => {
   const change = (text) => text.replace('"docs", "other"', '"docs", "mobile"');
-  assert.equal(runWithAgents({ routes: change }, newLog(), 'pick', BUILD, 'mobile', '2', ...PLAIN).stdout.trim(), 'sonnet high');
-  assert.equal(runWithAgents({ routes: change }, newLog(), 'pick', BUILD, 'other', '2', ...PLAIN).stdout.trim(), 'opus medium');
+  const log = newLog();
+  seed(log, { pair: 'sonnet/high', outcome: 'pass', count: 2 });
+  assert.equal(runWithAgents({ routes: change }, log, 'pick', FIND, 'mobile', '2', ...PLAIN).stdout.trim(), 'sonnet medium');
+  assert.equal(runWithAgents({ routes: change }, log, 'pick', FIND, 'other', '2', ...PLAIN).stdout.trim(), 'haiku medium');
 });
 
 test('the ladder is the ladder of routes.json and two model-fails step up with stepUp (Decision 10)', () => {
@@ -73,14 +84,14 @@ const at = (pair, outcome, more = {}) => ({ pair, outcome, ...more });
 const UP = { count: 2 };
 
 const PICKS = {
-  'an empty log prints the Route default of the kind, as one line': [[[], 'sonnet high'], [[], 'haiku medium', [FIND]]],
+  'an empty log prints the Route default of the kind, as one line': [[[], 'haiku medium'], [[], 'opus medium', [CHECK]]],
   'lines whose pair is off the ladder are skipped': [
-    [[at('opus/max', 'pass', { count: 3 }), at('fable/high', 'model-fail', { count: 3 })], 'sonnet high'],
+    [[at('opus/max', 'pass', { count: 3 }), at('fable/high', 'model-fail', { count: 3 })], 'haiku medium'],
     [[at('opus/high', 'pass', UP)], 'opus medium']
   ],
   '2 passes make a pair good and the pick steps one lower to explore (Decision 10)': [[[at('opus/medium', 'pass', UP)], 'opus low']],
-  '1 pass is not enough': [[[at('opus/xhigh', 'pass')], 'sonnet high']],
-  '2 passes on two different pairs make no pair good': [[[at('opus/xhigh', 'pass'), at('haiku/low', 'pass')], 'sonnet high']],
+  '1 pass is not enough': [[[at('opus/xhigh', 'pass')], 'haiku medium']],
+  '2 passes on two different pairs make no pair good': [[[at('opus/xhigh', 'pass'), at('haiku/low', 'pass')], 'haiku medium']],
   'a pair with 2 passes and 2 model-fails is not good': [[[at('opus/high', 'pass', UP), at('opus/high', 'model-fail', UP)], 'opus xhigh']],
   'the lower step is skipped when that pair is too-weak (Decision 10)': [[[at('opus/medium', 'pass', UP), at('opus/low', 'model-fail', UP)], 'opus medium']],
   'a lower pair with 1 pass is still explored': [[[at('opus/high', 'pass', UP), at('opus/medium', 'pass')], 'opus medium']],
@@ -126,7 +137,7 @@ const PICKS = {
     [[at('opus/high', 'pass', { ...UP, domain: 'data', kind: FIND })], 'opus medium', [FIND, 'data', 2]]
   ],
   'a coarser level never sets split from the tokens of other bands': [
-    [[at('sonnet/high', 'pass', { ...UP, tokens: 150000, band: 3 })], 'sonnet medium', [BUILD, 'backend', 1]]
+    [[at('sonnet/high', 'pass', { ...UP, tokens: 150000, band: 3 })], 'sonnet medium', [FIND, 'backend', 1]]
   ],
   'a level with only one-pass pairs or brief-fails falls through to the coarser level': [
     [[at('haiku/low', 'pass', { count: 5, domain: 'data', kind: FIND }), at('sonnet/high', 'pass', { domain: 'frontend', kind: FIND }), at('opus/high', 'pass', { domain: 'frontend', kind: FIND }), at('sonnet/high', 'brief-fail', { count: 4, kind: FIND })], 'haiku low', [FIND, 'frontend', 2]]
@@ -136,8 +147,6 @@ const PICKS = {
     [[at('opus/medium', 'pass', { count: 3 })], 'opus low']
   ],
   'Check the finished work keeps a good pair above its default': [[[at('opus/high', 'pass', { ...UP, kind: CHECK })], 'opus high', [CHECK]]],
-  'an unknown failure starts on sonnet/high and never takes a learned pair': [[[at('haiku/high', 'pass', { count: 3, kind: DIAGNOSE })], 'sonnet high', [DIAGNOSE]]],
-  'a critical boundary or architecture starts on opus/high and never takes a learned pair': [[[at('sonnet/high', 'pass', { count: 3, kind: CRITICAL })], 'opus high', [CRITICAL]]],
   'a too-weak pair sends the pick one step above its highest too-weak pair': [
     [[at('haiku/medium', 'model-fail', { ...UP, kind: FIND })], 'haiku high', [FIND]],
     [[at('haiku/high', 'model-fail', { ...UP, kind: FIND })], 'sonnet medium', [FIND]],
@@ -147,7 +156,7 @@ const PICKS = {
     [[at('haiku/low', 'model-fail', { ...UP, kind: CHECK })], 'opus medium', [CHECK]]
   ],
   'a pair is too weak only from 2 model-fails': [
-    [[at('sonnet/high', 'model-fail')], 'sonnet high'],
+    [[at('sonnet/high', 'model-fail')], 'haiku medium'],
     [[at('sonnet/high', 'model-fail')], 'opus medium']
   ],
   'stepping up caps at opus/xhigh': [[[at('opus/xhigh', 'model-fail', UP)], 'opus xhigh']],
@@ -156,12 +165,12 @@ const PICKS = {
     [[at('sonnet/high', 'pass', UP), at('sonnet/high', 'brief-fail', { count: 5, tokens: 900000 }), at('sonnet/high', 'env-fail', { count: 3, tokens: 900000 }), at('sonnet/medium', 'brief-fail', { count: 4 })], 'sonnet medium']
   ],
   'accepted-risk never counts as a pass or a model-fail': [
-    [[at('sonnet/high', 'accepted-risk', { count: 5 }), at('opus/medium', 'accepted-risk', { count: 5 })], 'sonnet high'],
+    [[at('sonnet/high', 'accepted-risk', { count: 5 }), at('opus/medium', 'accepted-risk', { count: 5 })], 'haiku medium'],
     [[at('sonnet/high', 'pass', UP), at('sonnet/high', 'accepted-risk', { count: 5 }), at('sonnet/medium', 'accepted-risk', { count: 4 })], 'sonnet medium']
   ],
-  'a log with only brief-fail and env-fail lines gives the Route default': [[[at('haiku/low', 'brief-fail', { count: 3 }), at('haiku/low', 'env-fail', { count: 3 })], 'sonnet high']],
+  'a log with only brief-fail and env-fail lines gives the Route default': [[[at('haiku/low', 'brief-fail', { count: 3 }), at('haiku/low', 'env-fail', { count: 3 })], 'haiku medium']],
   'lines older than 90 days are ignored and lines of 89 days count': [
-    [[at('opus/high', 'pass', { count: 4, daysAgo: 91 })], 'sonnet high'],
+    [[at('opus/high', 'pass', { count: 4, daysAgo: 91 })], 'haiku medium'],
     [[at('opus/high', 'pass', { ...UP, daysAgo: 89 })], 'opus medium']
   ],
   'split needs a mean of more than 100000 tokens per attempt': [
@@ -178,15 +187,15 @@ const PICKS = {
     [[at('haiku/high', 'pass', { ...UP, tokens: 80000, kind: FIND }), at('haiku/medium', 'model-fail', { ...UP, kind: FIND })], 'haiku high', [FIND]],
     [[at('haiku/high', 'pass', { tokens: 85000, kind: FIND })], 'haiku high split', [FIND]]
   ],
-  'split when runs of the kind, of any outcome, take at least 80% of the builder maxTurns on average': [
-    [[at('sonnet/high', 'brief-fail', { count: 3, turns: 55 })], 'sonnet high split'],
+  'split when runs of the kind, of any outcome, take at least 80% of the maxTurns of its agent on average': [
+    [[at('sonnet/high', 'brief-fail', { count: 3, turns: 55 })], 'haiku medium split'],
     [[at('opus/high', 'pass', { ...UP, turns: 48, kind: CHECK }), at('opus/high', 'env-fail', { turns: 48, kind: CHECK })], 'opus high split', [CHECK]]
   ],
-  'a mean of 20 turns gives no split': [[[at('sonnet/high', 'brief-fail', { count: 3, turns: 20 })], 'sonnet high']],
-  'turns of another kind give no split': [[[at('sonnet/high', 'brief-fail', { count: 3, turns: 55, kind: FIND })], 'sonnet high']],
+  'a mean of 20 turns gives no split': [[[at('sonnet/high', 'brief-fail', { count: 3, turns: 20 })], 'haiku medium']],
+  'turns of another kind give no split': [[[at('sonnet/high', 'brief-fail', { count: 3, turns: 55, kind: CHECK })], 'haiku medium']],
   'rows without turns are left out of the turn mean': [
-    [[at('sonnet/high', 'brief-fail', { count: 3 })], 'sonnet high'],
-    [[at('sonnet/high', 'brief-fail', { turns: 55 })], 'sonnet high split']
+    [[at('sonnet/high', 'brief-fail', { count: 3 })], 'haiku medium'],
+    [[at('sonnet/high', 'brief-fail', { turns: 55 })], 'haiku medium split']
   ]
 };
 
@@ -205,17 +214,17 @@ test('pick skips a cut-off line and a JSON line that is no entry, with one warni
   seed(log, at('opus/high', 'pass'));
   fs.appendFileSync(log, '{"date":"2026-11\nnull\n42\n');
   seed(log, at('opus/high', 'pass'));
-  const result = run(log, 'pick', BUILD, 'backend', '2');
+  const result = run(log, 'pick', FIND, 'backend', '2');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), 'opus medium');
   assert.deepEqual(result.stderr.trim().split('\n').map((warning) => warning.match(/line (\d+)/)[1]), ['2', '3', '4']);
 });
-test('the turn limit that decides split is the maxTurns of the builder agent', () => {
+test('the turn limit that decides split is the maxTurns of the agent of the kind', () => {
   const log = newLog();
   seed(log, at('sonnet/high', 'brief-fail', { count: 3, turns: 55 }));
-  const result = runWithAgents({ builder: (text) => text.replace(/^maxTurns: \d+$/m, 'maxTurns: 100') }, log, 'pick', BUILD, 'backend', '2', ...PLAIN);
+  const result = runWithAgents({ researcher: (text) => text.replace(/^maxTurns: \d+$/m, 'maxTurns: 100') }, log, 'pick', FIND, 'backend', '2', ...PLAIN);
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout.trim(), 'sonnet high');
+  assert.equal(result.stdout.trim(), 'haiku medium');
 });
 
 test('split uses researcher and checker maxTurns (24/30 and 32/40) and isolates turn samples per band', () => {
@@ -230,33 +239,33 @@ test('split uses researcher and checker maxTurns (24/30 and 32/40) and isolates 
   const bandLog = newLog();
   seed(bandLog, at('sonnet/high', 'brief-fail', { count: 3, band: 3, turns: 55 }));
   seed(bandLog, at('sonnet/high', 'brief-fail', { count: 3, band: 1, turns: 10 }));
-  assert.equal(pick(bandLog, BUILD, 'backend', 1), 'sonnet medium');
-  assert.equal(pick(bandLog, BUILD, 'backend', 3), 'opus medium split');
+  assert.equal(pick(bandLog, FIND, 'backend', 1), 'haiku medium');
+  assert.equal(pick(bandLog, FIND, 'backend', 3), 'haiku medium split');
 
   const fallbackLog = newLog();
   seed(fallbackLog, at('sonnet/high', 'brief-fail', { count: 3, band: 3, turns: 55 }));
-  assert.equal(pick(fallbackLog, BUILD, 'backend', 1), 'sonnet medium');
+  assert.equal(pick(fallbackLog, FIND, 'backend', 1), 'haiku medium');
 });
 
 test('pick --why keeps line 1 as the pick and explains the level, the counted pairs and the turns', () => {
   const log = newLog();
   seed(log, at('opus/high', 'pass', { ...UP, turns: 10 }));
   seed(log, at('opus/high', 'model-fail'));
-  const plain = run(log, 'pick', BUILD, 'backend', '2');
-  const why = run(log, 'pick', BUILD, 'backend', '2', '--why');
+  const plain = run(log, 'pick', FIND, 'backend', '2');
+  const why = run(log, 'pick', FIND, 'backend', '2', '--why');
   assert.equal(why.status, 0, why.stderr);
   const lines = why.stdout.trim().split('\n');
   assert.equal(lines[0], plain.stdout.trim());
   assert.match(why.stdout, /level: kind\+domain\+band/);
   assert.match(why.stdout, /opus\/high pass 2 model-fail 1/);
-  assert.match(why.stdout, /mean turns of band 2: 10 of split limit 4\d/);
+  assert.match(why.stdout, /mean turns of band 2: 10 of split limit 24/);
 });
 
 test('pick --why names the default and the coarser levels', () => {
   const log = newLog();
-  assert.match(run(log, 'pick', BUILD, 'backend', '2', '--why').stdout, /level: default[^\n]*\n[^]*mean turns of band 2: none/);
+  assert.match(run(log, 'pick', FIND, 'backend', '2', '--why').stdout, /level: default[^\n]*\n[^]*mean turns of band 2: none/);
   seed(log, at('opus/high', 'pass', { ...UP, domain: 'docs', band: 1 }));
-  assert.match(run(log, 'pick', BUILD, 'backend', '2', '--why').stdout, /level: kind\n/);
-  assert.match(run(log, 'pick', BUILD, 'docs', '2', '--why').stdout, /level: kind\n/);
-  assert.match(run(log, 'pick', BUILD, 'backend', '1', '--why').stdout, /level: kind\+band\n/);
+  assert.match(run(log, 'pick', FIND, 'backend', '2', '--why').stdout, /level: kind\n/);
+  assert.match(run(log, 'pick', FIND, 'docs', '2', '--why').stdout, /level: kind\n/);
+  assert.match(run(log, 'pick', FIND, 'backend', '1', '--why').stdout, /level: kind\+band\n/);
 });

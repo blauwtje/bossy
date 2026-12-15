@@ -26,11 +26,13 @@ export function stepUp(pair) {
 export const stepDown = (pair) => LADDER[LADDER.indexOf(pair) - 1] ?? null;
 
 export const JUDGMENT_FLOOR = 'opus/medium';
-export const BUILD_KIND = 'Build a task, or write a skill, agent or doc';
+const BUILD_KIND = 'Build a task, or write a skill, agent or doc';
+const HARD_BUILD_KIND = 'Build a hard script or hook';
 export const CHECK_KIND = 'Check the finished work';
 export const RESEARCH_KINDS = ['Find a file or a fact', 'Read and summarise many files', 'Answer from the web or docs'];
 export const agentOfKind = (kind) => (RESEARCH_KINDS.includes(kind) ? 'bossy:researcher' : kind === CHECK_KIND ? 'bossy:checker' : 'bossy:builder');
 export const DIAGNOSE_KINDS = ['Diagnose an unknown failure', 'Diagnose at a critical boundary or decide an architecture'];
+export const ROUTED_KINDS = [BUILD_KIND, HARD_BUILD_KIND, ...DIAGNOSE_KINDS];
 export const NAMED_KINDS = [...RESEARCH_KINDS, CHECK_KIND, ...DIAGNOSE_KINDS];
 export const TASK_OUTCOMES = ['pass', 'model-fail', 'brief-fail', 'env-fail', 'accepted-risk'];
 
@@ -44,7 +46,7 @@ export function sectionLines(lines, heading) {
 
 const OLD_KINDS = new Map([
   ['Answer from the web or docs, or build a clear task', BUILD_KIND],
-  ['Build a harder or longer task', 'Build a hard script or hook'],
+  ['Build a harder or longer task', HARD_BUILD_KIND],
   ['Diagnose an unknown failure or decide an architecture', 'Diagnose at a critical boundary or decide an architecture']
 ]);
 

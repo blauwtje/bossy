@@ -4,7 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { keyOf, withLock, writeAtomic } from './state-files.mjs';
 import { sessionPath, sessionRows } from './transcript-usage.mjs';
-import { MODEL_FAMILIES } from './usage.mjs';
+import { MODEL_FAMILIES, PRICE_DATA } from './usage.mjs';
 
 const BOSSY_DIR = path.join(os.homedir(), '.claude', 'bossy');
 const LEDGER_PATH = process.env.BOSSY_LEDGER_PATH || path.join(BOSSY_DIR, 'ledger.csv');
@@ -14,7 +14,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SCAN_WINDOW_MS = 30 * DAY_MS;
 const TEXT_COLUMNS = ['key', 'session', 'kind', 'date', 'model', 'parent'];
 const COLUMNS = ['key', 'session', 'kind', 'mtime_ms', 'size', 'date', 'model', 'turns', 'input', 'cache_write', 'cache_read', 'output', 'cost', 'ttl_breaks', 'ttl_rewrite_tokens', 'ttl_net_usd', 'last_output', 'parent', ...MODEL_FAMILIES.map((family) => 'cost_' + family), 'opus_agents', 'cost_as_opus'];
-const HEADER = COLUMNS.join(',');
+const HEADER = [...COLUMNS, 'prices_' + keyOf(PRICE_DATA).slice(0, 8)].join(',');
 
 function rowOfLine(line) {
   const values = line.split(',');

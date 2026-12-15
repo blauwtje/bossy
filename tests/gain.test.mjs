@@ -5,10 +5,11 @@ import path from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
 import { keyOf } from '../scripts/lib/state-files.mjs';
+import { PRICE_DATA } from '../scripts/lib/usage.mjs';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
 const GAIN = path.join(REPOSITORY_ROOT, 'scripts/gain.mjs');
-const LEDGER_HEADER = 'key,session,kind,mtime_ms,size,date,model,turns,input,cache_write,cache_read,output,cost,ttl_breaks,ttl_rewrite_tokens,ttl_net_usd,last_output,parent,cost_haiku,cost_sonnet,cost_opus,cost_fable,opus_agents,cost_as_opus';
+const LEDGER_HEADER = 'key,session,kind,mtime_ms,size,date,model,turns,input,cache_write,cache_read,output,cost,ttl_breaks,ttl_rewrite_tokens,ttl_net_usd,last_output,parent,cost_haiku,cost_sonnet,cost_opus,cost_fable,opus_agents,cost_as_opus,prices_' + keyOf(PRICE_DATA).slice(0, 8);
 const ALL_OPUS_NOTE = 'All-Opus: the same tokens repriced at Opus list price, an estimate and not a measurement. An Opus-only session would have used other tokens and no subagents, so the real difference can be smaller or reverse.';
 
 function makeSetup(extraEnv = {}) {
@@ -21,10 +22,10 @@ function makeSetup(extraEnv = {}) {
   return { root, config, project, env, ...files };
 }
 
-function gain(setup, args = []) {
-  const result = spawnSync(process.execPath, [GAIN, ...args], { cwd: setup.project, env: setup.env, encoding: 'utf8' });
+function gain(setup, args = [], skippedLines = setup.skippedLines ?? []) {
+  const result = spawnSync(process.execPath, [setup.script ?? GAIN, ...args], { cwd: setup.project, env: setup.env, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stderr, '');
+  assert.equal(result.stderr, skippedLines.map((line) => line + ' is not a log entry and is skipped\n').join(''));
   assert.doesNotMatch(result.stdout, /saved|savings/i);
   return result.stdout;
 }
@@ -86,6 +87,7 @@ function detailedSetup() {
     'not json'
   ]);
   writeLines(setup.outcomes, [JSON.stringify({ outcome: 'pass' }), JSON.stringify({ outcome: 'pass' }), JSON.stringify({ outcome: 'model-fail' }), '{']);
+  setup.skippedLines = [setup.outcomes + ' line 4'];
   return setup;
 }
 
@@ -116,7 +118,8 @@ test('the default view points to --details and leaves out the detail lines', () 
 });
 
 test('--details adds the token split, subagent runs, the all-Opus note, the bench link and the context weight block', () => {
-  const output = gain(detailedSetup(), ['--details']);
+  const setup = detailedSetup();
+  const output = gain(setup, ['--details'], [...setup.skippedLines, setup.telemetry + ' line 3']);
   const lines = output.split('\n');
   assert.match(output, /^Tokens: cache write 40,000 \(36%\), cache read 60,000 \(54%\), input 1,000 \(1%\), output 10,000 \(9%\)$/m);
   assert.match(output, /^Subagent runs: 2 logged, largest single reply 3,000 tokens$/m);
@@ -180,6 +183,33 @@ test('a ledger with the old header is rewritten with the new one', () => {
   writeLines(setup.ledger, [oldHeader, ledgerRow(setup, 's1', ['main', '2026-12-01', 'sonnet', 10, 0, 0, 0, 0, 1.25, 0, 0, 0, 500])]);
   gain(setup);
   assert.deepEqual(writtenRows(setup).map(({ session, parent, cost }) => ({ session, parent, cost })), [{ session: 's1', parent: 's1', cost: '0' }]);
+});
+
+test('a changed price reprices a transcript that did not change', () => {
+  const setup = makeSetup();
+  const copy = path.join(setup.root, 'plugin');
+  fs.cpSync(path.join(REPOSITORY_ROOT, 'scripts'), path.join(copy, 'scripts'), { recursive: true });
+  fs.copyFileSync(path.join(REPOSITORY_ROOT, 'package.json'), path.join(copy, 'package.json'));
+  setup.script = path.join(copy, 'scripts/gain.mjs');
+  writeLines(path.join(setup.config, 'projects/proj/s1.jsonl'), [assistantLine('m1', 'claude-sonnet-5-5', { output_tokens: 1000000 })]);
+  assert.ok(squashed(gain(setup)).includes('Spend ≥$10.00'));
+  const usage = path.join(copy, 'scripts/lib/usage.mjs');
+  const prices = fs.readFileSync(usage, 'utf8');
+  const dearer = prices.replace(/(sonnet: \{.* output: )10 /, '$130 ');
+  assert.notEqual(dearer, prices);
+  fs.writeFileSync(usage, dearer);
+  assert.ok(squashed(gain(setup)).includes('Spend ≥$30.00'));
+});
+
+test('a transcript that cannot be read is named with the reason and the others still count', () => {
+  const setup = makeSetup();
+  const transcript = (name) => path.join(setup.config, 'projects/proj', name + '.jsonl');
+  for (const name of ['s1', 's2']) writeLines(transcript(name), [assistantLine(name, 'claude-sonnet-5-5', { output_tokens: 1000000 })]);
+  fs.chmodSync(transcript('s2'), 0);
+  const result = spawnSync(process.execPath, [GAIN], { cwd: setup.project, env: setup.env, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(squashed(result.stdout).includes('Spend ≥$10.00'));
+  assert.match(result.stderr, /s2\.jsonl cannot be read.*EACCES/);
 });
 
 test('it totals the spend and lists the last 3 sessions with their subagents, newest first', () => {

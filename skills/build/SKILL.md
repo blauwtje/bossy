@@ -57,7 +57,7 @@ Tasks sharing no path in `Files:` run in waves: [references/waves.md](references
    - On `review: run <model>/<effort>`, start a fresh `bossy:reviewer` at that pair with only the scope file, the run start and **Reply:** `<scratch>/review.md`.
    - Fix each bug it reports, its test red first, unless you run its input and get the right result.
    - Review once per run.
-   - When it says `simplify: yes`, remove duplication, needless complexity and dead paths yourself, not in a builder, inside the diff only; rerun those verify commands once.
+   - On `simplify: yes`, do the steps on that line yourself, not in a builder; rerun those verify commands once.
 3. **Success criterion.** Run the plan's `Success criterion` and that Acceptance command once.
    - A failure gets one fix, in any file it needs, and a rerun.
 4. **Report** from `git log` and `git diff --numstat <run start>`, with added and deleted code and test lines apart.

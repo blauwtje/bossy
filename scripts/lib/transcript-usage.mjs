@@ -139,7 +139,9 @@ export async function sessionRows(transcripts) {
       const pricedCalls = scan.calls.filter((call) => !call.isForked && !pricedIds.has(call.id));
       for (const call of pricedCalls) pricedIds.add(call.id);
       rows.push(ledgerRow(file, stat, scan, pricedCalls));
-    } catch {}
+    } catch (error) {
+      console.error(`${file} cannot be read, so its spend is old or missing: ${error.message}`);
+    }
   }
   return rows;
 }

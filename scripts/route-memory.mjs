@@ -4,8 +4,8 @@ import process from 'node:process';
 import { parseArgs } from 'node:util';
 import { EFFORTS, familyOf } from './lib/models.mjs';
 import { ROOT } from './lib/root.mjs';
-import { appendOutcome, OUTCOMES_LOG as LOG, writeLastPick } from './lib/route-state.mjs';
-import { BUILD_KIND, CHECK_KIND, DIAGNOSE_KINDS, JUDGMENT_FLOOR, kindOf, LADDER, liveUserFloors, RESEARCH_KINDS, RISKY_DOMAINS, routeDefaults, routeDomains, RULES, stepDown, stepUp, TASK_OUTCOMES } from './lib/route-table.mjs';
+import { addRoute, appendOutcome, readOutcomes } from './lib/route-state.mjs';
+import { CHECK_KIND, DIAGNOSE_KINDS, JUDGMENT_FLOOR, kindOf, LADDER, liveUserFloors, RESEARCH_KINDS, RISKY_DOMAINS, routeDefaults, routeDomains, ROUTED_KINDS, RULES, stepDown, stepUp, TASK_OUTCOMES } from './lib/route-table.mjs';
 import { contextSize, MODEL_FAMILIES, readUsage, usageCost } from './lib/usage.mjs';
 
 const CHOICES = {
@@ -17,11 +17,7 @@ const CHOICES = {
 };
 const TRAITS = { judgment: ['yes', 'no'], proof: ['full', 'partial', 'none'] };
 const RECORDED = ['kind', 'domain', 'band', 'model', 'effort', 'outcome'];
-const [DIAGNOSE_KIND, CRITICAL_KIND] = DIAGNOSE_KINDS;
-const JUDGMENT_KINDS = [CHECK_KIND, CRITICAL_KIND, 'Find security vulnerabilities'];
-const KIND_TRAITS = new Map([[DIAGNOSE_KIND, { judgment: 'no', proof: 'full' }], ...RESEARCH_KINDS.map((kind) => [kind, { judgment: 'no' }])]);
-const BUILD_FLOOR = 'sonnet/medium';
-const SMALL_BANDS = [0, 1];
+const [DIAGNOSE_KIND] = DIAGNOSE_KINDS;
 const LEVELS = [['kind', 'domain', 'band'], ['kind', 'band'], ['kind']];
 const COSTLY_DOMAINS = new Set(RISKY_DOMAINS);
 const MIN_SAMPLES = 2;
@@ -41,28 +37,6 @@ function validate(values, names = RECORDED) {
   const allowed = { ...CHOICES, ...TRAITS, kind: [...routeDefaults().keys()], domain: routeDomains() };
   const bad = names.find((name) => !allowed[name].includes(values[name]));
   if (bad) throw new Error(`${bad} ${values[bad]} is not one of: ${allowed[bad].join(', ')}`);
-}
-
-function readLogText() {
-  if (!fs.existsSync(LOG)) return '';
-  try {
-    return fs.readFileSync(LOG, 'utf8');
-  } catch (error) {
-    console.error(`${LOG} cannot be read and counts as empty: ${error.message}`);
-    return '';
-  }
-}
-
-function readLog() {
-  return readLogText().split('\n').flatMap((line, index) => {
-    if (!line) return [];
-    try {
-      const entry = JSON.parse(line);
-      if (entry !== null && typeof entry === 'object') return [entry];
-    } catch {}
-    console.error(`${LOG} line ${index + 1} is not a log entry and is skipped`);
-    return [];
-  });
 }
 
 function readTranscript(file) {
@@ -137,30 +111,24 @@ const isLesson = (entry) => entry.outcome === 'model-fail' || (entry.outcome ===
 
 function resolveTraits(input, defaults, domains) {
   const kind = kindOf(input.kind);
-  const implied = KIND_TRAITS.get(kind) ?? {};
-  const trait = (name, unclear) => (input[name] === undefined ? implied[name] ?? unclear : TRAITS[name].includes(input[name]) ? input[name] : unclear);
-  const isJudgmentKind = !defaults.has(kind) || JUDGMENT_KINDS.includes(kind);
+  if (ROUTED_KINDS.includes(kind)) throw new Error(`pick does not route "${kind}"; run: bossy route "${kind}" ${input.domain ?? '<domain>'}`);
+  const isResearch = RESEARCH_KINDS.includes(kind);
   return {
     kind,
     domain: input.domain,
     band: CHOICES.band.includes(input.band) ? Number(input.band) : 3,
-    judgment: isJudgmentKind ? 'yes' : trait('judgment', 'yes'),
-    proof: trait('proof', 'none'),
-    isResearch: RESEARCH_KINDS.includes(kind),
+    judgment: isResearch && [undefined, 'no'].includes(input.judgment) ? 'no' : 'yes',
+    isResearch,
     isCostly: COSTLY_DOMAINS.has(input.domain) || !domains.includes(input.domain),
     routeDefault: defaults.get(kind) ?? JUDGMENT_FLOOR
   };
 }
 
 function floorOf(traits, userFloors) {
-  const isBuild = !traits.isResearch;
   const floors = [
     ['haiku/low', 'find or summarise'],
-    isBuild && [BUILD_FLOOR, 'build'],
     traits.judgment === 'yes' && [JUDGMENT_FLOOR, 'judgment work'],
-    isBuild && traits.proof !== 'full' && [JUDGMENT_FLOOR, `build with proof ${traits.proof}`],
-    isBuild && traits.band === 3 && [JUDGMENT_FLOOR, 'build of band 3'],
-    isBuild && traits.isCostly && [higher(JUDGMENT_FLOOR, traits.routeDefault), `costly domain ${traits.domain}`],
+    !traits.isResearch && traits.isCostly && [traits.routeDefault, `costly domain ${traits.domain}`],
     ...userFloors.map((pair) => [pair, 'user correction'])
   ].filter(Boolean);
   const floor = floors.reduce((best, [pair]) => higher(pair, best), floors[0][0]);
@@ -182,15 +150,13 @@ function whyLines(keys, entries, meanTurns, bandNumber, turnLimit) {
   ];
 }
 
-function pick(input) {
-  const traits = resolveTraits(input, routeDefaults(), routeDomains());
+function pickLines(traits) {
   const { kind, domain, band: bandNumber } = traits;
   const oldest = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-  const recent = readLog().filter((entry) => entry.date >= oldest).map((entry) => ({ ...entry, kind: kindOf(entry.kind), model: familyOf(entry.model) }));
+  const recent = readOutcomes().filter((entry) => entry.date >= oldest).map((entry) => ({ ...entry, kind: kindOf(entry.kind), model: familyOf(entry.model) }));
   const userFloors = liveUserFloors(recent, kind, domain);
   const [floor, reason] = floorOf(traits, userFloors);
-  writeLastPick(process.cwd(), traits);
-  const counted = DIAGNOSE_KINDS.includes(kind) ? [] : recent.filter(isLesson);
+  const counted = recent.filter(isLesson);
   const meanTurns = meanTurnsFor(recent, kind, bandNumber);
   const turnLimit = SPLIT_TURN_SHARE * agentMaxTurns(kind);
   const isNearTurnLimit = meanTurns !== null && meanTurns >= turnLimit;
@@ -206,9 +172,16 @@ function pick(input) {
     const line = `${pair.replace('/', ' ')}${isLong || isNearTurnLimit ? ' split' : ''}`;
     return [line, `level: ${keys.join('+')}`, floorLine, ...whyLines(keys, atLevel(keys), meanTurns, bandNumber, turnLimit)];
   }
-  const isProvenSmallBuild = kind === BUILD_KIND && traits.judgment === 'no' && traits.proof === 'full' && SMALL_BANDS.includes(bandNumber) && !traits.isCostly;
-  const line = `${higher(isProvenSmallBuild ? BUILD_FLOOR : traits.routeDefault, floor).replace('/', ' ')}${isNearTurnLimit ? ' split' : ''}`;
+  const line = `${higher(traits.routeDefault, floor).replace('/', ' ')}${isNearTurnLimit ? ' split' : ''}`;
   return [line, 'level: default', floorLine, ...whyLines(levels[0], atLevel(levels[0]), meanTurns, bandNumber, turnLimit)];
+}
+
+function pick(input) {
+  const traits = resolveTraits(input, routeDefaults(), routeDomains());
+  const lines = pickLines(traits);
+  const [model, effort] = lines[0].split(' ');
+  addRoute(process.cwd(), { ...traits, model, effort, rule: null });
+  return lines;
 }
 
 const FAILURES = CHOICES.outcome.filter((outcome) => outcome.endsWith('-fail'));
@@ -248,7 +221,7 @@ function isoWeek(date) {
 
 function report() {
   const groups = new Map();
-  for (const entry of readLog()) {
+  for (const entry of readOutcomes()) {
     if (typeof entry.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) continue;
     const key = `${isoWeek(entry.date)}\t${entry.model}`;
     groups.set(key, [...(groups.get(key) ?? []), entry]);
@@ -273,9 +246,9 @@ try {
   const options = Object.fromEntries([...RECORDED, ...Object.keys(TRAITS), 'cause', 'tokens', 'usage', 'rule'].map((name) => [name, { type: 'string' }]));
   if (command === 'record') record(parseArgs({ args, options }).values);
   else if (command === 'pick') {
-    const { values, positionals } = parseArgs({ args, options: { why: { type: 'boolean' }, judgment: { type: 'string' }, proof: { type: 'string' } }, allowPositionals: true });
+    const { values, positionals } = parseArgs({ args, options: { why: { type: 'boolean' }, judgment: { type: 'string' } }, allowPositionals: true });
     const [kind, domain, band] = positionals;
-    const lines = pick({ kind, domain, band, judgment: values.judgment, proof: values.proof });
+    const lines = pick({ kind, domain, band, judgment: values.judgment });
     console.log((values.why ? lines : lines.slice(0, 1)).join('\n'));
   }
   else if (command === 'next') {
@@ -283,7 +256,7 @@ try {
     console.log(next(parseArgs({ args, options: { ...options, ...counts } }).values));
   }
   else if (command === 'report') console.log(report());
-  else throw new Error(`command ${command} is not one of: record, pick [--why] [--judgment yes|no] [--proof full|partial|none], next, report`);
+  else throw new Error(`command ${command} is not one of: record, pick [--why] [--judgment yes|no], next, report`);
 } catch (error) {
   console.error(error.message);
   process.exit(1);

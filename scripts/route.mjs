@@ -1,6 +1,6 @@
 import process from 'node:process';
 import { route } from './lib/route-rules.mjs';
-import { clearLastRoute, readOutcomes, writeLastPick, writeLastRoute } from './lib/route-state.mjs';
+import { addRoute, closeHaikuRoutes, readOutcomes } from './lib/route-state.mjs';
 import { KINDS, LADDER, liveUserFloors, routeDomains, TRAITS } from './lib/route-table.mjs';
 
 const oneOf = (word, allowed, what) => {
@@ -31,16 +31,23 @@ if (process.argv[2] === '--list') {
   process.exit(0);
 }
 
+function closeOpenHaikuRoutes(cwd) {
+  try {
+    closeHaikuRoutes(cwd);
+  } catch (error) {
+    console.error(`an earlier haiku route stays open: ${error.message}`);
+  }
+}
+
 const cwd = process.cwd();
 try {
-  clearLastRoute(cwd);
   const input = readInput(process.argv.slice(2));
   const outcomes = readOutcomes();
   const { model, effort, rule, reason } = raiseToUserFloors(route(input, outcomes, new Date().toISOString().slice(0, 10)), outcomes, input);
-  writeLastPick(cwd, { kind: input.kind, domain: input.domain, judgment: input.traits.includes('judgment') ? 'yes' : 'no' });
-  writeLastRoute(cwd, { model, effort, rule });
+  addRoute(cwd, { kind: input.kind, domain: input.domain, judgment: input.traits.includes('judgment') ? 'yes' : 'no', model, effort, rule });
   console.log(JSON.stringify({ model, effort, reason }));
 } catch (error) {
   console.error(error.message);
+  closeOpenHaikuRoutes(cwd);
   process.exit(1);
 }
