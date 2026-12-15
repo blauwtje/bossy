@@ -7,6 +7,8 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ## Unreleased
 
+## 6.0.0 - 2026-12-15
+
 ### Added
 
 - `bin/bossy` is one command on the PATH that runs the scripts listed in it; skills and agents call `bossy <command>`, and each skill allows only the commands it runs.
