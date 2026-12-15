@@ -54,6 +54,7 @@ release, and a body rewrite that keeps the trigger is a patch.
 - The `simplify: yes` line of `bossy diff-scope` carries the steps of the pass, so `orchestrate` and `build` share one source; it also asks to split a file or function with two jobs, to keep reading and showing out of the computing, to cap work that the input sizes and to make each error name its input.
 - `bossy route-memory pick` refuses the Build and Diagnose kinds and names `bossy route`; it no longer takes `--proof`, which only those kinds used.
 - `bossy run-proof` gives each log its own name and stops on an unknown option.
+- The hooks no longer keep a list of shown messages per session; it never dropped one, because each message carried its own time.
 
 ### Fixed
 

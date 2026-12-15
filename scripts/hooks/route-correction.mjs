@@ -97,5 +97,5 @@ runHook((event) => {
   appendOutcome(entry);
   const floor = entry.model + (entry.effort ? '/' + entry.effort : '');
   const text = 'route-correction: user floor ' + floor + ' for ' + scopeText(entry) + ' saved to ' + OUTCOMES_LOG + ' for ' + USER_FLOOR_DAYS + ' days.';
-  return { json: { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } }, fingerprint: String(Date.now()) };
+  return { json: { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } } };
 });

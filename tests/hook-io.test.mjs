@@ -23,53 +23,15 @@ function newState() {
   };
 }
 
-test('a stderr block shown once is dropped and exits 0 the second time in the same session', () => {
+test('a hook result keeps its json, stderr and exit code when the same event comes twice', () => {
   const run = newState();
-  const first = run({ result: BLOCK });
-  assert.equal(first.status, 2);
-  assert.equal(first.stderr, BLOCK.stderr);
-  const second = run({ result: BLOCK });
-  assert.equal(second.status, 0);
-  assert.equal(second.stderr, '');
+  const json = { systemMessage: 'note', ...context('PreToolUse', 'cap it', { updatedInput: { timeout: 5 } }).json };
+  const result = { ...BLOCK, json };
+  const shown = { status: 2, stderr: BLOCK.stderr, json };
+  assert.deepEqual(run({ result }), shown);
+  assert.deepEqual(run({ result }), shown);
 });
 
-test('the same message is shown again for another fingerprint, transcript, event name, text or session', () => {
-  const run = newState();
-  run({ result: { ...BLOCK, fingerprint: 'a' } });
-  assert.equal(run({ result: { ...BLOCK, fingerprint: 'b' } }).status, 2);
-  assert.equal(run({ result: { ...BLOCK, fingerprint: 'a' }, transcript_path: '/t/two.jsonl' }).status, 2);
-  assert.equal(run({ result: { ...BLOCK, fingerprint: 'a' }, hook_event_name: 'SubagentStop' }).status, 2);
-  assert.equal(run({ result: { ...BLOCK, fingerprint: 'a', stderr: 'other\n' } }).status, 2);
-  assert.equal(run({ result: { ...BLOCK, fingerprint: 'a' }, session_id: 's2' }).status, 2);
-  assert.equal(run({ result: { ...BLOCK, fingerprint: 'a' } }).status, 0);
-});
-
-test('without a session_id nothing is dropped', () => {
-  const run = newState();
-  assert.equal(run({ result: BLOCK, session_id: undefined }).status, 2);
-  assert.equal(run({ result: BLOCK, session_id: undefined }).status, 2);
-});
-
-test('a repeated additionalContext or systemMessage is dropped from the json', () => {
-  const run = newState();
-  const result = { json: { systemMessage: 'note', hookSpecificOutput: { hookEventName: 'PostToolUseFailure', additionalContext: 'stop' } } };
-  assert.deepEqual(run({ result, hook_event_name: 'PostToolUseFailure' }).json, result.json);
-  const second = run({ result, hook_event_name: 'PostToolUseFailure' });
-  assert.equal(second.status, 0);
-  assert.equal(second.json, null);
-});
-
-test('updatedInput is never dropped, even when its additionalContext is', () => {
-  const run = newState();
-  const result = context('PreToolUse', 'cap it', { updatedInput: { timeout: 5 } });
-  assert.deepEqual(run({ result, hook_event_name: 'PreToolUse' }).json, result.json);
-  const second = run({ result, hook_event_name: 'PreToolUse' });
-  assert.deepEqual(second.json, { hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: { timeout: 5 } } });
-});
-
-test('SessionStart output is never dropped', () => {
-  const run = newState();
-  const result = { json: { systemMessage: 'hello', ...context('SessionStart', 'ctx').json } };
-  assert.deepEqual(run({ result, hook_event_name: 'SessionStart' }).json, result.json);
-  assert.deepEqual(run({ result, hook_event_name: 'SessionStart' }).json, result.json);
+test('a hook that returns nothing prints nothing and exits 0', () => {
+  assert.deepEqual(newState()({ result: null }), { status: 0, stderr: '', json: null });
 });

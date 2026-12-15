@@ -160,5 +160,5 @@ export function guardAgent(event, { advise }) {
   const shownRoute = routeLines.length > 0 && claimBurst(String(event.session_id ?? '')) ? routeLines : [];
   const lines = [userFloor?.advice, floorAdvice(call, run, workOf(call, tasks), isRouted), ...shownRoute].filter(Boolean);
   if (lines.length === 0) return null;
-  return { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: lines.join('\n') } }, fingerprint: String(Date.now()) };
+  return { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: lines.join('\n') } } };
 }
