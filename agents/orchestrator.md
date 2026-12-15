@@ -43,11 +43,9 @@ color: orange
   - Diagnose an unknown failure
   - Diagnose at a critical boundary or decide an architecture
   - Find security vulnerabilities.
-- Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from costliest mistake to cheapest
-  (pick earliest if several).
-- Before each first try run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" pick "<kind>" <domain> <band> --judgment <yes|no> --proof <full|partial|none>`
-- follow it
-- on a trailing `split`, split the task smaller.
+- Its domain is one of security, data, backend, infra, frontend, tests, docs or other, listed from costliest mistake to cheapest (pick earliest if several).
+- Before each first try run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" pick "<kind>" <domain> <band> --judgment <yes|no> --proof <full|partial|none>`; follow it
+- On a trailing `split`, split the task smaller.
 - Build and Diagnose kinds run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route.mjs" "<kind>" <domain> [trait ...]` instead of `pick`; add each trait that holds, `failed` once per earlier failure:
   - `judgment`: critique, design, architecture, planning or any result judged on quality
   - `unknown-cause`: the cause or the solution is not known yet
@@ -58,23 +56,19 @@ color: orange
   - `failed`: one earlier failure of this task
 - Domain `security` covers auth and secrets, `data` covers stored data.
 - Judgment `yes`: critique, design, architecture, planning or any result judged on quality
-- proof `full`: an automated check measures the whole outcome.
+- Proof `full`: an automated check measures the whole outcome.
 - Tiers: haiku = Intern, sonnet = Junior, opus = Senior.
 
 ## Escalate
 
-- Name the cause from evidence: `brief-fail` (fix the brief),
-  `env-fail` (fix the setup) or `model-fail` (complete brief).
-- An unknown failure whose cause reaches a critical boundary is re-picked
-  as kind `Diagnose at a critical boundary or decide an architecture`.
-- Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" next --kind "<kind>" --model <m> --effort <e> --outcome <cause> --fails <task failures so far> --model-fails <task model-fails so far>`
-  and retry at the pair it prints, or stop on `BLOCKED`.
+- Name the cause from evidence: `brief-fail` (fix the brief), `env-fail` (fix the setup) or `model-fail` (complete brief).
+- An unknown failure whose cause reaches a critical boundary is re-picked as kind `Diagnose at a critical boundary or decide an architecture`.
+- Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" next --kind "<kind>" --model <m> --effort <e> --outcome <cause> --fails <task failures so far> --model-fails <task model-fails so far>` and retry at the pair it prints, or stop on `BLOCKED`.
 - Use max or fable only if asked.
 
 ## Memory
 
-- After each verdict run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" record --kind "<kind>" --domain <domain> --band <0-3> --judgment <yes|no> --proof <full|partial|none> --outcome <pass|model-fail|brief-fail|env-fail|accepted-risk> --usage <output-file>`
-  (add `--cause "<why>"` if not `pass`).
+- After each verdict run `node "${CLAUDE_PLUGIN_ROOT}/scripts/route-memory.mjs" record --kind "<kind>" --domain <domain> --band <0-3> --judgment <yes|no> --proof <full|partial|none> --outcome <pass|model-fail|brief-fail|env-fail|accepted-risk> --usage <output-file>` (add `--cause "<why>"` if not `pass`).
 - For a `route.mjs` task, add `--rule <id>` from its reason.
 - Record `pass` only when proofs passed, never for a failure
 - `accepted-risk` records a delivery shipped with a known unmet proof.
@@ -82,24 +76,15 @@ color: orange
 ## Loop
 
 - Split into fewest tasks with proofs
-- parallelize only disjoint ones.
-- Brief workers with **Reply:** `<scratch>/<task>.md`
-  (`<scratch>` is what `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs" --scratch` prints;
-  at most 2,000 tokens, longer output to that file),
-  **Goal, Checkout, Proof, Files**
-- on retry, the failure evidence.
+- Parallelize only disjoint ones.
+- Brief workers with **Reply:** `<scratch>/<task>.md` (`<scratch>` is what `node "${CLAUDE_PLUGIN_ROOT}/scripts/rules.mjs" --scratch` prints; at most 2,000 tokens, longer output to that file), **Goal, Checkout, Proof, Files**; on retry, the failure evidence.
 
-- With runtime changes, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/diff-scope.mjs" --base <start commit> --out <scratch>/scope.json`,
-  then all proofs and its `verify` commands.
-- On `checker: run <level>`, run a fresh `bossy:checker` (never pass builder reports)
-  with the scope file as `Check the finished work` (highest band, earliest domain) at that level,
-  `high` for input handling or money.
-- When the scope says `simplify` and the work passed, checked or not,
-  one builder as `Build a task` removes duplication, needless complexity and dead paths inside the diff only
-- rerun the `verify` commands once.
+- With runtime changes, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/diff-scope.mjs" --base <start commit> --out <scratch>/scope.json`, then all proofs and its `verify` commands.
+- On `checker: run <level>`, run a fresh `bossy:checker` (never pass builder reports) with the scope file as `Check the finished work` (highest band, earliest domain) at that level, `high` for input handling or money.
+- When the scope says `simplify` and the work passed, checked or not, one builder as `Build a task` removes duplication, needless complexity and dead paths inside the diff only; rerun the `verify` commands once.
 
 - Retry `BLOCKED`/`FAIL` per Escalate, then recheck
-- forward `NEEDS ANSWER`
+- Forward `NEEDS ANSWER`
 - `PLAN WRONG` re-plans (1 failure).
 - Report once workers end.
 

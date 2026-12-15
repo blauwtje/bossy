@@ -14,16 +14,18 @@ const LINE_CHECKED = /^(?:agents\/[^/]+|skills\/.+|\.claude\/[^/]+)\.md$/;
 const LINE_ROOTS = [...LOADED_ROOTS, '.claude'];
 const LINE_WORD_LIMIT = 40;
 
+const wordCount = (line) => line.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+
 const nulFields = (repository, args) => gitResult(repository.root, args).stdout.split('\0').filter(Boolean);
 
 const untracked = (repository, pathspecs) => nulFields(repository, ['ls-files', '-z', '--others', '--exclude-standard', '--', ...pathspecs]);
 
-function netLines(repository, base) {
-  const tracked = nulFields(repository, ['diff', '--numstat', '--no-renames', '-z', base, '--', ...COUNTED]).map((entry) => {
-    const [added, deleted, file] = entry.split('\t');
-    return { file, net: Number(added) - Number(deleted) };
+function netWords(repository, base) {
+  const tracked = nulFields(repository, ['diff', '--name-only', '--no-renames', '-z', base, '--', ...COUNTED]).map((file) => {
+    const now = fs.existsSync(repository.join(file)) ? wordCount(repository.text(repository.join(file))) : 0;
+    return { file, net: now - wordCount(textAtBase(repository, base, file)) };
   });
-  const added = untracked(repository, COUNTED).map((file) => ({ file, net: repository.lines(repository.join(file)).length }));
+  const added = untracked(repository, COUNTED).map((file) => ({ file, net: wordCount(repository.text(repository.join(file))) }));
   return [...tracked, ...added];
 }
 
@@ -73,7 +75,7 @@ function alwaysLoadedVerdict(repository, base) {
 }
 
 function textGrowthVerdict(repository, base) {
-  const changes = netLines(repository, base);
+  const changes = netWords(repository, base);
   const total = changes.reduce((sum, { net }) => sum + net, 0);
   if (total <= 0) return ['PASS', `no net growth in agent and skill markdown since ${BASE_REF}`];
   const grown = changes.filter(({ net }) => net > 0).map(({ file, net }) => `${file} +${net}`).join(', ');
@@ -82,9 +84,7 @@ function textGrowthVerdict(repository, base) {
   return ['FAIL', `${grown} grew with no eval proof: add or update an eval case.yaml, or name an existing case in a new ${UNRELEASED_HEADING} line with its result`];
 }
 
-const wordCount = (line) => line.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
-
-const CODE_FENCE = /^(`{3,}(?=[^`]*$)|~{3,})(.*)$/;
+const CODE_FENCE = /^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/;
 
 function outsideCodeBlocks(lines) {
   let open = '';
@@ -99,17 +99,35 @@ function outsideCodeBlocks(lines) {
   });
 }
 
+const INLINE_CODE = /(`+)[^`]*?\1/g;
+const LIST_ITEM = /^\s*(?:[-*+]|\d+\.) /;
+const LOWERCASE_ITEM = /^\s*(?:[-*+]|\d+\.) +\p{Ll}/u;
+const WRAPPED = /^\s+(?![-*+] |\d+\. )\S/;
+
+function outsideFrontmatter(lines) {
+  const close = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  return lines.map((line, index) => (index <= close ? '' : line));
+}
+
+const checkedLines = (text) => outsideCodeBlocks(outsideFrontmatter(text.split('\n'))).map((line) => (line.trim().startsWith('|') ? '' : line));
+
+function lineProblems(lines, earlier) {
+  return lines.flatMap((line, index) => {
+    if (WRAPPED.test(line)) return [[index, 'wrapped']];
+    const previous = lines[index - 1] ?? '';
+    if (LOWERCASE_ITEM.test(line) && (LIST_ITEM.test(previous) || WRAPPED.test(previous))) return [[index, 'lowercase']];
+    const count = wordCount(line.replace(INLINE_CODE, ' '));
+    return count < LINE_WORD_LIMIT || earlier.has(line.trim()) ? [] : [[index, `${count} words`]];
+  });
+}
+
 function lineLengthVerdict(repository, base) {
-  const trimmedLines = (text) => text.split('\n').map((line) => line.trim());
   const earlierFiles = filesAtBase(repository, base, LINE_ROOTS).filter((file) => LINE_CHECKED.test(file));
-  const earlier = new Set(earlierFiles.flatMap((file) => trimmedLines(textAtBase(repository, base, file))));
+  const earlier = new Set(earlierFiles.flatMap((file) => textAtBase(repository, base, file).split('\n').map((line) => line.trim())));
   const present = presentFiles(repository, LINE_ROOTS).filter((file) => LINE_CHECKED.test(file));
-  const long = present.flatMap((file) => outsideCodeBlocks(trimmedLines(repository.text(repository.join(file)))).flatMap((line, index) => {
-    const count = wordCount(line);
-    return count < LINE_WORD_LIMIT || line.startsWith('|') || earlier.has(line) ? [] : [`${file}:${index + 1} (${count} words)`];
-  }));
-  if (long.length === 0) return ['PASS', `no new line of ${LINE_WORD_LIMIT} words or more`];
-  return ['FAIL', `${long.join(', ')}: shorten each to one line under ${LINE_WORD_LIMIT} words`];
+  const found = present.flatMap((file) => lineProblems(checkedLines(repository.text(repository.join(file))), earlier).map(([index, reason]) => `${file}:${index + 1} (${reason})`));
+  if (found.length === 0) return ['PASS', `no wrapped line, split rule or new line of ${LINE_WORD_LIMIT} words or more`];
+  return ['FAIL', `${found.join(', ')}: join a wrapped line onto its rule's line, join a lowercase item to the rule above or start it with a capital, and shorten a line to under ${LINE_WORD_LIMIT} words outside inline code`];
 }
 
 export function checkTextGrowth(report, repository) {

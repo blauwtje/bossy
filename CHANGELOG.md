@@ -17,6 +17,9 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Changed
 
+- The `line length` check fails a wrapped line, a lowercase list item that continues the rule above it, and a new line of 40 words or more outside inline code.
+- The `text growth` check counts net words instead of net lines.
+- The agents and the `build` and `spec` skills are written as one rule per line.
 - `scripts/route.mjs` takes `"<kind>" <domain> [trait ...]` instead of 11 flags, and `scripts/lib/routes.json` holds the ladder, domains, kinds, traits and rules as the one source.
 - Risk comes from the domain (security and data) and adds no effort point, so stored data with no proof and over 3 files routes to Opus high, not xhigh.
 - A step up from a model's highest effort goes to the next model's medium and skips Opus low, so Haiku high goes to Sonnet medium.

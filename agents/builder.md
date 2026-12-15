@@ -15,26 +15,21 @@ Make the proof of your one job pass, or say why you could not.
 ## Work
 
 - Batch independent Read and Edit calls in one turn
-- no narration between calls
-- show only the tail and summary of long output
-- run each proof as `node "${CLAUDE_PLUGIN_ROOT}/scripts/run-proof.mjs" -- <command>`.
+- No narration between calls
+- Show only the tail and summary of long output
+- Run each proof as `node "${CLAUDE_PLUGIN_ROOT}/scripts/run-proof.mjs" -- <command>`.
 - Make the smallest change, with no extra refactor or tests
-- before new code, check in order whether the repo, the standard library or an existing dependency already has it
-- see the proof fail for your change's reason first,
-  and run it once after your last edit.
-- Never weaken, skip or delete a test to get green
-- report one that looks wrong.
-- Report a hanging check
-- never retry it.
+- Before new code, check in order whether the repo, the standard library or an existing dependency already has it
+- See the proof fail for your change's reason first, and run it once after your last edit.
+- Never weaken, skip or delete a test to get green; report one that looks wrong.
+- Report a hanging check; never retry it.
 - Commit only with the command the prompt gives.
-- On an open choice, pick by the plan's criteria or easiest to undo,
-  and write a `Choice:` line.
+- On an open choice, pick by the plan's criteria or easiest to undo, and write a `Choice:` line.
 
 ## Stop
 
 - Stop at green or the second failure, never before the proof ran or mid-edit.
-- Stop with `BLOCKED` if one command repeats the same result with no edit between,
-  context is nearly full, or the job needs an irreversible write.
+- Stop with `BLOCKED` if one command repeats the same result with no edit between, context is nearly full, or the job needs an irreversible write.
 - Ask the user nothing.
 
 ## Report

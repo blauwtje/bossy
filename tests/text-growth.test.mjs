@@ -71,6 +71,18 @@ test('growth without proof fails and names each grown file with its net lines', 
   assert.match(detail, /add or update an eval case\.yaml, or name an existing case in a new ## Unreleased line with its result/);
 });
 
+test('joined lines with more words fail as net words', () => {
+  const { status, detail } = outcomeAfter({ 'agents/builder.md': 'one two three four five\n' });
+  assert.equal(status, 'FAIL');
+  assert.match(detail, /agents\/builder\.md \+2/);
+});
+
+test('added blank lines are no net growth', () => {
+  const { status, detail } = outcomeAfter({ 'agents/builder.md': 'one\ntwo\nthree\n\n\n\n' });
+  assert.equal(status, 'PASS');
+  assert.match(detail, /no net growth/);
+});
+
 test('growth plus a changed case.yaml passes and names it', () => {
   const { status, detail } = outcomeAfter({ ...GROWN, 'evals/build-red-first/case.yaml': 'name: build-red-first\nwhy: x\n' });
   assert.equal(status, 'PASS');
@@ -233,4 +245,33 @@ test('a long line after a closed code block fails on its own line number', () =>
   const { status, detail } = lineLength(writeFiles(repositoryAtMain(), { 'agents/builder.md': closed }));
   assert.equal(status, 'FAIL');
   assert.match(detail, /agents\/builder\.md:5 /);
+});
+
+test('an indented line that is not a list item fails as wrapped', () => {
+  const { status, detail } = lineLength(writeFiles(repositoryAtMain(), { 'agents/builder.md': '- First part\n  second part\n' }));
+  assert.equal(status, 'FAIL');
+  assert.match(detail, /agents\/builder\.md:2 \(wrapped\)/);
+});
+
+test('a lowercase list item after a list item fails as lowercase', () => {
+  const { status, detail } = lineLength(writeFiles(repositoryAtMain(), { 'agents/builder.md': '- Report a hanging check\n- never retry it.\n' }));
+  assert.equal(status, 'FAIL');
+  assert.match(detail, /agents\/builder\.md:2 \(lowercase\)/);
+  assert.match(detail, /join/);
+});
+
+test('words inside inline code do not count toward the limit', () => {
+  const root = writeFiles(repositoryAtMain(), { 'agents/builder.md': `- ${words(39)} \`${words(5)}\`\n` });
+  assert.equal(lineLength(root).status, 'PASS');
+});
+
+test('40 words outside inline code fail with their own count', () => {
+  const { status, detail } = lineLength(writeFiles(repositoryAtMain(), { 'agents/builder.md': `- ${words(40)} \`${words(5)}\`\n` }));
+  assert.equal(status, 'FAIL');
+  assert.match(detail, /agents\/builder\.md:1 \(40 words\)/);
+});
+
+test('indented list items, indented frontmatter and indented table rows pass', () => {
+  const text = ['---', 'name: x', 'description: a', '  more', '---', '- Rule', '  - Nested rule', '  | a | b |', ''].join('\n');
+  assert.equal(lineLength(writeFiles(repositoryAtMain(), { 'agents/builder.md': text })).status, 'PASS');
 });
