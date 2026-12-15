@@ -3,6 +3,7 @@ import path from 'node:path';
 
 export const CHANGELOG_FILE = 'CHANGELOG.md';
 export const UNRELEASED_HEADING = '## Unreleased';
+const RETIRED_VERSIONS = new Set(['1.0.0', '1.1.0', '2.0.0', '3.0.0', '3.1.0', '3.1.1', '3.1.2', '4.0.0', '5.0.0', '5.0.1', '5.1.0', '5.2.0', '5.2.1', '5.2.2', '5.3.0', '6.0.0']);
 
 export const readChangelog = (root) => fs.readFileSync(path.join(root, CHANGELOG_FILE), 'utf8');
 
@@ -17,11 +18,16 @@ export function parseVersion(version) {
   return version.split('.').map(Number);
 }
 
-export function nextVersion(version, release) {
+function raisedVersion(version, release) {
   const [major, minor, patch] = parseVersion(version);
   if (release === 'major') return `${major + 1}.0.0`;
   if (release === 'minor') return `${major}.${minor + 1}.0`;
   return `${major}.${minor}.${patch + 1}`;
+}
+
+export function nextVersion(version, release) {
+  const raised = raisedVersion(version, release);
+  return RETIRED_VERSIONS.has(raised) ? nextVersion(raised, 'patch') : raised;
 }
 
 export function sectionBody(changelog, heading) {
@@ -64,7 +70,7 @@ export function findReleaseHeading(changelog, version) {
 
 export function releaseLevel(unreleased, version) {
   const [major] = parseVersion(version);
-  if (/^### Removed\s*$/m.test(unreleased)) return major === 0 ? 'minor' : 'major';
-  if (/^### Added\s*$/m.test(unreleased)) return 'minor';
+  if (/^- Breaking:/m.test(unreleased)) return major === 0 ? 'minor' : 'major';
+  if (/^### (Added|Removed)\s*$/m.test(unreleased)) return 'minor';
   return 'patch';
 }

@@ -54,6 +54,10 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 
 A release is cut when the maintainer decides, with `gh workflow run release.yml`. Inputs: `-f level=auto|patch|minor|major` (default `auto`, read off `## Unreleased`) and `-f summary="<one line>"` (optional, at most 60 characters). The run is on `main`. It refuses an empty `## Unreleased` and a tag that exists (`npm run release -- start` and `tag`). Then it runs `npm run check` and `npm run release -- bump`, commits `chore(release): <version>`, tags `v<version>` and pushes both. It publishes the GitHub Release `v<version>` (plus `: <summary>`) from `npm run release -- notes`. The quality run shows how many entries `## Unreleased` holds in its job summary.
 
+`auto` raises the major for a line that starts with `Breaking:`, the minor for `### Added` or `### Removed`, and else the patch.
+
+A release skips the numbers in `RETIRED_VERSIONS`, used before the restart: Claude Code keeps the files of such a number in its cache and would run the old ones.
+
 A change the user should read first gets at most three bold sentences under `### Highlights` in `## Unreleased`. Write Highlights in the commit that records the change, not in a release commit. The release push uses `GITHUB_TOKEN` and starts no workflow.
 
 ## Conduct

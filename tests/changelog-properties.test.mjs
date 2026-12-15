@@ -5,6 +5,7 @@ import { nextVersion, parseVersion, sectionBody, UNRELEASED_HEADING } from '../s
 const SEED = 20261128;
 const SAMPLES = 500;
 const FIELD_LIMIT = 1000;
+const FIRST_MAJOR_NEVER_USED = 7;
 const CHANGELOGS = 200;
 
 function seededGenerator(seed) {
@@ -21,8 +22,9 @@ function versions(random, count) {
   return Array.from({ length: count }, () => [below(random, FIELD_LIMIT), below(random, FIELD_LIMIT), below(random, FIELD_LIMIT)]);
 }
 
-test('the next version is a greater three-field version that resets the lower fields', () => {
-  for (const [major, minor, patch] of versions(seededGenerator(SEED), SAMPLES)) {
+test('above the numbers used before the restart, the next version is a greater three-field version that resets the lower fields', () => {
+  for (const [offset, minor, patch] of versions(seededGenerator(SEED), SAMPLES)) {
+    const major = FIRST_MAJOR_NEVER_USED + offset;
     const version = [major, minor, patch].join('.');
     const expected = { major: [major + 1, 0, 0], minor: [major, minor + 1, 0], patch: [major, minor, patch + 1] };
     for (const release of Object.keys(expected)) {

@@ -86,7 +86,8 @@ test('bump moves the unreleased entries under a heading of the next version and 
 });
 
 for (const [entries, expected] of [
-  ['### Removed\n- gone\n\n### Added\n- new\n', '2.0.0'],
+  ['### Changed\n- Breaking: the skill has another name\n', '2.0.1'],
+  ['### Removed\n- an internal check\n', '1.3.0'],
   ['### Added\n- new\n\n### Fixed\n- a fix\n', '1.3.0'],
   ['### Fixed\n- a fix\n', '1.2.4']
 ]) {
@@ -103,6 +104,15 @@ test('bump without a level reads it off the unreleased sections', () => {
   const run = release(root, 'bump');
   assert.equal(run.status, 0, run.stderr);
   assert.equal(packageVersion(root), '1.3.0');
+});
+
+test('bump skips a version that was released before the numbers started again', () => {
+  for (const [current, requested, expected] of [['0.0.0', 'major', '1.0.1'], ['1.0.1', 'minor', '1.1.1'], ['1.5.0', 'major', '2.0.1'], ['3.0.4', 'minor', '3.1.3']]) {
+    const root = bumpCheckout(current, current);
+    const run = release(root, 'bump', requested);
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(packageVersion(root), expected);
+  }
 });
 
 function releasedCheckout() {
@@ -202,7 +212,7 @@ test('start and bump refuse an Unreleased with a subheading and no entry', () =>
 });
 
 test('bump auto reads a heading with trailing spaces as its section', () => {
-  for (const [entries, expected] of [['### Removed \n- gone\n', '2.0.0'], ['### Added \n- new\n', '1.3.0']]) {
+  for (const [entries, expected] of [['### Removed \n- gone\n', '1.3.0'], ['### Added \n- new\n', '1.3.0']]) {
     const root = bumpCheckout('1.2.3', '1.2.3', entries);
     const run = release(root, 'bump', 'auto');
     assert.equal(run.status, 0, run.stderr);
