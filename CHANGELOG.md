@@ -8,6 +8,8 @@ Start the line of a breaking change with `Breaking:`.
 
 ## Unreleased
 
+## 1.0.1 - 2026-12-15
+
 ### Highlights
 
 - **The version numbers start again at 1.0.1.** **bossy itself works the same as 6.0.0.** **Update as usual with `claude plugin update bossy@blauwtje`.**
