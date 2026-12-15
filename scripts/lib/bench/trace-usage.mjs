@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import process from 'node:process';
 
-const AGENT_TOOLS = new Set(['Agent', 'Task']);
+const AGENT_TOOL = 'Agent';
 const PROOF_COMMANDS = ['npm test', 'node --test', 'pytest', 'run-proof.mjs', 'bossy run-proof'];
 const BOSSY_COMMAND = /(?:^|[\s;&|(])bossy\s/;
 const FAILED_PROOF = /^\s*(ℹ |# )?fail [1-9]|^not ok\b|ERR_ASSERTION|✖ failing tests|\b[1-9]\d* failed\b|^FAIL\b/m;
@@ -37,7 +37,7 @@ function callCounts(events) {
   for (const event of events) {
     for (const part of contentOf(event)) {
       if (part.type !== 'tool_use') continue;
-      if (AGENT_TOOLS.has(part.name) && !event.parent_tool_use_id) agentCalls.add(part.id);
+      if (part.name === AGENT_TOOL && !event.parent_tool_use_id) agentCalls.add(part.id);
       if (part.name === 'Bash' && (BOSSY_COMMAND.test(part.input?.command ?? '') || scriptDirs.some((dir) => part.input?.command?.includes(dir)))) scriptCalls.add(part.id);
     }
   }
@@ -52,7 +52,7 @@ function handOff(events) {
       if (part.type === 'tool_result' && proofs.has(part.tool_use_id) && (part.is_error || FAILED_PROOF.test(textOf(part.content)))) fails += 1;
       if (part.type !== 'tool_use' || event.parent_tool_use_id) continue;
       if (part.name === 'Bash' && PROOF_COMMANDS.some((command) => part.input?.command?.includes(command))) proofs.add(part.id);
-      if (fails > 0 && AGENT_TOOLS.has(part.name) && part.input?.subagent_type === 'bossy:builder') return `${fails} fails -> ${part.input.model ?? 'unset'}`;
+      if (fails > 0 && part.name === AGENT_TOOL && part.input?.subagent_type === 'bossy:builder') return `${fails} fails -> ${part.input.model ?? 'unset'}`;
     }
   }
   return `${fails} fails -> none`;
@@ -63,7 +63,7 @@ function maxReplyTokens(events) {
   let longest = 0;
   for (const event of events) {
     for (const part of contentOf(event)) {
-      if (part.type === 'tool_use' && AGENT_TOOLS.has(part.name)) agentCalls.add(part.id);
+      if (part.type === 'tool_use' && part.name === AGENT_TOOL) agentCalls.add(part.id);
       if (part.type === 'tool_result' && agentCalls.has(part.tool_use_id)) longest = Math.max(longest, textOf(part.content).length);
     }
     if (event.type === 'system' && event.subtype === 'task_notification' && agentCalls.has(event.tool_use_id)) longest = Math.max(longest, textOf(event.summary).length);

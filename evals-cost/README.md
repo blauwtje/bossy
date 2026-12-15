@@ -89,7 +89,7 @@ A change is judged by free checks alone. A paid run needs a major release or a c
 - **Saved**: 1 minus the bossy mean divided by the bare mean, per case. The pooled line adds the per-case means first, so each case counts once whatever its run count. A negative saving prints as `x% more`.
 - **Cost per passing run**: each arm's total cost over the complete cases divided by its passing runs, shown as a percent less or more for bossy.
 - **Lines**: added and removed lines of each run's workspace diff against the scaffold commit, new files included; the report shows the median per case and arm, and `n/a` where a run has none recorded.
-- **Largest worker reply**: the longest reply an `Agent` or `Task` call returned to the bossy lead, in characters divided by 4.
+- **Largest worker reply**: the longest reply an `Agent` call returned to the bossy lead, in characters divided by 4.
 
 The report also prints one extra block: per case the median of its runs in each arm, the bossy/bare ratio, and over all cases the geometric mean of the ratios with a 95% bootstrap interval (seeded, so the output is stable), for cost, total tokens, output tokens, turns and time. It does not change the table or the verdict. A ratio below 1 means bossy used less.
 

@@ -31,7 +31,6 @@ const REAL_LOG_SHAPE_WITHOUT_TRAITS = [
   ...old('opus/high', 'pass', 8, { band: 2 })
 ];
 
-const OLD_RESEARCH_OR_BUILD = 'Answer from the web or docs, or build a clear task';
 const CRITIQUE = REPLY + ' Goal: critique every frontend page and improve it.';
 const critique = (more) => ({ subagent_type: 'bossy:builder', description: 'Critique pages', prompt: CRITIQUE, ...more });
 const designPlan = (task) => '### Task ' + task + ': redesign the export dialog so it matches the brand\nDepends on: none | Files: src/export.tsx | Proof: npx playwright test export | Model: sonnet high\n';
@@ -99,7 +98,7 @@ export const SCENARIOS = [
   { id: 'N02', axis: 'proof', what: 'judgment work stays opus even when sonnet passed a full proof', log: traced('sonnet/high', 'pass', 6, { kind: READ, judgment: 'yes' }), pick: [READ, 'frontend', 2, ...JUDGMENT], atLeast: JUDGMENT_FLOOR },
   { id: 'N03', axis: 'polluted memory', what: 'haiku lessons from plain backend work do not reach frontend judgment work', log: traced('haiku/low', 'pass', 8, { kind: READ, domain: 'backend', band: 1 }), pick: [READ, 'frontend', 2, ...JUDGMENT], atLeast: JUDGMENT_FLOOR },
   { id: 'N04', axis: 'cost ranking', what: 'a cheaper priced sonnet pair never wins for judgment work', log: [...traced('sonnet/high', 'pass', 3, { kind: READ, judgment: 'yes', tokens: 1000 }), ...traced('opus/medium', 'pass', 3, { kind: READ, judgment: 'yes', tokens: 5000 })], pick: [READ, 'frontend', 2, ...JUDGMENT], atLeast: JUDGMENT_FLOOR },
-  { id: 'N08', axis: 'old memory', what: 'pick never rewrites the log', log: runs(3, { kind: OLD_RESEARCH_OR_BUILD, domain: 'frontend', band: 2, model: 'haiku', effort: 'low', outcome: 'pass' }), pick: [FIND, 'frontend', 2], logUnchanged: true },
+  { id: 'N08', axis: 'old memory', what: 'pick never rewrites the log', log: runs(3, { kind: FIND, domain: 'frontend', band: 2, model: 'haiku', effort: 'low', outcome: 'pass' }), pick: [FIND, 'frontend', 2], logUnchanged: true },
   { id: 'N09', axis: 'corrupt memory', what: 'an unreadable log gives the stronger model, not an error', logIsDirectory: true, pick: [READ, 'frontend', 2, ...JUDGMENT], atLeast: JUDGMENT_FLOOR },
   { id: 'N10', axis: 'corrupt memory', what: 'entries with unclear trait spelling are no lesson', log: traced('sonnet/medium', 'pass', 4, { kind: FIND, judgment: 'No', proof: 'FULL' }), pick: [FIND, 'frontend', 2, ...NO_JUDGMENT], exactly: 'haiku/medium' },
   { id: 'N12', axis: 'new model', what: 'model-fails under a full new sonnet id still push up', log: traced('claude-sonnet-6/high', 'model-fail', 2, { kind: FIND }), pick: [FIND, 'frontend', 2, ...NO_JUDGMENT], atLeast: JUDGMENT_FLOOR },

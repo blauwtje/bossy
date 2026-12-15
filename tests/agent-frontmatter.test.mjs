@@ -124,13 +124,6 @@ test('an orchestrator with the language rule and the tier names passes', () => {
   assert.equal(result.ok, true, result.detail);
 });
 
-test('the word Engineer as a tier name fails in an agent and in a skill', () => {
-  const agentResult = orchestrator(`${ORCHESTRATOR}\nEngineer is sonnet.`);
-  assert.match(agentResult.detail, /agents\/orchestrator\.md names the tier Engineer/);
-  const skill = outcome({ 'agents/demo.md': agent(), 'skills/a/SKILL.md': 'Send it to the Engineer.' });
-  assert.match(skill.detail, /skills\/a\/SKILL\.md names the tier Engineer/);
-});
-
 test('a tree with no agent files fails', () => {
   const result = outcome({ 'skills/a/SKILL.md': 'text' });
   assert.match(result.detail, /inspected nothing/);

@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import process from 'node:process';
 
 const BOM = String.fromCharCode(0xfeff);
 
@@ -19,11 +18,8 @@ export function runHook(handle) {
   if (event === null) return;
   try {
     const result = handle(event);
-    if (!result) return;
-    if (result.json !== undefined) fs.writeSync(1, JSON.stringify(result.json));
-    if (result.stderr !== undefined) fs.writeSync(2, result.stderr);
-    process.exitCode = result.exitCode ?? 0;
+    if (result) fs.writeSync(1, JSON.stringify(result.json));
   } catch {
-    process.exitCode = 0;
+    return;
   }
 }

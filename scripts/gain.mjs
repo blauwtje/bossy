@@ -1,8 +1,6 @@
 import os from 'node:os';
-import path from 'node:path';
 import process from 'node:process';
 import { contextSummary, contextWeightLines } from './lib/context-weight.mjs';
-import { readJsonLines } from './lib/json-lines.mjs';
 import { readOutcomes } from './lib/route-state.mjs';
 import { TASK_OUTCOMES } from './lib/route-table.mjs';
 import { auditFindings } from './lib/session-audit.mjs';
@@ -10,7 +8,6 @@ import { amount, cents, shareText, shares, sumOf, tokenText, totalOf } from './l
 import { refreshLedger } from './lib/session-ledger.mjs';
 import { MODEL_FAMILIES } from './lib/usage.mjs';
 
-const TELEMETRY_PATH = process.env.BOSSY_TELEMETRY || path.join(os.homedir(), '.claude/agent-memory/orchestrator/telemetry.jsonl');
 const FIX_LIMIT = 3;
 const RECENT_LIMIT = 3;
 const BAR_CELLS = 20;
@@ -114,17 +111,9 @@ function tokenLine(rows) {
   return 'Tokens: ' + parts.map(([label, tokens]) => label + ' ' + tokenText(tokens) + ' (' + Math.round((tokens * 100) / allTokens) + '%)').join(', ');
 }
 
-function subagentLine(runs) {
-  if (runs.length === 0) return 'Subagent runs: none logged.';
-  const largest = Math.max(0, ...runs.map((run) => Number(run.max_reply_tokens) || 0));
-  return 'Subagent runs: ' + runs.length + ' logged, largest single reply ' + tokenText(largest) + ' tokens';
-}
-
 function detailLines(rows, home) {
   return [
-    ...(rows.length > 0 ? [tokenLine(rows)] : []),
-    subagentLine(readJsonLines(TELEMETRY_PATH)),
-    ...(rows.length > 0 ? [ALL_OPUS_NOTE, 'Bench: ' + BENCH_URL] : []),
+    ...(rows.length > 0 ? [tokenLine(rows), ALL_OPUS_NOTE, 'Bench: ' + BENCH_URL] : []),
     ...contextWeightLines({ home, cwd: process.cwd() })
   ];
 }

@@ -15,7 +15,6 @@ const SPAWN_TOOL = /^(?:Agent|Task)(?:\((.*)\))?$/;
 const CAP_WITH_FILE = /2,000 tokens.*\bfile\b|\bfile\b.*2,000 tokens/;
 const ONE_LANGUAGE = /\bone language\b/i;
 const TIERS = ['Intern', 'Junior', 'Senior'];
-const OLD_TIER = /\bEngineer\b/;
 const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Poll', 'Edit', 'Write', 'Bash', 'EnterWorktree', 'Skill'];
 
 function nameErrors(fields) {
@@ -74,8 +73,6 @@ function replyProblems(repository, file) {
   const name = repository.relative(file);
   const text = repository.text(file);
   const problems = [];
-  if (OLD_TIER.test(text)) problems.push(`${name} names the tier Engineer; the tiers are Intern, Junior and Senior`);
-  if (!name.startsWith('agents/')) return problems;
   if (!repository.lines(file).some((line) => CAP_WITH_FILE.test(line))) {
     problems.push(`${name} lacks the 2,000-token reply cap with the file rule: state that a longer result goes to the file the lead names`);
   }
@@ -93,7 +90,7 @@ export function checkAgentFrontmatter(report, repository) {
   const context = { names: agents.map(({ name }) => name), listed: new Set(agents.flatMap(({ values }) => parseTools(values).listed)) };
   const errors = [
     ...agents.flatMap((agent) => agentErrors(repository, agent, context)),
-    ...repository.pluginMarkdownFiles().flatMap((file) => replyProblems(repository, file))
+    ...agents.flatMap(({ file }) => replyProblems(repository, file))
   ];
-  assertNoProblems(report, errors, agents.length, 'Agent frontmatter', 'every agent uses the documented frontmatter, states the 2,000-token reply cap and the file rule, and no file names the tier Engineer');
+  assertNoProblems(report, errors, agents.length, 'Agent frontmatter', 'every agent uses the documented frontmatter and states the 2,000-token reply cap and the file rule');
 }

@@ -54,7 +54,7 @@ test('pick routes a kind, a domain and a band outside the lists to a safe pair, 
 });
 
 test('pick refuses the Build and Diagnose kinds and names the bossy route call', () => {
-  for (const kind of [BUILD, 'Build a hard script or hook', DIAGNOSE, CRITICAL, 'Build a harder or longer task']) {
+  for (const kind of [BUILD, 'Build a hard script or hook', DIAGNOSE, CRITICAL]) {
     const result = run(newLog(), 'pick', kind, 'backend', '2', ...PLAIN);
     assert.equal(result.status, 1, kind);
     assert.equal(result.stdout, '');

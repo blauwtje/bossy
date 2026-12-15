@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { EFFORTS, familyOf } from './lib/models.mjs';
 import { ROOT } from './lib/root.mjs';
 import { addRoute, appendOutcome, readOutcomes } from './lib/route-state.mjs';
-import { CHECK_KIND, DIAGNOSE_KINDS, JUDGMENT_FLOOR, kindOf, LADDER, liveUserFloors, RESEARCH_KINDS, RISKY_DOMAINS, routeDefaults, routeDomains, ROUTED_KINDS, RULES, stepDown, stepUp, TASK_OUTCOMES } from './lib/route-table.mjs';
+import { CHECK_KIND, DIAGNOSE_KINDS, JUDGMENT_FLOOR, LADDER, liveUserFloors, RESEARCH_KINDS, RISKY_DOMAINS, routeDefaults, routeDomains, ROUTED_KINDS, RULES, stepDown, stepUp, TASK_OUTCOMES } from './lib/route-table.mjs';
 import { contextSize, MODEL_FAMILIES, readUsage, usageCost } from './lib/usage.mjs';
 
 const CHOICES = {
@@ -110,7 +110,7 @@ const higher = (pair, other) => (LADDER.indexOf(pair) >= LADDER.indexOf(other) ?
 const isLesson = (entry) => entry.outcome === 'model-fail' || (entry.outcome === 'pass' && entry.proof === 'full' && TRAITS.judgment.includes(entry.judgment));
 
 function resolveTraits(input, defaults, domains) {
-  const kind = kindOf(input.kind);
+  const { kind } = input;
   if (ROUTED_KINDS.includes(kind)) throw new Error(`pick does not route "${kind}"; run: bossy route "${kind}" ${input.domain ?? '<domain>'}`);
   const isResearch = RESEARCH_KINDS.includes(kind);
   return {
@@ -153,7 +153,7 @@ function whyLines(keys, entries, meanTurns, bandNumber, turnLimit) {
 function pickLines(traits) {
   const { kind, domain, band: bandNumber } = traits;
   const oldest = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-  const recent = readOutcomes().filter((entry) => entry.date >= oldest).map((entry) => ({ ...entry, kind: kindOf(entry.kind), model: familyOf(entry.model) }));
+  const recent = readOutcomes().filter((entry) => entry.date >= oldest).map((entry) => ({ ...entry, model: familyOf(entry.model) }));
   const userFloors = liveUserFloors(recent, kind, domain);
   const [floor, reason] = floorOf(traits, userFloors);
   const counted = recent.filter(isLesson);
@@ -193,8 +193,7 @@ function count(name, text, least) {
   return Number(text);
 }
 
-function next({ kind: input, model, effort, outcome, fails: failsText, 'model-fails': modelFailsText }) {
-  const kind = kindOf(input);
+function next({ kind, model, effort, outcome, fails: failsText, 'model-fails': modelFailsText }) {
   validate({ kind, model, effort, outcome }, ['kind', 'model', 'effort', 'outcome']);
   if (!FAILURES.includes(outcome)) throw new Error(`outcome ${outcome} is not one of: ${FAILURES.join(', ')}`);
   const isModelFail = outcome === 'model-fail';

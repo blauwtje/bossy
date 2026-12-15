@@ -17,8 +17,8 @@ function makeSetup(extraEnv = {}) {
   const config = path.join(root, 'config');
   const project = path.join(root, 'project');
   fs.mkdirSync(project, { recursive: true });
-  const files = { ledger: path.join(root, 'bossy/ledger.csv'), telemetry: path.join(root, 'telemetry.jsonl'), outcomes: path.join(root, 'outcomes.jsonl') };
-  const env = { ...process.env, CLAUDE_CONFIG_DIR: config, BOSSY_HOME: path.join(root, 'home'), BOSSY_LEDGER_PATH: files.ledger, BOSSY_TELEMETRY: files.telemetry, BOSSY_ROUTE_MEMORY: files.outcomes, CLAUDE_CODE_EFFORT_LEVEL: '', ...extraEnv };
+  const files = { ledger: path.join(root, 'bossy/ledger.csv'), outcomes: path.join(root, 'outcomes.jsonl') };
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: config, BOSSY_HOME: path.join(root, 'home'), BOSSY_LEDGER_PATH: files.ledger, BOSSY_ROUTE_MEMORY: files.outcomes, CLAUDE_CODE_EFFORT_LEVEL: '', ...extraEnv };
   return { root, config, project, env, ...files };
 }
 
@@ -59,7 +59,6 @@ test('with nothing measured it says so and invents no number', () => {
   const output = gain(makeSetup());
   assert.match(output, /^No sessions measured yet\.$/m);
   assert.doesNotMatch(output, /\$/);
-  assert.match(gain(makeSetup(), ['--details']), /^Subagent runs: none logged\.$/m);
 });
 
 test('with no ledger yet it scans the transcripts live', () => {
@@ -80,11 +79,6 @@ function detailedSetup() {
     ledgerRow(setup, 's2', ['main', '2026-12-09', 'opus', 5, 0, 10000, 0, 0, 0.75, 0, 0, 0, 100, 's2', 0, 0, 0.75, 0, 0, 0.75]),
     ledgerRow(setup, 'a1', ['subagent', '2026-12-05', 'haiku', 3, 0, 0, 0, 1000, 0.5, 0, 0, 0, 3000, 's1', 0.5, 0, 0, 0, 0, 1]),
     'broken,row'
-  ]);
-  writeLines(setup.telemetry, [
-    JSON.stringify({ agent: 'bossy:builder', max_reply_tokens: 3000 }),
-    JSON.stringify({ agent: 'bossy:checker', max_reply_tokens: 800 }),
-    'not json'
   ]);
   writeLines(setup.outcomes, [JSON.stringify({ outcome: 'pass' }), JSON.stringify({ outcome: 'pass' }), JSON.stringify({ outcome: 'model-fail' }), '{']);
   setup.skippedLines = [setup.outcomes + ' line 4'];
@@ -113,16 +107,15 @@ test('the default view points to --details and leaves out the detail lines', () 
   const output = gain(setup);
   assert.match(output, /^\s+More: \/bossy:gain --details$/m);
   assert.ok(squashed(output).includes('Context ~10 tokens always loaded · 1 skills double'), output);
-  assert.doesNotMatch(output, /dup:|Tokens:|Subagent runs|Context weight|All-Opus|Bench:/);
+  assert.doesNotMatch(output, /dup:|Tokens:|Context weight|All-Opus|Bench:/);
   assert.ok(output.split('\n').length < 25, output);
 });
 
-test('--details adds the token split, subagent runs, the all-Opus note, the bench link and the context weight block', () => {
+test('--details adds the token split, the all-Opus note, the bench link and the context weight block', () => {
   const setup = detailedSetup();
-  const output = gain(setup, ['--details'], [...setup.skippedLines, setup.telemetry + ' line 3']);
+  const output = gain(setup, ['--details']);
   const lines = output.split('\n');
   assert.match(output, /^Tokens: cache write 40,000 \(36%\), cache read 60,000 \(54%\), input 1,000 \(1%\), output 10,000 \(9%\)$/m);
-  assert.match(output, /^Subagent runs: 2 logged, largest single reply 3,000 tokens$/m);
   assert.ok(lines.includes(ALL_OPUS_NOTE), output);
   assert.ok(lines.includes('Bench: https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS.md'), output);
   assert.match(output, /^Context weight \(est\. tokens, chars \/ 4\):$/m);

@@ -11,6 +11,15 @@ Start the line of a breaking change with `Breaking:`.
 ### Changed
 
 - A release no longer skips the numbers used before the restart, so 1.1.0 and 2.0.0 can come again.
+- Route memory reads a kind name as it stands. A kind name that no longer exists gets the default route from `pick`, an error from `next`, and no floor from a saved correction.
+- The bench counts only `Agent` calls, because Claude Code no longer writes `Task` calls.
+
+### Removed
+
+- `/bossy:gain --details` drops the subagent runs line and `BOSSY_TELEMETRY`, because nothing writes that log any more.
+- A hook can no longer return an error text or an exit code, because no bossy hook did.
+- The gate no longer searches for a tier name that bossy stopped using.
+- The site drops three style rules that no element used.
 
 ## 1.0.1 - 2026-12-15
 

@@ -44,14 +44,6 @@ export function sectionLines(lines, heading) {
   return section.slice(0, end < 0 ? undefined : end);
 }
 
-const OLD_KINDS = new Map([
-  ['Answer from the web or docs, or build a clear task', BUILD_KIND],
-  ['Build a harder or longer task', HARD_BUILD_KIND],
-  ['Diagnose an unknown failure or decide an architecture', 'Diagnose at a critical boundary or decide an architecture']
-]);
-
-export const kindOf = (kind) => OLD_KINDS.get(kind) ?? kind;
-
 export const routeDomains = () => TABLE.domains;
 
 export function routeDefaults() {
@@ -68,6 +60,6 @@ function userFloorPair(model, effort) {
 
 export function liveUserFloors(entries, kind, domain) {
   return entries
-    .filter((entry) => isLiveUserFloor(entry) && kindOf(entry.kind) === kind && entry.domain === domain)
+    .filter((entry) => isLiveUserFloor(entry) && entry.kind === kind && entry.domain === domain)
     .flatMap((entry) => userFloorPair(familyOf(entry.model), entry.effort));
 }

@@ -28,7 +28,6 @@ In a long Opus session, stay on Opus: [a switch costs more than it saves](how-it
 | Variable | Effect |
 |---|---|
 | `BOSSY_HOME=<dir>` | `/bossy:gain` measures context weight under that home instead of your own |
-| `BOSSY_TELEMETRY=<path>` | Reads the subagent log from there instead of `~/.claude/agent-memory/orchestrator/telemetry.jsonl` |
 | `NO_COLOR` | The status line prints without color |
 
 ## The spend report
@@ -38,7 +37,7 @@ In a long Opus session, stay on Opus: [a switch costs more than it saves](how-it
 - measured spend, cost per model and the estimated difference with running everything on Opus;
 - routed tasks, the last 3 sessions, up to 3 setup fixes and the context weight.
 
-`/bossy:gain --details` adds the token split, subagent runs, the bench link and the full context-weight block.
+`/bossy:gain --details` adds the token split, the bench link and the full context-weight block.
 Its amounts are usually a little lower than what `/cost` shows.
 
 ```text
