@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { missingFieldErrors, modelAndEffortErrors } from '#shared-values';
+import { missingFieldErrors } from '#shared-values';
 import { assertNoProblems, prefixErrors } from '../lib/report.mjs';
 import { readFrontmatter } from '../lib/frontmatter.mjs';
 
@@ -8,6 +8,8 @@ const RESERVED_NAME = /anthropic|claude/;
 const COMPATIBILITY_LIMIT = 500;
 const LISTING_LIMIT = 1536;
 const DESCRIPTION_WORD_LIMIT = 35;
+const RUN_PROOF = 'bossy run-proof ';
+const OPEN_BASH_RULE = /\bBash\b(?!\()|\bBash\(([^)*]*)\*/g;
 const SKILL_SPEC = {
   keys: [
     'name', 'description', 'effort', 'model', 'allowed-tools', 'argument-hint', 'disable-model-invocation', 'shell',
@@ -16,11 +18,21 @@ const SKILL_SPEC = {
   ],
   booleans: ['disable-model-invocation', 'user-invocable', 'background'],
   strictPlain: true,
-  forbidden: { hooks: 'hooks is not allowed in a skill: put plugin lifecycle hooks in hooks/hooks.json (CONTRIBUTING.md ## The standard)' }
+  forbidden: {
+    hooks: 'hooks is not allowed in a skill: put plugin lifecycle hooks in hooks/hooks.json (CONTRIBUTING.md ## The standard)',
+    model: 'model is not allowed in a skill: it switches the session model for one turn and rereads the history uncached; set it on an agent (CONTRIBUTING.md ## The standard)',
+    effort: 'effort is not allowed in a skill: set it on an agent (CONTRIBUTING.md ## The standard)'
+  }
 };
 
+function allowsAnyShellCommand(allowedTools) {
+  return [...allowedTools.matchAll(OPEN_BASH_RULE)]
+    .map(([, start = '']) => start.replace(/:$/, ' '))
+    .some((start) => start !== RUN_PROOF && RUN_PROOF.startsWith(start));
+}
+
 function skillErrors(file, values) {
-  const errors = [...missingFieldErrors(values), ...modelAndEffortErrors(values)];
+  const errors = [...missingFieldErrors(values)];
   const name = values.get('name') ?? '';
   const description = values.get('description') ?? '';
   if (!SKILL_NAME_SHAPE.test(name) || name.length > 64) errors.push(`invalid skill name '${name}'`);
@@ -38,6 +50,9 @@ function skillErrors(file, values) {
   const descriptionWords = description.trim().split(/\s+/).filter(Boolean).length;
   if (descriptionWords > DESCRIPTION_WORD_LIMIT) {
     errors.push(`description holds ${descriptionWords} words, over ${DESCRIPTION_WORD_LIMIT}`);
+  }
+  if (allowsAnyShellCommand(values.get('allowed-tools') ?? '')) {
+    errors.push('allowed-tools holds a Bash rule that also allows `bossy run-proof -- <command>`, which runs any shell command: name each command, such as Bash(bossy rules *)');
   }
   return errors;
 }

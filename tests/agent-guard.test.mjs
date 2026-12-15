@@ -41,7 +41,7 @@ test('a call to any other agent gets no route advice', () => {
 });
 
 test('a bossy call without a model or effort, or with a pair off the route ladder, gets one advisory naming it', () => {
-  assert.match(guard(call({ model: undefined })), /^agent-guard: bossy:builder call has no model; pass the model and effort that route-memory\.mjs pick gives\.$/m);
+  assert.match(guard(call({ model: undefined })), /^agent-guard: bossy:builder call has no model; pass the model and effort that bossy route \(build, diagnose\) or bossy route-memory pick \(other kinds\) gives\.$/m);
   assert.match(guard(call({ subagent_type: 'bossy:unknown', effort: undefined })), /^agent-guard: bossy:unknown call has no effort;/m);
   assert.match(guard(call({ model: 'sonnet', effort: 'xhigh' })), /^agent-guard: bossy:builder call runs sonnet at xhigh, which is not a route pair; sonnet takes low, medium, high\.$/m);
   assert.match(guard(find({ model: 'gpt', effort: 'high' })), /runs gpt at high, which is not a route pair; models are haiku, sonnet, opus\./);

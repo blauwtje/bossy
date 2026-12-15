@@ -5,7 +5,7 @@ import { gitResult, gitText } from '#git';
 import { scratchDirectory } from './lib/scratch.mjs';
 
 const LINKED_DIRECTORIES = ['node_modules', '.venv'];
-const USAGE = 'usage: wave.mjs start|land <topic> <n>...';
+const USAGE = 'usage: bossy wave start|land <topic> <n>...';
 
 const [action, topic, ...tasks] = process.argv.slice(2);
 if (!['start', 'land'].includes(action) || !topic || tasks.length === 0) {

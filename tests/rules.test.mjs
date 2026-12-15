@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
 const SCRIPT = path.join(REPOSITORY_ROOT, 'scripts/rules.mjs');
-const INJECTION = /^!`(node "\$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/scripts\/rules\.mjs".*)`$/m;
+const INJECTION = /^!`(bossy rules)`$/m;
 const SHARED = [/Never weaken, skip or delete a test/g, /a hanging check/g, /one language/g, /A denial or failed pre-check/g, /`<scratch>` is/g];
 
 function checkout() {
@@ -29,7 +29,7 @@ function rules({ tmp, repo }, ...args) {
 const skillText = (name) => fs.readFileSync(path.join(REPOSITORY_ROOT, 'skills', name, 'SKILL.md'), 'utf8');
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const commandPattern = (skill) => [...skill.match(/^allowed-tools: (.+)$/m)[1].matchAll(/Bash\((.+?)\)(?= Bash\(|$)/g)]
-  .map((match) => new RegExp(`^${match[1].split('*').map(escaped).join('.*')}$`));
+  .map((match) => new RegExp(`^${match[1].split('*').map(escaped).join('.*').replace(/ \.\*$/, '( .*)?')}$`));
 const isAllowed = (skill, command) => commandPattern(skill).some((pattern) => pattern.test(command));
 
 test('--scratch prints only the scratch path of the checkout and creates it for the owner', () => {
@@ -42,7 +42,7 @@ test('the rules hold each shared rule once, the run-proof command and the scratc
   const where = checkout();
   const output = rules(where);
   for (const pattern of SHARED) assert.equal(output.match(pattern)?.length, 1, `${pattern}`);
-  assert.ok(output.includes(`node "${path.join(REPOSITORY_ROOT, 'scripts/run-proof.mjs')}"`), output);
+  assert.ok(output.includes('`bossy run-proof [--timeout <s>] -- <command>`'), output);
   assert.ok(output.includes(`\`<scratch>\` is \`${where.scratch}\``), output);
   assert.ok(fs.existsSync(where.scratch));
 });
@@ -58,13 +58,11 @@ for (const name of ['build', 'spec']) {
 }
 
 test('the run-proof command in the build rules matches what the build skill allows', () => {
-  const skillDir = path.join(REPOSITORY_ROOT, 'skills/build');
-  const command = rules(checkout(), skillDir).match(/`(node "[^`]+run-proof\.mjs")/)[1];
-  const allowed = skillText('build').replaceAll('${CLAUDE_SKILL_DIR}', skillDir);
-  assert.ok(isAllowed(allowed, `${command} -- true`), command);
+  const command = rules(checkout()).match(/`(bossy run-proof)/)[1];
+  assert.ok(isAllowed(skillText('build'), `${command} -- true`), command);
 });
 
 test('the orchestrator takes the scratch path from the script', () => {
   const agent = fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents/orchestrator.md'), 'utf8');
-  assert.match(agent, /node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/rules\.mjs" --scratch/);
+  assert.match(agent, /`bossy rules --scratch`/);
 });

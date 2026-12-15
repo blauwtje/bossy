@@ -71,6 +71,7 @@ footer { margin-top: 3rem; text-align: center; color: var(--muted); font-size: 0
   </picture>
   <p><strong>Same 9/9 pass rate as Opus 5.5 xhigh.</strong></p>
   <p class="note">Real FastAPI repo, 3 tasks by the bossy author, 3 runs each. Measured 2026-12-12, not rerun since the 2026-12-13 orchestrator changes. Cost 0.30x of Opus 5.5 xhigh alone, 95% interval [0.22, 0.37]. <a href="https://github.com/blauwtje/bossy/blob/main/evals-cost/RESULTS.md#pinned-lead--d1466c001">Method and data</a> · <a href="https://github.com/blauwtje/bossy/blob/main/evals-cost/HONEST-NUMBERS.md">Honest numbers</a>.</p>
+  <p class="note">In these runs the boss ran on Sonnet 5.5 at effort medium.</p>
   <p class="lead">bossy runs in lite after install: <code>/bossy full</code> for more, <code>/bossy off</code> to stop.</p>
   <img class="demo" src="demo.svg" alt="Terminal demo: bossy on Sonnet 5.5 does a rename and a title limit itself and calls no Opus worker" width="640">
   <a class="button" href="https://github.com/blauwtje/bossy">View bossy on GitHub</a>
@@ -92,7 +93,7 @@ footer { margin-top: 3rem; text-align: center; color: var(--muted); font-size: 0
 <h2 id="install">Install</h2>
 <pre><code>/plugin marketplace add blauwtje/bossy
 /plugin install bossy@blauwtje</code></pre>
-<p>Restart Claude Code, then give the boss a job: <code>/bossy:orchestrate &lt;request&gt;</code>.</p>
+<p>Restart Claude Code on Sonnet with <code>claude --model sonnet</code>, then give the boss a job: <code>/bossy:orchestrate &lt;request&gt;</code>.</p>
 <p>Claude Code only. Needs <code>git</code> and <code>node</code> 22 or newer.</p>
 <details>
 <summary>Update</summary>

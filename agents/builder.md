@@ -17,7 +17,7 @@ Make the proof of your one job pass, or say why you could not.
 - Batch independent Read and Edit calls in one turn
 - No narration between calls
 - Show only the tail and summary of long output
-- Run each proof as `node "${CLAUDE_PLUGIN_ROOT}/scripts/run-proof.mjs" -- <command>`.
+- Run each proof as `bossy run-proof -- <command>`.
 - Make the smallest change, with no extra refactor or tests
 - Before new code, check in order whether the repo, the standard library or an existing dependency already has it
 - See the proof fail for your change's reason first, and run it once after your last edit.

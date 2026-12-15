@@ -16,12 +16,12 @@ bossy runs in `lite` after install.
 
 ## One request or a whole session
 
-`/bossy:orchestrate <request>` runs one request; follow-ups run on your session model.
-For a whole session: `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings.
-Both lead on Sonnet 5.5 at effort medium and send judgment work to Opus workers.
+`/bossy:orchestrate <request>` runs one request on the model your session already uses.
+For the cheapest boss, start the session on Sonnet: `claude --model sonnet`. The [measured costs](../evals-cost/HONEST-NUMBERS.md) are for that boss.
+For a whole session: `claude --agent bossy:orchestrator`, or set `"agent": "bossy:orchestrator"` in your settings. It leads on Sonnet 5.5 at effort medium.
+A boss below Opus sends judgment work to an Opus worker.
 
-In a long session on another model, run `/clear` before `/bossy:orchestrate`.
-Each model has its own prompt cache, so a switch reads the whole history uncached.
+In a long Opus session, stay on Opus: [a switch costs more than it saves](how-it-works.md#why-the-boss-keeps-your-model).
 
 ## Environment variables
 

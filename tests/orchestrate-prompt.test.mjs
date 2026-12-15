@@ -8,7 +8,6 @@ import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
 const SCRIPT = 'scripts/orchestrate-prompt.mjs';
 const DELEGATE = 'You are the lead from here on: route work only to bossy:builder, bossy:researcher and bossy:checker, and send each Agent call with run_in_background: false.';
-const ROUTE_MEMORY = /node "([^"]+\/scripts\/route-memory\.mjs)"\s+(?:pick|record|next)/g;
 
 function prompt(root = REPOSITORY_ROOT, args = [], env = process.env) {
   const result = spawnSync(process.execPath, [path.join(root, SCRIPT), ...args], { encoding: 'utf8', env });
@@ -28,12 +27,9 @@ test('the default prompt is only the intro and direct work, ending with the dele
   assert.match(output, /^## Work yourself$/m);
   assert.match(output, /~300 lines or 3 unknown files/);
   assert.match(output, /bossy:researcher` with `model: haiku`, `effort: low`/);
-  for (const absent of ['route-memory', 'diff-scope', 'rules.mjs', '## Report', '## Route', '## Escalate', '## Memory', '## Loop']) assert.ok(!output.includes(absent), absent);
-  const scripts = [...output.matchAll(/"([^"]*\/scripts\/[^"]*)"( --delegate)?/g)];
-  assert.equal(scripts.length, 1, output);
-  assert.equal(scripts[0][1], path.join(fs.realpathSync(REPOSITORY_ROOT), SCRIPT));
-  assert.equal(scripts[0][2], ' --delegate');
-  assert.equal(output.match(/scripts\//g).length, 1);
+  for (const absent of ['route-memory', 'diff-scope', 'rules --scratch', '## Report', '## Route', '## Escalate', '## Memory', '## Loop']) assert.ok(!output.includes(absent), absent);
+  assert.equal(output.match(/`bossy orchestrate-prompt --delegate`/g).length, 1, output);
+  assert.equal(output.match(/bossy /g).length, 1);
 });
 
 test('the default prompt holds the reuse ladder and the judgment rule below Opus in under 2100 characters', () => {
@@ -72,40 +68,21 @@ test('--delegate prints the delegation sections and no direct-work text', () => 
   assert.doesNotMatch(output, /^# Orchestrator$/m);
 });
 
-test('the delegate prompt resolves the plugin root to an existing route-memory script', () => {
+test('the delegate prompt calls route-memory through bossy', () => {
   const output = prompt(REPOSITORY_ROOT, ['--delegate']);
-  assert.ok(!output.includes('${CLAUDE_PLUGIN_ROOT}'), 'CLAUDE_PLUGIN_ROOT is left in the prompt');
-  const paths = [...output.matchAll(ROUTE_MEMORY)].map((match) => match[1]);
-  assert.ok(paths.length >= 3, `found ${paths.length} route-memory calls`);
-  for (const file of paths) {
-    assert.ok(path.isAbsolute(file), `${file} is not absolute`);
-    assert.ok(fs.existsSync(file), `${file} does not exist`);
-  }
+  assert.ok(output.match(/`bossy route-memory (?:pick|record|next)/g).length >= 3);
 });
 
-test('every plugin script path in the agents is quoted', () => {
+test('no agent names a plugin path or a node call', () => {
   for (const agent of ['orchestrator', 'builder', 'checker']) {
     const text = fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents', agent + '.md'), 'utf8');
-    const paths = [...text.matchAll(/(.)\$\{CLAUDE_PLUGIN_ROOT\}\/[^\s`"']+(.)/g)];
-    assert.ok(paths.length > 0, agent);
-    for (const [whole, before, after] of paths) assert.deepEqual([before, after], ['"', '"'], agent + ': ' + whole);
+    assert.doesNotMatch(text, /CLAUDE_PLUGIN_ROOT|node "/, agent);
   }
 });
 
 test('the prompt ends with the delegate line', () => {
   const lines = prompt().trimEnd().split('\n');
   assert.equal(lines.at(-1), DELEGATE);
-});
-
-test('the plugin root comes from the script path', () => {
-  const root = path.join(tempDir('orchestrate-prompt-root-'), 'My Plugins');
-  for (const file of [SCRIPT, 'scripts/lib/root.mjs', 'scripts/lib/mode.mjs', 'scripts/lib/state-files.mjs', 'scripts/route-memory.mjs', 'agents/orchestrator.md']) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.copyFileSync(path.join(REPOSITORY_ROOT, file), path.join(root, file));
-  }
-  const paths = [...prompt(root, ['--delegate']).matchAll(ROUTE_MEMORY)].map((match) => match[1]);
-  assert.ok(paths.length >= 2);
-  for (const file of paths) assert.equal(file, path.join(fs.realpathSync(root), 'scripts/route-memory.mjs'));
 });
 
 test('a session id marks that session and no other state', () => {
@@ -129,8 +106,8 @@ test('a session that cannot be marked warns on stderr and still prints the promp
 test('the skill passes the session id in a command its allowed-tools match', () => {
   const skill = fs.readFileSync(path.join(REPOSITORY_ROOT, 'skills/orchestrate/SKILL.md'), 'utf8');
   const command = skill.match(/^!`(.+)`$/m)[1];
-  const allowed = skill.match(/^allowed-tools: Bash\((.+)\)$/m)[1];
+  const rules = [...skill.match(/^allowed-tools: (.+)$/m)[1].matchAll(/Bash\((.+?)\)/g)].map((match) => match[1]);
   assert.ok(command.includes('${CLAUDE_SESSION_ID}'), command);
-  const pattern = allowed.split('*').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*');
-  assert.match(command, new RegExp(`^${pattern}$`));
+  const patterns = rules.map((rule) => new RegExp(`^${rule.split('*').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`));
+  assert.ok(patterns.some((pattern) => pattern.test(command)), `${command} matches none of ${rules}`);
 });

@@ -14,7 +14,8 @@ const HELDOUT_DIR = 'evals-cost';
 const HIDDEN_TESTS = fileURLToPath(new URL('./hidden-tests.mjs', import.meta.url));
 const HIDDEN_COUNT = /^hidden (\d+)\/(\d+)$/m;
 const AGENT_TOOLS = new Set(['Agent', 'Task']);
-const PROOF_COMMANDS = ['npm test', 'node --test', 'pytest', 'run-proof.mjs'];
+const PROOF_COMMANDS = ['npm test', 'node --test', 'pytest', 'run-proof.mjs', 'bossy run-proof'];
+const BOSSY_COMMAND = /(?:^|[\s;&|(])bossy\s/;
 const FAILED_PROOF = /^\s*(ℹ |# )?fail [1-9]|^not ok\b|ERR_ASSERTION|✖ failing tests|\b[1-9]\d* failed\b|^FAIL\b/m;
 const MIN_COST_SAVED = 20;
 const MAX_REPLY_TOKENS = 2000;
@@ -39,7 +40,7 @@ const INTERLEAVED_ARMS = ['bare', 'control', 'bossy'];
 const CONTROL_LINE = 'Delegate file searches to a Haiku subagent.';
 const TARGET_RATIO = 0.9;
 const LEAD_ARMS = {
-  bossy: { model: 'claude-opus-5-5', effort: null },
+  bossy: { model: 'claude-sonnet-5-5', effort: null },
   'opus-medium': { model: 'claude-opus-5-5', effort: 'medium' },
   'sonnet-medium': { model: 'claude-sonnet-5-5', effort: 'medium' }
 };
@@ -72,7 +73,7 @@ function parseArgs(argv) {
   if (!/^[1-9]\d*$/.test(options.runs)) fail(`--runs must be a whole number above 0\n${USAGE}`);
   if (!/^[1-8]$/.test(options.jobs)) fail(`--jobs must be a whole number from 1 to 8\n${USAGE}`);
   if (!/^(both|bossy|bare|passive|bare-passive|interleaved|leads)$/.test(options.arm)) fail(`--arm must be both, bossy, bare, passive, bare-passive, interleaved or leads\n${USAGE}`);
-  if (options.skillEffort && options.arm !== 'bossy') fail(`--skill-effort needs --arm bossy, because the bare arm has no skill to set effort\n${USAGE}`);
+  if (options.skillEffort && options.arm !== 'bossy') fail(`--skill-effort needs --arm bossy, because only bossy sets the effort of a worker\n${USAGE}`);
   if (options.skillEffort) options.effort = 'skill';
   for (const [name, limit] of Object.entries(LIMITS)) {
     const value = Number(options[name]);
@@ -299,7 +300,7 @@ function callCounts(events) {
     for (const part of contentOf(event)) {
       if (part.type !== 'tool_use') continue;
       if (AGENT_TOOLS.has(part.name) && !event.parent_tool_use_id) agentCalls.add(part.id);
-      if (part.name === 'Bash' && scriptDirs.some((dir) => part.input?.command?.includes(dir))) scriptCalls.add(part.id);
+      if (part.name === 'Bash' && (BOSSY_COMMAND.test(part.input?.command ?? '') || scriptDirs.some((dir) => part.input?.command?.includes(dir)))) scriptCalls.add(part.id);
     }
   }
   return { agentCalls: agentCalls.size, bossyScriptCalls: scriptCalls.size };

@@ -1,6 +1,6 @@
 # bossy
 
-> A Claude Code plugin that puts a boss in charge of the session. The boss runs on Sonnet, does small jobs itself and calls Opus only for judgment calls or after a failed check. It runs in lite mode after install; `/bossy off` stops it.
+> A Claude Code plugin that puts a boss in charge of the session. The boss runs on your session model, cheapest on Sonnet, does small jobs itself and calls Opus only for judgment calls or after a failed check. It runs in lite mode after install; `/bossy off` stops it.
 
 ## Results
 
@@ -17,7 +17,7 @@ Cost 0.30x of Opus 5.5 xhigh alone, 95% interval [0.22, 0.37].
 /plugin marketplace add blauwtje/bossy
 /plugin install bossy@blauwtje
 
-Restart Claude Code, then run: /bossy:orchestrate <request>
+Restart Claude Code on Sonnet with `claude --model sonnet`, then run: /bossy:orchestrate <request>
 
 Update:
 claude plugin marketplace update blauwtje

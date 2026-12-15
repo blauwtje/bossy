@@ -24,6 +24,7 @@ The interval rests on 3 tasks, so it says little about other tasks. [Data](RESUL
 
 - What the Opus fallback buys. bossy adds one for judgment work and failed checks; these runs never needed it.
 - Delegation and the judgment floor: the bossy lead made 0 Agent calls in 9 of 9 runs.
+- A boss on another model: `/bossy:orchestrate` runs on your session model, and these runs had a Sonnet 5.5 boss.
 - Large refactors: the measured tasks mostly touch a few files at most.
 - Your bill: these are the project's own runs, on list prices.
 - Runs by anyone outside the project: none yet.

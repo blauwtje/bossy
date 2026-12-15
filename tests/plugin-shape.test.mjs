@@ -118,11 +118,6 @@ test('a skill naming x.mjs fails, in a reference file too', () => {
   assert.match(result.detail, /skills\/a\/references\/more\.md names the script x\.mjs/);
 });
 
-test('a skill may name orchestrate-prompt.mjs', () => {
-  const result = run({ 'skills/a/references/more.md': 'run node orchestrate-prompt.mjs now' });
-  assert.equal(result.ok, true, result.detail);
-});
-
 test('a non-markdown file in a skill folder fails', () => {
   const result = run({ 'skills/a/run.txt': 'text' });
   assert.match(result.detail, /skills\/a\/run\.txt is not a \.md file/);

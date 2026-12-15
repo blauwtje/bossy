@@ -9,14 +9,20 @@ release, and a body rewrite that keeps the trigger is a patch.
 
 ### Added
 
-- `scripts/route.mjs` picks a worker's model and effort from task signals by five ordered rules and prints the rule as the reason.
+- `bin/bossy` is one command on the PATH that runs the scripts listed in it; skills and agents call `bossy <command>`, and each skill allows only the commands it runs.
+- `bossy route --list` prints the kinds, domains and traits, so `spec` no longer reads `routes.json`.
+- The `build` skill reads `references/stuck.md` and `references/waves.md` only when a task is stuck or runs in a wave.
+- `scripts/route.mjs` picks a worker's model and effort from task signals by six ordered rules and prints the rule as the reason.
 - Ten build tasks in `tests/route-scenarios.mjs` get 8 different pairs from it, against 4 from `route-memory.mjs pick`; no input returns fable or `max`.
-
 - Rule R6 routes a precise, tested, known-cause edit in the security or data domain to Opus low, and the ladder gains opus/low.
 - The spec skill runs `route.mjs` at plan time for each builder task and writes `Model: <model> <effort> <rule>`; a haiku builder runs when that rule's model is haiku.
 
 ### Changed
 
+- At level `high` the lead runs `code-review` itself, next to the fresh checker, which started it nested inside the agent before; the checker no longer holds `Skill`, and an Agent holder may.
+- The lead does the simplify pass itself in `orchestrate` and `build`, instead of a builder.
+- The `gain` skill injects its output with one `!` line, like `bossy`, instead of asking for a run, and shows the words the user typed instead of an example the model ran again.
+- The `YAML frontmatter` check fails `model` and `effort` in a skill; `orchestrate` no longer sets them, because a model switch rereads the history uncached and lasts one turn, and the orchestrator agent keeps sonnet medium.
 - The `line length` check fails a wrapped line, a lowercase list item that continues the rule above it, and a new line of 40 words or more outside inline code.
 - The `text growth` check counts net words instead of net lines.
 - The agents and the `build` and `spec` skills are written as one rule per line.
@@ -30,11 +36,16 @@ release, and a body rewrite that keeps the trigger is a patch.
 - `orchestrate-*` evals on claude-sonnet-5-5, 1 run each: 5 of 8 before, 6 of 8 after.
 - Rules are written one per line, as short as possible, and the `line length` check says to shorten a long line instead of wrapping it.
 - The always-loaded orchestrator prompt joins wrapped rules and drops filler words to stay under its 2100-character budget.
-- `docs/how-it-works.md` says the Sonnet pin of `/bossy:orchestrate` holds for its own turn only and gives the cache cost of a model switch.
+- The docs say to start the session on Sonnet instead of switching halfway, with the extra cost of a switch per context size.
+- `bench --arm leads` starts bossy on Sonnet 5.5, the lead behind the README numbers, because `/bossy:orchestrate` no longer switches model.
+- The `YAML frontmatter` check fails a Bash rule in a skill that also allows `bossy run-proof`, such as `Bash(bossy *)`, because it runs any shell command.
+- Usage lines and agent-guard advice name `bossy <command>` instead of the script file.
 - `/bossy:gain` prints a short card with bars for spend, model shares, routed tasks and the last 3 sessions; `--details` adds the token split, paths and the full context-weight block, and duplicate skills count only plugins active for the project.
 
 ### Fixed
 
+- `bossy run-proof` stops its command when the terminal closes (`SIGHUP`); before, the command ran on.
+- The `orchestrate-judgment-floor` grader finds the `bossy route` call with the word `judgment`; before, it looked for a script path no call names any more.
 - `orchestrator-band` opens the code behind a logged error before a quick answer; on claude-sonnet-5-5 it failed 2 of 5 runs before.
 - `orchestrate-red-first-direct` states the order red first, then fix; on claude-sonnet-5-5 it passed 7 of 8 saved runs before.
 - The orchestrator answers a fact question within its read budget itself and traces a logged error into the code before answering; `orchestrate-band` on claude-sonnet-5-5: 0 of 6 runs before, 3 of 3 after.

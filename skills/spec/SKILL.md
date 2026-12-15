@@ -2,7 +2,7 @@
 name: spec
 description: "Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs."
 argument-hint: "outcome to shape"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/rules.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/route.mjs" *)
+allowed-tools: Bash(bossy cover *) Bash(bossy route *) Bash(bossy rules *)
 ---
 
 # Spec
@@ -52,9 +52,9 @@ A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 
 - Write `docs/specs/<topic>.md` (in plan mode, the plan file) in the format of [references/brief.md](references/brief.md).
 - For over three tasks, a fresh `bossy:researcher` (`Sources: brief`, the plan path) reads it as a builder who cannot ask; put its questions to the user the same way.
-- For each task a builder will run (over one file, or judgment), run `node "${CLAUDE_SKILL_DIR}/../../scripts/route.mjs" "<kind>" <domain> [trait ...]` and write `Model: <model> <effort> <rule>`.
-- Take kind, domain and trait words from `${CLAUDE_SKILL_DIR}/../../scripts/lib/routes.json`; a one-file task without judgment gets no `Model:`; design or critique work gets the `judgment` word.
-- Then run `node "${CLAUDE_SKILL_DIR}/../../scripts/cover.mjs" <brief> --proofs`: replace the proof of each `TRIVIAL PROOF Task <n>` line with a command that fails before and passes after, without asking, and rerun until it prints `OK`.
+- For each task a builder will run (over one file, or judgment), run `bossy route "<kind>" <domain> [trait ...]` and write `Model: <model> <effort> <rule>`.
+- Take kind, domain and trait words from `bossy route --list`; a one-file task without judgment gets no `Model:`; design or critique work gets the `judgment` word.
+- Then run `bossy cover <brief> --proofs`: replace the proof of each `TRIVIAL PROOF Task <n>` line with a command that fails before and passes after, without asking, and rerun until it prints `OK`.
 
 ## Hand off
 
@@ -67,4 +67,4 @@ A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 
 - Say with evidence when the user or a source is wrong.
 
-!`node "${CLAUDE_SKILL_DIR}/../../scripts/rules.mjs" "${CLAUDE_SKILL_DIR}"`
+!`bossy rules`

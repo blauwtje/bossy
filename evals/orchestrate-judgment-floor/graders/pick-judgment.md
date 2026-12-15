@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Bash
-input_match: 'route(?:-memory)?\.mjs[^\n]*--judgment\s+yes'
+input_match: 'bossy route(?:-memory)?\s[^\n]*(?:--judgment\s+yes|\sjudgment\b)'
 min: 1
 ---
 

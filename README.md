@@ -21,6 +21,8 @@
 
 <sub>Real FastAPI repo, 3 tasks by the bossy author, 3 runs each. Measured 2026-12-12, not rerun since the 2026-12-13 orchestrator changes. Cost 0.30x of Opus 5.5 xhigh alone, 95% interval [0.22, 0.37]. [Method and data](evals-cost/RESULTS.md#pinned-lead--d1466c001) · [Honest numbers](evals-cost/HONEST-NUMBERS.md).</sub>
 
+<sub>In these runs the boss ran on Sonnet 5.5 at effort medium.</sub>
+
 **[Install](#install)** · [How it works](#how-it-works) · [Status line](#status-line) · [All numbers](#numbers) · [FAQ](#faq)
 
 </div>
@@ -48,7 +50,8 @@ Each row shows Opus 5.5 xhigh alone, the priciest setting, then bossy in bold. B
 /plugin install bossy@blauwtje
 ```
 
-Restart Claude Code, then give the boss a job: `/bossy:orchestrate <request>`.
+Restart Claude Code on Sonnet with `claude --model sonnet`, then give the boss a job: `/bossy:orchestrate <request>`.
+On Opus it works too, but [costs more](docs/how-it-works.md#why-the-boss-keeps-your-model).
 
 **Lite is on after install.** `/bossy full` for more, `/bossy off` to stop.
 
@@ -98,7 +101,7 @@ If you already have a status line, bossy keeps it and adds its line below.
 
 | Command | What it does |
 |---|---|
-| [`/bossy:orchestrate`](skills/orchestrate/SKILL.md) | Runs one request on the cheapest model that can do it |
+| [`/bossy:orchestrate`](skills/orchestrate/SKILL.md) | Leads one request on your session's model and gives each worker the cheapest model that fits |
 | [`/bossy:spec`](skills/spec/SKILL.md) | Turns a request into a plan with checks |
 | [`/bossy:build`](skills/build/SKILL.md) | Works through a plan, one step at a time |
 | [`/bossy off\|lite\|full`](skills/bossy/SKILL.md) | Shows the mode, or sets it to off, lite or full |

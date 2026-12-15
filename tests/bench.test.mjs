@@ -449,6 +449,7 @@ for (const [label, trace, agentCalls, bossyScriptCalls] of [
   ['a direct one-file run', 'direct.jsonl', 0, 0],
   ['a route-memory pick named by the repo path', 'route-pick.jsonl', 0, 1],
   ['a route-memory record named by the plugin root variable', 'route-record.jsonl', 0, 1],
+  ['a route-memory pick run as a bossy command', 'route-bossy-command.jsonl', 0, 1],
   ["the workspace's own scripts dir", 'workspace-scripts.jsonl', 0, 0]
 ]) {
   test(`${label} counts ${agentCalls} Agent calls of the lead and ${bossyScriptCalls} bossy script calls, in usage.json and the report`, () => {
@@ -1301,7 +1302,7 @@ test('--arm leads --yes starts the three arms of each case together on their own
   for (const call of bossy) {
     assert.equal(call.args[2], '.');
     assert.equal(call.effort, undefined);
-    assert.equal(flagOf(call, '--model'), 'claude-opus-5-5');
+    assert.equal(flagOf(call, '--model'), 'claude-sonnet-5-5');
     assert.equal(flagOf(call, '--eval-dir'), 'evals-cost');
     assert.match(flagOf(call, '--case'), /^fastapi-[ab]-orchestrate$/);
   }

@@ -34,7 +34,7 @@ function printing(sample) {
 test('a command without words prints usage on stderr and exits 2', () => {
   const result = runProof([], tempDir());
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /usage: node scripts\/run-proof\.mjs/);
+  assert.match(result.stderr, /usage: bossy run-proof/);
   assert.equal(result.stdout, '');
 });
 
@@ -163,7 +163,7 @@ test('a child killed by a signal exits 128 plus the signal number', () => {
   assert.match(result.lines[0], /^FAIL \d+\.\ds exit 143$/);
 });
 
-for (const [signal, status] of [['SIGTERM', 143], ['SIGINT', 130]]) {
+for (const [signal, status] of [['SIGTERM', 143], ['SIGINT', 130], ['SIGHUP', 129]]) {
   test(`${signal} to run-proof kills the child process group and exits ${status}`, async () => {
     const cwd = tempDir();
     const ready = path.join(cwd, 'ready');

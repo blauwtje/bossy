@@ -27,5 +27,5 @@ Depends on: 1 | Files: `src/export.rs` | Data: rows from `list_orders()` | Proof
 - **Files:** every path it writes.
 - **Data:** what it reads or changes.
 - **Proof:** one command that fails before and passes after.
-- **Model: <model> <effort> <rule>**, optional: the `route.mjs` result with its rule id, such as `haiku low R4`; `opus medium` when the task needs judgment or design.
+- **Model: <model> <effort> <rule>**, optional: the `bossy route` result with its rule id, such as `haiku low R4`; `opus medium` when the task needs judgment or design.
 - **Red: none (<reason>)**, optional: when the proof cannot fail first.

@@ -16,7 +16,7 @@ const CAP_WITH_FILE = /2,000 tokens.*\bfile\b|\bfile\b.*2,000 tokens/;
 const ONE_LANGUAGE = /\bone language\b/i;
 const TIERS = ['Intern', 'Junior', 'Senior'];
 const OLD_TIER = /\bEngineer\b/;
-const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Poll', 'Edit', 'Write', 'Bash', 'EnterWorktree'];
+const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Poll', 'Edit', 'Write', 'Bash', 'EnterWorktree', 'Skill'];
 
 function nameErrors(fields) {
   const errors = [];

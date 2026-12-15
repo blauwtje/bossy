@@ -33,7 +33,8 @@ npm run validate:static  # commit check
 - Name no other plugin, skill repo or person; the `other plugin names` check fails a plugin name.
 - Turn a rule into a check, hook or test before writing it as text, then delete the text.
 - Keep fixed text or data that two places need in one script or JSON file under `scripts/`.
-- Call a script through `${CLAUDE_SKILL_DIR}` in a skill and `${CLAUDE_PLUGIN_ROOT}` in an agent.
+- Call a script as `bossy <command>` in a skill or agent, and list a new command in `bin/bossy`.
+- Set `model` and `effort` on an agent, never on a skill.
 - Add a check as `scripts/checks/<name>.mjs` that exports one `check<Name>` function, registered in `scripts/verify.mjs`.
 - Test each script in `tests/<name>.test.mjs`.
 - Make a failing check name the file and line and say what to do instead.

@@ -79,3 +79,22 @@ test('rejects description plus when_to_use over 1536 characters', () => {
   assertRejected(frontmatterResult(null, [`when_to_use: ${'a'.repeat(1500)}`]), /exceed 1536 characters/);
   assert.equal(frontmatterResult(null, [`when_to_use: ${'a'.repeat(1000)}`]).ok, true);
 });
+
+for (const rule of ['Bash(bossy *)', 'Bash(bossy:*)', 'Read Bash(bossy *)', 'Bash', 'Read, Bash', 'Bash(*)', 'Bash(*bossy *)', 'Bash(bossy r*)']) {
+  test(`rejects allowed-tools ${rule}, which also allows any shell command through run-proof`, () => {
+    assertRejected(frontmatterResult(null, [`allowed-tools: ${rule}`]), /runs any shell command.*Bash\(bossy rules \*\)/);
+  });
+}
+
+test('accepts allowed-tools that name each bossy command', () => {
+  const outcome = frontmatterResult(null, ['allowed-tools: Read Bash(git status *) Bash(bossy run-proof *) Bash(bossy rules *)']);
+  assert.equal(outcome.ok, true, outcome.detail);
+});
+
+for (const line of ['model: sonnet', 'effort: medium']) {
+  test(`rejects ${line.split(':')[0]} in a skill and names the agent as the place`, () => {
+    const outcome = frontmatterResult(null, [line]);
+    assert.equal(outcome.ok, false);
+    assert.match(outcome.detail, /is not allowed in a skill: .*set it on an agent/);
+  });
+}

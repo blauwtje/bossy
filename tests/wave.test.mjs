@@ -112,11 +112,12 @@ test('land reports a landed task with a dirty worktree as landed and keeps the w
   assert.ok(branches(where.repo).includes('topic-1'));
 });
 
-test('the build skill runs waves through the script it allows', () => {
+test('the build skill runs waves through the bossy command it allows', () => {
   const skill = fs.readFileSync(path.join(REPOSITORY_ROOT, 'skills/build/SKILL.md'), 'utf8');
-  const waves = skill.split('## Waves')[1].split('\n## ')[0];
-  assert.match(skill.match(/^allowed-tools: (.+)$/m)[1], /Bash\(node "\$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/scripts\/wave\.mjs" \*\)/);
-  assert.match(waves, /scripts\/wave\.mjs" start /);
-  assert.match(waves, /scripts\/wave\.mjs" land /);
+  const waves = fs.readFileSync(path.join(REPOSITORY_ROOT, 'skills/build/references/waves.md'), 'utf8');
+  assert.match(skill, /\(references\/waves\.md\)/);
+  assert.match(skill.match(/^allowed-tools: (.+)$/m)[1], /Bash\(bossy wave \*\)/);
+  assert.match(waves, /`bossy wave start /);
+  assert.match(waves, /`bossy wave land /);
   assert.doesNotMatch(waves, /git worktree add|git cherry-pick --abort/);
 });

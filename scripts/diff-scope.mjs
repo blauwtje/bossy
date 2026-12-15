@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { gitResult } from '#git';
 import { scopeOf, textOf } from './lib/diff-scope.mjs';
 
-const USAGE = 'usage: node scripts/diff-scope.mjs [--base <ref>] [--json] [--out <file>]';
+const USAGE = 'usage: bossy diff-scope [--base <ref>] [--json] [--out <file>]';
 
 function fail(message) {
   console.error(`diff-scope: ${message}. ${USAGE}`);

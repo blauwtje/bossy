@@ -276,3 +276,11 @@ test('the CLI reads rule outcomes from the memory log', () => {
   const result = runCli([BUILD, 'backend'], log);
   assert.equal(JSON.parse(result.stdout).effort, 'medium');
 });
+
+test('--list prints the kinds, domains and traits a call may use', () => {
+  const result = spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/route.mjs'), '--list'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /^kinds: Find a file or a fact \|/m);
+  assert.match(result.stdout, /^domains: security, data,/m);
+  assert.match(result.stdout, /^traits: .*judgment/m);
+});

@@ -26,7 +26,7 @@ This prints the plan only: start model and effort, the cases, the number of agen
 npm run bench -- --yes
 ```
 
-Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--jobs` (1 to 8 runs at once, default 1), `--arm both|bossy|bare|passive|bare-passive|interleaved|leads` (default `both`; `interleaved` is the [Real-repo arm](#real-repo-arm); `leads` is the four-arm run behind the main README headline, see [RESULTS.md](RESULTS.md); `bossy` runs only the `-orchestrate` folders with `--ablation none`; `bare` runs only the cases tagged `bare` and keeps their runs without the plugin; `passive` runs the cases tagged `bare` with `--ablation none` and keeps their runs with the plugin; `bare-passive` runs the cases tagged `bare` and keeps both arms, see [Passive arm](#passive-arm)), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 10, which is also the most it accepts), `--max-minutes` (default 30, also the most), `--skill-effort` (only with `--arm bossy`: leaves `CLAUDE_CODE_EFFORT_LEVEL` unset so the skill and the orchestrator set effort, and records effort `skill`), `--keep-traces` (copies each used run's `trace.jsonl` to `traces/<case>-<n>.jsonl` and its workspace changes since the scaffold commit to `traces/<case>-<n>.diff` in the results folder before the temp dirs are removed), `--dry-run`.
+Options: `--model` (default `claude-opus-5-5`), `--effort` (default `high`), `--runs` (default 3 per arm), `--jobs` (1 to 8 runs at once, default 1), `--arm both|bossy|bare|passive|bare-passive|interleaved|leads` (default `both`; `interleaved` is the [Real-repo arm](#real-repo-arm); `leads` runs bossy on Sonnet 5.5 against bare Opus 5.5 and bare Sonnet 5.5, all at `medium`; the run behind the main README headline also had bare Opus 5.5 at `xhigh`, see [RESULTS.md](RESULTS.md); `bossy` runs only the `-orchestrate` folders with `--ablation none`; `bare` runs only the cases tagged `bare` and keeps their runs without the plugin; `passive` runs the cases tagged `bare` with `--ablation none` and keeps their runs with the plugin; `bare-passive` runs the cases tagged `bare` and keeps both arms, see [Passive arm](#passive-arm)), `--case <glob>`, `--eval-dir` (default `evals-cost`), `--max-cost-usd` (default 10, which is also the most it accepts), `--max-minutes` (default 30, also the most), `--skill-effort` (only with `--arm bossy`: leaves `CLAUDE_CODE_EFFORT_LEVEL` unset so the lead runs at its model's default effort and the orchestrator sets each worker's, and records effort `skill`), `--keep-traces` (copies each used run's `trace.jsonl` to `traces/<case>-<n>.jsonl` and its workspace changes since the scaffold commit to `traces/<case>-<n>.diff` in the results folder before the temp dirs are removed), `--dry-run`.
 
 Every run gets its own temporary `BOSSY_HOME` whose bossy mode is `off`, so your `~/.claude/bossy/mode` neither affects nor blocks the bench and is not changed.
 
@@ -38,7 +38,7 @@ To print the report again, pool several runs or write the committed result file:
 node scripts/bench.mjs report evals-cost/results/<dir>/usage.json [more usage.json] --markdown evals-cost/RESULTS.md
 ```
 
-The header line names the start model and effort, and the model the bossy lead ran on. `/bossy:orchestrate` sets its own model, so the bossy lead can differ from the start model.
+The header line names the start model and effort, and the model the bossy lead ran on. `/bossy:orchestrate` runs on the start model; in runs before 2026-12-15 it set its own.
 
 ## Cost warning
 
@@ -99,7 +99,7 @@ The verdict is `MET` when pooled cost saved is at least 20%, no case passes in a
 
 - With `--jobs` above 1 the runs share one rate limit and one machine, so the time column is less exact and the cost cap can be passed by the runs in flight; use the default for a time claim.
 - 21 cases, 3 runs per arm by default, most tasks up to a few files.
-- The bench sets `CLAUDE_CODE_EFFORT_LEVEL` for the whole eval. In Claude Code 2.1.337 that variable overrides a skill's `effort`, and by the same code path probably the effort the orchestrator gives a worker; this comes from reading Claude Code's code, since no trace records the level. So the bossy arm runs at the bench's effort, not the effort bossy picks. `--skill-effort` leaves it unset for a bossy-only run.
+- The bench sets `CLAUDE_CODE_EFFORT_LEVEL` for the whole eval. That variable overrides the effort the orchestrator gives a worker, as the Claude Code docs on subagents state. So the bossy arm runs at the bench's effort, not the effort bossy picks. `--skill-effort` leaves it unset for a bossy-only run.
 - `large-find-callers` asks a question over about 120 modules, and `large-rename-option` renames an option across 12 source files and the tests: the two cases where reading volume dominates.
 - The author wrote the 21 tuning cases, so they may favour bossy. The 9 `heldout-*` cases come from real failed sessions; each `case.yaml` names its session date and failure in `why:`.
 - These are our own runs on list prices, not your bill, and a case set this size can hide a loss on a task type we did not try.

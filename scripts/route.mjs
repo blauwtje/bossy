@@ -23,7 +23,7 @@ const oneOf = (word, allowed, what) => {
 
 function readInput(args) {
   const flag = args.find((word) => word.startsWith('--'));
-  if (flag) throw new Error(`${flag} is not accepted; usage: route.mjs "<kind>" <domain> [trait ...], traits: ${Object.keys(TRAITS).join(', ')}`);
+  if (flag) throw new Error(`${flag} is not accepted; usage: bossy route "<kind>" <domain> [trait ...], traits: ${Object.keys(TRAITS).join(', ')}`);
   const [kind, domain, ...words] = args;
   oneOf(kind, KINDS.map((entry) => entry.kind), 'kind');
   if (domain === undefined) throw new Error(`domain is required, one of: ${routeDomains().join(', ')}`);
@@ -38,6 +38,11 @@ function raiseToUserFloors(result, outcomes, { kind, domain }) {
   const pair = floors.reduce((best, floor) => (LADDER.indexOf(floor) > LADDER.indexOf(best) ? floor : best), `${result.model}/${result.effort}`);
   const [model, effort] = pair.split('/');
   return pair === `${result.model}/${result.effort}` ? result : { ...result, model, effort, reason: `${result.reason}; raised to ${pair} by a user correction` };
+}
+
+if (process.argv[2] === '--list') {
+  console.log([`kinds: ${KINDS.map((entry) => entry.kind).join(' | ')}`, `domains: ${routeDomains().join(', ')}`, `traits: ${Object.keys(TRAITS).join(', ')}`].join('\n'));
+  process.exit(0);
 }
 
 const routeFile = path.join(stateDir(), `route-last-route-${keyOf(fs.realpathSync(process.cwd()))}.json`);

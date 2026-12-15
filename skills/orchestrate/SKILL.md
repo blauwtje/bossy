@@ -2,9 +2,7 @@
 name: orchestrate
 description: "Starts the orchestrator's lead loop in this session: plan, route each task to the cheapest model above the judgment floor, and have a fresh checker judge it."
 disable-model-invocation: true
-model: sonnet
-effort: medium
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/orchestrate-prompt.mjs" *)
+allowed-tools: Bash(bossy diff-scope *) Bash(bossy orchestrate-prompt *) Bash(bossy route *) Bash(bossy route-memory *) Bash(bossy rules *)
 ---
 
 # Orchestrate
@@ -18,4 +16,4 @@ The user starts it as:
 
 The request is: $ARGUMENTS
 
-!`node "${CLAUDE_SKILL_DIR}/../../scripts/orchestrate-prompt.mjs" ${CLAUDE_SESSION_ID}`
+!`bossy orchestrate-prompt ${CLAUDE_SESSION_ID}`

@@ -42,7 +42,7 @@ function changedFiles(base) {
 
 const isCovered = (file, paths) => paths.some((path) => (path.endsWith('/') ? file.startsWith(path) : file === path));
 
-const USAGE = 'usage: node scripts/cover.mjs <plan> --base <ref> [--task <n>] | node scripts/cover.mjs <plan> --proofs';
+const USAGE = 'usage: bossy cover <plan> --base <ref> [--task <n>] | bossy cover <plan> --proofs';
 const { values, positionals } = parseArgs({
   options: { base: { type: 'string' }, task: { type: 'string' }, proofs: { type: 'boolean' } },
   allowPositionals: true

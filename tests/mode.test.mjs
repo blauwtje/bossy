@@ -123,9 +123,9 @@ test('an unknown line value fails and keeps the stored one', () => {
   assert.equal(run(home, 'line').stdout, 'line off\n');
 });
 
-test('the bossy skill passes its arguments to the mode script and allows that command', () => {
+test('the bossy skill passes its arguments to the mode command and allows it', () => {
   const skill = fs.readFileSync(path.join(REPOSITORY_ROOT, 'skills/bossy/SKILL.md'), 'utf8');
   assert.match(skill, /^disable-model-invocation: true$/m);
-  assert.match(skill, /^!`node "\$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/scripts\/mode\.mjs" \$ARGUMENTS`$/m);
-  assert.match(skill, /^allowed-tools: Bash\(node "\$\{CLAUDE_SKILL_DIR\}\/\.\.\/\.\.\/scripts\/mode\.mjs" \*\)$/m);
+  assert.match(skill, /^!`bossy mode \$ARGUMENTS`$/m);
+  assert.match(skill, /^allowed-tools: Bash\(bossy mode \*\)$/m);
 });

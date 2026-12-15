@@ -1,9 +1,22 @@
 # How bossy picks a model
 
-The boss is your session. `/bossy:orchestrate` runs its own turn on Sonnet 5.5 at medium effort; later turns run on the model you started the session with.
-A model switch rewrites the prompt cache: at 50k tokens of context, a switch to Sonnet costs about $0.20, a cache read $0.005.
-An effort switch keeps the cache, so bossy keeps the boss on one model and varies the workers.
+The boss is your session: `/bossy:orchestrate` runs on the model you started it with, and bossy varies only the workers.
 Its routing rules sit in its own prompt, so picking a model costs no extra prompt per request.
+
+## Why the boss keeps your model
+
+Each model has its own prompt cache, so a switch reads the whole history uncached.
+At 50k tokens of context the first turn after a switch to Sonnet costs about $0.20, against $0.01 for the cached read on Opus.
+One small job after a switch from Opus to Sonnet costs more than staying, at every size of the open session:
+
+| Context in the session | Extra cost of the switch |
+|---|---|
+| 20k, a fresh session | $0.01 to $0.03 |
+| 50k | $0.06 to $0.13 |
+| 100k | $0.16 to $0.30 |
+
+This is an estimate: the tokens of the 9 benchmark runs repriced, with a 5-minute and a 1-hour cache.
+So start on Sonnet (`claude --model sonnet`) instead of switching halfway.
 
 ## Small jobs stay with the boss
 
@@ -14,13 +27,13 @@ The boss asks three questions:
 3. Does it change over 40 lines?
 
 With at most one yes and 40 lines or fewer, it does the job itself.
-Judgment work, and anything touching auth, secrets, security or stored data, goes to a worker.
+Anything touching auth, secrets, security or stored data goes to a worker, and a boss below Opus also sends judgment work to an Opus worker.
 
 ## The first pick for a worker
 
 Find, read, web and check jobs start from the [start table](../scripts/lib/routes.json).
-For build and diagnose jobs the boss runs [`scripts/route.mjs`](../scripts/route.mjs) with the kind, one domain and a word for each trait that holds.
-The call is `node scripts/route.mjs "<kind>" <domain> [trait ...]`, and [`routes.json`](../scripts/lib/routes.json) is the one source of the kinds, domains, traits, rules and ladder.
+For build and diagnose jobs the boss runs `bossy route` ([`scripts/route.mjs`](../scripts/route.mjs)) with the kind, one domain and a word for each trait that holds.
+The call is `bossy route "<kind>" <domain> [trait ...]`, and [`routes.json`](../scripts/lib/routes.json) is the one source of the kinds, domains, traits, rules and ladder.
 The traits are judgment, unknown-cause, no-proof, big, coupled, mechanical and failed, and `failed` repeats once per earlier failure.
 Spec runs it at plan time for each task a builder will run and writes `Model: <model> <effort> <rule>`, so build makes no route call.
 The first matching rule sets the model:

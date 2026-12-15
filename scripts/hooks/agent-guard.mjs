@@ -10,7 +10,7 @@ import { keyOf, sessionStateFile, stateDir, withLock, writeAtomic } from '../lib
 const BURST_MS = 5000;
 const OPEN_MODELS = new Set(['fable']);
 const OPEN_EFFORTS = new Set(['max']);
-const ROUTE_HINT = 'pass the model and effort that route-memory.mjs pick gives.';
+const ROUTE_HINT = 'pass the model and effort that bossy route (build, diagnose) or bossy route-memory pick (other kinds) gives.';
 const FAMILIES = ['haiku', 'sonnet', 'opus', 'fable'];
 const BUILD_CAPABLE = new Set(['sonnet', 'opus', 'fable']);
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');

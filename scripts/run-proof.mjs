@@ -6,7 +6,7 @@ import process from 'node:process';
 import { scratchDirectory } from './lib/scratch.mjs';
 import { quoteWord } from './lib/shell-quote.mjs';
 
-const USAGE = 'usage: node scripts/run-proof.mjs [--log] [--head] [--timeout <seconds>] -- <command words...>\n';
+const USAGE = 'usage: bossy run-proof [--log] [--head] [--timeout <seconds>] -- <command words...>\n';
 const DEFAULT_TIMEOUT_SECONDS = 60;
 const TIMEOUT_EXIT_CODE = 124;
 const MAX_RELEVANT_LINES = 40;
@@ -88,7 +88,7 @@ function tailBuffer() {
 
 function runCommand({ command, timeoutSeconds }) {
   return new Promise((resolve) => {
-    for (const signal of ['SIGINT', 'SIGTERM']) {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
       process.once(signal, () => {
         killTree(child);
         process.exit(signalExitCode(signal));
