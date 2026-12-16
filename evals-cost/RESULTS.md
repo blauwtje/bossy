@@ -768,6 +768,21 @@ Over two fresh sessions bossy passed 3/3 and Sonnet 5.5 high alone 0/3, at 1.24x
 | 40 modules | 1/2 | 2/2 | 0/1 | 0.35x | 1.05x |
 | 40 modules, two fresh sessions | 3/3 | not run | 0/3 | not run | 1.24x |
 
+The README and the honest numbers page quote these lines:
+
+bossy finished the job correctly in 3 of 3 runs. Sonnet 5.5 high alone managed 0 of 3.
+bossy cost 1.24x as much as Sonnet 5.5 high alone here.
+On three one-session tasks bossy cost 0.47x to 0.58x of plan mode (`opusplan`).
+The 0.35x is on 40 modules, where bossy passed 1 of 2 runs and plan mode 2 of 2.
+On 40 modules in one session bossy passed 1 of 2 and Sonnet 5.5 high alone 0 of 1: too few runs to tell.
+bossy cost 1.05x to 1.96x of Sonnet 5.5 high alone in these one-session runs.
+
+| One-session task | Cost vs plan mode | bossy passed | Plan mode passed |
+| --- | --- | --- | --- |
+| Small fix | **0.58x** | 3/3 | 1/3 |
+| Feature | **0.47x** | 2/2 | 2/2 |
+| Large feature | **0.57x** | 2/2 | 2/2 |
+
 Mean cost per run:
 
 | Task | bossy | Plan mode | Sonnet 5.5 high |

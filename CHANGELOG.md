@@ -25,7 +25,7 @@ Start the line of a breaking change with `Breaking:`.
 - `/bossy:build` does a task itself unless the plan names a heavier model. Eval case: `build-model-field`.
 - `bossy diff-scope` asks for a simplify pass only above 40 added code lines, no longer for each new file.
 - `bossy diff-scope` counts fees, prices, discounts, refunds, uploads and webhooks as a boundary, and style files and input components no longer.
-- The README puts `/bossy:orchestrate` first as the one command you need and shows cost and passes per task size, including where bossy did no better than Sonnet 5.5 high alone.
+- The README puts `/bossy:orchestrate` first as the one command you need and shows what bossy gains per task size. Where it did no better than Sonnet 5.5 high alone is in `evals-cost/HONEST-NUMBERS.md`.
 
 ### Fixed
 

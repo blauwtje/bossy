@@ -21,6 +21,26 @@ The interval rests on 3 tasks, so it says little about other tasks. [Data](RESUL
 - **A fixed cost per session.** bossy with `/bossy:orchestrate` adds 1,660 tokens to the first request of a session. That cost is fixed, so it is a larger share of a short session. [Data](RESULTS.md#fixed-overhead-2026-12-13).
 - **Hard tasks.** On 2 hard SWE-bench Verified tasks bossy failed where Opus 5.5 xhigh alone passed, 1 run each. Those tasks are probably contaminated: their fixes are public and older than both models. [Data](RESULTS.md#swe-bench-verified-screening-2026-12-13).
 
+### Every task size, losses included
+
+| Task | bossy passed | Plan mode passed | Sonnet 5.5 high passed | Cost vs plan mode | Cost vs Sonnet 5.5 high |
+| --- | --- | --- | --- | --- | --- |
+| Small fix | 3/3 | 1/3 | 3/3 | 0.58x | 1.63x |
+| Feature | 2/2 | 2/2 | 2/2 | 0.47x | 1.49x |
+| Large feature | 2/2 | 2/2 | 2/2 | 0.57x | 1.96x |
+| 40 modules | 1/2 | 2/2 | 0/1 | 0.35x | 1.05x |
+| 40 modules, two fresh sessions | 3/3 | not run | 0/3 | not run | 1.24x |
+
+The number after the slash is the number of runs.
+For a small fix or a feature that fits in one session, Sonnet 5.5 high can do it without bossy.
+bossy cost 1.05x to 1.96x of Sonnet 5.5 high alone in these one-session runs.
+The 0.35x is on 40 modules, where bossy passed 1 of 2 runs and plan mode 2 of 2.
+On 40 modules in one session bossy passed 1 of 2 and Sonnet 5.5 high alone 0 of 1: too few runs to tell.
+The large feature counts only the 2 bossy runs after a fix to `/bossy:orchestrate`; the 2 runs before it also passed but cost 1.42x of plan mode.
+Over two sessions, where bossy passed more often, it also cost more:
+bossy cost 1.24x as much as Sonnet 5.5 high alone here.
+Measured 2026-12-16, 1 task per size, before `/bossy:spec` and `/bossy:build` were trimmed. [Data](RESULTS.md#task-sizes-2026-12-16).
+
 ## Not measured yet
 
 - What the Opus fallback buys. bossy adds one for judgment work and failed checks; these runs never needed it.

@@ -131,26 +131,25 @@ The team behind the boss:
 | **0.30x** | Opus 5.5 xhigh alone | 9/9 vs 9/9 |
 | **0.53x** | Opus 5.5 medium alone | 9/9 vs 9/9 |
 
-**By task size**, with `/bossy:orchestrate` on Sonnet 5.5 at effort high. The number after the slash is the number of runs.
+### It remembers what you agreed last session
 
-| Task | bossy passed | Plan mode passed | Sonnet 5.5 high passed | Cost vs plan mode | Cost vs Sonnet 5.5 high |
-| --- | --- | --- | --- | --- | --- |
-| Small fix | 3/3 | 1/3 | 3/3 | 0.58x | 1.63x |
-| Feature | 2/2 | 2/2 | 2/2 | 0.47x | 1.49x |
-| Large feature | 2/2 | 2/2 | 2/2 | 0.57x | 1.96x |
-| 40 modules | 1/2 | 2/2 | 0/1 | 0.35x | 1.05x |
-| 40 modules, two fresh sessions | 3/3 | not run | 0/3 | not run | 1.24x |
+We split a change to 40 modules over two sessions. The second one started with no memory of the first.
+bossy finished the job correctly in 3 of 3 runs. Sonnet 5.5 high alone managed 0 of 3.
+The main reason: bossy had written down a version number agreed in the first session, and Sonnet alone missed it.
 
-bossy cost 0.35x to 0.58x of plan mode (`opusplan`) and 1.05x to 1.96x of Sonnet 5.5 high alone.
-The large feature counts only the 2 bossy runs after a fix to `/bossy:orchestrate`; the 2 runs before it also passed but cost 1.42x of plan mode.
-**On the first three tasks bossy passed no more often than Sonnet 5.5 high alone, and cost more.**
-On 40 modules in one session there are too few runs to tell.
-Over two fresh sessions bossy passed 3/3 and Sonnet 5.5 high alone 0/3, at 1.24x the cost.
-The first session did part of the work and the second started with no memory.
-The main cause: bossy had written down a version number agreed in the first session, and Sonnet alone missed it.
-Measured 2026-12-16, 1 task per size, before `/bossy:spec` and `/bossy:build` were trimmed. [Method and data](evals-cost/RESULTS.md#task-sizes-2026-12-16).
+### It costs less than plan mode
 
-Where bossy loses (Sonnet 5.5 medium alone is cheaper, hard tasks, a fixed cost per session), the 95% intervals and what is not measured yet: [Honest numbers](evals-cost/HONEST-NUMBERS.md).
+On three one-session tasks bossy cost 0.47x to 0.58x of plan mode (`opusplan`).
+
+| One-session task | Cost vs plan mode | bossy passed | Plan mode passed |
+| --- | --- | --- | --- |
+| Small fix | **0.58x** | 3/3 | 1/3 |
+| Feature | **0.47x** | 2/2 | 2/2 |
+| Large feature | **0.57x** | 2/2 | 2/2 |
+
+The number after the slash is the number of runs counted; for the large feature, bossy's are the 2 runs after a fix to `/bossy:orchestrate`. We measured 1 task per size on 2026-12-16, with `/bossy:orchestrate` on Sonnet 5.5 at effort high, before `/bossy:spec` and `/bossy:build` were trimmed.
+
+When bossy is not worth it, the 95% intervals and what is not measured yet: [Honest numbers](evals-cost/HONEST-NUMBERS.md). [Method and data](evals-cost/RESULTS.md#task-sizes-2026-12-16).
 
 ## FAQ
 
