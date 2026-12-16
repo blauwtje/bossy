@@ -14,12 +14,15 @@ const BOUNDARY_RULES = [
   ['auth', /^(?:auth[nz]?|authentication|authorization|login|logout|sessions?|oauth|jwt|tokens?|passwords?|permissions?|rbac|acl)$/],
   ['secrets', /^(?:secrets?|credentials?|env)$/],
   ['stored-format', /^(?:migrations?|schemas?|sql|prisma)$/],
-  ['money', /^(?:payments?|billing|stripe|invoices?)$/],
+  ['money', /^(?:payments?|billing|stripe|invoices?|fees?|pric(?:e|es|ing)|discounts?|refunds?)$/],
   ['security', /^(?:security|csrf|cors|crypto|sanitize[rs]?)$/],
-  ['input', /^(?:inputs?|parsers?|validat(?:e|es|ion|ors?))$/]
+  ['input', /^(?:inputs?|parsers?|validat(?:e|es|ion|ors?)|uploads?|webhooks?)$/]
 ];
 
 const WORD_SPLIT = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/;
+const STYLE_FILE = /\.(?:css|s[ac]ss|less)$/;
+const UI_ELEMENT_WORD = /^inputs?$/;
+const COMPONENT_FILE = /\.(?:tsx|jsx|vue|svelte|astro)$/;
 const TEST_NAME = /\.(?:test|spec|e2e)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.(?:py|go)$|(?:^|\/)__tests__\//;
 const SCAFFOLD_ONLY_TEST = /(?:^|\/)evals\/[^/]+\/hidden\//;
 const DATA_FILE = /\.(?:jsonl?|csv|tsv|svg|snap|map|png|jpe?g|gif|webp|ico)$|(?:^|\/)go\.sum$/;
@@ -33,9 +36,12 @@ export const holdsBehaviour = (file) => file.category !== 'docs' && !DATA_FILE.t
 
 export function boundariesOf(files) {
   return files
-    .filter((file) => file.category !== 'test' && file.category !== 'docs')
+    .filter((file) => file.category !== 'test' && file.category !== 'docs' && !STYLE_FILE.test(file.path))
     .flatMap((file) => {
-      const words = file.path.split(WORD_SPLIT).map((word) => word.toLowerCase());
+      const words = file.path
+        .split(WORD_SPLIT)
+        .map((word) => word.toLowerCase())
+        .filter((word) => file.category !== 'ui' || !COMPONENT_FILE.test(file.path) || !UI_ELEMENT_WORD.test(word));
       return BOUNDARY_RULES.filter(([, pattern]) => words.some((word) => pattern.test(word))).map(([kind]) => ({ path: file.path, kind }));
     });
 }

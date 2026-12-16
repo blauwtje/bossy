@@ -195,14 +195,18 @@ test('test lines make a review run but do not raise its effort', () => {
   assert.deepEqual({ model, effort, reason }, { model: 'sonnet', effort: 'low', reason: '+61 -1 lines' });
 });
 
-test('simplify runs on more than 40 added lines or on a new code file only', () => {
+test('simplify runs on more than 40 added code lines only, in a new file too', () => {
   const root = repoWith({ 'src/big.ts': 'export const x = 1;\n' });
   writeFiles(root, { 'src/big.ts': lines(45) });
   assert.equal(scope(root).simplify.run, true);
   writeFiles(root, { 'src/big.ts': 'export const x = 1;\nexport const y = 2;\nexport const z = 3;\n' });
   assert.equal(scope(root).simplify.run, false);
-  assert.match(scope(root).simplify.reason, /2 added code lines, no new code file/);
-  writeFiles(root, { 'src/big.ts': 'export const x = 1;\n', 'src/fresh.ts': 'export const f = 1;\n' });
+  assert.match(scope(root).simplify.reason, /^2 added code lines$/);
+  writeFiles(root, { 'src/big.ts': 'export const x = 1;\n', 'src/fresh.ts': lines(5) });
+  assert.equal(scope(root).simplify.run, false);
+  writeFiles(root, { 'src/fresh.ts': lines(40) });
+  assert.equal(scope(root).simplify.run, false);
+  writeFiles(root, { 'src/fresh.ts': lines(41) });
   assert.equal(scope(root).simplify.run, true);
 });
 
@@ -293,10 +297,10 @@ test('the simplify line carries the steps only when the pass runs', () => {
   const root = repoWith({ 'src/a.mjs': 'export const a = 1;\n' });
   writeFiles(root, { 'src/a.mjs': 'export const a = 2;\n' });
   const simplifyLine = () => run(root).stdout.split('\n').find((line) => line.startsWith('simplify:'));
-  assert.equal(simplifyLine(), 'simplify: no (1 added code lines, no new code file)');
-  writeFiles(root, { 'src/b.mjs': 'export const b = 1;\n' });
+  assert.equal(simplifyLine(), 'simplify: no (1 added code lines)');
+  writeFiles(root, { 'src/b.mjs': lines(41) });
   const line = simplifyLine();
-  assert.match(line, /^simplify: yes \(new code file src\/b\.mjs\): inside the diff only, /);
+  assert.match(line, /^simplify: yes \(42 added code lines\): inside the diff only, /);
   for (const step of ['duplication', 'two jobs', 'reading, writing and showing', 'cap', 'error']) assert.ok(line.includes(step), step);
 });
 
@@ -513,12 +517,12 @@ for (const file of ['lib/cart.dart', '.github/workflows/deploy.yml', 'Dockerfile
   });
 }
 
-test('a new code file of any type is a reason to simplify, a new binary file is not', () => {
+test('more than 40 added lines in a code file of any type are a reason to simplify, a new binary file is not', () => {
   const root = repoWith({ 'lib/cart.dart': 'old\n' });
   writeFiles(root, { 'assets/intro.bin': 'a\0b\n' });
   assert.equal(scope(root).simplify.run, false);
-  writeFiles(root, { 'lib/price.dart': 'new\n' });
-  assert.deepEqual(scope(root).simplify, { run: true, reason: 'new code file lib/price.dart' });
+  writeFiles(root, { 'lib/price.dart': lines(41) });
+  assert.deepEqual(scope(root).simplify, { run: true, reason: '41 added code lines' });
 });
 
 test('input, parser and validate are boundary words', () => {
@@ -532,6 +536,36 @@ test('input, parser and validate are boundary words', () => {
     { path: 'src/validateInput.ts', kind: 'input' },
     { path: 'src/validation.ts', kind: 'input' }
   ]);
+});
+
+const BOUNDARY_TABLE = {
+  'src/fees.js': 'money',
+  'src/pricing.ts': 'money',
+  'src/discount.ts': 'money',
+  'src/refunds.ts': 'money',
+  'src/billing/total.ts': 'money',
+  'src/checkout.ts': 'none',
+  'scripts/lib/diff-scope/checkout.mjs': 'none',
+  'src/upload.ts': 'input',
+  'src/webhook.ts': 'input',
+  'src/userInput.ts': 'input',
+  'src/routes/input.ts': 'input',
+  'app/input.py': 'input',
+  'src/components/TextInput.tsx': 'none',
+  'src/components/validateInput.tsx': 'input',
+  'src/styles/tokens.css': 'none',
+  'src/components/TokenList.tsx': 'auth',
+  'src/delete-user.ts': 'none',
+  'db/migrations/001.sql': 'stored-format'
+};
+
+test('each path gets its boundary or none', () => {
+  const files = Object.keys(BOUNDARY_TABLE);
+  const root = repoWith(Object.fromEntries(files.map((file) => [file, 'a\n'])));
+  writeFiles(root, Object.fromEntries(files.map((file) => [file, 'b\n'])));
+  const { boundaries } = scope(root);
+  const kindsOf = (file) => boundaries.filter((boundary) => boundary.path === file).map(({ kind }) => kind).join(', ') || 'none';
+  assert.deepEqual(Object.fromEntries(files.map((file) => [file, kindsOf(file)])), BOUNDARY_TABLE);
 });
 
 test('a test path with a space or a quote is quoted for a POSIX shell', () => {

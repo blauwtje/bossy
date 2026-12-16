@@ -2,7 +2,7 @@
 name: spec
 description: "Turns a request into a brief: the user's decisions, then tasks that each carry a proof command. Use when the user says 'plan this' or 'write a spec'. Not for bugs."
 argument-hint: "outcome to shape"
-allowed-tools: Bash(bossy cover *) Bash(bossy route *) Bash(bossy rules *)
+allowed-tools: Bash(bossy cover *) Bash(bossy route *) Bash(bossy rules *) Bash(bossy run-proof *)
 ---
 
 # Spec
@@ -24,7 +24,7 @@ You write no code.
 
 - Give a verdict, `go`, `clarify` or `stop`, and the likeliest failure.
 - `clarify` asks the one question that makes it `go`.
-- A small change with a known proof is one task, no interview.
+- A small change with a known proof needs no brief and no interview: name the change and its proof command, then go to Hand off.
 
 ## Find the open decisions
 
@@ -55,13 +55,17 @@ A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 - For each task a builder will run (over one file, or judgment), run `bossy route "<kind>" <domain> [trait ...]` and write `Model: <model> <effort> <rule>`.
 - Take kind, domain and trait words from `bossy route --list`; a one-file task without judgment gets no `Model:`; design or critique work gets the `judgment` word.
 - Then run `bossy cover <brief> --proofs`: replace the proof of each `TRIVIAL PROOF Task <n>` line with a command that fails before and passes after, without asking, and rerun until it prints `OK`.
+- On `NO TASKS`, write the tasks under `### Task <n>: <title>` headings first.
+- Run each proof once, except on `Red: none`: it must fail on the missing behaviour, not on a script, path or command that no task creates.
+- Replace a proof that passes or fails on anything else, and run the new one.
 
 ## Hand off
 
 - When another skill invoked you, return to it.
 - Otherwise end with the brief path, a code block with a paste-ready prompt that runs `build` on it, then `Sonnet, effort high` (set it: Sonnet starts at medium).
+- Without a brief, leave out the path and put the change and its proof command in that prompt.
 
-- On `PLAN WRONG` from `build`, edit only tasks with no `Plan-task:` commit yet, and add a dated line under `## Log`.
+- `build` repairs a wrong task itself; when the user changes the Acceptance, edit only tasks with no `Plan-task:` commit yet, and add a dated line under `## Log`.
 
 ## Rules
 

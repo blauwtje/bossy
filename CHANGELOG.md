@@ -13,6 +13,19 @@ Start the line of a breaking change with `Breaking:`.
 - A release no longer skips the numbers used before the restart, so 1.1.0 and 2.0.0 can come again.
 - Route memory reads a kind name as it stands. A kind name that no longer exists gets the default route from `pick`, an error from `next`, and no floor from a saved correction.
 - The bench counts only `Agent` calls, because Claude Code no longer writes `Task` calls.
+- `/bossy:build` no longer stops on a file outside the plan: it names the file in the report. Eval case: `build-file-outside-plan`.
+- `/bossy:build` repairs a wrong task in the plan file itself and asks you only when the Acceptance is wrong. Eval case: `build-unrunnable-plan`.
+- `/bossy:build` simplifies before the review, commits the review fixes, and leaves changes you already had alone.
+- `/bossy:spec` runs each proof once while planning, and `bossy cover` fails on a plan without tasks.
+- A small change with a known proof needs no plan file: `/bossy:build` builds it in one short run and reports in three lines.
+- `/bossy:build` does a task itself unless another task can run beside it or the plan names a heavier model. Eval case: `build-model-field`.
+- `bossy diff-scope` asks for a simplify pass only above 40 added code lines, no longer for each new file.
+- `bossy diff-scope` counts fees, prices, discounts, refunds, uploads and webhooks as a boundary, and style files and input components no longer.
+
+### Fixed
+
+- `/bossy:build` gives a builder in a wave its commit command, so `bossy wave land` finds the commit; the text used to forbid every builder commit.
+- A builder no longer calls the plan wrong on a `Red: none` task whose proof already passes, and reports a finished read-only diagnosis as `DONE`.
 
 ### Removed
 

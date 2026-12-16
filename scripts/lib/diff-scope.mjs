@@ -21,13 +21,8 @@ const linesOf = (files, side) => files.reduce((sum, file) => sum + file[side], 0
 const codeOf = (files) => files.filter((file) => ['ui', 'api', 'logic'].includes(file.category) && holdsBehaviour(file));
 
 function simplifyOf(files) {
-  const code = codeOf(files);
-  const added = linesOf(code, 'added');
-  const fresh = code.find((file) => file.status === 'A' && file.added > 0);
-  const reasons = [];
-  if (added > SMALL_DIFF_LINES) reasons.push(`${added} added code lines`);
-  if (fresh) reasons.push(`new code file ${fresh.path}`);
-  return reasons.length > 0 ? { run: true, reason: reasons.join(', ') } : { run: false, reason: `${added} added code lines, no new code file` };
+  const added = linesOf(codeOf(files), 'added');
+  return { run: added > SMALL_DIFF_LINES, reason: `${added} added code lines` };
 }
 
 function checkerOf(files, boundaries, callers) {

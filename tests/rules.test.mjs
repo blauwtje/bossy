@@ -57,10 +57,12 @@ for (const name of ['build', 'spec']) {
   });
 }
 
-test('the run-proof command in the build rules matches what the build skill allows', () => {
-  const command = rules(checkout()).match(/`(bossy run-proof)/)[1];
-  assert.ok(isAllowed(skillText('build'), `${command} -- true`), command);
-});
+for (const name of ['build', 'spec']) {
+  test(`the run-proof command in the build rules matches what the ${name} skill allows`, () => {
+    const command = rules(checkout()).match(/`(bossy run-proof)/)[1];
+    assert.ok(isAllowed(skillText(name), `${command} -- true`), command);
+  });
+}
 
 test('the orchestrator takes the scratch path from the script', () => {
   const agent = fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents/orchestrator.md'), 'utf8');

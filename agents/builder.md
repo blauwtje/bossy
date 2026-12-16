@@ -48,10 +48,10 @@ First line status:
 
 | Status | When |
 |---|---|
-| `DONE` | Proof failed before your change and passes now (or passed before and after for a refactor). |
+| `DONE` | Proof failed before your change and passes now (or passed before and after for a refactor or `Red: none`). For a read-only diagnosis: command output shows the cause and no file changed. |
 | `BLOCKED <reason>` | Name command and result, `git status --short`, and what is done vs not. |
 | `NEEDS ANSWER <question>` | Only the user can decide: 2 to 3 options, one recommended. |
-| `PLAN WRONG <what>` | Acceptance no longer fits code, or proof already passes on a non-refactor (moved code is not `PLAN WRONG`). |
+| `PLAN WRONG <what>` | Acceptance no longer fits code, or proof already passes (except on a refactor or `Red: none`), or fails on a missing script, path or command (not moved code, nor a file you still write). |
 
 - After a second failure, add `Premise:` naming what both tries assumed.
 - List unrun checks on `Not run:` and files changed outside `Files:` on `Outside Files:`.

@@ -141,6 +141,18 @@ const withPlan = (lines, args, run = (plan) => spawnSync(process.execPath, [COVE
   }
 };
 
+test('a plan without tasks exits 1 and says how to add one', () => {
+  for (const args of [['--proofs'], ['--base', 'base'], ['--base', 'base', '--task', '1']]) {
+    let planFile;
+    const run = withPlan(['# Plan', '', '## Acceptance', '', '- It works.'], args, (plan) => {
+      planFile = plan;
+      return spawnSync(process.execPath, [COVER, plan, ...args], { cwd: repo, encoding: 'utf8' });
+    });
+    assert.equal(run.status, 1, args.join(' ') + run.stdout + run.stderr);
+    assert.equal(run.stdout, `NO TASKS ${planFile}: add a "### Task <n>: <title>" heading per task, with a "Files:" and a "Proof:" field below it\n`);
+  }
+});
+
 test('--proofs names every trivial proof and exits 1', () => {
   const run = withPlan([
     '### Task 1: a', 'Depends on: none | Files: `a` | Proof: true | Model: x',
