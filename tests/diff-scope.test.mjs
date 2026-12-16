@@ -548,6 +548,8 @@ const BOUNDARY_TABLE = {
   'scripts/lib/diff-scope/checkout.mjs': 'none',
   'src/upload.ts': 'input',
   'src/webhook.ts': 'input',
+  'src/CSVUpload.ts': 'input',
+  'src/JWTAuth.ts': 'auth',
   'src/userInput.ts': 'input',
   'src/routes/input.ts': 'input',
   'app/input.py': 'input',
@@ -566,6 +568,34 @@ test('each path gets its boundary or none', () => {
   const { boundaries } = scope(root);
   const kindsOf = (file) => boundaries.filter((boundary) => boundary.path === file).map(({ kind }) => kind).join(', ') || 'none';
   assert.deepEqual(Object.fromEntries(files.map((file) => [file, kindsOf(file)])), BOUNDARY_TABLE);
+});
+
+test('--committed counts only what was committed since the base and names what it leaves out', () => {
+  const root = repoWith({ 'src/auth/login.ts': 'a\n', 'src/util.ts': 'a\n' });
+  const base = git(root, 'rev-parse', 'HEAD').trim();
+  writeFiles(root, { 'src/util.ts': 'b\n' });
+  git(root, 'commit', '-q', '-m', 'run', '--', 'src/util.ts');
+  writeFiles(root, { 'src/auth/login.ts': 'open work\n', 'src/draft.ts': lines(50) });
+  const committed = scope(root, '--base', base, '--committed');
+  assert.equal(committed.base, `${base}..HEAD`);
+  assert.deepEqual(committed.files.map((file) => file.path), ['src/util.ts']);
+  assert.deepEqual(committed.boundaries, []);
+  assert.equal(committed.simplify.run, false);
+  assert.deepEqual(committed.warnings, ['uncommitted, so left out: src/auth/login.ts src/draft.ts']);
+  assert.deepEqual(scope(root, '--base', base).files.map((file) => file.path), ['src/auth/login.ts', 'src/draft.ts', 'src/util.ts']);
+});
+
+test('--committed runs no test and names no caller that is not committed', () => {
+  const root = repoWith({ 'package.json': JSON.stringify({ scripts: { test: 'node --test' } }), 'src/util.js': 'export const a = 1;\n' });
+  const base = git(root, 'rev-parse', 'HEAD').trim();
+  writeFiles(root, { 'src/util.js': 'export const a = 2;\n' });
+  git(root, 'commit', '-q', '-m', 'run', '--', 'src/util.js');
+  writeFiles(root, { 'tests/open.test.js': "import '../src/util.js';\n", 'tests/staged.test.js': "import '../src/util.js';\n", 'src/open.js': "import './util.js';\n" });
+  git(root, 'add', 'tests/staged.test.js');
+  const committed = scope(root, '--base', base, '--committed');
+  assert.deepEqual(committed.tests.files, []);
+  assert.deepEqual(committed.callers, []);
+  assert.deepEqual(scope(root, '--base', base).tests.files, ['tests/open.test.js', 'tests/staged.test.js']);
 });
 
 test('a test path with a space or a quote is quoted for a POSIX shell', () => {

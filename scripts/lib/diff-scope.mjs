@@ -50,8 +50,8 @@ function reviewOf(files, boundaries, checker, hasProof) {
   return { run: true, model, effort, reason: [checker.reason, ...traits].join(', '), files: files.filter((file) => file.category !== 'docs').map((file) => file.path) };
 }
 
-export function scopeOf(root, base) {
-  const checkout = readCheckout(root, base);
+export function scopeOf(root, base, isCommittedOnly) {
+  const checkout = readCheckout(root, base, isCommittedOnly);
   const { files } = checkout;
   const wantsSpecs = files.some((file) => file.category === 'ui' || file.category === 'api' || file.category === 'test' || runsAllSpecs(file.path));
   const related = relatedFiles(checkout, wantsSpecs);

@@ -149,7 +149,7 @@ test('a plan without tasks exits 1 and says how to add one', () => {
       return spawnSync(process.execPath, [COVER, plan, ...args], { cwd: repo, encoding: 'utf8' });
     });
     assert.equal(run.status, 1, args.join(' ') + run.stdout + run.stderr);
-    assert.equal(run.stdout, `NO TASKS ${planFile}: add a "### Task <n>: <title>" heading per task, with a "Files:" and a "Proof:" field below it\n`);
+    assert.equal(run.stdout, `NO TASKS ${planFile}: add a "### Task <n>: <title>" heading per task, with "Files:" (each path in backticks) and "Proof:" (one command) below it\n`);
   }
 });
 

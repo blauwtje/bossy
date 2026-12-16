@@ -15,7 +15,8 @@ Start the line of a breaking change with `Breaking:`.
 - The bench counts only `Agent` calls, because Claude Code no longer writes `Task` calls.
 - `/bossy:build` no longer stops on a file outside the plan: it names the file in the report. Eval case: `build-file-outside-plan`.
 - `/bossy:build` repairs a wrong task in the plan file itself and asks you only when the Acceptance is wrong. Eval case: `build-unrunnable-plan`.
-- `/bossy:build` simplifies before the review, commits the review fixes, and leaves changes you already had alone.
+- `/bossy:build` simplifies before the review, reruns the checks after a review fix, commits those fixes, and leaves changes you already had alone, also in a file you both changed.
+- `/bossy:build` judges only its own commits with the new `bossy diff-scope --committed`, so your open work no longer starts a review or a simplify pass. Eval case: `build-review-pair`, not run yet on this text.
 - `/bossy:spec` runs each proof once while planning, and `bossy cover` fails on a plan without tasks.
 - A small change with a known proof needs no plan file: `/bossy:build` builds it in one short run and reports in three lines.
 - `/bossy:build` does a task itself unless another task can run beside it or the plan names a heavier model. Eval case: `build-model-field`.
@@ -25,6 +26,9 @@ Start the line of a breaking change with `Breaking:`.
 ### Fixed
 
 - `/bossy:build` gives a builder in a wave its commit command, so `bossy wave land` finds the commit; the text used to forbid every builder commit.
+- `/bossy:build` picks up a run that was cut off at its first start commit, so the last review also covers the tasks built before the break.
+- `bossy diff-scope` sees the boundary word after an abbreviation, as in `JWTAuth.ts` and `CSVUpload.ts`.
+- `bossy cover` says on a plan without tasks that each path needs backticks.
 - A builder no longer calls the plan wrong on a `Red: none` task whose proof already passes, and reports a finished read-only diagnosis as `DONE`.
 
 ### Removed

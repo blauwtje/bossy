@@ -19,7 +19,7 @@ const BOUNDARY_RULES = [
   ['input', /^(?:inputs?|parsers?|validat(?:e|es|ion|ors?)|uploads?|webhooks?)$/]
 ];
 
-const WORD_SPLIT = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/;
+const WORD_SPLIT = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
 const STYLE_FILE = /\.(?:css|s[ac]ss|less)$/;
 const UI_ELEMENT_WORD = /^inputs?$/;
 const COMPONENT_FILE = /\.(?:tsx|jsx|vue|svelte|astro)$/;

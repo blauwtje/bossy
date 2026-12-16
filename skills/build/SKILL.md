@@ -15,10 +15,15 @@ allowed-tools: Bash(bossy cover *) Bash(bossy diff-scope *) Bash(bossy rules *) 
 - **Plan.** Commit the plan file when it sits in the checkout untracked and not ignored (`git check-ignore` fails), then copy it to `<scratch>/<topic>.md`.
    - With no plan, follow "One task, no plan" below instead; "When stuck" and "Rules" still hold.
    - Run `bossy cover <plan copy> --proofs`; replace each `TRIVIAL PROOF` task's proof with a real one in the plan file and its copy, note it under the plan's Log, and go on.
-   - On `NO TASKS`, write the plan's Acceptance as `### Task <n>: <title>` tasks with `Files:` and `Proof:` in both files, and rerun it; with no Acceptance, ask the user.
+   - On `NO TASKS`, write the plan's Acceptance as `### Task <n>: <title>` tasks with `Files:` (each path in backticks) and `Proof:` in both files, and rerun it; with no Acceptance, ask the user.
+   - Commit a tracked plan file that you changed here.
 - **Run start.** Note `git rev-parse HEAD` after the plan commit, and run the command the plan's Acceptance names: it should fail (red).
-   - Save `git status --porcelain` as `<scratch>/<topic>-start.txt`, unless a resumed run finds it there.
-   - The files it lists hold the user's changes: never undo, simplify or commit those.
+   - Save that HEAD and `git status --porcelain -uall` as `<scratch>/<topic>-start.txt`, and delete it whenever the run ends, also on `BLOCKED`.
+   - If it exists and its HEAD is in `git log`, an earlier run was cut off: use its HEAD and list, and skip **Baseline**.
+   - Then ask the user about each changed file that neither that list nor the next task's `Files:` names.
+   - What it lists is the user's: never undo, simplify or commit it.
+   - Name your files in every commit, because the user may have staged others: `git add` a new one, then `git commit -- <files>`.
+   - That command takes whole files, so in a file the start list names, commit only your own lines another way, and ask the user before you change theirs.
 - **Baseline.** Run the plan's `Commit check:` once.
    - If it fails only because a file a task's `Files:` names does not exist yet, go on.
    - Any other failure: report `BLOCKED` with the failing lines and stop the run.
@@ -27,10 +32,10 @@ allowed-tools: Bash(bossy cover *) Bash(bossy diff-scope *) Bash(bossy rules *) 
 
 The decided change is the one task, and the **Branch** rule above still holds.
 
-1. **Start.** Note `git rev-parse HEAD` and `git status --porcelain` before you change anything; what is listed there is the user's, so leave it alone.
-2. **Build.** See the proof fail on the missing behaviour, make the smallest change yourself, see it pass, and commit only your own change.
-3. **Scope.** Run `bossy diff-scope --base <that HEAD> --out <scratch>/scope.json`, never with the new commit as base: that diff is empty.
-   - Only on `review: run`, do the **Review** step under "After the last task" with that HEAD as run start, and commit its fixes.
+1. **Start.** Note `git rev-parse HEAD` and `git status --porcelain -uall` before you change anything; the rules under **Run start** protect what is listed there.
+2. **Build.** Do step **Red** of the loop, make the smallest change yourself, see the proof pass, and commit.
+3. **Scope.** Run `bossy diff-scope --base <that HEAD> --committed --out <scratch>/scope.json`, never with the new commit as base: that diff is empty.
+   - Only on `review: run`, do the **Review** step under "After the last task" and commit its fixes.
 4. **Report** in at most three lines, instead of the block under "Report": what changed, the proof, and that nothing was pushed.
 
 Skip the plan copy, `bossy cover`, the baseline, waves and simplify.
@@ -70,21 +75,20 @@ Tasks sharing no path in `Files:` run in waves: [references/waves.md](references
 ## After the last task
 
 1. **Cover.** Run `bossy cover <plan copy> --base <run start>`.
-   - A `NO RULE` line is a note, not a stop: name the file and why it changed in the report, and skip the user's files.
-   - Undo that file's change only when this run made it and no Acceptance line needs it.
-2. **Scope.** Run `bossy diff-scope --base <run start> --out <scratch>/scope.json`.
-   - On `simplify: yes`, do the steps on that line once, yourself, only in what this run changed; then rerun the same command, so the scope file is current.
+   - A `NO RULE` line is a note, not a stop: name the file and why it changed in the report, and skip files only the user changed.
+   - Undo that file's change, and commit that, only when this run made it and no Acceptance line needs it.
+2. **Scope.** Run `bossy diff-scope --base <run start> --committed --out <scratch>/scope.json`.
+   - On `simplify: yes`, do the steps on that line once, yourself, only in what this run changed; commit that and rerun the same command, so the scope file is current.
    - Run its verify commands once.
-3. **Review.** On `review: run <model>/<effort>`, start a fresh `bossy:reviewer` at that pair with only the scope file, the run start and **Reply:** `<scratch>/review.md`.
+3. **Review.** On `review: run <model>/<effort>`, start a fresh `bossy:reviewer` at that pair with only the scope file, its `base` and **Reply:** `<scratch>/review.md`.
    - Fix each bug it reports in what this run changed, its test red first, unless you run its input and get the right result.
+   - After a fix, run the scope's verify commands again, and without a plan the proof too.
    - Review once per run.
 4. **Success criterion.** Run the plan's `Success criterion` and that Acceptance command once.
    - A failure gets one fix, in any file it needs, and a rerun.
-5. **Commit** what this run changed since the last task.
-   - In a file the user had already changed, commit only your own lines; when both touch the same lines, ask the user.
-   - `git status --porcelain` then lists nothing that is not in `<topic>-start.txt`.
-6. **Report** from `git log` and `git diff --numstat <run start>`, with added and deleted code and test lines apart.
-   - Then delete `<scratch>/<topic>-start.txt`, so a later run saves its own.
+5. **Commit** what this run changed since the last task, but not the unfinished files of a `BLOCKED` task: name those in the report.
+   - `git status --porcelain -uall` then lists only those files and the paths in `<topic>-start.txt`.
+6. **Report** from `git log` and `git diff --numstat <run start> HEAD`, with added and deleted code and test lines apart.
 
 ## Report
 

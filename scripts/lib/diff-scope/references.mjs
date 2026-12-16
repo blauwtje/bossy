@@ -53,7 +53,7 @@ function searchHits(checkout, entries, words = []) {
   const patterns = unique([...stems, ...words]);
   if (entries.length === 0 || patterns.length === 0) return [];
   const result = gitResult(checkout.root, ['grep', '-I', '-l', '-z', '--untracked', '--exclude-standard', '-F', ...patterns.flatMap((pattern) => ['-e', pattern]), '--']);
-  return result.status === 0 ? result.stdout.split('\0').filter(Boolean) : [];
+  return result.status === 0 ? result.stdout.split('\0').filter((file) => checkout.listing.has(file)) : [];
 }
 
 function changedEntries(files) {

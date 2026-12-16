@@ -54,7 +54,7 @@ if (!isUsageValid) {
 
 const tasks = parseTasks(readFileSync(positionals[0], 'utf8'));
 if (tasks.length === 0) {
-  console.log(`NO TASKS ${positionals[0]}: add a "### Task <n>: <title>" heading per task, with a "Files:" and a "Proof:" field below it`);
+  console.log(`NO TASKS ${positionals[0]}: add a "### Task <n>: <title>" heading per task, with "Files:" (each path in backticks) and "Proof:" (one command) below it`);
   process.exit(1);
 }
 

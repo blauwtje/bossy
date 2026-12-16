@@ -79,13 +79,20 @@ function playwrightConfig(listing) {
 
 const packageManagerOf = (listing) => PACKAGE_MANAGERS.find(({ lockfiles }) => lockfiles.length === 0 || lockfiles.some((lockfile) => listing.has(lockfile)));
 
-export function readCheckout(root, base) {
+function leftOutWarnings(root, untracked) {
+  const files = [...gitRecords(root, ['diff', '--name-only', '-z', 'HEAD']), ...untracked.map((file) => file.path)];
+  return files.length === 0 ? [] : [`uncommitted, so left out: ${files.join(' ')}`];
+}
+
+export function readCheckout(root, base, isCommittedOnly) {
   const listed = gitRecords(root, ['ls-files', '-z', '-t', '--cached', '--others', '--exclude-standard']).map((record) => ({ tag: record[0], file: record.slice(2) }));
   const untracked = listed.filter(({ tag }) => tag === '?').map(({ file }) => ({ path: file, status: 'A', added: countLines(path.join(root, file)), deleted: 0 }));
-  const files = [...diffFiles(root, base), ...untracked]
+  const files = [...diffFiles(root, base), ...(isCommittedOnly ? [] : untracked)]
     .map((file) => ({ ...file, category: categoryOf(file.path) }))
     .sort((left, right) => left.path.localeCompare(right.path));
-  const listing = new Set(listed.map(({ file }) => file));
+  const listing = new Set(isCommittedOnly ? gitRecords(root, ['ls-tree', '-r', '-z', '--name-only', 'HEAD']) : listed.map(({ file }) => file));
   const textOf = cachedReader(root);
-  return { root, files, listing, textOf, config: playwrightConfig(listing), packageManager: packageManagerOf(listing), ...manifestOf(listing, textOf) };
+  const { manifest, warnings } = manifestOf(listing, textOf);
+  const leftOut = isCommittedOnly ? leftOutWarnings(root, untracked) : [];
+  return { root, files, listing, textOf, config: playwrightConfig(listing), packageManager: packageManagerOf(listing), manifest, warnings: [...warnings, ...leftOut] };
 }

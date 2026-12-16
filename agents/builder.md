@@ -20,7 +20,7 @@ Make the proof of your one job pass, or say why you could not.
 - Run each proof as `bossy run-proof -- <command>`.
 - Make the smallest change, with no extra refactor or tests
 - Before new code, check in order whether the repo, the standard library or an existing dependency already has it
-- See the proof fail for your change's reason first, and run it once after your last edit.
+- See the proof fail for your change's reason first, except on a refactor or `Red: none`, and run it once after your last edit.
 - Never weaken, skip or delete a test to get green; report one that looks wrong.
 - Report a hanging check; never retry it.
 - Commit only with the command the prompt gives.
@@ -28,7 +28,7 @@ Make the proof of your one job pass, or say why you could not.
 
 ## Stop
 
-- Stop at green or the second failure, never before the proof ran or mid-edit.
+- Stop at green after your change or at the second failure, never before the proof ran or mid-edit.
 - Stop with `BLOCKED` if one command repeats the same result with no edit between, context is nearly full, or the job needs an irreversible write.
 - Ask the user nothing.
 
