@@ -153,6 +153,29 @@ test('a plan without tasks exits 1 and says how to add one', () => {
   }
 });
 
+test('a plan file that does not exist exits 2 with one line that names it', () => {
+  const missing = path.join(repo, 'no-such-plan.md');
+  for (const args of [['--proofs'], ['--base', 'base']]) {
+    const run = spawnSync(process.execPath, [COVER, missing, ...args], { cwd: repo, encoding: 'utf8' });
+    assert.equal(run.status, 2, args.join(' ') + run.stdout + run.stderr);
+    assert.equal(run.stderr, `cannot read the plan ${missing} (ENOENT): pass the path of an existing plan file\n`);
+  }
+});
+
+test('a task heading without a number exits 1 and says how to number it', () => {
+  for (const args of [['--proofs'], ['--base', 'base'], ['--base', 'base', '--task', '1']]) {
+    const run = withPlan(['### Task 1: a', 'Files: `a` | Proof: npm test', '### Task two: b', 'Files: `b` | Proof: npm test', '### Task : c', 'Files: `c` | Proof: npm test', '### Task: d', 'Files: `d` | Proof: true', '### Task2: e', '### Task', '### Tasks to come'], args);
+    assert.equal(run.status, 1, args.join(' ') + run.stdout + run.stderr);
+    assert.deepEqual(run.stdout.trim().split('\n'), [
+      'NO NUMBER "### Task two: b": write the heading as "### Task <n>: <title>"',
+      'NO NUMBER "### Task : c": write the heading as "### Task <n>: <title>"',
+      'NO NUMBER "### Task: d": write the heading as "### Task <n>: <title>"',
+      'NO NUMBER "### Task2: e": write the heading as "### Task <n>: <title>"',
+      'NO NUMBER "### Task": write the heading as "### Task <n>: <title>"'
+    ]);
+  }
+});
+
 test('--proofs names every trivial proof and exits 1', () => {
   const run = withPlan([
     '### Task 1: a', 'Depends on: none | Files: `a` | Proof: true | Model: x',

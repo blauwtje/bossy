@@ -29,6 +29,10 @@ Start the line of a breaking change with `Breaking:`.
 - `/bossy:build` picks up a run that was cut off at its first start commit, so the last review also covers the tasks built before the break.
 - `bossy diff-scope` sees the boundary word after an abbreviation, as in `JWTAuth.ts` and `CSVUpload.ts`.
 - `bossy cover` says on a plan without tasks that each path needs backticks.
+- `bossy cover` names a plan file it cannot read in one line instead of a stack trace, and fails on a task heading without a number.
+- `bossy diff-scope` no longer counts a style source map or a `.json` token file with a design word in its path, such as `tokens.css.map` and `theme.tokens.json`, as auth; `tokens.json` and `access-tokens.json` still count.
+- `/bossy:build` says what to do when a check after the last task fails: one fix and a rerun, then `BLOCKED`.
+- `/bossy:build` reruns each task's proof on the merged code after a parallel round, and the last 5 proofs when it resumes.
 - A builder no longer calls the plan wrong on a `Red: none` task whose proof already passes, and reports a finished read-only diagnosis as `DONE`.
 
 ### Removed

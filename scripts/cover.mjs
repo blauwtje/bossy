@@ -3,7 +3,7 @@ import process from 'node:process';
 import { parseArgs } from 'node:util';
 import { gitRecords, gitText } from '#git';
 
-const TASK_HEADING = /^### Task /;
+const TASK_HEADING = /^### Task(?![a-z])/;
 const SECTION_HEADING = /^#{1,3} /;
 const FILES_FIELD = /\bFiles:([^|]*)/;
 const BACKTICKED = /`([^`]+)`/g;
@@ -17,7 +17,7 @@ function parseTasks(planText) {
   const tasks = [];
   for (const line of planText.replaceAll('\r\n', '\n').split('\n')) {
     if (SECTION_HEADING.test(line)) {
-      tasks.push(TASK_HEADING.test(line) ? { number: TASK_NUMBER.exec(line)?.[1], paths: [], proof: undefined } : undefined);
+      tasks.push(TASK_HEADING.test(line) ? { heading: line.trim(), number: TASK_NUMBER.exec(line)?.[1], paths: [], proof: undefined } : undefined);
     }
     const task = tasks.at(-1);
     if (!task) continue;
@@ -27,6 +27,15 @@ function parseTasks(planText) {
     if (proof) task.proof = proof[1].trim();
   }
   return tasks.filter(Boolean);
+}
+
+function readPlan(planPath) {
+  try {
+    return readFileSync(planPath, 'utf8');
+  } catch (error) {
+    console.error(`cannot read the plan ${planPath} (${error.code}): pass the path of an existing plan file`);
+    process.exit(2);
+  }
 }
 
 const isTrivialProof = (proof = '') => proof.split(COMMAND_SEPARATOR).every((command) => TRIVIAL_COMMAND.test(command.trim()));
@@ -52,9 +61,15 @@ if (!isUsageValid) {
   process.exit(2);
 }
 
-const tasks = parseTasks(readFileSync(positionals[0], 'utf8'));
+const tasks = parseTasks(readPlan(positionals[0]));
 if (tasks.length === 0) {
   console.log(`NO TASKS ${positionals[0]}: add a "### Task <n>: <title>" heading per task, with "Files:" (each path in backticks) and "Proof:" (one command) below it`);
+  process.exit(1);
+}
+
+const unnumbered = tasks.filter((task) => task.number === undefined);
+if (unnumbered.length > 0) {
+  for (const task of unnumbered) console.log(`NO NUMBER "${task.heading}": write the heading as "### Task <n>: <title>"`);
   process.exit(1);
 }
 

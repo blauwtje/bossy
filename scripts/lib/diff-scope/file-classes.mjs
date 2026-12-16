@@ -20,7 +20,9 @@ const BOUNDARY_RULES = [
 ];
 
 const WORD_SPLIT = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
-const STYLE_FILE = /\.(?:css|s[ac]ss|less)$/;
+const STYLE_FILE = /\.(?:css|s[ac]ss|less)(?:\.map)?$/;
+const DESIGN_WORD = /^(?:design|themes?|styles?|colou?rs?|dark|light|brand|typography|spacing)$/;
+const TOKEN_WORD = /^tokens?$/;
 const UI_ELEMENT_WORD = /^inputs?$/;
 const COMPONENT_FILE = /\.(?:tsx|jsx|vue|svelte|astro)$/;
 const TEST_NAME = /\.(?:test|spec|e2e)\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$|_test\.(?:py|go)$|(?:^|\/)__tests__\//;
@@ -38,10 +40,11 @@ export function boundariesOf(files) {
   return files
     .filter((file) => file.category !== 'test' && file.category !== 'docs' && !STYLE_FILE.test(file.path))
     .flatMap((file) => {
-      const words = file.path
-        .split(WORD_SPLIT)
-        .map((word) => word.toLowerCase())
-        .filter((word) => file.category !== 'ui' || !COMPONENT_FILE.test(file.path) || !UI_ELEMENT_WORD.test(word));
+      const pathWords = file.path.split(WORD_SPLIT).map((word) => word.toLowerCase());
+      const isDesignTokenFile = file.path.endsWith('.json') && pathWords.some((word) => DESIGN_WORD.test(word));
+      const words = pathWords
+        .filter((word) => file.category !== 'ui' || !COMPONENT_FILE.test(file.path) || !UI_ELEMENT_WORD.test(word))
+        .filter((word) => !isDesignTokenFile || !TOKEN_WORD.test(word));
       return BOUNDARY_RULES.filter(([, pattern]) => words.some((word) => pattern.test(word))).map(([kind]) => ({ path: file.path, kind }));
     });
 }

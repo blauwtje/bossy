@@ -22,8 +22,8 @@ allowed-tools: Bash(bossy cover *) Bash(bossy diff-scope *) Bash(bossy rules *) 
    - If it exists and its HEAD is in `git log`, an earlier run was cut off: use its HEAD and list, and skip **Baseline**.
    - Then ask the user about each changed file that neither that list nor the next task's `Files:` names.
    - What it lists is the user's: never undo, simplify or commit it.
-   - Name your files in every commit, because the user may have staged others: `git add` a new one, then `git commit -- <files>`.
-   - That command takes whole files, so in a file the start list names, commit only your own lines another way, and ask the user before you change theirs.
+   - Name your files in every commit: `git add` a new one, then `git commit -- <files>`.
+   - In a file the start list names, commit only your own lines another way, and ask the user before you change theirs.
 - **Baseline.** Run the plan's `Commit check:` once.
    - If it fails only because a file a task's `Files:` names does not exist yet, go on.
    - Any other failure: report `BLOCKED` with the failing lines and stop the run.
@@ -34,9 +34,9 @@ The decided change is the one task, and the **Branch** rule above still holds.
 
 1. **Start.** Note `git rev-parse HEAD` and `git status --porcelain -uall` before you change anything; the rules under **Run start** protect what is listed there.
 2. **Build.** Do step **Red** of the loop, make the smallest change yourself, see the proof pass, and commit.
-3. **Scope.** Run `bossy diff-scope --base <that HEAD> --committed --out <scratch>/scope.json`, never with the new commit as base: that diff is empty.
+3. **Scope.** Run `bossy diff-scope --base <that HEAD> --committed --out <scratch>/scope.json`, never with the new commit as base.
    - Only on `review: run`, do the **Review** step under "After the last task" and commit its fixes.
-4. **Report** in at most three lines, instead of the block under "Report": what changed, the proof, and that nothing was pushed.
+4. **Report** in at most three lines: what changed, the proof, and that nothing was pushed.
 
 Skip the plan copy, `bossy cover`, the baseline, waves and simplify.
 
@@ -44,7 +44,7 @@ Skip the plan copy, `bossy cover`, the baseline, waves and simplify.
 
 - Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n>`) and whose `Depends on:` tasks have landed.
 - Repeat.
-- The trailers are the checkpoint: on a resumed run, first rerun the last landed task's proof against the real files; when it fails, treat that task as not landed and rebuild from it.
+- The trailers are the checkpoint: on a resumed run, first rerun the proofs of the last 5 landed tasks; a task that fails counts as not landed.
 
 1. **Red.** Run the `Proof:`.
    - It must fail on the missing behaviour, unless the task says `Red: none`.
@@ -60,7 +60,7 @@ Skip the plan copy, `bossy cover`, the baseline, waves and simplify.
    - When only the code moved, build the Acceptance where the code now is, red then green, and name the change in the report.
 3. **Green.** Run the proof yourself.
    - It passes: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
-   - The commit check runs once every task of the wave has landed, before the next wave starts.
+   - In a wave, run the proofs and the commit check after landing.
    - For a regression fix, then revert only the fix (keep the new test): the proof must fail; restore the fix.
    - A proof still green there misses the fix: strengthen the test.
 
@@ -74,6 +74,10 @@ Tasks sharing no path in `Files:` run in waves: [references/waves.md](references
 
 ## After the last task
 
+- When a command in steps 2 to 4 fails, fix what this run broke once, in any file, commit and rerun it.
+- If it fails again, report `BLOCKED` with those lines.
+- Leave a failure this run did not cause, and name it in the report.
+
 1. **Cover.** Run `bossy cover <plan copy> --base <run start>`.
    - A `NO RULE` line is a note, not a stop: name the file and why it changed in the report, and skip files only the user changed.
    - Undo that file's change, and commit that, only when this run made it and no Acceptance line needs it.
@@ -85,7 +89,6 @@ Tasks sharing no path in `Files:` run in waves: [references/waves.md](references
    - After a fix, run the scope's verify commands again, and without a plan the proof too.
    - Review once per run.
 4. **Success criterion.** Run the plan's `Success criterion` and that Acceptance command once.
-   - A failure gets one fix, in any file it needs, and a rerun.
 5. **Commit** what this run changed since the last task, but not the unfinished files of a `BLOCKED` task: name those in the report.
    - `git status --porcelain -uall` then lists only those files and the paths in `<topic>-start.txt`.
 6. **Report** from `git log` and `git diff --numstat <run start> HEAD`, with added and deleted code and test lines apart.
