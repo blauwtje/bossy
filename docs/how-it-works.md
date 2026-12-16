@@ -18,16 +18,17 @@ One small job after a switch from Opus to Sonnet costs more than staying, at eve
 This is an estimate: the tokens of the 9 benchmark runs repriced, with a 5-minute and a 1-hour cache.
 So start on Sonnet (`claude --model sonnet`) instead of switching halfway.
 
-## Small jobs stay with the boss
+## Clear jobs stay with the boss
 
-The boss asks three questions:
+Which way the boss goes depends on your request.
 
-1. Is the fix unknown?
-2. Is there no test that proves it?
-3. Does it change over 40 lines?
+1. If everything is decided and the job fits in one session, it writes failing tests, then builds and proves the work itself, without a plan.
+2. If there's a choice only you can make, it asks you one question at a time and says which answer it would pick.
+3. If the job won't fit in one session, lands in parts or has to be picked up later, it plans with `/bossy:spec` and builds with `/bossy:build`.
 
-With at most one yes and 40 lines or fewer, it does the job itself.
-Anything touching auth, secrets, security or stored data goes to a worker, and a boss below Opus also sends judgment work to an Opus worker.
+Changes to auth, secrets, security or data that can be lost still go to a worker.
+The boss builds a stored format change itself. A reviewer checks it when it adds or deletes more than 40 lines or a path names a risk.
+A boss below Opus also hands judgment work, such as a design or a review, to an Opus worker.
 
 ## The first pick for a worker
 
@@ -74,6 +75,8 @@ A backend bug with an unknown cause and no test counts two steps, so it gets Opu
 
 Next to the checker, which asks whether the work is done, a [reviewer](../agents/reviewer.md) looks only for bugs.
 `bossy diff-scope` reads the diff and prints the reviewer's model and effort, so the boss makes no choice.
+When one session built the change, no proof needed a fix and no stored format changed (`--solo`), the reviewer only runs if the change touches a risk path, has no tests or changes more than 400 lines of code.
+In that case tested money code counts as no risk path.
 The model follows the risk that the file paths show: Opus when a path names a boundary (auth, secrets, security, input, stored data or money), Sonnet elsewhere.
 The effort follows the size, with the points above: over 3 code files or 40 code lines, 3 or more folders, no test that covers it.
 

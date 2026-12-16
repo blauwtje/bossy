@@ -750,3 +750,37 @@ Split of the 1,653 tokens, the median extra first-request cache write of bossy o
 - Both bossy runs read 8,218 tokens from the cache (a prefix warmed by the earlier runs), so their cost is lower than the two no-plugin runs; compare the totals, not the cost column.
 - Limits: 1 run per configuration, one prompt, and the first request only; a real task adds the same prefix to every later request as a cache read.
 - Spend: $0.24 at list price, above the $0.10 the plan allowed, because a single first request already costs $0.04 to $0.07 and the cases needed 4 runs; a first attempt capped at $0.05 did not stop its runs in flight.
+
+## Task sizes, 2026-12-16
+
+`/bossy:orchestrate` and bare Claude Code on Sonnet 5.5 at effort high, and plan mode on `opusplan` at effort high.
+Hidden tests graded every run. The runs per cell are the number after the slash. Cost is a ratio of the mean cost per run.
+
+bossy cost 0.35x to 0.58x of plan mode (`opusplan`) and 1.05x to 1.96x of Sonnet 5.5 high alone.
+The large feature counts only the 2 bossy runs after a fix to `/bossy:orchestrate`; the 2 runs before it also passed but cost 1.42x of plan mode.
+Over two fresh sessions bossy passed 3/3 and Sonnet 5.5 high alone 0/3, at 1.24x the cost.
+
+| Task | bossy passed | Plan mode passed | Sonnet 5.5 high passed | Cost vs plan mode | Cost vs Sonnet 5.5 high |
+| --- | --- | --- | --- | --- | --- |
+| Small fix | 3/3 | 1/3 | 3/3 | 0.58x | 1.63x |
+| Feature | 2/2 | 2/2 | 2/2 | 0.47x | 1.49x |
+| Large feature | 2/2 | 2/2 | 2/2 | 0.57x | 1.96x |
+| 40 modules | 1/2 | 2/2 | 0/1 | 0.35x | 1.05x |
+| 40 modules, two fresh sessions | 3/3 | not run | 0/3 | not run | 1.24x |
+
+Mean cost per run:
+
+| Task | bossy | Plan mode | Sonnet 5.5 high |
+| --- | --- | --- | --- |
+| Small fix | $0.198 | $0.343 | $0.122 |
+| Feature | $0.192 | $0.409 | $0.129 |
+| Large feature | $0.306 | $0.537 | $0.156 |
+| 40 modules | $0.279 | $0.789 | $0.266 |
+| 40 modules, two fresh sessions | $0.689 | not run | $0.555 |
+
+- Small fix: `evals-cost/heldout-free-returns`. Feature: `evals/build-late-fees`. Large feature: the request behind `evals/build-unrunnable-plan`, without its plan. 40 modules: `evals-cost/heldout-build-split-big-batch`.
+- Two fresh sessions: day 1 does part of the 40 modules, day 2 starts with no memory and finishes them.
+- All 3 bare runs missed the version number agreed on day 1; 1 of them also left 2 modules on the old helper. bossy had written the number down, in a plan (2 runs) or in a commit message (1 run).
+- Limits: 1 to 3 runs per cell, 1 task per size, no intervals, and one forgotten agreement decides most of the two-session result.
+- Measured before `/bossy:spec` and `/bossy:build` were trimmed; not rerun since.
+- Data: `evals-cost/data/task-sizes-20261216.json`.

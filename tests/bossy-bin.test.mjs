@@ -21,7 +21,7 @@ test('bossy without a known command prints the usage and exits 2', () => {
   for (const args of [[], ['nope']]) {
     const run = bossy(...args);
     assert.equal(run.status, 2);
-    assert.match(run.stderr, /^usage: bossy <cover\|diff-scope\|gain\|mode\|orchestrate-prompt\|route\|route-memory\|rules\|run-proof\|wave>/);
+    assert.match(run.stderr, /^usage: bossy <diff-scope\|gain\|mode\|orchestrate-prompt\|route\|route-memory\|rules\|run-proof>/);
   }
 });
 

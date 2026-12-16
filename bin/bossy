@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const COMMANDS = ['cover', 'diff-scope', 'gain', 'mode', 'orchestrate-prompt', 'route', 'route-memory', 'rules', 'run-proof', 'wave'];
+const COMMANDS = ['diff-scope', 'gain', 'mode', 'orchestrate-prompt', 'route', 'route-memory', 'rules', 'run-proof'];
 const FORWARDED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 const [command, ...args] = process.argv.slice(2);
 

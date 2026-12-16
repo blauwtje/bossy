@@ -1,0 +1,240 @@
+[
+  {
+    "task": "Small fix",
+    "arm": "bossy",
+    "costUsd": 0.2254,
+    "seconds": 56,
+    "passed": true
+  },
+  {
+    "task": "Small fix",
+    "arm": "bossy",
+    "costUsd": 0.2066,
+    "seconds": 71,
+    "passed": true
+  },
+  {
+    "task": "Small fix",
+    "arm": "bossy",
+    "costUsd": 0.1624,
+    "seconds": 49,
+    "passed": true
+  },
+  {
+    "task": "Small fix",
+    "arm": "plan-mode",
+    "costUsd": 0.367,
+    "seconds": 68,
+    "passed": true
+  },
+  {
+    "task": "Small fix",
+    "arm": "plan-mode",
+    "costUsd": 0.3539,
+    "seconds": 65,
+    "passed": false
+  },
+  {
+    "task": "Small fix",
+    "arm": "plan-mode",
+    "costUsd": 0.3095,
+    "seconds": 54,
+    "passed": false
+  },
+  {
+    "task": "Small fix",
+    "arm": "sonnet-high",
+    "costUsd": 0.1549,
+    "seconds": 28,
+    "passed": true
+  },
+  {
+    "task": "Small fix",
+    "arm": "sonnet-high",
+    "costUsd": 0.1136,
+    "seconds": 37,
+    "passed": true
+  },
+  {
+    "task": "Small fix",
+    "arm": "sonnet-high",
+    "costUsd": 0.0971,
+    "seconds": 26,
+    "passed": true
+  },
+  {
+    "task": "Feature",
+    "arm": "bossy",
+    "costUsd": 0.2234,
+    "seconds": 68,
+    "passed": true
+  },
+  {
+    "task": "Feature",
+    "arm": "bossy",
+    "costUsd": 0.1613,
+    "seconds": 46,
+    "passed": true
+  },
+  {
+    "task": "Feature",
+    "arm": "plan-mode",
+    "costUsd": 0.4171,
+    "seconds": 91,
+    "passed": true
+  },
+  {
+    "task": "Feature",
+    "arm": "plan-mode",
+    "costUsd": 0.4,
+    "seconds": 86,
+    "passed": true
+  },
+  {
+    "task": "Feature",
+    "arm": "sonnet-high",
+    "costUsd": 0.1288,
+    "seconds": 37,
+    "passed": true
+  },
+  {
+    "task": "Feature",
+    "arm": "sonnet-high",
+    "costUsd": 0.1286,
+    "seconds": 38,
+    "passed": true
+  },
+  {
+    "task": "Large feature",
+    "arm": "bossy",
+    "costUsd": 0.3198,
+    "seconds": 86,
+    "passed": true
+  },
+  {
+    "task": "Large feature",
+    "arm": "bossy",
+    "costUsd": 0.293,
+    "seconds": 81,
+    "passed": true
+  },
+  {
+    "task": "Large feature",
+    "arm": "plan-mode",
+    "costUsd": 0.5157,
+    "seconds": 119,
+    "passed": true
+  },
+  {
+    "task": "Large feature",
+    "arm": "plan-mode",
+    "costUsd": 0.5578,
+    "seconds": 128,
+    "passed": true
+  },
+  {
+    "task": "Large feature",
+    "arm": "sonnet-high",
+    "costUsd": 0.1529,
+    "seconds": 44,
+    "passed": true
+  },
+  {
+    "task": "Large feature",
+    "arm": "sonnet-high",
+    "costUsd": 0.1595,
+    "seconds": 49,
+    "passed": true
+  },
+  {
+    "task": "40 modules",
+    "arm": "bossy",
+    "costUsd": 0.2669,
+    "seconds": 80,
+    "passed": true
+  },
+  {
+    "task": "40 modules",
+    "arm": "bossy",
+    "costUsd": 0.2908,
+    "seconds": 88,
+    "passed": false
+  },
+  {
+    "task": "40 modules",
+    "arm": "plan-mode",
+    "costUsd": 0.7983,
+    "seconds": 183,
+    "passed": true
+  },
+  {
+    "task": "40 modules",
+    "arm": "plan-mode",
+    "costUsd": 0.78,
+    "seconds": 193,
+    "passed": true
+  },
+  {
+    "task": "40 modules",
+    "arm": "sonnet-high",
+    "costUsd": 0.2658,
+    "seconds": 85,
+    "passed": false
+  },
+  {
+    "task": "40 modules, two fresh sessions",
+    "arm": "bossy",
+    "costUsd": 0.6455,
+    "seconds": 189,
+    "passed": true
+  },
+  {
+    "task": "40 modules, two fresh sessions",
+    "arm": "bossy",
+    "costUsd": 0.7599,
+    "seconds": 249,
+    "passed": true
+  },
+  {
+    "task": "40 modules, two fresh sessions",
+    "arm": "bossy",
+    "costUsd": 0.6626,
+    "seconds": 208,
+    "passed": true
+  },
+  {
+    "task": "40 modules, two fresh sessions",
+    "arm": "sonnet-high",
+    "costUsd": 0.5645,
+    "seconds": 149,
+    "passed": false
+  },
+  {
+    "task": "40 modules, two fresh sessions",
+    "arm": "sonnet-high",
+    "costUsd": 0.5145,
+    "seconds": 128,
+    "passed": false
+  },
+  {
+    "task": "40 modules, two fresh sessions",
+    "arm": "sonnet-high",
+    "costUsd": 0.5861,
+    "seconds": 141,
+    "passed": false
+  },
+  {
+    "task": "Large feature, before the orchestrate fix",
+    "arm": "bossy",
+    "costUsd": 0.7922,
+    "seconds": 187,
+    "passed": true
+  },
+  {
+    "task": "Large feature, before the orchestrate fix",
+    "arm": "bossy",
+    "costUsd": 0.7357,
+    "seconds": 181,
+    "passed": true
+  }
+]

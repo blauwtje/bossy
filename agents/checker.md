@@ -17,7 +17,7 @@ Read the request.
 - Use Bash only for git, proofs and the findings file.
 - Run each task proof and the `verify` commands of the scope file the lead names (else the tests of changed code and callers) once, each as `bossy run-proof -- <command>`, and read its output.
 - Then read the scope's files, hunks and direct callers yourself.
-- Flag missing behaviour, security holes, edge cases a user or caller hits, weakened/skipped/deleted tests, out-of-scope edits (when the lead names a plan and task, each `NO RULE <file>` from `bossy cover <plan> --base <ref> --task <n>`), or added comments that merely restate code
+- Flag missing behaviour, security holes, edge cases a user or caller hits, weakened/skipped/deleted tests, out-of-scope edits, or added comments that merely restate code
   - Never unchanged code or style preferences.
 - Report a hanging check; never retry it.
 - Before trusting a number, check its limits and what it actually measures.

@@ -10,6 +10,8 @@ import { startRoute } from './route-rules.mjs';
 const SMALL_DIFF_LINES = 40;
 const SMALL_DIFF_FILES = 3;
 const COUPLED_MODULES = 3;
+const SOLO_CHANGED_LINES = 400;
+const RISKS_A_TESTED_SOLO_RUN_MAY_SKIP = ['money'];
 const SIMPLIFY_STEPS = [
   'cut duplication, needless complexity and dead paths',
   'split a file or function with two jobs',
@@ -39,9 +41,18 @@ function checkerOf(files, boundaries, callers) {
   return { run: added > SMALL_DIFF_LINES || deleted > SMALL_DIFF_LINES, reason: size };
 }
 
-function reviewOf(files, boundaries, checker, hasProof) {
+function soloSkipOf(code, boundaries, hasProof) {
+  const changed = Math.max(linesOf(code, 'added'), linesOf(code, 'deleted'));
+  const isRisky = boundaries.some(({ kind }) => !RISKS_A_TESTED_SOLO_RUN_MAY_SKIP.includes(kind));
+  if (isRisky || !hasProof || changed > SOLO_CHANGED_LINES) return null;
+  return { run: false, reason: `solo, tested, no risk path, ${changed} changed code lines` };
+}
+
+function reviewOf(files, boundaries, checker, hasProof, isSolo) {
   if (!checker.run) return checker;
   const code = codeOf(files);
+  const soloSkip = isSolo ? soloSkipOf(code, boundaries, hasProof) : null;
+  if (soloSkip) return soloSkip;
   const shipped = files.filter((file) => file.category !== 'test' && holdsBehaviour(file));
   const isBig = code.length > SMALL_DIFF_FILES || linesOf(shipped, 'added') + linesOf(shipped, 'deleted') > SMALL_DIFF_LINES;
   const isCoupled = unique(code.map((file) => path.posix.dirname(file.path))).length >= COUPLED_MODULES;
@@ -50,7 +61,7 @@ function reviewOf(files, boundaries, checker, hasProof) {
   return { run: true, model, effort, reason: [checker.reason, ...traits].join(', '), files: files.filter((file) => file.category !== 'docs').map((file) => file.path) };
 }
 
-export function scopeOf(root, base, isCommittedOnly) {
+export function scopeOf(root, base, { isCommittedOnly, isSolo }) {
   const checkout = readCheckout(root, base, isCommittedOnly);
   const { files } = checkout;
   const wantsSpecs = files.some((file) => file.category === 'ui' || file.category === 'api' || file.category === 'test' || runsAllSpecs(file.path));
@@ -71,7 +82,7 @@ export function scopeOf(root, base, isCommittedOnly) {
     typecheck,
     e2e,
     verify: isDocsOnly ? [] : [...(typecheck ? [typecheck] : []), ...tests.commands, ...(e2e.command ? [e2e.command] : [])],
-    review: reviewOf(files, boundaries, checker, tests.files.length > 0 || e2e.specs.length > 0),
+    review: reviewOf(files, boundaries, checker, tests.files.length > 0 || e2e.specs.length > 0, isSolo),
     checker,
     simplify: simplifyOf(files),
     warnings: checkout.warnings

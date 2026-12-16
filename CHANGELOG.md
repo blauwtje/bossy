@@ -10,33 +10,39 @@ Start the line of a breaking change with `Breaking:`.
 
 ### Changed
 
+- `/bossy:orchestrate` now builds a decided job itself when it fits in one session, without a plan and without the old 40-line limit. It asks you when a choice is yours, and only plans work that outlasts the session. In eval case `heldout-build-split-big-batch`, that line limit had sent the work to 6 helpers, which ran into the 300 s limit after spending $0.81.
+- `/bossy:orchestrate` builds a change to a stored format itself instead of sending it to a builder and checker. A reviewer checks it above 40 added or deleted lines or on a risk path; a smaller one gets no second look. Auth, secrets, data loss and security still go to workers.
+- When one session built a change and no proof needed a fix (`bossy diff-scope --solo`), a bug review only runs if the change touches a risk path, has no tests or changes more than 400 lines of code. Tested money code no longer counts as a risk path there.
+- The orchestrator agent can now run skills, and it leads at effort high.
 - A release no longer skips the numbers used before the restart, so 1.1.0 and 2.0.0 can come again.
 - Route memory reads a kind name as it stands. A kind name that no longer exists gets the default route from `pick`, an error from `next`, and no floor from a saved correction.
 - The bench counts only `Agent` calls, because Claude Code no longer writes `Task` calls.
 - `/bossy:build` no longer stops on a file outside the plan: it names the file in the report. Eval case: `build-file-outside-plan`.
 - `/bossy:build` repairs a wrong task in the plan file itself and asks you only when the Acceptance is wrong. Eval case: `build-unrunnable-plan`.
 - `/bossy:build` simplifies before the review, reruns the checks after a review fix, commits those fixes, and leaves changes you already had alone, also in a file you both changed.
-- `/bossy:build` judges only its own commits with the new `bossy diff-scope --committed`, so your open work no longer starts a review or a simplify pass. Eval case: `build-review-pair`, not run yet on this text.
-- `/bossy:spec` runs each proof once while planning, and `bossy cover` fails on a plan without tasks.
-- A small change with a known proof needs no plan file: `/bossy:build` builds it in one short run and reports in three lines.
-- `/bossy:build` does a task itself unless another task can run beside it or the plan names a heavier model. Eval case: `build-model-field`.
+- `/bossy:build` judges only its own commits with the new `bossy diff-scope --committed`, so your open work no longer starts a review or a simplify pass. Eval case: `build-review-pair`, passed 1 of 1 on Sonnet 5.5.
+- `/bossy:spec` runs each proof once while planning.
+- `/bossy:build` does a task itself unless the plan names a heavier model. Eval case: `build-model-field`.
 - `bossy diff-scope` asks for a simplify pass only above 40 added code lines, no longer for each new file.
 - `bossy diff-scope` counts fees, prices, discounts, refunds, uploads and webhooks as a boundary, and style files and input components no longer.
+- The README puts `/bossy:orchestrate` first as the one command you need and shows cost and passes per task size, including where bossy did no better than Sonnet 5.5 high alone.
 
 ### Fixed
 
-- `/bossy:build` gives a builder in a wave its commit command, so `bossy wave land` finds the commit; the text used to forbid every builder commit.
 - `/bossy:build` picks up a run that was cut off at its first start commit, so the last review also covers the tasks built before the break.
 - `bossy diff-scope` sees the boundary word after an abbreviation, as in `JWTAuth.ts` and `CSVUpload.ts`.
-- `bossy cover` says on a plan without tasks that each path needs backticks.
-- `bossy cover` names a plan file it cannot read in one line instead of a stack trace, and fails on a task heading without a number.
 - `bossy diff-scope` no longer counts a style source map or a `.json` token file with a design word in its path, such as `tokens.css.map` and `theme.tokens.json`, as auth; `tokens.json` and `access-tokens.json` still count.
 - `/bossy:build` says what to do when a check after the last task fails: one fix and a rerun, then `BLOCKED`.
-- `/bossy:build` reruns each task's proof on the merged code after a parallel round, and the last 5 proofs when it resumes.
+- `/bossy:build` reruns the last 5 proofs when it resumes.
 - A builder no longer calls the plan wrong on a `Red: none` task whose proof already passes, and reports a finished read-only diagnosis as `DONE`.
 
 ### Removed
 
+- `/bossy:build` no longer builds tasks side by side, and `bossy wave` is gone: no measured run gained from it. It now runs the plan's `Commit check:` before each task's commit.
+- `bossy cover` is gone: spec runs each proof, and build names a file outside the plan in its report.
+- `/bossy:build` reads the plan file itself instead of a copy, and no longer stops when the plan's `Commit check:` already fails before the first task.
+- `/bossy:spec` reads the code itself and no longer starts a helper per code area or one that rereads the plan.
+- Breaking: `/bossy:build` only runs an existing plan file and no longer starts on 'build this' or 'implement X'. Give work without a plan to `/bossy:orchestrate`.
 - `/bossy:gain --details` drops the subagent runs line and `BOSSY_TELEMETRY`, because nothing writes that log any more.
 - A hook can no longer return an error text or an exit code, because no bossy hook did.
 - The gate no longer searches for a tier name that bossy stopped using.

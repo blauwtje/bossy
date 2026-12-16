@@ -1,8 +1,8 @@
 ---
 name: orchestrate
-description: "Starts the orchestrator's lead loop in this session: plan, route each task to the cheapest model above the judgment floor, and have a fresh checker judge it."
+description: "Starts the orchestrator's lead loop in this session: build clear work directly, ask open choices, route the rest to the cheapest model above the judgment floor."
 disable-model-invocation: true
-allowed-tools: Bash(bossy diff-scope *) Bash(bossy orchestrate-prompt *) Bash(bossy route *) Bash(bossy route-memory *) Bash(bossy rules *)
+allowed-tools: Bash(bossy diff-scope *) Bash(bossy orchestrate-prompt *) Bash(bossy route *) Bash(bossy route-memory *) Bash(bossy rules *) Skill(bossy:spec) Skill(bossy:build)
 ---
 
 # Orchestrate

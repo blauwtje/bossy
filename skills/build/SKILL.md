@@ -1,8 +1,8 @@
 ---
 name: build
-description: "Builds a planned change task by task, each proof seen failing then passing. Use when the user says 'build this', 'implement X' or 'run the plan'. Not for unknown bugs."
+description: "Builds an existing plan file task by task, each proof seen failing then passing. Use when the user says 'run the plan' or 'build the plan'. Not without a plan."
 argument-hint: "[plan path]"
-allowed-tools: Bash(bossy cover *) Bash(bossy diff-scope *) Bash(bossy rules *) Bash(bossy run-proof *) Bash(bossy wave *)
+allowed-tools: Bash(bossy diff-scope *) Bash(bossy rules *) Bash(bossy run-proof *)
 ---
 
 # Build
@@ -12,39 +12,22 @@ allowed-tools: Bash(bossy cover *) Bash(bossy diff-scope *) Bash(bossy rules *) 
 ## Before the first task
 
 - **Branch.** Use the branch the request names, else the current one; on `main`, branch off.
-- **Plan.** Commit the plan file when it sits in the checkout untracked and not ignored (`git check-ignore` fails), then copy it to `<scratch>/<topic>.md`.
-   - With no plan, follow "One task, no plan" below instead; "When stuck" and "Rules" still hold.
-   - Run `bossy cover <plan copy> --proofs`; replace each `TRIVIAL PROOF` task's proof with a real one in the plan file and its copy, note it under the plan's Log, and go on.
-   - On `NO TASKS`, write the plan's Acceptance as `### Task <n>: <title>` tasks with `Files:` (each path in backticks) and `Proof:` in both files, and rerun it; with no Acceptance, ask the user.
+- **Plan.** Commit the plan file when it sits in the checkout untracked and not ignored (`git check-ignore` fails).
+   - With no plan file, change nothing and tell the user to run `/bossy:orchestrate <request>`.
+   - When the plan has no tasks, write its Acceptance as `### Task <n>: <title>` tasks with `Files:` and `Proof:` in the plan file; with no Acceptance, ask the user.
    - Commit a tracked plan file that you changed here.
 - **Run start.** Note `git rev-parse HEAD` after the plan commit, and run the command the plan's Acceptance names: it should fail (red).
    - Save that HEAD and `git status --porcelain -uall` as `<scratch>/<topic>-start.txt`, and delete it whenever the run ends, also on `BLOCKED`.
-   - If it exists and its HEAD is in `git log`, an earlier run was cut off: use its HEAD and list, and skip **Baseline**.
+   - If it exists and its HEAD is in `git log`, an earlier run was cut off: use its HEAD and list.
    - Then ask the user about each changed file that neither that list nor the next task's `Files:` names.
    - What it lists is the user's: never undo, simplify or commit it.
    - Name your files in every commit: `git add` a new one, then `git commit -- <files>`.
    - In a file the start list names, commit only your own lines another way, and ask the user before you change theirs.
-- **Baseline.** Run the plan's `Commit check:` once.
-   - If it fails only because a file a task's `Files:` names does not exist yet, go on.
-   - Any other failure: report `BLOCKED` with the failing lines and stop the run.
-
-## One task, no plan
-
-The decided change is the one task, and the **Branch** rule above still holds.
-
-1. **Start.** Note `git rev-parse HEAD` and `git status --porcelain -uall` before you change anything; the rules under **Run start** protect what is listed there.
-2. **Build.** Do step **Red** of the loop, make the smallest change yourself, see the proof pass, and commit.
-3. **Scope.** Run `bossy diff-scope --base <that HEAD> --committed --out <scratch>/scope.json`, never with the new commit as base.
-   - Only on `review: run`, do the **Review** step under "After the last task" and commit its fixes.
-4. **Report** in at most three lines: what changed, the proof, and that nothing was pushed.
-
-Skip the plan copy, `bossy cover`, the baseline, waves and simplify.
 
 ## The loop
 
 - Take the first task that no `Plan-task:` trailer in `git log` names (`<topic>/<n>`) and whose `Depends on:` tasks have landed.
-- Repeat.
-- The trailers are the checkpoint: on a resumed run, first rerun the proofs of the last 5 landed tasks; a task that fails counts as not landed.
+- On a resumed run, first rerun the proofs of the last 5 landed tasks; a task that fails counts as not landed.
 
 1. **Red.** Run the `Proof:`.
    - It must fail on the missing behaviour, unless the task says `Red: none`.
@@ -52,15 +35,14 @@ Skip the plan copy, `bossy cover`, the baseline, waves and simplify.
    - A test, script or other file the task itself still has to write is not missing.
 2. **Build.** Do the task yourself, with the smallest change that fixes it.
    - Report, not fix, other problems.
-   - Send it to a fresh `bossy:builder` only when another ready task shares none of its paths (a wave), or its `Model:` names a heavier model than yours; ignore the effort.
-   - Give a builder the plan copy, task number, checkout and a `<scratch>` report path.
-   - In a wave, also give it the commit command with the trailer of step 3; outside a wave it does not commit.
+   - Send it to a fresh `bossy:builder` only when its `Model:` names a heavier model than yours; ignore the effort.
+   - Give a builder the plan path, task number, checkout and a `<scratch>` report path; it does not commit.
    - A `Model:` field sets the builder's `model` and `effort`.
    - `Files:` and the plan's facts about the code are a guide.
    - When only the code moved, build the Acceptance where the code now is, red then green, and name the change in the report.
 3. **Green.** Run the proof yourself.
-   - It passes: commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
-   - In a wave, run the proofs and the commit check after landing.
+   - It passes: run the plan's `Commit check:` once, fix what this task broke and rerun the proof and the check, and name an older failure in the report.
+   - Then commit with a `Plan-task: <topic>/<n>` trailer, `<topic>` being the plan's file name without `.md`, or the branch name.
    - For a regression fix, then revert only the fix (keep the new test): the proof must fail; restore the fix.
    - A proof still green there misses the fix: strengthen the test.
 
@@ -68,25 +50,21 @@ Skip the plan copy, `bossy cover`, the baseline, waves and simplify.
 
 On `BLOCKED`, `NEEDS ANSWER`, `PLAN WRONG` or a failed proof: [references/stuck.md](references/stuck.md).
 
-## Waves
-
-Tasks sharing no path in `Files:` run in waves: [references/waves.md](references/waves.md).
-
 ## After the last task
 
 - When a command in steps 2 to 4 fails, fix what this run broke once, in any file, commit and rerun it.
 - If it fails again, report `BLOCKED` with those lines.
 - Leave a failure this run did not cause, and name it in the report.
 
-1. **Cover.** Run `bossy cover <plan copy> --base <run start>`.
-   - A `NO RULE` line is a note, not a stop: name the file and why it changed in the report, and skip files only the user changed.
-   - Undo that file's change, and commit that, only when this run made it and no Acceptance line needs it.
+1. **Outside the plan.** A file this run changed outside every task's `Files:` is a note, not a stop: name it and why in the report.
+   - Undo its change, and commit that, only when no Acceptance line needs it.
 2. **Scope.** Run `bossy diff-scope --base <run start> --committed --out <scratch>/scope.json`.
-   - On `simplify: yes`, do the steps on that line once, yourself, only in what this run changed; commit that and rerun the same command, so the scope file is current.
+   - Add `--solo` if you built every task and no proof needed a fix.
+   - On `simplify: yes`, do the steps on that line once, yourself, only in what this run changed; commit that and rerun the command.
    - Run its verify commands once.
 3. **Review.** On `review: run <model>/<effort>`, start a fresh `bossy:reviewer` at that pair with only the scope file, its `base` and **Reply:** `<scratch>/review.md`.
    - Fix each bug it reports in what this run changed, its test red first, unless you run its input and get the right result.
-   - After a fix, run the scope's verify commands again, and without a plan the proof too.
+   - After a fix, rerun the scope's verify commands.
    - Review once per run.
 4. **Success criterion.** Run the plan's `Success criterion` and that Acceptance command once.
 5. **Commit** what this run changed since the last task, but not the unfinished files of a `BLOCKED` task: name those in the report.
@@ -104,7 +82,7 @@ In the user's language, with its labels translated:
 <what was not run>
 ```
 
-Next: tell the user the commits are on the run branch and nothing was pushed.
+Next: say the commits are on the run branch, not pushed.
 
 ## Rules
 

@@ -266,3 +266,49 @@ test('fails when evals-cost/RESULTS.md is missing while target files exist', () 
   assert.equal(result.ok, false);
   assert.match(result.detail, /RESULTS\.md not found/);
 });
+
+const TASK_SIZE_ROW = '| Small fix | 3/3 | 1/3 | 3/3 | 0.58x | 1.63x |';
+const TASK_SIZE_LINE = 'bossy cost 0.58x of plan mode and passed 3/3.';
+const taskSizeFixture = (claim) => makeFixture({
+  'evals-cost/RESULTS.md': `${OLD_SECTION}\n${STOPPED_SECTION}\n## Task sizes, 2026-12-16\n\n${TASK_SIZE_LINE}\n\n${TASK_SIZE_ROW}\n`,
+  'README.md': `${README}\n${MEASURED_CLAIM}\n${claim}`
+});
+
+test('passes task size lines copied unchanged from the results', () => {
+  const result = checkOutcome(checkBenchNumbers, taskSizeFixture(`${TASK_SIZE_LINE}\n${TASK_SIZE_ROW}`));
+  assert.equal(result.ok, true, result.detail);
+});
+
+const TASK_SIZE_HEADER = '| Task | bossy passed | Plan mode passed | Sonnet 5.5 high passed | Cost vs plan mode | Cost vs Sonnet 5.5 high |\n| --- | --- | --- | --- | --- | --- |';
+const taskSizeTableFixture = (header) => ({
+  ...taskSizeFixture(`${header}\n${TASK_SIZE_ROW}`),
+  'evals-cost/RESULTS.md': `${OLD_SECTION}\n${STOPPED_SECTION}\n## Task sizes, 2026-12-16\n\n${TASK_SIZE_HEADER}\n${TASK_SIZE_ROW}\n`
+});
+
+test('passes a task size row under the measured table header', () => {
+  const result = checkOutcome(checkBenchNumbers, taskSizeTableFixture(TASK_SIZE_HEADER));
+  assert.equal(result.ok, true, result.detail);
+});
+
+test('fails a task size row under swapped column names', () => {
+  const swapped = TASK_SIZE_HEADER.replace('bossy passed | Plan mode passed', 'Plan mode passed | bossy passed');
+  const result = checkOutcome(checkBenchNumbers, taskSizeTableFixture(swapped));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /README\.md:.*with its table header/);
+});
+
+const TASK_SIZE_FAILS = {
+  'a task size row with another ratio': TASK_SIZE_ROW.replace('0.58x', '0.48x'),
+  'a task size row with another pass count': TASK_SIZE_ROW.replace('1/3', '0/3'),
+  'a plan mode claim the results do not hold': 'bossy cost 0.48x of plan mode.',
+  'a Sonnet 5.5 high claim the results do not hold': 'bossy passed 3/3 against 2/3 for Sonnet 5.5 high.',
+  'a plan mode saving in percent': 'bossy is 42% cheaper than plan mode.'
+};
+
+for (const [label, claim] of Object.entries(TASK_SIZE_FAILS)) {
+  test(`fails on ${label} and says to copy the measured line`, () => {
+    const result = checkOutcome(checkBenchNumbers, taskSizeFixture(claim));
+    assert.equal(result.ok, false);
+    assert.match(result.detail, /README\.md:.*copy the line unchanged from "## Task sizes, "/);
+  });
+}

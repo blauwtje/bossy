@@ -195,6 +195,41 @@ test('test lines make a review run but do not raise its effort', () => {
   assert.deepEqual({ model, effort, reason }, { model: 'sonnet', effort: 'low', reason: '+61 -1 lines' });
 });
 
+function reviewRunsSolo(files, changed, tests) {
+  const root = repoWith({ ...TESTED, ...tests, ...Object.fromEntries(files.map((file) => [file, 'export const old = 1;\n'])) });
+  writeFiles(root, Object.fromEntries(files.map((file) => [file, lines(changed)])));
+  const { review } = scope(root, '--solo');
+  if (review.run) assert.deepEqual(review, scope(root).review);
+  return review.run;
+}
+
+const testOf = (file) => ({ 'tests/a.test.mjs': `import '../${file}';\n` });
+const SOLO_REVIEWS = [
+  ['skips a tested change over 40 lines', 'src/a.mjs', 45, true, false],
+  ['skips a tested change to money code', 'src/fees.mjs', 45, true, false],
+  ['keeps a change to auth code', 'src/auth/a.mjs', 2, true, true],
+  ['keeps a change to parser code', 'src/parser.mjs', 2, true, true],
+  ['keeps a change to money code that is auth code too', 'src/auth/billing.mjs', 2, true, true],
+  ['keeps an untested change over 40 lines', 'src/a.mjs', 45, false, true],
+  ['keeps an untested change to money code', 'src/fees.mjs', 45, false, true],
+  ['skips a tested change of 400 lines', 'src/a.mjs', 400, true, false],
+  ['keeps a tested change of 401 lines', 'src/a.mjs', 401, true, true]
+];
+
+for (const [what, file, changed, isTested, runs] of SOLO_REVIEWS) {
+  test(`--solo ${what}`, () => {
+    assert.equal(reviewRunsSolo([file], changed, isTested ? testOf(file) : {}), runs);
+  });
+}
+
+test('--solo counts deleted lines too, and a changed line once', () => {
+  const root = repoWith({ ...TESTED, ...TEST_OF_A, 'src/a.mjs': lines(401) });
+  writeFiles(root, { 'src/a.mjs': 'export const a = 1;\n' });
+  assert.equal(scope(root, '--solo').review.run, true);
+  writeFiles(root, { 'src/a.mjs': lines(401).replaceAll('= ', '= 1 + ').split('\n').slice(0, 300).join('\n') + '\n' + lines(401).split('\n').slice(300).join('\n') });
+  assert.equal(scope(root, '--solo').review.run, false);
+});
+
 test('simplify runs on more than 40 added code lines only, in a new file too', () => {
   const root = repoWith({ 'src/big.ts': 'export const x = 1;\n' });
   writeFiles(root, { 'src/big.ts': lines(45) });

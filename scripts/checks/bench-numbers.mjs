@@ -12,6 +12,8 @@ const PINNED_LEAD_BASELINES = {
   'Opus medium': ['opus-medium', /\bOpus (?:5\.5 )?medium\b/],
   'Sonnet medium': ['sonnet-medium', /\bSonnet (?:5\.5 )?medium\b/]
 };
+const TASK_SIZES_HEADING = '## Task sizes, ';
+const TASK_SIZES_BASELINE = /\bplan mode\b|\bSonnet 5\.5 high\b/i;
 const ARM_PASSES = /^\| [^|]+ \| ([a-z-]+) \| (\d+) of (\d+) \|/gm;
 const TARGET_FILES = ['README.md', 'evals-cost/README.md', 'site/index.html', 'site/llms.txt', 'site/demo.svg', 'evals-cost/HONEST-NUMBERS.md'];
 const SAVING_CLAIM = /\b(?:saves?|cuts? (?:the )?costs? by) \d[\d.]*\s*%|\d+\s*%(?:\s|<[^>]*>)*(?:cheaper|less|lower|saved|savings?|fewer|off|reduction|faster)\b|\b\d[\d.]*x (?:cheaper|faster)\b|\b0\.\d+x of\b|\bhalf the cost\b/gi;
@@ -147,10 +149,30 @@ function pinnedLeadLineErrors(line, baselines) {
   return [`names ${baselines.map(({ words }) => `"${words}"`).join(' and ')} on one line; give each baseline its own line`];
 }
 
+const firstCell = (line) => /^\| ([^|]+) \|/.exec(line)?.[1];
+const holdsClaim = (line) => [RATIO_CLAIM, PAIR, SAVING_CLAIM, PERCENT_COST_CLAIM].some((pattern) => line.match(pattern));
+
+function withTableHeaders(lines) {
+  let header = '';
+  return lines.map((line) => {
+    if (!line.startsWith('|')) header = '';
+    else if (!header) header = line;
+    return `${header}\n${line}`;
+  });
+}
+
 function claimErrors(text, sameModel) {
+  const { taskSizeLines } = sameModel;
+  const taskSizeLabels = new Set(taskSizeLines.filter(holdsClaim).map(firstCell).filter(Boolean));
+  const isTaskSizeClaim = (line) => holdsClaim(line) && (TASK_SIZES_BASELINE.test(line) || taskSizeLabels.has(firstCell(line)));
   const baselinesOn = (line) => sameModel.pinnedLead.filter(({ namePattern }) => namePattern.test(line));
-  const lines = text.split('\n');
+  const allLines = text.split('\n');
+  const linesWithHeader = withTableHeaders(allLines);
+  const measuredWithHeader = withTableHeaders(taskSizeLines);
+  const lines = allLines.filter((line) => !isTaskSizeClaim(line));
   return [
+    ...allLines.filter((line, index) => isTaskSizeClaim(line) && !measuredWithHeader.includes(linesWithHeader[index]))
+      .map((line) => `claims "${line}"; copy the line unchanged from "${TASK_SIZES_HEADING}" in ${RESULTS_FILE}, with its table header`),
     ...lines.filter((line) => baselinesOn(line).length > 0).flatMap((line) => pinnedLeadLineErrors(line, baselinesOn(line))),
     ...otherClaimErrors(lines.filter((line) => baselinesOn(line).length === 0).join('\n'), sameModel)
   ];
@@ -210,7 +232,7 @@ export function checkBenchNumbers(report, repository) {
   }
   const resultsText = repository.text(resultsPath);
   const sameModel = parseSameModel(resultsText);
-  if (sameModel) Object.assign(sameModel, { realRepo: parseRealRepo(resultsText), pinnedLead: parsePinnedLead(resultsText) });
+  if (sameModel) Object.assign(sameModel, { realRepo: parseRealRepo(resultsText), pinnedLead: parsePinnedLead(resultsText), taskSizeLines: sliceSection(resultsText, TASK_SIZES_HEADING)?.split('\n') ?? [] });
   if (!sameModel || (!sameModel.isStopped && sameModel.costUpper === null)) {
     const problem = sameModel
       ? `${RESULTS_FILE} "${SAME_MODEL_HEADING}" section neither says the run stopped nor holds a geometric mean cost interval`

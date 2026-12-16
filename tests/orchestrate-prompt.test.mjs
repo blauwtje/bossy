@@ -27,9 +27,9 @@ test('the default prompt is only the intro and direct work, ending with the dele
   assert.match(output, /^## Work yourself$/m);
   assert.match(output, /~300 lines or 3 unknown files/);
   assert.match(output, /bossy:researcher` with `model: haiku`, `effort: low`/);
-  for (const absent of ['route-memory', 'diff-scope', 'rules --scratch', '## Report', '## Route', '## Escalate', '## Memory', '## Loop']) assert.ok(!output.includes(absent), absent);
+  for (const absent of ['route-memory', 'rules --scratch', '## Report', '## Route', '## Escalate', '## Memory', '## Loop']) assert.ok(!output.includes(absent), absent);
   assert.equal(output.match(/`bossy orchestrate-prompt --delegate`/g).length, 1, output);
-  assert.equal(output.match(/bossy /g).length, 1);
+  assert.equal(output.match(/bossy /g).length, 2);
 });
 
 test('the default prompt holds the reuse ladder and the judgment rule below Opus in under 2100 characters', () => {
@@ -44,7 +44,8 @@ test('the default prompt holds the reuse ladder and the judgment rule below Opus
 
 test('the default prompt hands direct work that failed its proof twice to an opus builder', () => {
   const output = prompt();
-  assert.match(output, /Red first: write the bug test, see it fail, then fix; if it passes, count unknown solution and no automated proof\./);
+  assert.match(output, /Red first: before code, one failing test per sentence of the request, plus one per lookalike that must not change/);
+  assert.match(output, /new behaviour that passes at once proves nothing/);
   assert.match(output, /second failure/);
   assert.match(output, /fresh `bossy:builder` with `model: opus`, `effort: medium`/);
   assert.match(output, /failure lines/);
@@ -59,6 +60,32 @@ test('the default prompt keeps direct work output to counts, failures and what w
   assert.match(output, /after your last edit, printing only count and failures/);
   assert.match(output, /3 unknown files; never dump `git ls-files`/);
   assert.match(output, /report `Proven` only if nothing failed or was skipped;\s+otherwise also show each failed or skipped line\./);
+});
+
+test('the prompt opens with the three routes, chosen on the work and not on a line count', () => {
+  const output = prompt();
+  const routes = output.slice(0, output.indexOf('## Work yourself'));
+  assert.match(routes, /fits this session.*build it yourself, no plan/);
+  assert.match(routes, /only the user can make.*one question per message.*recommend/);
+  assert.match(routes, /one session.*`bossy:spec`.*`bossy:build`/);
+  assert.doesNotMatch(output, /up to 40 changed lines|Band = count/);
+});
+
+test('the delegate prompt holds the band that route-memory takes', () => {
+  assert.match(prompt(REPOSITORY_ROOT, ['--delegate']), /^- Band = count of: unknown solution, no automated proof, over 40 changed lines\.$/m);
+});
+
+test('direct work asks diff-scope for a solo review only if there was no fix or stored format change', () => {
+  assert.match(prompt(), /`bossy diff-scope --base <HEAD before editing>`, adding `--solo` only if no fix or stored format change; on `review: run`/);
+});
+
+test('the lead sends auth, secrets, data loss and security changes to workers, not stored format changes', () => {
+  assert.match(prompt(), /^- Send that and critical changes \(auth, secrets, data loss, security\) to workers\.$/m);
+});
+
+test('the orchestrator agent may run the spec and build skills', () => {
+  const agent = fs.readFileSync(path.join(REPOSITORY_ROOT, 'agents/orchestrator.md'), 'utf8');
+  assert.match(agent.match(/^tools: (.+)$/m)[1], /(?:^|, )Skill(?:,|$)/);
 });
 
 test('--delegate prints the delegation sections and no direct-work text', () => {
