@@ -14,7 +14,6 @@ const TOOL = /[^,\s(]+(?:\([^)]*\))?/g;
 const SPAWN_TOOL = /^(?:Agent|Task)(?:\((.*)\))?$/;
 const CAP_WITH_FILE = /2,000 tokens.*\bfile\b|\bfile\b.*2,000 tokens/;
 const ONE_LANGUAGE = /\bone language\b/i;
-const TIERS = ['Intern', 'Junior', 'Senior'];
 const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Poll', 'Edit', 'Write', 'Bash', 'EnterWorktree', 'Skill'];
 
 function nameErrors(fields) {
@@ -76,10 +75,7 @@ function replyProblems(repository, file) {
   if (!repository.lines(file).some((line) => CAP_WITH_FILE.test(line))) {
     problems.push(`${name} lacks the 2,000-token reply cap with the file rule: state that a longer result goes to the file the lead names`);
   }
-  if (name === 'agents/orchestrator.md') {
-    if (!ONE_LANGUAGE.test(text)) problems.push(`${name} lacks the one-language rule for messages to the user`);
-    if (!TIERS.every((tier) => text.includes(tier))) problems.push(`${name} lacks the tier names Intern, Junior and Senior`);
-  }
+  if (name === 'agents/orchestrator.md' && !ONE_LANGUAGE.test(text)) problems.push(`${name} lacks the one-language rule for messages to the user`);
   return problems;
 }
 

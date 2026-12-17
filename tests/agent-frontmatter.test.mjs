@@ -6,7 +6,7 @@ import { checkOutcome } from './check-outcome.mjs';
 import { REPOSITORY_ROOT } from './harness.mjs';
 
 const REPLY = 'The reply is at most 2,000 tokens; anything longer goes to the file the lead names.';
-const ORCHESTRATOR = `${REPLY}\nEvery message to the user uses one language all session.\nIntern is haiku, Junior is sonnet, Senior is opus.`;
+const ORCHESTRATOR = `${REPLY}\nEvery message to the user uses one language all session.`;
 
 const GOOD = {
   name: 'demo',
@@ -110,16 +110,11 @@ test('a cap without the file rule fails', () => {
 });
 
 test('an orchestrator without the one-language rule fails', () => {
-  const result = orchestrator(`${REPLY}\nIntern, Junior, Senior.`);
+  const result = orchestrator(REPLY);
   assert.match(result.detail, /agents\/orchestrator\.md lacks the one-language rule/);
 });
 
-test('an orchestrator without the Intern, Junior and Senior mapping fails', () => {
-  const result = orchestrator(`${REPLY}\nOne language only.`);
-  assert.match(result.detail, /agents\/orchestrator\.md lacks the tier names Intern, Junior and Senior/);
-});
-
-test('an orchestrator with the language rule and the tier names passes', () => {
+test('an orchestrator with the language rule passes', () => {
   const result = orchestrator(ORCHESTRATOR);
   assert.equal(result.ok, true, result.detail);
 });

@@ -15,6 +15,7 @@ Start the line of a breaking change with `Breaking:`.
 
 ### Changed
 
+- The orchestrator says a decided job of any size is built directly, instead of naming the removed 40-line limit.
 - The reviewer now gives one line per cause and lists every place a repeated mistake occurs on that line. On the held-out cases (Opus 5.5 medium, 4 runs each), the repeated-bug score rose from 3 of 8 to 8 of 8 at the same cost of $0.060 per run.
 - `/bossy:orchestrate` now builds a decided job itself when it fits in one session, without a plan and without the old 40-line limit. It asks you when a choice is yours, and only plans work that outlasts the session. In eval case `heldout-build-split-big-batch`, that line limit had sent the work to 6 helpers, which ran into the 300 s limit after spending $0.81.
 - `/bossy:orchestrate` builds a change to a stored format itself instead of sending it to a builder and checker. A reviewer checks it above 40 added or deleted lines or on a risk path; a smaller one gets no second look. Auth, secrets, data loss and security still go to workers.
@@ -46,6 +47,7 @@ Start the line of a breaking change with `Breaking:`.
 
 ### Removed
 
+- The orchestrator's tier-name line (Intern, Junior, Senior) and the check that required it: nothing read those names.
 - `/bossy:build` no longer builds tasks side by side, and `bossy wave` is gone: no measured run gained from it. It now runs the plan's `Commit check:` before each task's commit.
 - `bossy cover` is gone: spec runs each proof, and build names a file outside the plan in its report.
 - `/bossy:build` reads the plan file itself instead of a copy, and no longer stops when the plan's `Commit check:` already fails before the first task.

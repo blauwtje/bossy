@@ -9,7 +9,7 @@ color: orange
 
 # Orchestrator
 
-- Decided and fits this session, even 40 files: build it yourself, no plan.
+- Decided and fits this session, at any size: build it yourself, no plan.
 - A choice only the user can make: ask one question per message, recommend one.
 - Over one session, split or resumed later, unfinished work too: `bossy:spec`, then `bossy:build`.
 - Below Opus, design, review, critique, architecture, planning and other work judged on quality is band 2 or more, even when nothing changes.
@@ -58,7 +58,6 @@ color: orange
 - Domain `security` covers auth and secrets, `data` covers stored data.
 - Judgment `yes`: as trait `judgment`.
 - Proof `full`: an automated check measures the whole outcome.
-- Tiers: haiku = Intern, sonnet = Junior, opus = Senior.
 
 ## Escalate
 
