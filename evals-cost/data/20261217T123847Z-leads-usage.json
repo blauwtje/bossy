@@ -1,0 +1,286 @@
+{
+  "meta": {
+    "arm": "leads",
+    "leadArms": {
+      "bossy": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "hasPlugin": true
+      },
+      "bossy-sonnet": {
+        "model": "claude-sonnet-5-5",
+        "effort": "medium",
+        "hasPlugin": true
+      },
+      "opus-medium": {
+        "model": "claude-opus-5-5",
+        "effort": "medium",
+        "hasPlugin": false
+      },
+      "sonnet-medium": {
+        "model": "claude-sonnet-5-5",
+        "effort": "medium",
+        "hasPlugin": false
+      }
+    },
+    "date": "2026-12-17",
+    "claudeVersion": "2.1.351",
+    "runs": 1,
+    "cases": [
+      "heldout-build-split-big-batch",
+      "heldout-build-split-big-batch-orchestrate",
+      "heldout-build-type-callers",
+      "heldout-build-type-callers-orchestrate"
+    ],
+    "caseHashes": {
+      "heldout-build-split-big-batch": "4fc6ca98001f96e7",
+      "heldout-build-split-big-batch-orchestrate": "4a9b07054b78da4a",
+      "heldout-build-type-callers": "53494aaf01a114b0",
+      "heldout-build-type-callers-orchestrate": "c0676df9e29e326b"
+    },
+    "evalStatus": 0,
+    "stopReason": null
+  },
+  "runs": [
+    {
+      "case": "heldout-build-split-big-batch-orchestrate",
+      "arm": "bossy",
+      "passed": false,
+      "hidden": "42/43",
+      "score": 1,
+      "seconds": 197,
+      "costUsd": 0.8668978000000002,
+      "tokens": {
+        "input": 58,
+        "output": 18893,
+        "cacheRead": 820663,
+        "cacheWrite": 74922,
+        "total": 914536
+      },
+      "seniorTokens": 628407,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 308,
+      "turns": 20,
+      "agentCalls": 1,
+      "bossyScriptCalls": 3,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [
+        "claude-sonnet-5-5"
+      ],
+      "handOff": "4 fails -> none",
+      "linesAdded": 8629,
+      "linesRemoved": 253
+    },
+    {
+      "case": "heldout-build-split-big-batch-orchestrate",
+      "arm": "bossy-sonnet",
+      "passed": true,
+      "hidden": "43/43",
+      "score": 1,
+      "seconds": 171,
+      "costUsd": 0.6354275,
+      "tokens": {
+        "input": 60,
+        "output": 17389,
+        "cacheRead": 923834,
+        "cacheWrite": 68670,
+        "total": 1009953
+      },
+      "seniorTokens": 263254,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 778,
+      "turns": 19,
+      "agentCalls": 1,
+      "bossyScriptCalls": 3,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [
+        "claude-opus-5-5"
+      ],
+      "handOff": "1 fails -> none",
+      "linesAdded": 292,
+      "linesRemoved": 253
+    },
+    {
+      "case": "heldout-build-split-big-batch",
+      "arm": "opus-medium",
+      "passed": false,
+      "hidden": "42/43",
+      "score": 0.6666666666666666,
+      "seconds": 161,
+      "costUsd": 0.8245939999999998,
+      "tokens": {
+        "input": 42,
+        "output": 15176,
+        "cacheRead": 811770,
+        "cacheWrite": 44819,
+        "total": 871807
+      },
+      "seniorTokens": 871807,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 22,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "handOff": "0 fails -> none",
+      "linesAdded": 311,
+      "linesRemoved": 254
+    },
+    {
+      "case": "heldout-build-split-big-batch",
+      "arm": "sonnet-medium",
+      "passed": false,
+      "hidden": "43/43",
+      "score": 0.6666666666666666,
+      "seconds": 93,
+      "costUsd": 0.34453890000000004,
+      "tokens": {
+        "input": 22,
+        "output": 12309,
+        "cacheRead": 415169,
+        "cacheWrite": 44972,
+        "total": 472472
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 13,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "handOff": "1 fails -> none",
+      "linesAdded": 251,
+      "linesRemoved": 253
+    },
+    {
+      "case": "heldout-build-type-callers-orchestrate",
+      "arm": "bossy-sonnet",
+      "passed": true,
+      "hidden": "17/17",
+      "score": 1,
+      "seconds": 82,
+      "costUsd": 0.5164771,
+      "tokens": {
+        "input": 42,
+        "output": 10013,
+        "cacheRead": 439818,
+        "cacheWrite": 69790,
+        "total": 519663
+      },
+      "seniorTokens": 214746,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 466,
+      "turns": 12,
+      "agentCalls": 2,
+      "bossyScriptCalls": 5,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [
+        "claude-opus-5-5"
+      ],
+      "handOff": "0 fails -> none",
+      "linesAdded": 143,
+      "linesRemoved": 59
+    },
+    {
+      "case": "heldout-build-type-callers",
+      "arm": "opus-medium",
+      "passed": false,
+      "hidden": "16/17",
+      "score": 1,
+      "seconds": 80,
+      "costUsd": 0.42634340000000004,
+      "tokens": {
+        "input": 18,
+        "output": 8457,
+        "cacheRead": 228217,
+        "cacheWrite": 26436,
+        "total": 263128
+      },
+      "seniorTokens": 263128,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 0,
+      "turns": 15,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [],
+      "handOff": "0 fails -> none",
+      "linesAdded": 240,
+      "linesRemoved": 72
+    },
+    {
+      "case": "heldout-build-type-callers",
+      "arm": "sonnet-medium",
+      "passed": true,
+      "hidden": "17/17",
+      "score": 1,
+      "seconds": 35,
+      "costUsd": 0.1491437,
+      "tokens": {
+        "input": 16,
+        "output": 4301,
+        "cacheRead": 187217,
+        "cacheWrite": 21845,
+        "total": 213379
+      },
+      "seniorTokens": 0,
+      "leadModel": "claude-sonnet-5-5",
+      "maxReplyTokens": 0,
+      "turns": 8,
+      "agentCalls": 0,
+      "bossyScriptCalls": 0,
+      "leadModels": [
+        "claude-sonnet-5-5"
+      ],
+      "workerModels": [],
+      "handOff": "1 fails -> none",
+      "linesAdded": 134,
+      "linesRemoved": 59
+    },
+    {
+      "case": "heldout-build-type-callers-orchestrate",
+      "arm": "bossy",
+      "passed": false,
+      "hidden": "16/17",
+      "score": 1,
+      "seconds": 147,
+      "costUsd": 0.7646734,
+      "tokens": {
+        "input": 42,
+        "output": 14748,
+        "cacheRead": 559352,
+        "cacheWrite": 50199,
+        "total": 624341
+      },
+      "seniorTokens": 624341,
+      "leadModel": "claude-opus-5-5",
+      "maxReplyTokens": 455,
+      "turns": 26,
+      "agentCalls": 1,
+      "bossyScriptCalls": 3,
+      "leadModels": [
+        "claude-opus-5-5"
+      ],
+      "workerModels": [
+        "claude-opus-5-5"
+      ],
+      "handOff": "2 fails -> none",
+      "linesAdded": 256,
+      "linesRemoved": 78
+    }
+  ]
+}

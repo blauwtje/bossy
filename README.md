@@ -52,7 +52,7 @@ Each row shows Opus 5.5 xhigh alone, the highest setting bossy picks by itself, 
 /plugin install bossy@blauwtje
 ```
 
-Restart Claude Code on Opus at effort medium with `claude --model opus --effort medium`, then give the boss a job: `/bossy:orchestrate <request>`.
+Restart Claude Code on Sonnet at effort medium with `claude --model sonnet --effort medium`, then give the boss a job: `/bossy:orchestrate <request>`.
 Keep that model all session: [a switch costs more](docs/how-it-works.md#why-the-boss-keeps-your-model).
 
 **Lite is on after install.** `/bossy full` for more, `/bossy off` to stop.
@@ -130,6 +130,18 @@ The team behind the boss:
 |---|---|---|
 | **0.30x** | Opus 5.5 xhigh alone | 9/9 vs 9/9 |
 | **0.53x** | Opus 5.5 medium alone | 9/9 vs 9/9 |
+
+### Lead models on 9 fixes from real sessions
+
+| Lead | Passed | Cost of 18 runs | Cost per passed run | bossy-sonnet costs |
+| --- | --- | --- | --- | --- |
+| bossy, Sonnet 5.5 medium lead | 16/18 | $3.91 | $0.24 [0.13, 0.39] | |
+| Sonnet 5.5 medium alone | 16/18 | $2.29 | $0.14 [0.09, 0.23] | 1.71x [1.36, 2.19] |
+| Opus 5.5 medium alone | 16/18 | $5.59 | $0.35 [0.21, 0.57] | 0.70x [0.58, 0.84] |
+| bossy, Opus 5.5 medium lead | 15/18 | $7.64 | $0.51 [0.29, 0.85] | 0.48x [0.40, 0.54] |
+
+bossy here passed as often as Sonnet 5.5 medium alone and cost more; a bossy Opus lead cost about twice the Sonnet lead and passed no more often.
+Limits: 2 runs per case and 9 cases, so a pass rate is only a rough sign; costs are list prices as `claude` reports them.
 
 ### It remembers what you agreed last session
 

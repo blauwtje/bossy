@@ -23,7 +23,7 @@ export function evalArgs(options, outputDir, target) {
 }
 
 export function groupArgs(options, { arm, name, dir }, target, budget) {
-  const isBossy = arm === 'bossy';
+  const isBossy = groupArms(options)[arm].hasPlugin;
   return evalCommand({
     target: isBossy ? '.' : target, evalDir: isBossy ? options['eval-dir'] : bareFolder(options, arm), model: groupArms(options)[arm].model, outputDir: dir,
     runs: '1', jobs: '1', cap: String(Math.floor(budget * 10000) / 10000), isOneArm: isBossy,

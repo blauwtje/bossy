@@ -10,6 +10,7 @@ Start the line of a breaking change with `Breaking:`.
 
 ### Added
 
+- `npm run bench -- --arm leads` compares bossy on an Opus and on a Sonnet lead with Opus and Sonnet alone, all at effort medium. On the 9 heldout cases bossy on Sonnet passed 16 of 18 like Sonnet 5.5 medium alone, at $3.91 against $2.29.
 - 15 eval cases `evals/reviewer-*` test whether the reviewer reports one repeated bug as one line, a single bug once, and a clean diff as `CLEAN`.
 
 ### Changed
@@ -18,7 +19,7 @@ Start the line of a breaking change with `Breaking:`.
 - `/bossy:orchestrate` now builds a decided job itself when it fits in one session, without a plan and without the old 40-line limit. It asks you when a choice is yours, and only plans work that outlasts the session. In eval case `heldout-build-split-big-batch`, that line limit had sent the work to 6 helpers, which ran into the 300 s limit after spending $0.81.
 - `/bossy:orchestrate` builds a change to a stored format itself instead of sending it to a builder and checker. A reviewer checks it above 40 added or deleted lines or on a risk path; a smaller one gets no second look. Auth, secrets, data loss and security still go to workers.
 - When one session built a change and no proof needed a fix (`bossy diff-scope --solo`), a bug review only runs if the change touches a risk path, has no tests or changes more than 400 lines of code. Tested money code no longer counts as a risk path there.
-- The orchestrator agent can now run skills, and it leads on Opus at effort medium.
+- The orchestrator agent can now run skills, and it leads on Sonnet at effort medium. On the 9 heldout cases (2 runs each, 2026-12-17) an Opus 5.5 medium lead passed 15 of 18 at $7.64, a Sonnet 5.5 medium lead 16 of 18 at $3.91.
 - `/bossy:spec` hands off its build prompt for the same session and no longer tells you to switch to Sonnet, since a model switch reads the whole history uncached.
 - When bossy caps a helper's Bash call at 120 s, the helper is now told so and to run longer work in the background.
 - A release no longer skips the numbers used before the restart, so 1.1.0 and 2.0.0 can come again.

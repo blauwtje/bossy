@@ -81,24 +81,29 @@ async function runGroups(options, cases, target, env, outputDir) {
   let largestGroup = 0;
   const arms = groupArms(options);
   const names = Object.keys(arms);
-  for (let run = 1; run <= Number(options.runs); run += 1) {
-    for (const [index, name] of cases.entries()) {
-      if (spent + largestGroup > cap) return { done, stopReason: 'cost cap stopped the run' };
-      const order = names.map((_, offset) => names[(index + offset) % names.length]);
-      console.log(`run ${run} ${name}: ${order.join(', ')}`);
-      const group = order.map((arm) => ({ arm, name, dir: path.join(outputDir, `${run}-${name}-${arm}`) }));
-      const results = await Promise.all(group.map((call) => runEvalGroup(groupArgs(options, call, target, (cap - spent) / group.length), armEnv(env, arms[call.arm].effort), deadline - Date.now(), call.dir)));
-      if (results.some((result) => result.isTimedOut)) return { done, stopReason: `the eval ran past --max-minutes ${options['max-minutes']} and every group was killed` };
-      const broken = results.find((result) => result.error);
-      if (broken) fail(`cannot start claude: ${broken.error.message}`);
-      const missing = group.findIndex((call) => !fs.existsSync(path.join(call.dir, 'aggregate-result.json')));
-      if (missing !== -1) return { done, stopReason: `the ${group[missing].arm} eval of ${name} exited ${results[missing].status} and wrote no ${path.join(group[missing].dir, 'aggregate-result.json')}` };
-      const finished = group.map((call) => ({ ...call, aggregate: JSON.parse(fs.readFileSync(path.join(call.dir, 'aggregate-result.json'), 'utf8')) }));
-      const groupCost = sum(finished.flatMap(({ aggregate }) => callRuns(aggregate).map(({ run: own }) => own.costUsd).filter(present))) ?? 0;
-      done.push(...finished);
-      spent += groupCost;
-      largestGroup = Math.max(largestGroup, groupCost);
-    }
+  const groupsAtOnce = Math.max(1, Math.floor(Number(options.jobs) / names.length));
+  const groups = Array.from({ length: Number(options.runs) }, (_, index) => index + 1).flatMap((run) => cases.map((name, index) => {
+    const order = names.map((_, offset) => names[(index + offset) % names.length]);
+    return { run, name, order, calls: order.map((arm) => ({ arm, name, round: run, dir: path.join(outputDir, `${run}-${name}-${arm}`) })) };
+  }));
+  for (let start = 0; start < groups.length; start += groupsAtOnce) {
+    const batch = groups.slice(start, start + groupsAtOnce);
+    if (spent + largestGroup * batch.length > cap) return { done, stopReason: 'cost cap stopped the run' };
+    for (const { run, name, order } of batch) console.log(`run ${run} ${name}: ${order.join(', ')}`);
+    const group = batch.flatMap(({ calls }) => calls);
+    const results = await Promise.all(group.map((call) => runEvalGroup(groupArgs(options, call, target, (cap - spent) / group.length), armEnv(env, arms[call.arm].effort), deadline - Date.now(), call.dir)));
+    if (results.some((result) => result.isTimedOut)) return { done, stopReason: `the eval ran past --max-minutes ${options['max-minutes']} and every group was killed` };
+    const broken = results.find((result) => result.error);
+    if (broken) fail(`cannot start claude: ${broken.error.message}`);
+    const hasAggregate = (call) => fs.existsSync(path.join(call.dir, 'aggregate-result.json'));
+    const complete = batch.filter(({ calls }) => calls.every(hasAggregate));
+    const finished = complete.flatMap(({ calls }) => calls.map((call) => ({ ...call, aggregate: JSON.parse(fs.readFileSync(path.join(call.dir, 'aggregate-result.json'), 'utf8')) })));
+    const costOf = (calls) => sum(calls.flatMap(({ aggregate }) => callRuns(aggregate).map(({ run: own }) => own.costUsd).filter(present))) ?? 0;
+    done.push(...finished);
+    spent += costOf(finished);
+    largestGroup = Math.max(largestGroup, ...complete.map(({ name, run }) => costOf(finished.filter((call) => call.name === name && call.round === run))));
+    const missing = group.findIndex((call) => !hasAggregate(call));
+    if (missing !== -1) return { done, stopReason: `the ${group[missing].arm} eval of ${group[missing].name} exited ${results[missing].status} and wrote no ${path.join(group[missing].dir, 'aggregate-result.json')}` };
   }
   return { done, stopReason: null };
 }
@@ -112,15 +117,16 @@ function groupedHashes(evalDir, cases, controlDir) {
 export async function runGrouped(options, cases) {
   const isLeads = options.arm === 'leads';
   const evalDir = options['eval-dir'];
-  const arms = Object.keys(groupArms(options));
+  const armSpecs = groupArms(options);
+  const arms = Object.keys(armSpecs);
   const outputDir = path.resolve(evalDir, 'results', `${runStamp()}-${isLeads ? 'leads' : `${options.model}-interleaved`}`);
   const home = benchHome();
-  const target = pluginlessTarget(evalDir, cases, [...new Set(arms.filter((arm) => arm !== 'bossy').map((arm) => bareFolder(options, arm)))]);
+  const target = pluginlessTarget(evalDir, cases, [...new Set(arms.filter((arm) => !armSpecs[arm].hasPlugin).map((arm) => bareFolder(options, arm)))]);
   const { done, stopReason } = await runGroups(options, cases, target, evalEnv(outputDir, home), outputDir);
   const calls = done.flatMap(({ arm, aggregate }) => callRuns(aggregate).map(({ name, run }) => ({
     name, arm, run,
     traceName: arm === 'bare' || arm === 'bossy' ? name : `${name}-${arm}`,
-    caseDir: arm === 'bossy' ? path.resolve(evalDir, name) : path.join(target, bareFolder(options, arm), name),
+    caseDir: armSpecs[arm].hasPlugin ? path.resolve(evalDir, name) : path.join(target, bareFolder(options, arm), name),
     traceFields: isLeads ? leadFields : undefined
   })));
   const started = isLeads ? { arm: 'leads', leadArms: LEAD_ARMS } : { arm: 'interleaved', startModel: options.model, effort: options.effort, controlLine: CONTROL_LINE };

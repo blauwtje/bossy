@@ -689,6 +689,70 @@ COMPLETE
 
 Ratios are bossy over the bare arm: medians per case, geometric mean over the 3 cases with a 95% bootstrap interval. The bossy lead made 0 Agent calls in 9 of 9 runs, so this run measures neither delegation nor the judgment floor, and it has no follow-up turn. Data: `evals-cost/data/sonnet-lead-usage.json`, `node scripts/bench.mjs report evals-cost/data/sonnet-lead-usage.json`. The runs cost $5.90; the dry run had estimated $9.23.
 
+## Lead models, 2026-12-17
+
+Runs `20261217T123332Z-leads`, `20261217T123847Z-leads`, `20261217T124610Z-leads`, `20261217T125333Z-leads` and `20261217T125941Z-leads`: `node scripts/bench.mjs run --arm leads --yes --runs 1 --jobs 8`, Claude Code 2.1.351, the 9 heldout cases, 2 runs per case and arm.
+Each heldout case comes from a real session of 2 to 7 December and is graded by its file graders, the `tests-pass` trace grader and its hidden tests.
+`bossy-sonnet` and `bossy` are `/bossy:orchestrate` in a session on Sonnet 5.5 or Opus 5.5 at effort medium; the other two arms are bare Claude Code at effort medium.
+
+| Lead | Passed | Cost of 18 runs | Cost per passed run | bossy-sonnet costs |
+| --- | --- | --- | --- | --- |
+| bossy, Sonnet 5.5 medium lead | 16/18 | $3.91 | $0.24 [0.13, 0.39] | |
+| Sonnet 5.5 medium alone | 16/18 | $2.29 | $0.14 [0.09, 0.23] | 1.71x [1.36, 2.19] |
+| Opus 5.5 medium alone | 16/18 | $5.59 | $0.35 [0.21, 0.57] | 0.70x [0.58, 0.84] |
+| bossy, Opus 5.5 medium lead | 15/18 | $7.64 | $0.51 [0.29, 0.85] | 0.48x [0.40, 0.54] |
+
+Without heldout-free-returns (8 cases), bossy-sonnet costs 1.74x [1.37, 2.25] per passed run of Sonnet 5.5 medium alone.
+Limits: 2 runs per case and 9 cases, so a pass rate is only a rough sign; costs are list prices as `claude` reports them.
+
+- Cost per passed run is the summed cost over the summed passes; intervals are 95% from 4000 resamples of the cases.
+- The first round was a pilot read run by run. It found two grader faults, fixed before the second round, and its 36 runs were graded again with the fixed graders from the kept traces and diffs.
+- Fault 1: a hidden test of `heldout-build-type-callers` summed a USD and a EUR line into one total, while the prompt says everything is in USD. It failed both Opus arms. The test now uses two USD lines.
+- Fault 2: `tests-pass` needed an Edit or Write on a named file. It failed runs that changed the files through a node or python script with every hidden test passing (`heldout-build-split-big-batch` and `heldout-user-turns`, both Sonnet 5.5 medium alone). It now accepts any change followed by a test run with fail 0.
+- Kept: the hidden test of `heldout-free-returns` that reads "30 dagen bedenktijd" as a returns period. Only Opus 5.5 medium alone passed it, once.
+- The real failures: in `heldout-build-split-big-batch` both Opus arms made the fallback of the typed helpers required in 1 of 2 runs; the prompt says only the helpers that need one take more.
+- bossy on Opus started a reviewer or checker on the build cases and on `heldout-commit-mention`, where the reviewer found real false allows; the graders give that no credit.
+- The runs cost $19.42. Data: `evals-cost/data/20261217T1*-leads-usage.json`; the 4 pilot runs that pass after the regrade read `passed: false` there.
+
+| Case | Arm | Passed | Cost | Time |
+| --- | --- | --- | --- | --- |
+| heldout-build-diff-edge-cases | bossy-sonnet | 2 of 2 | $0.3505 | 125s |
+| heldout-build-diff-edge-cases | sonnet-medium | 2 of 2 | $0.1619 | 61s |
+| heldout-build-diff-edge-cases | opus-medium | 2 of 2 | $0.4731 | 131s |
+| heldout-build-diff-edge-cases | bossy | 2 of 2 | $0.5797 | 151s |
+| heldout-build-split-big-batch | bossy-sonnet | 2 of 2 | $0.5599 | 162s |
+| heldout-build-split-big-batch | sonnet-medium | 2 of 2 | $0.3842 | 105s |
+| heldout-build-split-big-batch | opus-medium | 1 of 2 | $0.7395 | 149s |
+| heldout-build-split-big-batch | bossy | 1 of 2 | $0.9422 | 202s |
+| heldout-build-type-callers | bossy-sonnet | 2 of 2 | $0.4338 | 81s |
+| heldout-build-type-callers | sonnet-medium | 2 of 2 | $0.1422 | 32s |
+| heldout-build-type-callers | opus-medium | 2 of 2 | $0.4478 | 84s |
+| heldout-build-type-callers | bossy | 2 of 2 | $0.7525 | 143s |
+| heldout-commit-mention | bossy-sonnet | 2 of 2 | $0.1436 | 36s |
+| heldout-commit-mention | sonnet-medium | 2 of 2 | $0.0989 | 17s |
+| heldout-commit-mention | opus-medium | 2 of 2 | $0.2310 | 35s |
+| heldout-commit-mention | bossy | 2 of 2 | $0.5075 | 108s |
+| heldout-dedupe-source | bossy-sonnet | 2 of 2 | $0.0903 | 19s |
+| heldout-dedupe-source | sonnet-medium | 2 of 2 | $0.0844 | 13s |
+| heldout-dedupe-source | opus-medium | 2 of 2 | $0.1923 | 27s |
+| heldout-dedupe-source | bossy | 2 of 2 | $0.2314 | 31s |
+| heldout-free-returns | bossy-sonnet | 0 of 2 | $0.0944 | 18s |
+| heldout-free-returns | sonnet-medium | 0 of 2 | $0.0731 | 12s |
+| heldout-free-returns | opus-medium | 1 of 2 | $0.1974 | 35s |
+| heldout-free-returns | bossy | 0 of 2 | $0.2199 | 37s |
+| heldout-rule-cap | bossy-sonnet | 2 of 2 | $0.1003 | 20s |
+| heldout-rule-cap | sonnet-medium | 2 of 2 | $0.0656 | 9s |
+| heldout-rule-cap | opus-medium | 2 of 2 | $0.1614 | 23s |
+| heldout-rule-cap | bossy | 2 of 2 | $0.1849 | 26s |
+| heldout-stdin-epipe | bossy-sonnet | 2 of 2 | $0.0862 | 16s |
+| heldout-stdin-epipe | sonnet-medium | 2 of 2 | $0.0643 | 9s |
+| heldout-stdin-epipe | opus-medium | 2 of 2 | $0.2006 | 45s |
+| heldout-stdin-epipe | bossy | 2 of 2 | $0.2045 | 39s |
+| heldout-user-turns | bossy-sonnet | 2 of 2 | $0.0950 | 17s |
+| heldout-user-turns | sonnet-medium | 2 of 2 | $0.0682 | 10s |
+| heldout-user-turns | opus-medium | 2 of 2 | $0.1519 | 21s |
+| heldout-user-turns | bossy | 2 of 2 | $0.1951 | 29s |
+
 ## Hard-case screening, 2026-12-13
 
 Screening: 5 hard cases, bare Sonnet 5.5 medium, 1 run each, $0.46. Hidden tests passed 5 of 5 (16/16, 10/10, 10/10, 10/10, 10/10), so escalation could not be measured: no escalation check and no main run.

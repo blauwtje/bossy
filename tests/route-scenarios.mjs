@@ -175,7 +175,7 @@ export const SCENARIOS = [
   { id: 'N75', axis: 'user correction', what: 'a non-bossy floor from another repo does not deny here (final review)', log: [{ date: day(), agent: 'general-purpose', work: 'update', description: 'Update docs', repo: '/elsewhere/other-repo', model: 'opus', outcome: 'user-floor' }], call: { subagent_type: 'general-purpose', model: 'sonnet', description: 'Update deps', prompt: REPLY + ' Update deps for the release.' }, guard: 'not deny' },
 
   { id: 'L02', axis: 'lead', what: 'the spec skill plans on the session model, so the prompt cache of that model stays warm', file: 'skills/spec/SKILL.md', frontmatter: ['model', 'none'] },
-  { id: 'L03', axis: 'lead', what: 'the orchestrator agent leads on opus', file: 'agents/orchestrator.md', frontmatter: ['model', 'opus'] },
+  { id: 'L03', axis: 'lead', what: 'the orchestrator agent leads on sonnet', file: 'agents/orchestrator.md', frontmatter: ['model', 'sonnet'] },
   { id: 'L04', axis: 'traits', what: 'the orchestrator pick line passes the traits', file: 'agents/orchestrator.md', contains: /bossy route-memory pick [^\n]*--judgment/ },
   { id: 'L05', axis: 'traits', what: 'the orchestrator record line passes the traits', file: 'agents/orchestrator.md', contains: /bossy route-memory record [^\n]*--judgment[^\n]*--proof/ },
   { id: 'L06', axis: 'user correction', what: 'a UserPromptSubmit hook is registered', file: 'hooks/hooks.json', contains: /"UserPromptSubmit"[\s\S]*route-correction\.mjs/ },

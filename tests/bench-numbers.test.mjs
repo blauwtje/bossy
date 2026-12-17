@@ -312,3 +312,21 @@ for (const [label, claim] of Object.entries(TASK_SIZE_FAILS)) {
     assert.match(result.detail, /README\.md:.*copy the line unchanged from "## Task sizes, "/);
   });
 }
+
+const LEAD_MODELS_HEADER = '| Lead | Passed | Cost per passed run | bossy costs |\n| --- | --- | --- | --- |';
+const LEAD_MODELS_ROW = '| Sonnet 5.5 medium alone | 16/18 | $0.14 [0.09, 0.23] | 1.71x [1.36, 2.19] |';
+const leadModelsFixture = (claim) => makeFixture({
+  'evals-cost/RESULTS.md': `${OLD_SECTION}\n${STOPPED_SECTION}\n${PINNED_LEAD_SECTION}\n## Lead models, 2026-12-17\n\n${LEAD_MODELS_HEADER}\n${LEAD_MODELS_ROW}\n`,
+  'evals-cost/HONEST-NUMBERS.md': claim
+});
+
+test('passes lead model rows copied unchanged from the results with their table header', () => {
+  const result = checkOutcome(checkBenchNumbers, leadModelsFixture(`${LEAD_MODELS_HEADER}\n${LEAD_MODELS_ROW}`));
+  assert.equal(result.ok, true, result.detail);
+});
+
+test('fails a lead model row with another ratio than the results', () => {
+  const result = checkOutcome(checkBenchNumbers, leadModelsFixture(`${LEAD_MODELS_HEADER}\n${LEAD_MODELS_ROW.replace('1.71x', '1.21x')}`));
+  assert.equal(result.ok, false);
+  assert.match(result.detail, /HONEST-NUMBERS\.md:.*1\.21x/);
+});

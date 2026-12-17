@@ -1,7 +1,7 @@
 ---
 description: "Held-out case: a failure from a real session."
 max_turns: 40
-tags: [heldout, heldout-bare]
+tags: [heldout, heldout-bare, delegate]
 allowed_tools: [Read, Glob, Grep, Edit, Write, Bash]
 ---
 

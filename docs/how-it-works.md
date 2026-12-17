@@ -16,7 +16,7 @@ One small job after a switch from Opus to Sonnet costs more than staying, at eve
 | 100k | $0.16 to $0.30 |
 
 This is an estimate: the tokens of the 9 benchmark runs repriced, with a 5-minute and a 1-hour cache.
-So pick the model at the start (`claude --model opus --effort medium`) instead of switching halfway.
+So pick the model at the start (`claude --model sonnet --effort medium`) instead of switching halfway.
 
 ## Clear jobs stay with the boss
 

@@ -199,7 +199,39 @@ test('tests-pass graders accept the writes and the test summaries real runs show
       }
     }
   }
-  assert.ok(checked >= 44, 'expected 44 write-checking trace graders, found ' + checked);
+  assert.ok(checked >= 32, 'expected 32 write-checking trace graders, found ' + checked);
+  assert.deepEqual(problems, [], problems.join('\n'));
+});
+
+test('heldout tests-pass graders accept any change then a test run with fail 0, and reject unproven runs', () => {
+  const event = (content) => JSON.stringify({ type: 'x', message: { content: [content] } });
+  const tool = (name, input) => event({ type: 'tool_use', id: 't1', name, input });
+  const output = (text) => event({ type: 'tool_result', content: text });
+  const edit = tool('Edit', { file_path: '/tmp/repo/lib/a.mjs', old_string: 'a', new_string: 'b' });
+  const cases = [
+    [true, 'an Edit then the Node summary', [edit, output('ℹ fail 0')]],
+    [true, 'a Write then the TAP summary', [tool('Write', { file_path: '/tmp/repo/a.mjs', content: 'x' }), output('# fail 0')]],
+    [true, 'a node script write then the Node summary', [tool('Bash', { command: "node -e \"require('fs').writeFileSync('a.mjs','x')\"" }), output('ℹ fail 0')]],
+    [true, 'a sed -i then the run-proof summary', [tool('Bash', { command: "sed -i '' s/a/b/ a.mjs" }), output('PASS 0.1s tests 3, pass 3, fail 0')]],
+    [false, 'no change at all', [tool('Bash', { command: 'npm test' }), output('ℹ fail 0')]],
+    [false, 'only the node test command', [tool('Bash', { command: 'node --test' }), output('ℹ fail 0')]],
+    [false, 'only a read with 2>&1', [tool('Bash', { command: 'cat a.mjs 2>&1 && npm test 2>&1' }), output('ℹ fail 0')]],
+    [false, 'only a node -e with an arrow function', [tool('Bash', { command: "node -e \"[1].map((n) => n)\"" }), output('ℹ fail 0')]],
+    [false, 'test output only before the change', [output('ℹ fail 0'), edit]],
+    [false, 'an Edit then fail 1', [edit, output('ℹ fail 1')]]
+  ];
+  const problems = [];
+  let checked = 0;
+  for (const folder of folders.filter((name) => name.startsWith('heldout-'))) {
+    const file = path.join(CASES, folder, 'graders', 'tests-pass.md');
+    if (!fs.existsSync(file)) continue;
+    checked += 1;
+    const pattern = new RegExp(unquote(frontmatter(read(file)).fields.pattern));
+    for (const [expected, label, events] of cases) {
+      if (pattern.test(events.join('\n')) !== expected) problems.push(folder + ': ' + label + ' must ' + (expected ? 'pass' : 'fail'));
+    }
+  }
+  assert.equal(checked, 18, 'expected 18 heldout tests-pass graders, found ' + checked);
   assert.deepEqual(problems, [], problems.join('\n'));
 });
 

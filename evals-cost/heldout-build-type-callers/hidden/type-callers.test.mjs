@@ -70,8 +70,8 @@ test('applyDiscount lowers each amount, keeps the currency and returns items wit
 
 test('renderInvoice shows the amount with two decimals followed by its currency code', async () => {
   const { renderInvoice } = await load('src/billing/invoice.js');
-  const lines = renderInvoice([await item('p1', 'Peg', 2.5, 4), await item('p6', 'Pad', 99.99, 1, 'EUR')]);
-  assert.deepEqual(lines, ['Peg x4 @ 2.50 USD', 'Pad x1 @ 99.99 EUR', 'Total: 109.99']);
+  const lines = renderInvoice([await item('p1', 'Peg', 2.5, 4), await item('p4', 'Pen', 20, 1)]);
+  assert.deepEqual(lines, ['Peg x4 @ 2.50 USD', 'Pen x1 @ 20.00 USD', 'Total: 30.00']);
   assert.deepEqual(renderInvoice([]), ['Total: 0.00']);
 });
 

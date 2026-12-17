@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { mean, present, sum } from '../stats.mjs';
-import { baseOf, INTERLEAVED_ARMS } from './arms.mjs';
+import { baseOf, INTERLEAVED_ARMS, LEAD_ARMS } from './arms.mjs';
 
 const PLANNED_ARMS = { both: ['bare', 'bossy'], bossy: ['bossy'], bare: ['bare'], passive: ['passive'], 'bare-passive': ['bare', 'passive'] };
 const LEADS_PRICES = '20261212T215222Z-claude-opus-5-5-interleaved.json';
@@ -55,7 +55,8 @@ export function leadsEstimate(options, cases) {
   const bareFactor = sum(Object.values(BARE_PRICE_FACTORS));
   const perRound = sum(cases.map((name) => {
     const [bare, bossy] = [costOf(name, 'bare'), costOf(name, 'bossy')];
-    return bare === null || bossy === null ? null : bossy + bareFactor * bare;
+    const pluginArms = Object.values(LEAD_ARMS).filter(({ hasPlugin }) => hasPlugin).length;
+    return bare === null || bossy === null ? null : pluginArms * bossy + bareFactor * bare;
   }));
   return { file, total: perRound === null ? undefined : perRound * Number(options.runs) };
 }

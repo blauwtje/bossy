@@ -38,7 +38,7 @@ const output = args[args.indexOf('--output-dir') + 1];
 const arm = args.includes('--ablation') ? 'bossy' : evalDir;
 const fakeCosts = JSON.parse(process.env.FAKE_COSTS ?? '{}');
 const aggregate = process.env.FAKE_INTERLEAVED
-  ? { cases: [{ name: caseName, arms: { with: [{ score: 1, passed: true, turns: 5, costUsd: fakeCosts[args[args.indexOf('--model') + 1] + ' ' + process.env.CLAUDE_CODE_EFFORT_LEVEL] ?? fakeCosts[arm] ?? 0.5, durationSeconds: 30, tracePath: arm === 'bossy' ? 'e-/bossy.jsonl' : 'e-/bare.jsonl' }] } }] }
+  ? { cases: [{ name: caseName, arms: { with: [{ score: 1, passed: true, turns: 5, costUsd: fakeCosts[(arm === 'bossy' ? 'bossy ' : '') + args[args.indexOf('--model') + 1] + ' ' + process.env.CLAUDE_CODE_EFFORT_LEVEL] ?? fakeCosts[arm] ?? 0.5, durationSeconds: 30, tracePath: arm === 'bossy' ? 'e-/bossy.jsonl' : 'e-/bare.jsonl' }] } }] }
   : JSON.parse(fs.readFileSync(process.env.FAKE_AGGREGATE, 'utf8'));
 const made = [];
 for (const entry of aggregate.cases) {
@@ -1260,7 +1260,7 @@ test('report shows the median lines added and removed per case and arm, and n/a 
 });
 
 const LEADS_PRICES = 'evals-cost/data/20261212T215222Z-claude-opus-5-5-interleaved.json';
-const LEAD_COSTS = { bossy: 0.4, 'claude-opus-5-5 xhigh': 0.8, 'claude-opus-5-5 medium': 0.5, 'claude-sonnet-5-5 medium': 0.32 };
+const LEAD_COSTS = { 'bossy claude-opus-5-5 medium': 0.4, 'bossy claude-sonnet-5-5 medium': 0.25, 'claude-opus-5-5 medium': 0.5, 'claude-sonnet-5-5 medium': 0.32 };
 
 function leadsProject() {
   const setup = interleavedProject();
@@ -1285,33 +1285,32 @@ function leadTraces() {
 const leadsEnv = (extra = {}) => ({ FAKE_INTERLEAVED: '1', FAKE_FIXTURES: leadTraces(), FAKE_COSTS: JSON.stringify(LEAD_COSTS), ...extra });
 const flagOf = (call, flag) => call.args[call.args.indexOf(flag) + 1];
 
-test('--arm leads --dry-run lists the delegate cases in three arms, the caps and an estimate with its assumptions, and runs nothing', () => {
+test('--arm leads --dry-run lists the delegate cases in four arms, the caps and an estimate with its assumptions, and runs nothing', () => {
   const setup = leadsProject();
   const plan = bench(setup, ['run', '--arm', 'leads', '--dry-run']);
   assert.equal(plan.status, 0, plan.stderr);
   assert.match(plan.stdout, /^Cases tagged delegate in evals-cost: fastapi-a, fastapi-b, fastapi-c$/m);
-  assert.match(plan.stdout, /^3 tasks x 3 arms x 3 runs = 27 runs: 9 bossy, 9 opus-medium, 9 sonnet-medium$/m);
+  assert.match(plan.stdout, /^3 tasks x 4 arms x 3 runs = 36 runs: 9 bossy, 9 bossy-sonnet, 9 opus-medium, 9 sonnet-medium$/m);
   assert.match(plan.stdout, /--max-cost-usd 10 /);
   assert.match(plan.stdout, /--max-minutes 30 /);
   assert.match(plan.stdout, /; the arms of each case and run start together$/m);
   assert.doesNotMatch(plan.stdout, /opus-xhigh/);
   assert.match(plan.stdout, /^Assumption: opus-medium, sonnet-medium are priced at the bare cost of the case in \S+-interleaved\.json$/m);
-  assert.match(plan.stdout, /estimated \$3\.60 at list prices/);
+  assert.match(plan.stdout, /estimated \$5\.40 at list prices/);
   assert.equal(fs.existsSync(setup.log), false);
 });
 
-test('--arm leads --yes starts the three arms of each case together on their own model and effort, and reports lead and worker models and the cost ratios', () => {
+test('--arm leads --yes starts the four arms of each case together on their own model and effort, and reports lead and worker models and the cost ratios', () => {
   const setup = leadsProject();
   const result = bench(setup, ['--yes', '--arm', 'leads', '--runs', '2', '--case', 'fastapi-a,fastapi-b'], undefined, 0, leadsEnv({ CLAUDE_CODE_EFFORT_LEVEL: 'max' }));
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const made = calls(setup);
-  assert.equal(made.length, 12);
+  assert.equal(made.length, 16);
   const bossy = made.filter((call) => armOf(call) === 'bossy');
-  assert.equal(bossy.length, 4);
+  assert.equal(bossy.length, 8);
+  assert.deepEqual(bossy.map((call) => `${flagOf(call, '--model')} ${call.effort}`).sort(), [...Array(4).fill('claude-opus-5-5 medium'), ...Array(4).fill('claude-sonnet-5-5 medium')]);
   for (const call of bossy) {
     assert.equal(call.args[2], '.');
-    assert.equal(call.effort, undefined);
-    assert.equal(flagOf(call, '--model'), 'claude-sonnet-5-5');
     assert.equal(flagOf(call, '--eval-dir'), 'evals-cost');
     assert.match(flagOf(call, '--case'), /^fastapi-[ab]-orchestrate$/);
   }
@@ -1322,8 +1321,8 @@ test('--arm leads --yes starts the three arms of each case together on their own
     assert.equal(flagOf(call, '--eval-dir'), 'bare');
     assert.equal(call.prompt, delegatePrompt('cost, bare, delegate'));
   }
-  assert.match(result.stdout, /^run 1 fastapi-a: bossy, opus-medium, sonnet-medium$/m);
-  assert.match(result.stdout, /^run 1 fastapi-b: opus-medium, sonnet-medium, bossy$/m);
+  assert.match(result.stdout, /^run 1 fastapi-a: bossy, bossy-sonnet, opus-medium, sonnet-medium$/m);
+  assert.match(result.stdout, /^run 1 fastapi-b: bossy-sonnet, opus-medium, sonnet-medium, bossy$/m);
   const usage = interleavedUsage(setup);
   assert.equal(usage.meta.arm, 'leads');
   assert.equal(usage.meta.startModel, undefined);
@@ -1332,6 +1331,7 @@ test('--arm leads --yes starts the three arms of each case together on their own
   assert.match(result.stdout, /^fastapi-a\s+sonnet-medium\s+2 of 2\s+0\.3200\s+900\s+30s\s+0\s+claude-opus-5-5\s+none\s+0 fails -> none, 0 fails -> none$/m);
   assert.match(result.stdout, /^bossy \/ opus-medium cost: 0\.80x \[0\.80, 0\.80\] n=2$/m);
   assert.match(result.stdout, /^bossy \/ sonnet-medium cost: 1\.25x \[1\.25, 1\.25\] n=2$/m);
+  assert.match(result.stdout, /^bossy \/ bossy-sonnet cost: 1\.60x \[1\.60, 1\.60\] n=2$/m);
   assert.match(result.stdout, /^bossy \/ opus-medium output tokens: 0\.88x \[0\.88, 0\.88\] n=2$/m);
   assert.match(result.stdout, /^bossy \/ opus-medium time: 1\.00x \[1\.00, 1\.00\] n=2$/m);
   assert.match(result.stdout, /^bossy \/ sonnet-medium output tokens: 0\.88x \[0\.88, 0\.88\] n=2$/m);
@@ -1360,15 +1360,38 @@ test('--arm leads that loses an eval or reaches the cost cap is INCOMPLETE, exit
   const broken = leadsProject();
   const lost = bench(broken, ['--yes', '--arm', 'leads', '--runs', '1'], undefined, 0, leadsEnv({ FAKE_NO_AGGREGATE: 'fastapi-b' }));
   assert.equal(lost.status, 1, lost.stdout + lost.stderr);
-  assert.equal(calls(broken).length, 6);
+  assert.equal(calls(broken).length, 8);
   assert.match(lost.stdout, /^INCOMPLETE$/m);
   assert.match(lost.stdout, /^fastapi-b: 0 of 1 opus-medium runs$/m);
   assert.match(lost.stdout, /fastapi-b exited 0 and wrote no \S+aggregate-result\.json/);
   const capped = leadsProject();
   const stopped = bench(capped, ['--yes', '--arm', 'leads', '--runs', '2', '--max-cost-usd', '2'], undefined, 0, leadsEnv());
   assert.equal(stopped.status, 1, stopped.stdout + stopped.stderr);
-  assert.equal(calls(capped).length, 3);
+  assert.equal(calls(capped).length, 4);
   assert.match(stopped.stdout, /cost cap stopped the run/);
+});
+
+test('--arm leads --jobs 8 runs two cases at once, each with its four arms', () => {
+  const setup = leadsProject();
+  const result = bench(setup, ['--yes', '--arm', 'leads', '--runs', '1', '--jobs', '8', '--case', 'fastapi-a,fastapi-b,fastapi-c'], undefined, 0, leadsEnv({ FAKE_SLEEP_MS: '400' }));
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const made = calls(setup).sort((a, b) => a.started - b.started);
+  assert.equal(made.length, 12);
+  const caseOf = (call) => flagOf(call, '--case').replace(/-orchestrate$/, '');
+  const firstEight = made.slice(0, 8);
+  assert.deepEqual([...new Set(firstEight.map(caseOf))].sort(), ['fastapi-a', 'fastapi-b']);
+  assert.ok(Math.max(...firstEight.map((call) => call.started)) < Math.min(...firstEight.map((call) => call.finished)), 'two cases run at once');
+  assert.ok(Math.min(...made.slice(8).map((call) => call.started)) >= Math.max(...firstEight.map((call) => call.finished)), 'the third case waits for the first two');
+  assert.deepEqual(made.slice(8).map(caseOf), Array(4).fill('fastapi-c'));
+});
+
+test('--arm leads --jobs 8 keeps the finished case of a batch when the other case loses an eval', () => {
+  const setup = leadsProject();
+  const result = bench(setup, ['--yes', '--arm', 'leads', '--runs', '1', '--jobs', '8', '--case', 'fastapi-a,fastapi-b'], undefined, 0, leadsEnv({ FAKE_NO_AGGREGATE: 'fastapi-b' }));
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /fastapi-b exited 0 and wrote no \S+aggregate-result\.json/);
+  const kept = interleavedUsage(setup).runs.map((entry) => `${entry.case} ${entry.arm}`).sort();
+  assert.deepEqual(kept, ['fastapi-a opus-medium', 'fastapi-a sonnet-medium', 'fastapi-a-orchestrate bossy', 'fastapi-a-orchestrate bossy-sonnet']);
 });
 
 const STORED_LEAD_ARMS = {
