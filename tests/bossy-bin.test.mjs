@@ -65,7 +65,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   });
 }
 
-const skillNames = fs.readdirSync(path.join(REPOSITORY_ROOT, 'skills'));
+const skillNames = fs.readdirSync(path.join(REPOSITORY_ROOT, 'skills'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
 const markdownOf = (folder) => fs.readdirSync(folder, { recursive: true }).filter((name) => name.endsWith('.md')).map((name) => fs.readFileSync(path.join(folder, name), 'utf8')).join('\n');
 
 function assertAllowsEachCommand(skill, text) {
