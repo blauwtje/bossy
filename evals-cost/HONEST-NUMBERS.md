@@ -57,8 +57,8 @@ Measured 2026-12-16, 1 task per size, before `/bossy:spec` and `/bossy:build` we
 
 ## Not measured yet
 
-- What the Opus fallback buys. bossy adds one for judgment work and failed checks; these runs never needed it.
-- Delegation and the judgment floor: the bossy lead made 0 Agent calls in 9 of 9 runs.
+- What the Opus fallback buys. bossy adds one for judgment work and failed checks; on the 9 heldout cases (2026-12-17) Opus workers ran in 3 of 18 runs. [Data](RESULTS.md#lead-models-2026-12-17).
+- Whether delegation pays: in those runs the Sonnet lead started 8 workers in 7 of 18 runs, and the graders score only the final code.
 - Large refactors: one task changed 40 modules, with 1 to 3 runs per arm.
 - Your bill: these are the project's own runs, on list prices.
 - Runs by anyone outside the project: none yet.

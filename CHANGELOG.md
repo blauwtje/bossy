@@ -38,6 +38,7 @@ Start the line of a breaking change with `Breaking:`.
 
 ### Fixed
 
+- The honest numbers page no longer says bossy's runs made no Agent and no Opus calls: in the 2026-12-17 heldout runs the Sonnet lead started workers in 7 of 18 runs, Opus ones in 3.
 - `/bossy:build` picks up a run that was cut off at its first start commit, so the last review also covers the tasks built before the break.
 - `bossy diff-scope` sees the boundary word after an abbreviation, as in `JWTAuth.ts` and `CSVUpload.ts`.
 - `bossy diff-scope` no longer counts a style source map or a `.json` token file with a design word in its path, such as `tokens.css.map` and `theme.tokens.json`, as auth; `tokens.json` and `access-tokens.json` still count.
