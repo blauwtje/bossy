@@ -14,7 +14,7 @@ const TOOL = /[^,\s(]+(?:\([^)]*\))?/g;
 const SPAWN_TOOL = /^(?:Agent|Task)(?:\((.*)\))?$/;
 const CAP_WITH_FILE = /2,000 tokens.*\bfile\b|\bfile\b.*2,000 tokens/;
 const ONE_LANGUAGE = /\bone language\b/i;
-const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Poll', 'Edit', 'Write', 'Bash', 'EnterWorktree', 'Skill'];
+const HOLDER_TOOLS = ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash', 'EnterWorktree', 'Skill'];
 
 function nameErrors(fields) {
   const errors = [];
@@ -28,7 +28,8 @@ function valueErrors(fields) {
   const errors = modelAndEffortErrors(fields);
   if (!COLORS.includes(fields.get('color'))) errors.push(`color must be one of ${COLORS.join(', ')}`);
   const turns = fields.get('maxTurns');
-  if (turns !== undefined && !POSITIVE_INTEGER.test(turns)) errors.push('maxTurns must be a positive integer');
+  if (turns === undefined) errors.push('maxTurns is required: set the turn cap after which the agent returns partial output');
+  else if (!POSITIVE_INTEGER.test(turns)) errors.push('maxTurns must be a positive integer');
   if (!fields.has('tools')) errors.push('tools is required');
   const model = fields.get('model');
   if (model === undefined) errors.push('model is required');

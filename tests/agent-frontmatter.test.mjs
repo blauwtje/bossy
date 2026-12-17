@@ -54,6 +54,7 @@ const BAD = {
   'effort max': [{}, { effort: 'max' }, /effort must be one of/],
   'a color outside the list': [{}, { color: 'magenta' }, /color must be one of/],
   'a missing color': [{}, { color: null }, /color must be one of/],
+  'a missing maxTurns': [{}, { maxTurns: null }, /maxTurns is required/],
   'a non-numeric maxTurns': [{}, { maxTurns: 'lots' }, /maxTurns must be a positive integer/],
   'a zero maxTurns': [{}, { maxTurns: '0' }, /maxTurns must be a positive integer/],
   'a fractional maxTurns': [{}, { maxTurns: '2.5' }, /maxTurns must be a positive integer/],
@@ -68,6 +69,7 @@ const BAD = {
   'an Agent name without the bossy: prefix': [{ tools: 'Agent(demo), Read' }, {}, /Agent\(demo\) must name bossy:<agent>/],
   'an Agent name of no agent': [{ tools: 'Agent(bossy:ghost), Read' }, {}, /Agent\(bossy:ghost\) names no agent in agents\//],
   'a Task name of no agent': [{ tools: 'Task(bossy:ghost), Read' }, {}, /names no agent in agents\//],
+  'an Agent holder with Poll, which is no Claude Code tool': [{ tools: 'Agent(bossy:demo), Read, Poll' }, {}, /Agent holder must not have Poll/],
   'an Agent holder with WebFetch': [{ tools: 'Agent(bossy:demo), Read, WebFetch' }, {}, /Agent holder must not have WebFetch/],
   'a listed agent that holds Agent': [{}, { tools: 'Agent(bossy:boss), Read' }, /demo is listed in an Agent\(\.\.\.\) list and must not hold Agent/]
 };

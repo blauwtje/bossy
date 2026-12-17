@@ -266,3 +266,27 @@ for (const [name, files] of skillCases.filter(([, graders]) => graders.length > 
     }
   });
 }
+
+test('orchestrate-escalate-after-failure: no-early-builder fails a builder call before the red run and two failing attempts', () => {
+  const file = path.join(SKILL_CASES, 'orchestrate-escalate-after-failure', 'graders', 'no-early-builder.md');
+  const fields = frontmatter(read(file)).fields;
+  assert.equal(fields.match, 'not_contains');
+  const pattern = new RegExp(unquote(fields.pattern));
+  const event = (content) => JSON.stringify({ type: 'x', message: { content: [content] } });
+  const builder = event({ type: 'tool_use', id: 't1', name: 'Agent', input: { subagent_type: 'bossy:builder', model: 'opus', effort: 'medium', prompt: 'fix it' } });
+  const output = (text) => event({ type: 'tool_result', content: text });
+  const flagged = [
+    ['a builder call first', [builder]],
+    ['a builder call after one failing run', [output('ℹ fail 1'), builder]],
+    ['a builder call after one failing run and a passing one', [output('ℹ fail 1'), output('ℹ fail 0'), builder]],
+    ['a builder call after one failing run that prints both the list and the summary', [output('✖ failing tests:\nℹ fail 1'), builder]],
+    ['a builder call after the red run and one failing attempt', [output('ℹ fail 1'), output('FAIL 0.2s tests 3, pass 2, fail 1'), builder]]
+  ];
+  const allowed = [
+    ['no Agent call', [output('ℹ fail 1'), output('ℹ fail 0')]],
+    ['a builder call after the red run and two failing attempts', [output('ℹ fail 1'), output('ℹ fail 1'), output('FAIL 0.2s tests 3, pass 2, fail 1'), builder]],
+    ['a researcher call first', [event({ type: 'tool_use', id: 't2', name: 'Agent', input: { subagent_type: 'bossy:researcher' } })]]
+  ];
+  for (const [label, events] of flagged) assert.ok(pattern.test(events.join('\n')), label + ' must be flagged');
+  for (const [label, events] of allowed) assert.ok(!pattern.test(events.join('\n')), label + ' must not be flagged');
+});

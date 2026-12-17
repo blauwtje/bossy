@@ -10,11 +10,17 @@ Start the line of a breaking change with `Breaking:`.
 
 ### Added
 
+- Eval case `orchestrate-escalate-after-failure` fails when the lead calls a builder before the red test run and two failing attempts; Sonnet 5.5 medium passed 3 of 3 at $0.27.
 - `npm run bench -- --arm leads` compares bossy on an Opus and on a Sonnet lead with Opus and Sonnet alone, all at effort medium. On the 9 heldout cases bossy on Sonnet passed 16 of 18 like Sonnet 5.5 medium alone, at $3.91 against $2.29.
 - 15 eval cases `evals/reviewer-*` test whether the reviewer reports one repeated bug as one line, a single bug once, and a clean diff as `CLEAN`.
 
 ### Changed
 
+- A skill may set `model` and `effort` when it has `context: fork`, since it then runs as a subagent; without fork the check still rejects them.
+- Every agent must set `maxTurns`; the orchestrator now stops after 100 turns and returns partial output.
+- The orchestrator no longer lists `Poll`, which is no Claude Code tool.
+- Bench case `large-find-callers` adds a re-export and a 3-argument caller, so one Grep no longer answers it.
+- The builder and researcher drop their batch and no-narration lines; on 2 cases (Sonnet 5.5 medium, 2 runs) bossy passed 4 of 4 at $0.41 without them against 3 of 4 at $0.57 with them.
 - The orchestrator says a decided job of any size is built directly, instead of naming the removed 40-line limit.
 - The reviewer now gives one line per cause and lists every place a repeated mistake occurs on that line. On the held-out cases (Opus 5.5 medium, 4 runs each), the repeated-bug score rose from 3 of 8 to 8 of 8 at the same cost of $0.060 per run.
 - `/bossy:orchestrate` now builds a decided job itself when it fits in one session, without a plan and without the old 40-line limit. It asks you when a choice is yours, and only plans work that outlasts the session. In eval case `heldout-build-split-big-batch`, that line limit had sent the work to 6 helpers, which ran into the 300 s limit after spending $0.81.

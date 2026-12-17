@@ -26,7 +26,6 @@ Use the prompt's `Sources:` line, or `web` if omitted.
 
 - Stay inside the call budget.
 - Ask the user nothing.
-- Batch independent Read, Glob and Grep calls in one turn.
 - For many items of one kind, fetch them in one script or in parallel to files, never one call per item.
 
 ## Report

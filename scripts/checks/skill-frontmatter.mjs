@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { missingFieldErrors } from '#shared-values';
+import { missingFieldErrors, modelAndEffortErrors } from '#shared-values';
 import { assertNoProblems, prefixErrors } from '../lib/report.mjs';
 import { readFrontmatter } from '../lib/frontmatter.mjs';
 
@@ -19,11 +19,20 @@ const SKILL_SPEC = {
   booleans: ['disable-model-invocation', 'user-invocable', 'background'],
   strictPlain: true,
   forbidden: {
-    hooks: 'hooks is not allowed in a skill: put plugin lifecycle hooks in hooks/hooks.json (CONTRIBUTING.md ## The standard)',
-    model: 'model is not allowed in a skill: it switches the session model for one turn and rereads the history uncached; set it on an agent (CONTRIBUTING.md ## The standard)',
-    effort: 'effort is not allowed in a skill: set it on an agent (CONTRIBUTING.md ## The standard)'
+    hooks: 'hooks is not allowed in a skill: put plugin lifecycle hooks in hooks/hooks.json (CONTRIBUTING.md ## The standard)'
   }
 };
+const INLINE_ONLY_REASONS = {
+  model: 'it switches the session model when the user types /name and rereads the history uncached',
+  effort: 'it changes the session effort for the rest of the turn'
+};
+
+function inlineModelErrors(values) {
+  if (values.get('context') === 'fork') return modelAndEffortErrors(values);
+  return Object.entries(INLINE_ONLY_REASONS)
+    .filter(([key]) => values.has(key))
+    .map(([key, reason]) => `${key} is not allowed in a skill: ${reason}; set it on an agent, or add context: fork to run the skill as a subagent (CONTRIBUTING.md ## The standard)`);
+}
 
 function allowsAnyShellCommand(allowedTools) {
   return [...allowedTools.matchAll(OPEN_BASH_RULE)]
@@ -32,7 +41,7 @@ function allowsAnyShellCommand(allowedTools) {
 }
 
 function skillErrors(file, values) {
-  const errors = [...missingFieldErrors(values)];
+  const errors = [...missingFieldErrors(values), ...inlineModelErrors(values)];
   const name = values.get('name') ?? '';
   const description = values.get('description') ?? '';
   if (!SKILL_NAME_SHAPE.test(name) || name.length > 64) errors.push(`invalid skill name '${name}'`);

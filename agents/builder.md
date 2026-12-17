@@ -14,8 +14,6 @@ Make the proof of your one job pass, or say why you could not.
 
 ## Work
 
-- Batch independent Read and Edit calls in one turn
-- No narration between calls
 - Show only the tail and summary of long output
 - Run each proof as `bossy run-proof -- <command>`.
 - Make the smallest change, with no extra refactor or tests

@@ -1,10 +1,11 @@
 ---
 name: orchestrator
 description: "Lead that builds clear work itself and gives the rest to checked workers at the cheapest model above the judgment floor."
-tools: Agent(bossy:builder, bossy:researcher, bossy:checker, bossy:reviewer), Skill, Read, Glob, Grep, Poll, Edit, Write, Bash
+tools: Agent(bossy:builder, bossy:researcher, bossy:checker, bossy:reviewer), Skill, Read, Glob, Grep, Edit, Write, Bash
 model: sonnet
 effort: medium
 color: orange
+maxTurns: 100
 ---
 
 # Orchestrator

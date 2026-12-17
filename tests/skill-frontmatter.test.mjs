@@ -98,3 +98,22 @@ for (const line of ['model: sonnet', 'effort: medium']) {
     assert.match(outcome.detail, /is not allowed in a skill: .*set it on an agent/);
   });
 }
+
+for (const line of ['model: sonnet', 'effort: medium']) {
+  test(`accepts ${line.split(':')[0]} on a skill with context fork`, () => {
+    const outcome = frontmatterResult(null, ['context: fork', line]);
+    assert.equal(outcome.ok, true, outcome.detail);
+  });
+
+  test(`rejects ${line.split(':')[0]} without context fork and names context fork as the way out`, () => {
+    assertRejected(frontmatterResult(null, [line]), /add context: fork/);
+  });
+}
+
+test('says a skill model switches the session only when the user types /name', () => {
+  assertRejected(frontmatterResult(null, ['model: sonnet']), /when the user types \/name/);
+});
+
+test('rejects an unknown model on a forked skill', () => {
+  assertRejected(frontmatterResult(null, ['context: fork', 'model: gpt']), /model must be/);
+});

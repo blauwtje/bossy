@@ -47,7 +47,7 @@ A GitHub marketplace from `blauwtje/bossy` installs a cache copy, live only afte
 
 - `builder`, `researcher`, `checker` and `reviewer` are plugin agents under `agents/`, because an agent file fixes tools, model, effort and turn limit. The lead sends one fresh agent per job with file paths in the prompt; parallel jobs share no file.
 - A subagent takes its model and effort from its agent file.
-- A skill sets no `model` or `effort`: both apply for one turn, and a model switch rereads the history uncached; the `YAML frontmatter` check fails both.
+- A skill sets `model` or `effort` only with `context: fork`, where they set the forked subagent's; inline, a model switch rereads the history uncached, and the `YAML frontmatter` check fails both.
 - The orchestrator passes `model` and `effort` on every call, from `bossy route` for build and diagnose jobs, from `bossy diff-scope` for the reviewer and from `bossy route-memory pick` for the others.
 
 ## Releasing

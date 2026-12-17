@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: orchestrate-escalate-after-failure
+why: "synthetic, no failure on record: guards the try-first rule (orchestrator.md Work yourself), where the lead builds decided work itself and calls a bossy:builder only after the red run and two failing attempts"
+context:
+  scaffold_script: scaffold.sh

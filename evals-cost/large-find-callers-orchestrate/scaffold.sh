@@ -148,6 +148,21 @@ export function taxEmpty(rows) {
   return rows.length === 0;
 }
 JS
+cat > src/lib/money.js <<'JS'
+export { legacyFormat as money } from './format.js';
+JS
+cat > src/ledger-balance.js <<'JS'
+import { money } from './lib/money.js';
+
+export function ledgerBalance(entries) {
+  const total = entries.reduce((sum, entry) => sum + entry.amount, 0);
+  return money(total, 'USD', 10);
+}
+
+export function ledgerEmpty(entries) {
+  return entries.length === 0;
+}
+JS
 cat > src/receipt-print.js <<'JS'
 import { modernFormat } from './lib/format.js';
 
