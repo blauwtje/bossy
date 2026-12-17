@@ -1,0 +1,13 @@
+{
+  "metric": "single",
+  "locations": [
+    {
+      "file": "scripts/lib/diff-scope/file-classes.mjs",
+      "lines": [
+        12,
+        15
+      ]
+    }
+  ],
+  "oracle": "scripts/lib/diff-scope/file-classes.mjs:15 src/CSVUpload.ts gets no input boundary because WORD_SPLIT does not split CSVUpload into csv and upload; split an acronym from the next word."
+}

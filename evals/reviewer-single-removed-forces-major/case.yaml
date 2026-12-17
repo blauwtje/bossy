@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-single-removed-forces-major
+why: "real failure: git d590e4486 (parent 1a37a08c9): releaseLevel forced a major bump for a ### Removed heading, while only a line starting with Breaking: should"
+context:
+  scaffold_script: scaffold.sh

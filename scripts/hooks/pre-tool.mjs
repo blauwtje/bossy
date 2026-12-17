@@ -8,7 +8,7 @@ function bashResult(event, mode) {
   const capped = capTimeout(event);
   if (mode !== 'full') return capped;
   const trimmed = trimmedInput(capped?.json.hookSpecificOutput.updatedInput ?? event.tool_input);
-  return trimmed === null ? capped : { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: trimmed } } };
+  return trimmed === null ? capped : { json: { hookSpecificOutput: { ...capped?.json.hookSpecificOutput, hookEventName: 'PreToolUse', updatedInput: trimmed } } };
 }
 
 runHook((event) => {

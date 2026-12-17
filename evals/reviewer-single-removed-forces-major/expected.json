@@ -1,0 +1,13 @@
+{
+  "metric": "single",
+  "locations": [
+    {
+      "file": "scripts/lib/changelog.mjs",
+      "lines": [
+        17,
+        17
+      ]
+    }
+  ],
+  "oracle": "scripts/lib/changelog.mjs:17 an Unreleased with a ### Removed heading at version 1.2.3 gives 2.0.0, but CONTRIBUTING.md says Removed raises the minor (1.3.0); keep only Breaking: for the major."
+}

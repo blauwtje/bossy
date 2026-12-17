@@ -59,7 +59,7 @@ A second "I don't know" goes under `## Open points` and blocks dependent tasks.
 ## Hand off
 
 - When another skill invoked you, return to it.
-- Otherwise end with the brief path, a code block with a paste-ready prompt that runs `build` on it, then `Sonnet, effort high` (set it: Sonnet starts at medium).
+- Otherwise end with the brief path, a code block with a paste-ready prompt that runs `build` on it in this session.
 - Without a brief, that prompt is `/bossy:orchestrate` with the change and its proof command.
 
 - `build` repairs a wrong task itself; when the user changes the Acceptance, edit only tasks with no `Plan-task:` commit yet, and add a dated line under `## Log`.

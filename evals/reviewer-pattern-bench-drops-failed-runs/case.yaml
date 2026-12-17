@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-pattern-bench-drops-failed-runs
+why: "synthetic, anchored on reviewer launch 20 (a failed run hidden next to the claim); no failure on record"
+context:
+  scaffold_script: scaffold.sh

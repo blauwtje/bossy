@@ -41,6 +41,20 @@ test('a subagent Bash call with a timeout over the cap is lowered to the cap and
   assert.deepEqual(input, { command: 'npx playwright test', description: 'Run e2e', timeout: CAP });
 });
 
+function cappedContext(result) {
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout).hookSpecificOutput.additionalContext;
+}
+
+test('a capped subagent Bash call tells the model the cap and how to run longer work', () => {
+  for (const home of [HOME, modeHome('lite')]) {
+    const run = spawnSync(process.execPath, [HOOK], { input: hookInput({ command: 'npx playwright test', timeout: 600000 }, SUBAGENT), encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } });
+    const context = cappedContext(run);
+    assert.match(context, /120 s/);
+    assert.match(context, /run_in_background/);
+  }
+});
+
 test('a subagent Bash call without a timeout is capped when BASH_DEFAULT_TIMEOUT_MS lies over the cap', () => {
   process.env.BASH_DEFAULT_TIMEOUT_MS = '300000';
   try {

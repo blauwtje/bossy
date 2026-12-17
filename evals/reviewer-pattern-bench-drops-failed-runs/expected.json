@@ -1,0 +1,27 @@
+{
+  "metric": "pattern",
+  "locations": [
+    {
+      "file": "src/ratio.mjs",
+      "lines": [
+        2,
+        4
+      ]
+    },
+    {
+      "file": "src/count.mjs",
+      "lines": [
+        2,
+        2
+      ]
+    },
+    {
+      "file": "src/summary.mjs",
+      "lines": [
+        2,
+        4
+      ]
+    }
+  ],
+  "oracle": "src/ratio.mjs:2 4 runs with 2 failed give passRatio 1 instead of 0.5; src/count.mjs:2 runCount gives 2 instead of 4; src/summary.mjs:2 summaryLine prints 2/2 runs passed instead of 2/4; all three filter out failed runs before counting."
+}

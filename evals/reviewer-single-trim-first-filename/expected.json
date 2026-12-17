@@ -1,0 +1,13 @@
+{
+  "metric": "single",
+  "locations": [
+    {
+      "file": "scripts/lib/git.mjs",
+      "lines": [
+        13,
+        14
+      ]
+    }
+  ],
+  "oracle": "scripts/lib/git.mjs:14 gitRecords splits trimmed output, so a first file named ' sp.js' becomes 'sp.js' and cover prints NO RULE sp.js for a covered file; split the untrimmed output."
+}

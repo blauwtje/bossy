@@ -8,12 +8,19 @@ Start the line of a breaking change with `Breaking:`.
 
 ## Unreleased
 
+### Added
+
+- 15 eval cases `evals/reviewer-*` test whether the reviewer reports one repeated bug as one line, a single bug once, and a clean diff as `CLEAN`.
+
 ### Changed
 
+- The reviewer now gives one line per cause and lists every place a repeated mistake occurs on that line. On the held-out cases (Opus 5.5 medium, 4 runs each), the repeated-bug score rose from 3 of 8 to 8 of 8 at the same cost of $0.060 per run.
 - `/bossy:orchestrate` now builds a decided job itself when it fits in one session, without a plan and without the old 40-line limit. It asks you when a choice is yours, and only plans work that outlasts the session. In eval case `heldout-build-split-big-batch`, that line limit had sent the work to 6 helpers, which ran into the 300 s limit after spending $0.81.
 - `/bossy:orchestrate` builds a change to a stored format itself instead of sending it to a builder and checker. A reviewer checks it above 40 added or deleted lines or on a risk path; a smaller one gets no second look. Auth, secrets, data loss and security still go to workers.
 - When one session built a change and no proof needed a fix (`bossy diff-scope --solo`), a bug review only runs if the change touches a risk path, has no tests or changes more than 400 lines of code. Tested money code no longer counts as a risk path there.
-- The orchestrator agent can now run skills, and it leads at effort high.
+- The orchestrator agent can now run skills, and it leads on Opus at effort medium.
+- `/bossy:spec` hands off its build prompt for the same session and no longer tells you to switch to Sonnet, since a model switch reads the whole history uncached.
+- When bossy caps a helper's Bash call at 120 s, the helper is now told so and to run longer work in the background.
 - A release no longer skips the numbers used before the restart, so 1.1.0 and 2.0.0 can come again.
 - Route memory reads a kind name as it stands. A kind name that no longer exists gets the default route from `pick`, an error from `next`, and no floor from a saved correction.
 - The bench counts only `Agent` calls, because Claude Code no longer writes `Task` calls.

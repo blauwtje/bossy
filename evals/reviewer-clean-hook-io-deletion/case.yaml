@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-clean-hook-io-deletion
+why: "real: git 6f0af06b7 (parent 48b15ffd0), a deletion-only refactor that no later fix changed; clean control, no failure on record"
+context:
+  scaffold_script: scaffold.sh

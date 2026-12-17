@@ -175,7 +175,7 @@ export const SCENARIOS = [
   { id: 'N75', axis: 'user correction', what: 'a non-bossy floor from another repo does not deny here (final review)', log: [{ date: day(), agent: 'general-purpose', work: 'update', description: 'Update docs', repo: '/elsewhere/other-repo', model: 'opus', outcome: 'user-floor' }], call: { subagent_type: 'general-purpose', model: 'sonnet', description: 'Update deps', prompt: REPLY + ' Update deps for the release.' }, guard: 'not deny' },
 
   { id: 'L02', axis: 'lead', what: 'the spec skill plans on the session model, so the prompt cache of that model stays warm', file: 'skills/spec/SKILL.md', frontmatter: ['model', 'none'] },
-  { id: 'L03', axis: 'lead', what: 'the orchestrator agent leads on sonnet', file: 'agents/orchestrator.md', frontmatter: ['model', 'sonnet'] },
+  { id: 'L03', axis: 'lead', what: 'the orchestrator agent leads on opus', file: 'agents/orchestrator.md', frontmatter: ['model', 'opus'] },
   { id: 'L04', axis: 'traits', what: 'the orchestrator pick line passes the traits', file: 'agents/orchestrator.md', contains: /bossy route-memory pick [^\n]*--judgment/ },
   { id: 'L05', axis: 'traits', what: 'the orchestrator record line passes the traits', file: 'agents/orchestrator.md', contains: /bossy route-memory record [^\n]*--judgment[^\n]*--proof/ },
   { id: 'L06', axis: 'user correction', what: 'a UserPromptSubmit hook is registered', file: 'hooks/hooks.json', contains: /"UserPromptSubmit"[\s\S]*route-correction\.mjs/ },
@@ -185,7 +185,7 @@ export const SCENARIOS = [
   { id: 'L10', axis: 'promise', what: 'the orchestrate skill description states the floor', file: 'skills/orchestrate/SKILL.md', contains: /^description: "[^"]*floor/m },
   { id: 'L11', axis: 'promise', what: 'the README FAQ explains the judgment floor', file: 'README.md', contains: /^\*\*What is the judgment floor\?\*\*$/m },
   { id: 'L12', axis: 'frontmatter default', what: 'no bossy agent defaults to haiku', files: ['agents/builder.md', 'agents/checker.md', 'agents/researcher.md'], notFrontmatter: ['model', 'haiku'] },
-  { id: 'L13', axis: 'lead', what: 'the orchestrator agent leads at effort high', file: 'agents/orchestrator.md', frontmatter: ['effort', 'high'] },
+  { id: 'L13', axis: 'lead', what: 'the orchestrator agent leads at effort medium', file: 'agents/orchestrator.md', frontmatter: ['effort', 'medium'] },
   { id: 'L14', axis: 'route', what: 'the orchestrator routes build and diagnose kinds through route.mjs', file: 'agents/orchestrator.md', contains: /`bossy route "/ },
   { id: 'L15', axis: 'plan Model field', what: 'spec fills the Model field of each builder task from route.mjs at plan time', file: 'skills/spec/SKILL.md', contains: /`bossy route "<kind>" <domain> \[trait \.\.\.\][^\n]*`Model: <model> <effort> <rule>`/ },
   { id: 'L16', axis: 'plan Model field', what: 'spec may run bossy route', file: 'skills/spec/SKILL.md', contains: /^allowed-tools: .*Bash\(bossy route \*\)/m },

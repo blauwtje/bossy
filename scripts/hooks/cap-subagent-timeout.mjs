@@ -1,6 +1,7 @@
 import { DEFAULT_TIMEOUT_MS } from '../lib/trim-command.mjs';
 
 const CAP_MS = 120000;
+const CAP_MESSAGE = 'bossy capped this Bash call at 120 s; run longer work with run_in_background: true.';
 
 function cappedInput(event) {
   if (event.tool_name !== 'Bash' || typeof event.agent_id !== 'string') return null;
@@ -12,5 +13,5 @@ function cappedInput(event) {
 
 export function capTimeout(event) {
   const updatedInput = cappedInput(event);
-  return updatedInput === null ? null : { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput } } };
+  return updatedInput === null ? null : { json: { hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput, additionalContext: CAP_MESSAGE } } };
 }

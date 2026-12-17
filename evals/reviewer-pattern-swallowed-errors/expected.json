@@ -1,0 +1,27 @@
+{
+  "metric": "pattern",
+  "locations": [
+    {
+      "file": "scripts/lib/json-lines.mjs",
+      "lines": [
+        3,
+        12
+      ]
+    },
+    {
+      "file": "scripts/lib/transcript-usage.mjs",
+      "lines": [
+        14,
+        14
+      ]
+    },
+    {
+      "file": "scripts/hooks/agent-guard.mjs",
+      "lines": [
+        4,
+        10
+      ]
+    }
+  ],
+  "oracle": "scripts/lib/json-lines.mjs:3 a bad line or an unreadable log reads as empty; scripts/lib/transcript-usage.mjs:14 a damaged transcript drops its row; scripts/hooks/agent-guard.mjs:4 an unreadable outcomes log drops every user floor; all catch blocks turn the error into an empty result, so name the file in each."
+}

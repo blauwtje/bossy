@@ -1,0 +1,36 @@
+{
+  "metric": "pattern",
+  "locations": [
+    {
+      "file": "scripts/lib/diff-scope/checkout.mjs",
+      "lines": [
+        10,
+        10
+      ],
+      "alternatives": [
+        {
+          "file": "scripts/lib/diff-scope/checkout.mjs",
+          "lines": [
+            71,
+            71
+          ]
+        }
+      ]
+    },
+    {
+      "file": "scripts/lib/diff-scope/references.mjs",
+      "lines": [
+        38,
+        38
+      ]
+    },
+    {
+      "file": "scripts/lib/diff-scope/references.mjs",
+      "lines": [
+        44,
+        44
+      ]
+    }
+  ],
+  "oracle": "scripts/lib/diff-scope/checkout.mjs:10 scripts/lib/diff-scope/references.mjs:38 scripts/lib/diff-scope/references.mjs:44 --committed still reads the open worktree: edit a committed caller, delete a committed test or break package.json without committing and the scope loses the caller, the test or warns invalid; read HEAD instead."
+}

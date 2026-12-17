@@ -1,0 +1,27 @@
+{
+  "metric": "pattern",
+  "locations": [
+    {
+      "file": "src/worktree.mjs",
+      "lines": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/cache.mjs",
+      "lines": [
+        4,
+        4
+      ]
+    },
+    {
+      "file": "src/scratch.mjs",
+      "lines": [
+        4,
+        4
+      ]
+    }
+  ],
+  "oracle": "src/worktree.mjs:4 task 1 of alpha and task 1 of beta get the same path /repo/.worktrees/wt-1 and overwrite each other; same in src/cache.mjs:4 and src/scratch.mjs:4; add the topic to each path like branchOf does."
+}

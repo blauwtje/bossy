@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-clean-verify-reviews-early
+why: "real failure: git 6d57c5db8 perf(verify) started reviews without waiting for the gate; no later fix touched verify.mjs (clean control)"
+context:
+  scaffold_script: scaffold.sh

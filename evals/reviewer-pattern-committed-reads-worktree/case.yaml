@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-pattern-committed-reads-worktree
+why: "synthetic, anchored on git 9799bec39 (the commit that added --committed); no failure on record. The three open-work reads were found by running the code, not by a review."
+context:
+  scaffold_script: scaffold.sh

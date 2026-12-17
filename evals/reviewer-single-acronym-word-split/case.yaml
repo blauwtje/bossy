@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-single-acronym-word-split
+why: "real failure: git 9799bec39 added the acronym split to WORD_SPLIT because src/CSVUpload.ts had no input boundary after 16bc40f03 added the uploads word"
+context:
+  scaffold_script: scaffold.sh

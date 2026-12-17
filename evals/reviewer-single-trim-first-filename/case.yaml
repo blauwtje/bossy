@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-single-trim-first-filename
+why: "real failure: reviewer launch 13 in session 335cfa42 found that the gitText trim dropped a leading space in the first filename that cover reads; rebuilt as a two-commit case, the real change was uncommitted"
+context:
+  scaffold_script: scaffold.sh

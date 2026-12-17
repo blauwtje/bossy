@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-clean-retired-versions-removed
+why: "real clean control: git 409401e23 (parent 4924720d7) removed the retired-version skip from nextVersion; no later fix touched changelog.mjs"
+context:
+  scaffold_script: scaffold.sh

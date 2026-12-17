@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-clean-legacy-parts-removed
+why: "real clean control: git 67776e4cf (parent 409401e23); no later fix touched these files"
+context:
+  scaffold_script: scaffold.sh

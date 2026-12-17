@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-pattern-stored-format-review
+why: "real failure: reviewer launch 17 in session 0819cc5b: three texts promised that a stored-format change built directly always has a review, while reviewOf skips a 1-line change (review: skip (+1 -1 lines))"
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,27 @@
+{
+  "metric": "pattern",
+  "locations": [
+    {
+      "file": "src/run-log.mjs",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "file": "src/audit-log.mjs",
+      "lines": [
+        6,
+        7
+      ]
+    },
+    {
+      "file": "src/crash-report.mjs",
+      "lines": [
+        6,
+        7
+      ]
+    }
+  ],
+  "oracle": "src/run-log.mjs:7 two runs of one command in the same second write one file and the first log is lost; same in src/audit-log.mjs:7 and src/crash-report.mjs:7; add a counter or random suffix and write with flag wx."
+}

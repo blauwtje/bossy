@@ -1,0 +1,27 @@
+{
+  "metric": "pattern",
+  "locations": [
+    {
+      "file": "agents/orchestrator.md",
+      "lines": [
+        10,
+        10
+      ]
+    },
+    {
+      "file": "docs/how-it-works.md",
+      "lines": [
+        11,
+        11
+      ]
+    },
+    {
+      "file": "CHANGELOG.md",
+      "lines": [
+        7,
+        7
+      ]
+    }
+  ],
+  "oracle": "agents/orchestrator.md:10 a 1-line change in src/store.js built directly without --solo prints review: skip (+1 -1 lines), so no review runs; the same promise is at docs/how-it-works.md:11 and CHANGELOG.md:7; say small changes get no review."
+}

@@ -1,0 +1,13 @@
+{
+  "metric": "single",
+  "locations": [
+    {
+      "file": "src/loaders.mjs",
+      "lines": [
+        23,
+        32
+      ]
+    }
+  ],
+  "oracle": "src/loaders.mjs:23 a truncated history.json loads as [] and recordRun then overwrites the whole history with one run; rethrow with the file name like loadConfig."
+}

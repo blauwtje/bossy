@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: reviewer-pattern-log-name-second
+why: "synthetic, anchored on git 48b15ffd0 (run-proof log name, 24 runs left 16 logs); no failure on record"
+context:
+  scaffold_script: scaffold.sh

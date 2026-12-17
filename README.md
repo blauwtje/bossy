@@ -52,8 +52,8 @@ Each row shows Opus 5.5 xhigh alone, the highest setting bossy picks by itself, 
 /plugin install bossy@blauwtje
 ```
 
-Restart Claude Code on Sonnet with `claude --model sonnet`, then give the boss a job: `/bossy:orchestrate <request>`.
-On Opus it works too, but [costs more](docs/how-it-works.md#why-the-boss-keeps-your-model).
+Restart Claude Code on Opus at effort medium with `claude --model opus --effort medium`, then give the boss a job: `/bossy:orchestrate <request>`.
+Keep that model all session: [a switch costs more](docs/how-it-works.md#why-the-boss-keeps-your-model).
 
 **Lite is on after install.** `/bossy full` for more, `/bossy off` to stop.
 
