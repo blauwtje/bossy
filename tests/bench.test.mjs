@@ -27,7 +27,7 @@ const caseName = args.includes('--case') ? args[args.indexOf('--case') + 1] : nu
 const isSlow = Boolean(process.env.FAKE_SLEEP_MS) && (!process.env.FAKE_SLEEP_CASE || caseName?.replace(/-orchestrate$/, '') === process.env.FAKE_SLEEP_CASE);
 if (process.env.FAKE_MARKER && isSlow) spawn(process.execPath, ['-e', "setTimeout(() => require('fs').writeFileSync(process.env.FAKE_MARKER, 'x'), 3000)"], { stdio: 'ignore' });
 const caseDir = caseName ? path.resolve(args[2], evalDir, caseName) : null;
-const call = { args, pathFirst: process.env.PATH.split(path.delimiter)[0], effort: process.env.CLAUDE_CODE_EFFORT_LEVEL, routeMemory: process.env.BOSSY_ROUTE_MEMORY, cwd: process.cwd(), bossyHome: home, homeMode: modeFile && fs.existsSync(modeFile) ? fs.readFileSync(modeFile, 'utf8') : null, prompt: caseDir && fs.existsSync(path.join(caseDir, 'prompt.md')) ? fs.readFileSync(path.join(caseDir, 'prompt.md'), 'utf8') : null, hasRepos: caseDir ? fs.existsSync(path.join(caseDir, '..', 'repos', 'repo.tar.gz')) : null, reposLinked: caseDir && fs.existsSync(path.join(caseDir, '..', 'repos')) ? fs.lstatSync(path.join(caseDir, '..', 'repos')).isSymbolicLink() : null, started: Date.now() };
+const call = { args, pathFirst: process.env.PATH.split(path.delimiter)[0], pathDirs: process.env.PATH.split(path.delimiter), effort: process.env.CLAUDE_CODE_EFFORT_LEVEL, routeMemory: process.env.BOSSY_ROUTE_MEMORY, cwd: process.cwd(), bossyHome: home, homeMode: modeFile && fs.existsSync(modeFile) ? fs.readFileSync(modeFile, 'utf8') : null, prompt: caseDir && fs.existsSync(path.join(caseDir, 'prompt.md')) ? fs.readFileSync(path.join(caseDir, 'prompt.md'), 'utf8') : null, hasRepos: caseDir ? fs.existsSync(path.join(caseDir, '..', 'repos', 'repo.tar.gz')) : null, reposLinked: caseDir && fs.existsSync(path.join(caseDir, '..', 'repos')) ? fs.lstatSync(path.join(caseDir, '..', 'repos')).isSymbolicLink() : null, started: Date.now() };
 fs.writeFileSync(process.env.FAKE_LOG, JSON.stringify(call));
 if (isSlow) {
   process.on('SIGTERM', () => {});
@@ -1074,6 +1074,14 @@ test('every eval finds the bossy command, which claude plugin eval leaves off th
     bench(setup, ['--yes', '--runs', '1', ...args], undefined, 0, { FAKE_INTERLEAVED: '1', PATH: `${claudeDir}${path.delimiter}${process.env.PATH}` });
     for (const call of calls(setup)) assert.equal(call.pathFirst, path.join(call.cwd, 'bin'), args.join(' '));
   }
+});
+
+test('every eval PATH holds a folder above the files npm runs, since the eval sandbox reads only PATH folders under a denied home', () => {
+  const npmCommand = process.env.PATH.split(path.delimiter).map((dir) => path.join(dir, 'npm')).find((file) => fs.existsSync(file));
+  const npmPackage = path.dirname(path.dirname(fs.realpathSync(npmCommand)));
+  const setup = project();
+  bench(setup, ['--yes', '--runs', '1', '--arm', 'bossy'], undefined, 0);
+  for (const call of calls(setup)) assert.ok(call.pathDirs.some((dir) => npmPackage.startsWith(`${dir}${path.sep}`)), `${npmPackage} is under no PATH folder`);
 });
 
 test('a bossy run that left no session marker under the bench BOSSY_HOME still counts, since claude plugin eval seals each run in its own home', () => {

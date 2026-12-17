@@ -27,7 +27,12 @@ function benchHome() {
   return home;
 }
 
-const evalEnv = (outputDir, home) => ({ ...process.env, PATH: `${path.resolve('bin')}${path.delimiter}${process.env.PATH}`, BOSSY_ROUTE_MEMORY: path.join(outputDir, 'route-memory.jsonl'), BOSSY_HOME: home });
+function globalNodeModulesOf(searchPath) {
+  const npmCommand = searchPath.split(path.delimiter).map((dir) => path.join(dir, 'npm')).find((file) => fs.existsSync(file));
+  return npmCommand ? [path.resolve(fs.realpathSync(npmCommand), '..', '..', '..')] : [];
+}
+
+const evalEnv = (outputDir, home) => ({ ...process.env, PATH: [path.resolve('bin'), process.env.PATH, ...globalNodeModulesOf(process.env.PATH)].join(path.delimiter), BOSSY_ROUTE_MEMORY: path.join(outputDir, 'route-memory.jsonl'), BOSSY_HOME: home });
 
 function armEnv(env, effort) {
   const own = { ...env, CLAUDE_CODE_EFFORT_LEVEL: effort };

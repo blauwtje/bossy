@@ -38,6 +38,7 @@ Start the line of a breaking change with `Breaking:`.
 
 ### Fixed
 
+- `npm run bench` puts the folder of global Node packages on the eval PATH, so `npm` and `npx` run inside the eval sandbox instead of failing with `Cannot find module`.
 - The honest numbers page no longer says bossy's runs made no Agent and no Opus calls: in the 2026-12-17 heldout runs the Sonnet lead started workers in 7 of 18 runs, Opus ones in 3.
 - `/bossy:build` picks up a run that was cut off at its first start commit, so the last review also covers the tasks built before the break.
 - `bossy diff-scope` sees the boundary word after an abbreviation, as in `JWTAuth.ts` and `CSVUpload.ts`.
