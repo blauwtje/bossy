@@ -32,7 +32,7 @@ function globalNodeModulesOf(searchPath) {
   return npmCommand ? [path.resolve(fs.realpathSync(npmCommand), '..', '..', '..')] : [];
 }
 
-const evalEnv = (outputDir, home) => ({ ...process.env, PATH: [path.resolve('bin'), process.env.PATH, ...globalNodeModulesOf(process.env.PATH)].join(path.delimiter), BOSSY_ROUTE_MEMORY: path.join(outputDir, 'route-memory.jsonl'), BOSSY_HOME: home });
+const evalEnv = (outputDir, home) => ({ ...process.env, PATH: [path.resolve('bin'), process.env.PATH, ...globalNodeModulesOf(process.env.PATH)].join(path.delimiter), NPM_CONFIG_UPDATE_NOTIFIER: 'false', BOSSY_ROUTE_MEMORY: path.join(outputDir, 'route-memory.jsonl'), BOSSY_HOME: home });
 
 function armEnv(env, effort) {
   const own = { ...env, CLAUDE_CODE_EFFORT_LEVEL: effort };
