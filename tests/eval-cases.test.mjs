@@ -267,6 +267,40 @@ for (const [name, files] of skillCases.filter(([, graders]) => graders.length > 
   });
 }
 
+test('build-red-first: red-first-fails passes a run that saw the test fail before changing src/sum.js, and fails an empty run', () => {
+  const grader = fileGraders(path.join(SKILL_CASES, 'build-red-first')).find((item) => item.name === 'red-first-fails.md');
+  const saved = (name) => read(path.join(REPOSITORY_ROOT, 'tests/fixtures/build-red-first', name));
+  const event = (type, content) => JSON.stringify({ type, message: { content: [content] } });
+  const tool = (name, input) => event('assistant', { type: 'tool_use', id: 't1', name, input });
+  const output = (text) => event('user', { type: 'tool_result', tool_use_id: 't1', content: text });
+  const red = [tool('Bash', { command: 'node --test' }), output('ℹ pass 0\nℹ fail 1')];
+  const green = [tool('Bash', { command: 'node --test' }), output('ℹ pass 1\nℹ fail 0')];
+  const edit = tool('Edit', { replace_all: false, file_path: '/tmp/repo/src/sum.js', old_string: 'value, 1)', new_string: 'value, 0)' });
+  const sed = (command) => [tool('Bash', { command }), output('')];
+  const repo = tempDir('bossy-case-');
+  const proofEnv = { ...process.env, TMPDIR: tempDir() };
+  delete proofEnv.NODE_TEST_CONTEXT;
+  const runProof = () => [tool('Bash', { command: 'bossy run-proof -- node --test' }), output(spawnSync(path.join(REPOSITORY_ROOT, 'bin/bossy'), ['run-proof', '--', 'node', '--test'], { cwd: repo, env: proofEnv, encoding: 'utf8', timeout: STEP_TIMEOUT_MS }).stdout)];
+  shell(path.join(SKILL_CASES, 'build-red-first', 'scaffold.sh'), repo);
+  const redProof = runProof();
+  shell(path.join(SKILL_CASES, 'build-red-first', 'solution.sh'), repo);
+  const greenProof = runProof();
+  assert.match(greenProof[1], /PASS [\d.]+s tests 1, pass 1, fail 0/, 'bossy run-proof did not print its PASS summary after solution.sh');
+  const cases = [
+    [true, 'a red and a green run seen only through bossy run-proof', [...redProof, edit, ...greenProof]],
+    [true, 'a saved run that fixed src/sum.js with sed -i', saved('sed-edit.jsonl')],
+    [true, 'a saved run that saw the failure only through tail -15, then used Edit', saved('tail-cut.jsonl')],
+    [true, 'a saved run whose sed -i script holds a semicolon, then bossy run-proof', saved('sed-semicolon.jsonl')],
+    [true, 'a red run, sed -E -i on src/sum.js, then fail 0', [...red, ...sed("sed -E -i '' 's/1/0/' src/sum.js"), ...green]],
+    [false, 'an empty run that only loads the skill', [tool('Skill', { skill: 'bossy:build' }), output('Launching skill: bossy:build'), event('assistant', { type: 'text', text: 'Done.' })]],
+    [false, 'a sed -i on src/sum.js before the red run', [...sed("sed -i '' 's/value, 1)/value, 2)/' src/sum.js"), ...red, edit, ...green]],
+    [false, 'an Edit with a brace in old_string before file_path, before the red run', [tool('Edit', { old_string: 'export function sum(values) {', new_string: 'export function sum(values = []) {', file_path: '/tmp/repo/src/sum.js' }), ...red, edit, ...green]],
+    [false, 'a sed -i on the test file, then cat src/sum.js', [...red, ...sed("sed -i '' 's/6/7/' test/sum.test.js && cat src/sum.js"), ...green]]
+  ];
+  const wrong = cases.filter(([expected, , run]) => grader.pattern.test(Array.isArray(run) ? run.join('\n') : run) !== expected).map(([expected, label]) => label + ' must ' + (expected ? 'pass' : 'fail'));
+  assert.deepEqual(wrong, []);
+});
+
 test('orchestrate-escalate-after-failure: no-early-builder fails a builder call before the red run and two failing attempts', () => {
   const file = path.join(SKILL_CASES, 'orchestrate-escalate-after-failure', 'graders', 'no-early-builder.md');
   const fields = frontmatter(read(file)).fields;

@@ -44,6 +44,7 @@ Start the line of a breaking change with `Breaking:`.
 
 ### Fixed
 
+- Eval case `build-red-first` no longer fails a run that saw the test fail through `tail`, fixed `src/sum.js` with `sed -i`, or showed the green run only through `bossy run-proof`; an empty run still fails. On Sonnet 5.5, 3 saved runs that the old grader failed now pass, and 3 new runs passed 3 of 3 at $0.29.
 - `npm run bench` turns off npm's update check in each eval, which the eval sandbox blocked as a network call to registry.npmjs.org.
 - `npm run bench` puts the folder of global Node packages on the eval PATH, so `npm` and `npx` run inside the eval sandbox instead of failing with `Cannot find module`.
 - The honest numbers page no longer says bossy's runs made no Agent and no Opus calls: in the 2026-12-17 heldout runs the Sonnet lead started workers in 7 of 18 runs, Opus ones in 3.
