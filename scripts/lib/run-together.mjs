@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 
 function start([command, ...args], stdio) {
-  const child = spawn(command, args, { stdio, shell: process.platform === 'win32' });
+  const child = spawn(command, args, { stdio, shell: process.platform === 'win32' && command === 'npm' });
   const chunks = [];
   child.stdout?.on('data', (chunk) => chunks.push(chunk));
   child.stderr?.on('data', (chunk) => chunks.push(chunk));
