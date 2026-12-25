@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { tempDir } from './harness.mjs';
+import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 import { FIXTURES, project, bench, pause, run } from './bench-harness.mjs';
 
 const SCRIPT = path.join(REPOSITORY_ROOT, 'scripts/bench.mjs');
