@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
-import { execFile, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, test } from 'node:test';
+import { test } from 'node:test';
 import { REPOSITORY_ROOT, tempDir } from './harness.mjs';
 
 const CASES = path.join(REPOSITORY_ROOT, 'evals-cost');
 const SKILL_CASES = path.join(REPOSITORY_ROOT, 'evals');
 const SUFFIX = '-orchestrate';
 const STEP_TIMEOUT_MS = 60_000;
-const CASES_AT_ONCE = 4;
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 const folders = fs.readdirSync(CASES, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !['results', 'data', 'repos'].includes(entry.name)).map((entry) => entry.name);
@@ -60,21 +59,13 @@ function passes(grader, repo) {
   return grader.absent ? !found : found;
 }
 
-function finished(command, args, options = {}) {
-  return new Promise((resolve) => {
-    execFile(command, args, { ...options, encoding: 'utf8', timeout: STEP_TIMEOUT_MS }, (error, stdout, stderr) => {
-      resolve({ status: error ? (typeof error.code === 'number' ? error.code : null) : 0, stdout, stderr });
-    });
-  });
-}
-
-async function shell(script, cwd) {
-  const result = await finished('bash', [script], { cwd });
+function shell(script, cwd) {
+  const result = spawnSync('bash', [script], { cwd, encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
   assert.equal(result.status, 0, script + ' exited ' + result.status + ': ' + result.stderr + result.stdout);
 }
 
-async function hiddenCounts(dir, repo) {
-  const result = await finished(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/hidden-tests.mjs'), 'run', dir, repo]);
+function hiddenCounts(dir, repo) {
+  const result = spawnSync(process.execPath, [path.join(REPOSITORY_ROOT, 'scripts/hidden-tests.mjs'), 'run', dir, repo], { encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
   const [, passed, total] = /^hidden (\d+)\/(\d+)$/m.exec(result.stdout) ?? [];
   assert.ok(total, 'hidden tests of ' + dir + ' printed no count: ' + result.stdout + result.stderr);
   return { passed: Number(passed), total: Number(total) };
@@ -107,56 +98,54 @@ test('every case.yaml and grader header in evals-cost quotes its scalars as YAML
   assert.deepEqual(bad, [], "these scalars break YAML (in single quotes write a literal ' as ''; claude plugin eval refuses the file):\n" + bad.join('\n'));
 });
 
-describe('evals-cost cases', { concurrency: CASES_AT_ONCE }, () => {
-  for (const name of bare) {
-    const dir = path.join(CASES, name);
-    const sibling = path.join(CASES, name + SUFFIX);
+for (const name of bare) {
+  const dir = path.join(CASES, name);
+  const sibling = path.join(CASES, name + SUFFIX);
 
-    test(name + ': the orchestrate sibling sends the same request, with the same repo and graders', () => {
-      assert.ok(fs.existsSync(sibling), name + SUFFIX + ' is missing: add the sibling folder');
-      for (const [folder, expected] of [[dir, name], [sibling, name + SUFFIX]]) {
-        assert.match(read(path.join(folder, 'case.yaml')), new RegExp('^name: ' + expected + '$', 'm'), 'case.yaml name must be ' + expected);
-      }
-      assert.equal(read(path.join(sibling, 'scaffold.sh')), read(path.join(dir, 'scaffold.sh')), 'scaffold.sh must be identical in both folders');
-      const names = fs.readdirSync(path.join(dir, 'graders')).sort();
-      assert.deepEqual(fs.readdirSync(path.join(sibling, 'graders')).sort(), names, 'both folders need the same graders');
-      for (const grader of names) {
-        assert.equal(read(path.join(sibling, 'graders', grader)), read(path.join(dir, 'graders', grader)), 'grader ' + grader + ' must be identical in both folders');
-      }
-      const plain = frontmatter(read(path.join(dir, 'prompt.md')));
-      const routed = frontmatter(read(path.join(sibling, 'prompt.md')));
-      assert.equal(routed.body, '/bossy:orchestrate ' + plain.body, 'the sibling prompt is /bossy:orchestrate plus the bare prompt');
-      assert.match(routed.fields.allowed_tools, /\bAgent\b/, 'the sibling allows Agent');
-      assert.match(routed.fields.allowed_tools, /\bSkill\b/, 'the sibling allows Skill');
-      assert.doesNotMatch(plain.fields.allowed_tools, /\bAgent\b/, 'the bare case must not allow Agent');
-    });
+  test(name + ': the orchestrate sibling sends the same request, with the same repo and graders', () => {
+    assert.ok(fs.existsSync(sibling), name + SUFFIX + ' is missing: add the sibling folder');
+    for (const [folder, expected] of [[dir, name], [sibling, name + SUFFIX]]) {
+      assert.match(read(path.join(folder, 'case.yaml')), new RegExp('^name: ' + expected + '$', 'm'), 'case.yaml name must be ' + expected);
+    }
+    assert.equal(read(path.join(sibling, 'scaffold.sh')), read(path.join(dir, 'scaffold.sh')), 'scaffold.sh must be identical in both folders');
+    const names = fs.readdirSync(path.join(dir, 'graders')).sort();
+    assert.deepEqual(fs.readdirSync(path.join(sibling, 'graders')).sort(), names, 'both folders need the same graders');
+    for (const grader of names) {
+      assert.equal(read(path.join(sibling, 'graders', grader)), read(path.join(dir, 'graders', grader)), 'grader ' + grader + ' must be identical in both folders');
+    }
+    const plain = frontmatter(read(path.join(dir, 'prompt.md')));
+    const routed = frontmatter(read(path.join(sibling, 'prompt.md')));
+    assert.equal(routed.body, '/bossy:orchestrate ' + plain.body, 'the sibling prompt is /bossy:orchestrate plus the bare prompt');
+    assert.match(routed.fields.allowed_tools, /\bAgent\b/, 'the sibling allows Agent');
+    assert.match(routed.fields.allowed_tools, /\bSkill\b/, 'the sibling allows Skill');
+    assert.doesNotMatch(plain.fields.allowed_tools, /\bAgent\b/, 'the bare case must not allow Agent');
+  });
 
-    test(name + ': solution.sh solves it, no grader is pre-passed, and the tests pass after', async () => {
-      assert.ok(fs.existsSync(path.join(dir, 'solution.sh')), name + '/solution.sh is missing: it applies the correct change and commits it');
-      const graders = fileGraders(dir);
-      assert.ok(graders.some((grader) => grader.trace), 'one grader must read the trace (a test run after the change)');
-      const files = graders.filter((grader) => !grader.trace);
-      assert.ok(files.length >= 2, 'at least 2 file graders');
-      const repo = tempDir('bossy-case-');
-      await shell(path.join(dir, 'scaffold.sh'), repo);
-      const hiddenDir = path.join(dir, 'hidden');
-      const hidden = fs.existsSync(hiddenDir) ? await hiddenCounts(dir, repo) : null;
-      assert.ok(files.some((grader) => !passes(grader, repo)) || (hidden && hidden.passed < hidden.total), 'every file grader already passes on the untouched repo, so the case proves nothing');
-      await shell(path.join(dir, 'solution.sh'), repo);
-      for (const grader of graders.filter((item) => item.trace)) {
-        const named = (grader.raw.replaceAll('\\.', '.').match(/[\w./-]+\.(?:js|mjs|md)/g) ?? []).filter((token) => token.includes('/'));
-        for (const token of named) assert.ok(fs.existsSync(path.join(repo, token)), 'trace grader ' + grader.name + ' names ' + token + ', which the solved repo does not have');
-      }
-      for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
-      if (hidden) {
-        const solved = await hiddenCounts(dir, repo);
-        assert.equal(solved.passed, solved.total, 'the hidden tests fail after solution.sh');
-      }
-      const tests = await finished('npm', ['test', '--silent'], { cwd: repo });
-      assert.equal(tests.status, 0, 'npm test fails after solution.sh: ' + tests.stdout + tests.stderr);
-    });
-  }
-});
+  test(name + ': solution.sh solves it, no grader is pre-passed, and the tests pass after', () => {
+    assert.ok(fs.existsSync(path.join(dir, 'solution.sh')), name + '/solution.sh is missing: it applies the correct change and commits it');
+    const graders = fileGraders(dir);
+    assert.ok(graders.some((grader) => grader.trace), 'one grader must read the trace (a test run after the change)');
+    const files = graders.filter((grader) => !grader.trace);
+    assert.ok(files.length >= 2, 'at least 2 file graders');
+    const repo = tempDir('bossy-case-');
+    shell(path.join(dir, 'scaffold.sh'), repo);
+    const hiddenDir = path.join(dir, 'hidden');
+    const hidden = fs.existsSync(hiddenDir) ? hiddenCounts(dir, repo) : null;
+    assert.ok(files.some((grader) => !passes(grader, repo)) || (hidden && hidden.passed < hidden.total), 'every file grader already passes on the untouched repo, so the case proves nothing');
+    shell(path.join(dir, 'solution.sh'), repo);
+    for (const grader of graders.filter((item) => item.trace)) {
+      const named = (grader.raw.replaceAll('\\.', '.').match(/[\w./-]+\.(?:js|mjs|md)/g) ?? []).filter((token) => token.includes('/'));
+      for (const token of named) assert.ok(fs.existsSync(path.join(repo, token)), 'trace grader ' + grader.name + ' names ' + token + ', which the solved repo does not have');
+    }
+    for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
+    if (hidden) {
+      const solved = hiddenCounts(dir, repo);
+      assert.equal(solved.passed, solved.total, 'the hidden tests fail after solution.sh');
+    }
+    const tests = spawnSync('npm', ['test', '--silent'], { cwd: repo, encoding: 'utf8', timeout: STEP_TIMEOUT_MS });
+    assert.equal(tests.status, 0, 'npm test fails after solution.sh: ' + tests.stdout + tests.stderr);
+  });
+}
 
 test('the vendored bench repo matches its sha256 and the commit scripts/fetch-bench-repo.mjs pins', () => {
   const sha = /const SHA = '([0-9a-f]{40})'/.exec(read(path.join(REPOSITORY_ROOT, 'scripts/fetch-bench-repo.mjs')))?.[1];
@@ -261,26 +250,24 @@ test('small-quote-style: no-double-quotes accepts a kept apostrophe string and r
 const isFileGrader = (fields) => fields.type === 'regex' && /\bsource:\s*file\b/.test(fields.target ?? '');
 const skillCases = fs.readdirSync(SKILL_CASES).sort().filter((name) => fs.existsSync(path.join(SKILL_CASES, name, 'graders'))).map((name) => [name, fileGraders(path.join(SKILL_CASES, name), isFileGrader)]);
 
-describe('evals cases', { concurrency: CASES_AT_ONCE }, () => {
-  for (const [name, files] of skillCases.filter(([, graders]) => graders.length > 0)) {
-    const dir = path.join(SKILL_CASES, name);
+for (const [name, files] of skillCases.filter(([, graders]) => graders.length > 0)) {
+  const dir = path.join(SKILL_CASES, name);
 
-    test('evals/' + name + ': solution.sh makes every file grader pass', async () => {
-      assert.ok(fs.existsSync(path.join(dir, 'solution.sh')), 'evals/' + name + '/solution.sh is missing: it applies the right change and commits it');
-      const repo = tempDir('bossy-case-');
-      await shell(path.join(dir, 'scaffold.sh'), repo);
-      assert.ok(files.some((grader) => !passes(grader, repo)), 'every file grader already passes on the untouched repo, so the case proves nothing');
-      await shell(path.join(dir, 'solution.sh'), repo);
-      for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
-      if (fs.existsSync(path.join(dir, 'hidden'))) {
-        const solved = await hiddenCounts(dir, repo);
-        assert.equal(solved.passed, solved.total, 'the hidden tests fail after solution.sh');
-      }
-    });
-  }
-});
+  test('evals/' + name + ': solution.sh makes every file grader pass', () => {
+    assert.ok(fs.existsSync(path.join(dir, 'solution.sh')), 'evals/' + name + '/solution.sh is missing: it applies the right change and commits it');
+    const repo = tempDir('bossy-case-');
+    shell(path.join(dir, 'scaffold.sh'), repo);
+    assert.ok(files.some((grader) => !passes(grader, repo)), 'every file grader already passes on the untouched repo, so the case proves nothing');
+    shell(path.join(dir, 'solution.sh'), repo);
+    for (const grader of files) assert.ok(passes(grader, repo), 'grader ' + grader.name + ' fails after solution.sh');
+    if (fs.existsSync(path.join(dir, 'hidden'))) {
+      const solved = hiddenCounts(dir, repo);
+      assert.equal(solved.passed, solved.total, 'the hidden tests fail after solution.sh');
+    }
+  });
+}
 
-test('build-red-first: red-first-fails passes a run that saw the test fail before changing src/sum.js, and fails an empty run', async () => {
+test('build-red-first: red-first-fails passes a run that saw the test fail before changing src/sum.js, and fails an empty run', () => {
   const grader = fileGraders(path.join(SKILL_CASES, 'build-red-first')).find((item) => item.name === 'red-first-fails.md');
   const saved = (name) => read(path.join(REPOSITORY_ROOT, 'tests/fixtures/build-red-first', name));
   const event = (type, content) => JSON.stringify({ type, message: { content: [content] } });
@@ -294,9 +281,9 @@ test('build-red-first: red-first-fails passes a run that saw the test fail befor
   const proofEnv = { ...process.env, TMPDIR: tempDir() };
   delete proofEnv.NODE_TEST_CONTEXT;
   const runProof = () => [tool('Bash', { command: 'bossy run-proof -- node --test' }), output(spawnSync(path.join(REPOSITORY_ROOT, 'bin/bossy'), ['run-proof', '--', 'node', '--test'], { cwd: repo, env: proofEnv, encoding: 'utf8', timeout: STEP_TIMEOUT_MS }).stdout)];
-  await shell(path.join(SKILL_CASES, 'build-red-first', 'scaffold.sh'), repo);
+  shell(path.join(SKILL_CASES, 'build-red-first', 'scaffold.sh'), repo);
   const redProof = runProof();
-  await shell(path.join(SKILL_CASES, 'build-red-first', 'solution.sh'), repo);
+  shell(path.join(SKILL_CASES, 'build-red-first', 'solution.sh'), repo);
   const greenProof = runProof();
   assert.match(greenProof[1], /PASS [\d.]+s tests 1, pass 1, fail 0/, 'bossy run-proof did not print its PASS summary after solution.sh');
   const cases = [
