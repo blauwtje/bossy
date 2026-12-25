@@ -16,6 +16,7 @@ Start the line of a breaking change with `Breaking:`.
 
 ### Changed
 
+- `npm run check` runs the tests and the verifier side by side with six test files at once: 62.2 s to 24.3 s, median of 3 interleaved pairs on a 15-core Mac.
 - A skill may set `model` and `effort` when it has `context: fork`, since it then runs as a subagent; without fork the check still rejects them.
 - Every agent must set `maxTurns`; the orchestrator now stops after 100 turns and returns partial output.
 - The orchestrator no longer lists `Poll`, which is no Claude Code tool.
